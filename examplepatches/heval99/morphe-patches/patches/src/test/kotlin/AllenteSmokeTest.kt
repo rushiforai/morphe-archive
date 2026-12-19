@@ -13,6 +13,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 private const val PKG = "com.canaldigital.go"
 private const val VERSION = "6.3.0.0"
 private const val ANALYTICS_MODULE = "Lio/invertase/firebase/analytics/ReactNativeFirebaseAnalyticsModule;"
+private const val PERF_MODULE = "Lio/invertase/firebase/perf/ReactNativeFirebasePerfModule;"
+private const val NEW_RELIC_MODULE = "Lcom/NewRelic/NRMModularAgentModule;"
 
 private val TELEMETRY_META = mapOf(
     "firebase_analytics_collection_enabled" to "false",
@@ -30,7 +32,7 @@ class AllenteSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable telemetry pins collection off and sets the Firebase switches`() {
+    fun `Disable telemetry pins collection off, never starts New Relic and sets the Firebase switches`() {
         val root = repoRoot()
         val apk = File(root, "apks/allente/base.apk")
 
@@ -47,19 +49,34 @@ class AllenteSmokeTest {
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        // 1. setAnalyticsCollectionEnabled always receives Boolean.FALSE.
-        val module = classes.singleOrNull { it.type == ANALYTICS_MODULE }
-            ?: error("$ANALYTICS_MODULE not found in the emitted dexes")
-        val switch = module.method("setAnalyticsCollectionEnabled")
-        val first = switch.instructions().firstOrNull()
-        val field = ((first as? ReferenceInstruction)?.reference) as? FieldReference
-        check(
-            first?.opcode == Opcode.SGET_OBJECT &&
-                field?.definingClass == "Ljava/lang/Boolean;" && field.name == "FALSE",
-        ) { "setAnalyticsCollectionEnabled does not force Boolean.FALSE" }
-        check((first as OneRegisterInstruction).registerA >= 0) { "sget-object has no register" }
+        // 1. setAnalyticsCollectionEnabled and setPerformanceCollectionEnabled always receive
+        // Boolean.FALSE in their first parameter register (p1), followed by the stock body.
+        for ((type, name) in listOf(ANALYTICS_MODULE to "setAnalyticsCollectionEnabled", PERF_MODULE to "setPerformanceCollectionEnabled")) {
+            val module = classes.singleOrNull { it.type == type } ?: error("$type not found in the emitted dexes")
+            val switch = module.method(name)
+            val insns = switch.instructions()
+            val first = insns.firstOrNull()
+            val field = ((first as? ReferenceInstruction)?.reference) as? FieldReference
+            check(
+                first?.opcode == Opcode.SGET_OBJECT &&
+                    field?.definingClass == "Ljava/lang/Boolean;" && field.name == "FALSE",
+            ) { "$name does not force Boolean.FALSE" }
+            val p1 = switch.implementation!!.registerCount - switch.parameterTypes.size
+            check((first as OneRegisterInstruction).registerA == p1) { "$name writes v${first.registerA}, not p1 (v$p1)" }
+            val stock = StockMethods.find(switch) ?: error("$type.$name not in the stock APK")
+            check(insns.drop(1).map { it.opcode } == stock.instructions().map { it.opcode }) { "$name lost its stock body" }
+        }
 
-        // 2. The Firebase switches are set exactly once on <application>.
+        // 2. New Relic's startAgent returns at once, so NewRelic.start never runs.
+        val newRelic = classes.singleOrNull { it.type == NEW_RELIC_MODULE } ?: error("$NEW_RELIC_MODULE not found")
+        assertReturnsEarlyVoid(newRelic.method("startAgent"), label = "$NEW_RELIC_MODULE.startAgent")
+        // The other bridge methods (isAgentStarted, setUserId, ...) keep their stock bodies.
+        val isStarted = newRelic.method("isAgentStarted")
+        check(isStarted.instructions().map { it.opcode } == StockMethods.find(isStarted)!!.instructions().map { it.opcode }) {
+            "$NEW_RELIC_MODULE.isAgentStarted changed"
+        }
+
+        // 3. The Firebase switches are set exactly once on <application>.
         val manifestFile = workDir.walkTopDown()
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_sessions_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")

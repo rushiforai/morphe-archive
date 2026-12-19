@@ -53,7 +53,7 @@ public final class DisplaySize {
     private DisplaySize() {
     }
 
-    /** Turned on by the patch (Morphe BYD Settings lists it). */
+    /** Turned on by the patch (BYD Settings lists it). */
     public static boolean patched() {
         return false;
     }
@@ -167,20 +167,31 @@ public final class DisplaySize {
         }
     }
 
-    // Morphe BYD Settings.
+    // BYD Settings.
 
     public static String summary(Context context) {
         return label(chosenDpi(context), context);
     }
 
     public static void openPage(Activity host) {
-        SettingsPage.open(host, null, TITLE, () -> {
+        SettingsPage.open(host, null, "Display", () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
-            rows.add(SettingsPage.Row.open("Density", label(chosenDpi(host), host), () -> choose(host)));
-            rows.add(SettingsPage.Row.info("For Maps only",
-                    "Lower: smaller text and buttons, more map. Maps restarts to use a new size."));
+            addRows(host, rows);
             return rows;
         });
+    }
+
+    /** Its row, on the main page's Display group. */
+    public static void addRows(Activity host, List<SettingsPage.Row> rows) {
+        int current = chosenDpi(host), chosen = 0;
+        String[] labels = new String[CHOICES.length];
+        for (int i = 0; i < CHOICES.length; i++) {
+            labels[i] = CHOICES[i] > 0 ? CHOICES[i] + " dpi" : "System";
+            if (CHOICES[i] == current) chosen = i;
+        }
+        rows.add(SettingsPage.Row.segmented("Density", label(current, host)
+                + ". Lower: smaller text and buttons, more map. Maps restarts", labels, chosen,
+                which -> confirmRestart(host, CHOICES[which])));
     }
 
     private static void choose(Activity host) {

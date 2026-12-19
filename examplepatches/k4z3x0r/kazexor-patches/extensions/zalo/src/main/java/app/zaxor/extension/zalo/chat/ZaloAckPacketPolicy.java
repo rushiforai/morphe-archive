@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ZaloAckPacketPolicy.java
-// Java / Android API 26+ / Clean-room KazeXor read/delivery ACK protocol policy engine for Zalo
+// Java / Android API 26+ / KazeXor read/delivery ACK protocol policy engine for Zalo
 
 package app.zaxor.extension.zalo.chat;
 
@@ -15,7 +11,7 @@ import android.content.Context;
 import org.json.JSONObject;
 
 /**
- * Clean-room protocol classifier and live-toggle policy engine for Zalo outgoing read/delivery ACK packets.
+ * protocol classifier and live-toggle policy engine for Zalo outgoing read/delivery ACK packets.
  *
  * <p>Replaces raw Smali command-ID branching previously duplicated across {@code HideReadReceiptsPatch}
  * and {@code HideDeliveryReceiptsPatch} with a single, unit-tested decision state machine.

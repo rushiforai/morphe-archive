@@ -23,6 +23,7 @@ public final class NativeUpdatePolicy {
     private static final Object TABLET_RESUME_LOCK = new Object();
     private static final Map<Object, Integer> TABLET_ACTIVITY_RESUMES = new WeakHashMap<>();
     private static final Map<Object, Integer> TABLET_FRAGMENT_RESUMES = new WeakHashMap<>();
+    private static final Map<Object, Integer> TABLET_THREAD_RESUMES = new WeakHashMap<>();
     private static final ScheduledExecutorService CLEANUP = Executors.newSingleThreadScheduledExecutor(
             new ThreadFactory() {
                 @Override public Thread newThread(Runnable task) {
@@ -91,14 +92,16 @@ public final class NativeUpdatePolicy {
                 .equals(activity.getClass().getName())) return;
         synchronized (TABLET_RESUME_LOCK) {
             Integer current = TABLET_ACTIVITY_RESUMES.get(activity);
-            TABLET_ACTIVITY_RESUMES.put(activity, current == null ? 1 : current + 1);
+            int next = current == null ? 1 : current + 1;
+            TABLET_ACTIVITY_RESUMES.put(activity, next);
         }
     }
 
     /**
      * ChMate calls its automatic refresh action from a thread Fragment's onResume. In the
-     * tablet pager, revisiting a thread can resume the same Fragment without resuming the
-     * activity. Skip only that second in-activity resume; real activity resumes still refresh.
+     * tablet pager, revisiting a thread or selecting a newly created thread Fragment can
+     * resume without resuming the activity. Allow the first thread page after an Activity
+     * resume; suppress later in-activity tab switches.
      */
     public static boolean shouldSkipTabletResumeReload(Object fragment) {
         if (fragment == null || !Haiagaru.suppressTabletThreadResumeReload()) return false;
@@ -110,7 +113,13 @@ public final class NativeUpdatePolicy {
                 Integer generation = TABLET_ACTIVITY_RESUMES.get(activity);
                 int currentGeneration = generation == null ? 0 : generation;
                 Integer previousGeneration = TABLET_FRAGMENT_RESUMES.put(fragment, currentGeneration);
-                return previousGeneration != null && previousGeneration == currentGeneration;
+                if (previousGeneration != null) return previousGeneration == currentGeneration;
+                // A newly created thread Fragment can be the first resume for
+                // that tab even though TabletHomeActivity never resumed. Treat
+                // only the first thread page in an Activity generation as a
+                // real entry; later new tabs are in-activity switches too.
+                Integer previousThreadGeneration = TABLET_THREAD_RESUMES.put(activity, currentGeneration);
+                return previousThreadGeneration != null && previousThreadGeneration == currentGeneration;
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             // Keep ChMate's native refresh behavior if the host lifecycle shape changes.

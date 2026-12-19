@@ -41,6 +41,15 @@ public final class GboardSecondToolbarSettings {
      * {@code pref_second_toolbar_catalog_json}. Short-circuits token parsing when disabled.
      */
     public static Snapshot readRuntime(SharedPreferences preferences, Boolean enabledOverride) {
+        return readRuntime(preferences, enabledOverride, null);
+    }
+
+    /**
+     * {@code autoCloseOverride} carries a keyboard-side pin change that the stored preferences
+     * may not show yet.
+     */
+    public static Snapshot readRuntime(
+            SharedPreferences preferences, Boolean enabledOverride, Boolean autoCloseOverride) {
         if (preferences == null) {
             boolean effectiveEnabled = enabledOverride != null
                     ? enabledOverride.booleanValue()
@@ -50,6 +59,7 @@ public final class GboardSecondToolbarSettings {
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_POSITION,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
+                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                     GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
                     effectiveEnabled ? GboardSecondToolbarConfig.defaultTokens() : Collections.emptyList(),
@@ -66,12 +76,19 @@ public final class GboardSecondToolbarSettings {
                     preferences,
                     GboardSecondToolbarConfig.PREF_KEY_TOOLBAR_TOGGLE_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED);
+            boolean autoCloseAfterTap = autoCloseOverride != null
+                    ? autoCloseOverride.booleanValue()
+                    : readBooleanDirect(
+                            preferences,
+                            GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP,
+                            GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP);
             if (!enabled) {
                 return new Snapshot(
                         false,
                         toolbarToggleEnabled,
                         GboardSecondToolbarConfig.DEFAULT_POSITION,
                         GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
+                        GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
                         GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                         GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
                         Collections.emptyList(),
@@ -85,6 +102,10 @@ public final class GboardSecondToolbarSettings {
                     preferences,
                     GboardSecondToolbarConfig.PREF_KEY_ALIGNMENT,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT));
+            int visibleCount = GboardSecondToolbarConfig.sanitizeVisibleCount(readIntDirect(
+                    preferences,
+                    GboardSecondToolbarConfig.PREF_KEY_VISIBLE_COUNT,
+                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT));
             int iconScalePercent = GboardSecondToolbarConfig.sanitizeIconScalePercent(readIntDirect(
                     preferences,
                     GboardSecondToolbarConfig.PREF_KEY_ICON_SCALE_PERCENT,
@@ -102,16 +123,19 @@ public final class GboardSecondToolbarSettings {
                     toolbarToggleEnabled,
                     position,
                     alignment,
+                    visibleCount,
                     iconScalePercent,
                     rowHeightPercent,
                     GboardSecondToolbarConfig.parseTokensJson(tokensRaw),
-                    Collections.emptyList());
+                    Collections.emptyList(),
+                    autoCloseAfterTap);
         } catch (Throwable ignored) {
             return new Snapshot(
                     GboardSecondToolbarConfig.DEFAULT_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_POSITION,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
+                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                     GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
                     Collections.emptyList(),
@@ -126,6 +150,7 @@ public final class GboardSecondToolbarSettings {
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_POSITION,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
+                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                     GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
                     GboardSecondToolbarConfig.defaultTokens(),
@@ -153,6 +178,11 @@ public final class GboardSecondToolbarSettings {
                     preferences,
                     GboardSecondToolbarConfig.PREF_KEY_ALIGNMENT,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT));
+            int visibleCount = GboardSecondToolbarConfig.sanitizeVisibleCount(readInt(
+                    values,
+                    preferences,
+                    GboardSecondToolbarConfig.PREF_KEY_VISIBLE_COUNT,
+                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT));
             int iconScalePercent = GboardSecondToolbarConfig.sanitizeIconScalePercent(readInt(
                     values,
                     preferences,
@@ -173,21 +203,29 @@ public final class GboardSecondToolbarSettings {
                     preferences,
                     GboardSecondToolbarConfig.PREF_KEY_CATALOG_JSON,
                     "");
+            boolean autoCloseAfterTap = readBoolean(
+                    values,
+                    preferences,
+                    GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP);
             return new Snapshot(
                     enabled,
                     toolbarToggleEnabled,
                     position,
                     alignment,
+                    visibleCount,
                     iconScalePercent,
                     rowHeightPercent,
                     GboardSecondToolbarConfig.parseTokensJson(tokensRaw),
-                    GboardSecondToolbarConfig.parseCatalogJson(catalogRaw));
+                    GboardSecondToolbarConfig.parseCatalogJson(catalogRaw),
+                    autoCloseAfterTap);
         } catch (Throwable ignored) {
             return new Snapshot(
                     GboardSecondToolbarConfig.DEFAULT_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED,
                     GboardSecondToolbarConfig.DEFAULT_POSITION,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
+                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                     GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
                     GboardSecondToolbarConfig.defaultTokens(),
@@ -212,6 +250,12 @@ public final class GboardSecondToolbarSettings {
                         GboardSecondToolbarConfig.PREF_KEY_TOOLBAR_TOGGLE_ENABLED,
                         GboardSecondToolbarConfig.DEFAULT_TOOLBAR_TOGGLE_ENABLED);
             }
+            if (!preferences.contains(GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP)) {
+                editor = editor == null ? preferences.edit() : editor;
+                editor.putBoolean(
+                        GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP,
+                        GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP);
+            }
             if (!preferences.contains(GboardSecondToolbarConfig.PREF_KEY_POSITION)) {
                 editor = editor == null ? preferences.edit() : editor;
                 editor.putString(
@@ -223,6 +267,12 @@ public final class GboardSecondToolbarSettings {
                 editor.putString(
                         GboardSecondToolbarConfig.PREF_KEY_ALIGNMENT,
                         GboardSecondToolbarConfig.DEFAULT_ALIGNMENT);
+            }
+            if (!preferences.contains(GboardSecondToolbarConfig.PREF_KEY_VISIBLE_COUNT)) {
+                editor = editor == null ? preferences.edit() : editor;
+                editor.putInt(
+                        GboardSecondToolbarConfig.PREF_KEY_VISIBLE_COUNT,
+                        GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT);
             }
             if (!preferences.contains(GboardSecondToolbarConfig.PREF_KEY_ICON_SCALE_PERCENT)) {
                 editor = editor == null ? preferences.edit() : editor;
@@ -310,6 +360,46 @@ public final class GboardSecondToolbarSettings {
         }
     }
 
+    public static boolean writeAutoCloseAfterTap(Context context, boolean autoClose) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+            if (preferences == null) {
+                return false;
+            }
+            return preferences
+                    .edit()
+                    .putBoolean(GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP, autoClose)
+                    .commit();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Keyboard-side pin write. Runs on the IME main thread, so it uses apply(): the new value
+     * is visible to the next read at once and the disk write happens in the background.
+     */
+    public static boolean applyAutoCloseFromKeyboard(Context context, boolean autoClose) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+            if (preferences == null) {
+                return false;
+            }
+            preferences.edit()
+                    .putBoolean(GboardSecondToolbarConfig.PREF_KEY_AUTO_CLOSE_AFTER_TAP, autoClose)
+                    .apply();
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static boolean writePosition(Context context, String position) {
         if (context == null) {
             return false;
@@ -343,6 +433,25 @@ public final class GboardSecondToolbarSettings {
             return preferences
                     .edit()
                     .putString(GboardSecondToolbarConfig.PREF_KEY_ALIGNMENT, safe)
+                    .commit();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static boolean writeVisibleCount(Context context, int visibleCount) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            int safe = GboardSecondToolbarConfig.sanitizeVisibleCount(visibleCount);
+            SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+            if (preferences == null) {
+                return false;
+            }
+            return preferences
+                    .edit()
+                    .putInt(GboardSecondToolbarConfig.PREF_KEY_VISIBLE_COUNT, safe)
                     .commit();
         } catch (Throwable ignored) {
             return false;
@@ -557,10 +666,12 @@ public final class GboardSecondToolbarSettings {
         public final String position;
         public final boolean positionAbove;
         public final String alignment;
+        public final int visibleCount;
         public final int iconScalePercent;
         public final int rowHeightPercent;
         public final List<String> selectedTokens;
         public final List<CatalogEntry> catalog;
+        public final boolean autoCloseAfterTap;
 
         public Snapshot(
                 boolean enabled,
@@ -573,6 +684,7 @@ public final class GboardSecondToolbarSettings {
                     toolbarToggleEnabled,
                     position,
                     GboardSecondToolbarConfig.DEFAULT_ALIGNMENT,
+                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
                     GboardSecondToolbarConfig.DEFAULT_ICON_SCALE_PERCENT,
                     GboardSecondToolbarConfig.DEFAULT_ROW_HEIGHT_PERCENT,
                     selectedTokens,
@@ -588,11 +700,59 @@ public final class GboardSecondToolbarSettings {
                 int rowHeightPercent,
                 List<String> selectedTokens,
                 List<CatalogEntry> catalog) {
+            this(
+                    enabled,
+                    toolbarToggleEnabled,
+                    position,
+                    alignment,
+                    GboardSecondToolbarConfig.DEFAULT_VISIBLE_COUNT,
+                    iconScalePercent,
+                    rowHeightPercent,
+                    selectedTokens,
+                    catalog);
+        }
+
+        public Snapshot(
+                boolean enabled,
+                boolean toolbarToggleEnabled,
+                String position,
+                String alignment,
+                int visibleCount,
+                int iconScalePercent,
+                int rowHeightPercent,
+                List<String> selectedTokens,
+                List<CatalogEntry> catalog) {
+            this(
+                    enabled,
+                    toolbarToggleEnabled,
+                    position,
+                    alignment,
+                    visibleCount,
+                    iconScalePercent,
+                    rowHeightPercent,
+                    selectedTokens,
+                    catalog,
+                    GboardSecondToolbarConfig.DEFAULT_AUTO_CLOSE_AFTER_TAP);
+        }
+
+        public Snapshot(
+                boolean enabled,
+                boolean toolbarToggleEnabled,
+                String position,
+                String alignment,
+                int visibleCount,
+                int iconScalePercent,
+                int rowHeightPercent,
+                List<String> selectedTokens,
+                List<CatalogEntry> catalog,
+                boolean autoCloseAfterTap) {
             this.enabled = enabled;
+            this.autoCloseAfterTap = autoCloseAfterTap;
             this.toolbarToggleEnabled = toolbarToggleEnabled;
             this.position = GboardSecondToolbarConfig.sanitizePosition(position);
             this.positionAbove = GboardSecondToolbarConfig.isPositionAbove(this.position);
             this.alignment = GboardSecondToolbarConfig.sanitizeAlignment(alignment);
+            this.visibleCount = GboardSecondToolbarConfig.sanitizeVisibleCount(visibleCount);
             this.iconScalePercent =
                     GboardSecondToolbarConfig.sanitizeIconScalePercent(iconScalePercent);
             this.rowHeightPercent =

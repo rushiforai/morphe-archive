@@ -63,17 +63,18 @@ class BraveSmokeTest {
     @Test
     fun `Brave Origin and the experimental Brave patches rewrite their gates`() {
         val root = repoRoot()
-        val apk = File(root, "apks/brave/base.apk")
+        // MORPHE_BRAVE_APK: run against another 1.101.66 build too (the Play/Mono build is a separate R8 run).
+        val apk = System.getenv("MORPHE_BRAVE_APK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(root, "apks/brave/base.apk")
 
         // The APK lives in the gitignored apks/ directory. Skip rather than fail when it is
         // absent, so CI stays green; locally it is present and the test really runs.
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        assumeTrue(apk.exists(), "skipping: Brave APK not present at ${apk.path}")
 
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.101.63",
+            version = "1.101.66",
             patchNames = setOf(
                 "Brave Origin",
                 "Disable telemetry",
@@ -177,11 +178,74 @@ class BraveSmokeTest {
         val prefs = classes.firstOrNull { it.type == PREFS }
             ?: error("BraveOriginPreferences not found")
         val binder = prefs.methods.firstOrNull { method ->
-            method.instructions().any {
-                it.referencesMethod("Landroid/preference/PreferenceManager;", "getDefaultSharedPreferences")
-            }
+            method.returnType == "Z" &&
+                method.parameterTypes.map(CharSequence::toString) ==
+                listOf("Landroidx/preference/Preference;", "Ljava/lang/Object;") &&
+                method.instructions().any {
+                    it.referencesMethod("Landroid/preference/PreferenceManager;", "getDefaultSharedPreferences")
+                }
         }
         assertTrue(binder != null, "BraveOriginPreferences listener was not rewritten")
+
+        // Switch binder (#263): after the stock listener store it sets the switch from the
+        // listener's key (checked = not turned off) and returns before the native read. Stock
+        // registers: the switch is the listener store's object register, the key is the register
+        // the stock policy-key lookup (left behind the return) reads.
+        val switchBinder = prefs.methods.singleOrNull { method ->
+            method.returnType == "V" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;") &&
+                method.instructions().any {
+                    it.referencesMethod("Landroid/preference/PreferenceManager;", "getDefaultSharedPreferences")
+                }
+        } ?: error("Origin switch binder was not rewritten")
+        val sb = switchBinder.instructions()
+        val listenerStore = sb.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT }
+        val switchReg = (sb[listenerStore] as TwoRegisterInstruction).registerB
+        val policyKeyCalls = sb.indices.filter { i ->
+            val ref = (sb[i] as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == PREFS && ref.returnType == "Ljava/lang/String;" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+        }
+        val hookReturn = sb.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+        val setCheckedCall = (listenerStore until hookReturn).singleOrNull { i ->
+            val ref = (sb[i] as? ReferenceInstruction)?.reference as? MethodReference
+            sb[i].opcode == Opcode.INVOKE_VIRTUAL && ref?.returnType == "V" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf("Z")
+        }
+        val getBoolean = (listenerStore until hookReturn).singleOrNull { i ->
+            sb[i].referencesMethod("Landroid/content/SharedPreferences;", "getBoolean")
+        }
+        assertTrue(
+            policyKeyCalls.size == 2 && policyKeyCalls[0] == listenerStore + 1 && policyKeyCalls[1] > hookReturn &&
+                (sb[policyKeyCalls[0]] as FiveRegisterInstruction).registerC ==
+                (sb[policyKeyCalls[1]] as FiveRegisterInstruction).registerC &&
+                (sb[policyKeyCalls[0]] as FiveRegisterInstruction).registerC != switchReg &&
+                sb.subList(listenerStore + 1, hookReturn).none { insn ->
+                    insn.opcode.setsRegister() && (insn as? OneRegisterInstruction)?.registerA == switchReg
+                } &&
+                (listenerStore until hookReturn).any { sb[it].referencesString("brave_origin_off_") } &&
+                getBoolean != null && setCheckedCall != null && getBoolean < setCheckedCall &&
+                sb[getBoolean + 2].opcode == Opcode.XOR_INT_LIT8 &&
+                (sb[setCheckedCall] as FiveRegisterInstruction).registerC == switchReg &&
+                (sb[setCheckedCall] as FiveRegisterInstruction).registerD ==
+                (sb[getBoolean + 2] as TwoRegisterInstruction).registerA,
+            "Origin switch binder does not set the switch from brave_origin_off_<key> before returning: " +
+                sb.take(hookReturn + 1).map { it.opcode },
+        )
+        // The called (Z)V is TwoStatePreference.setChecked: it compares and then stores its
+        // argument into the same own boolean field.
+        val setCheckedRef = (sb[setCheckedCall!!] as ReferenceInstruction).reference as MethodReference
+        val setCheckedBody = classes.first { it.type == setCheckedRef.definingClass }
+            .method(setCheckedRef.name, listOf("Z")).instructions()
+        val checkedField = ((setCheckedBody.first() as ReferenceInstruction).reference as FieldReference)
+        assertTrue(
+            setCheckedBody.first().opcode == Opcode.IGET_BOOLEAN &&
+                setCheckedBody.any { insn ->
+                    insn.opcode == Opcode.IPUT_BOOLEAN &&
+                        ((insn as ReferenceInstruction).reference as FieldReference).name == checkedField.name
+                },
+            "$setCheckedRef is not TwoStatePreference.setChecked",
+        )
 
         // The listener also drives the native P3A / usage ping prefs (no Java gatekeeper) and
         // the Web Discovery switch's profile-scoped native pref, written through the same
@@ -401,7 +465,7 @@ class BraveSmokeTest {
         // Default options: secure mode with the default resolver; then automatic (fallback)
         // mode with another resolver.
         assertDohPoliciesInjected(classes, "secure", DEFAULT_DOH_URL)
-        assertDohPoliciesInjected(applyDnsFilterFallback(apk, workDir, PKG, "1.101.63"), "automatic", OTHER_DOH_URL)
+        assertDohPoliciesInjected(applyDnsFilterFallback(apk, workDir, PKG, "1.101.66"), "automatic", OTHER_DOH_URL)
     }
 
     /**

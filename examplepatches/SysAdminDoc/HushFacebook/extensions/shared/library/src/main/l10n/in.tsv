@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	Disimpan ke galeri, kualitas lebih rendah
 Saved at %2$s, under 512 MB, to %1$s	Disimpan %2$s, di bawah 512 MB, ke %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	Disimpan ke galeri dalam %1$s, di bawah 512 MB
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	Disimpan %2$s, bukan %3$s, ke %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Disimpan ke galeri dalam %1$s, bukan %2$s
 Saved. Restart Facebook to see the change.	Disimpan. Mulai ulang Facebook.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Menyimpan sakelar dan pilihan unduhan kamu ke sebuah file, untuk cadangan atau dipindah ke ponsel lain. Jeda, Pencatatan debug, dan pengecekan pembaruan tidak termasuk.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -2095,6 +2099,10 @@ Comments will open at half height.	Komentar akan terbuka setengah tinggi.
 Comments will open where Facebook stops them.	Komentar akan terbuka di tempat Facebook menghentikannya.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	Sembunyikan bilah status
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Jaga reels di bawah kamera
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	Saat Sembunyikan bilah status aktif, tab Reels berhenti di bawah kamera ponsel, tidak naik sampai ke balik kamera.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Menghapus bilah status ponsel, yang berisi jam dan baterai, dari layar utama Facebook, sehingga aplikasi memakai seluruh layar. Geser ke bawah dari tepi atas untuk melihatnya sebentar.
 Center the feed on big screens	Tengahkan feed di layar besar
@@ -2362,9 +2370,12 @@ Ahead 10 seconds	Maju 10 detik
 Playback speed	Kecepatan putar
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Menambahkan tombol di video feed untuk mundur atau maju 10 detik, seperti pemutar Facebook sendiri. Video live dan iklan tetap memakai kontrolnya sendiri. Jika “Ketuk untuk memutar” aktif, “Kontrol video di beranda” juga harus aktif.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Menambahkan tombol di video feed yang menunjukkan kecepatannya. Setiap ketukan pindah ke kecepatan berikutnya: 1x, 1.25x, 1.5x, 2x, lalu 0.5x. Video live dan iklan tetap memakai kontrolnya sendiri. Jika “Ketuk untuk memutar” aktif, “Kontrol video di beranda” juga harus aktif.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Pemutar layar penuh Facebook juga mendapatkannya, di kanan atas. Jika “Pertahankan kecepatan video” aktif, kecepatan yang kamu pilih tetap dipakai untuk video berikutnya.
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	Menampilkan berapa lama video feed sudah diputar di ujung kiri bilah gesernya, dan sisa waktunya di ujung kanan. Perlu “Bilah geser di video feed” aktif.
 Full length on the seek bar	Durasi penuh di bilah geser
+Times together on the seek bar	Waktu digabung di bilah geser
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	Menampilkan durasi penuh video feed di ujung kanan bilah gesernya, sebagai ganti sisa waktunya. Perlu “Waktu di bilah geser” aktif.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	Menampilkan waktu berjalan dan durasi video feed bersama di ujung kiri bilah gesernya, seperti 0:03 / 2:27, sebagai ganti satu di tiap ujung. Perlu “Waktu di bilah geser” aktif.
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	Menambahkan tombol ke video feed yang membuka video di pemutar penuh milik Facebook, lengkap dengan semua kontrolnya. Video siaran langsung juga mendapatkannya. Jika “Ketuk untuk memutar” aktif, “Kontrol video di beranda” juga harus aktif.
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	Tombol pemutar penuh di samping speaker

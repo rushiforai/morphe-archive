@@ -1,11 +1,9 @@
 package app.template.patches.pluralsight.trackers
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.PLURALSIGHT_COMPATIBILITY
 import app.template.patches.shared.returnVoid
-
-
 
 /**
  * Pluralsight's Firebase Analytics sink.
@@ -40,7 +38,7 @@ private val firebaseAnalyticsSink = Fingerprint(
  * See `docs/phase2-analysis.md` for the full trace.
  */
 @Suppress("unused")
-val pluralsightDisableTrackersPatch = patch(
+val pluralsightDisableTrackersPatch = bytecodePatch(
     name = "Disable trackers",
     description = "No-ops Pluralsight's own Firebase Analytics event sink (pa1.a), so no " +
         "usage event and no analytics user-id is sent. SDK components are disabled by " +
@@ -49,7 +47,6 @@ val pluralsightDisableTrackersPatch = patch(
     default = true,
 ) {
     compatibleWith(PLURALSIGHT_COMPATIBILITY)
-    category("Privacy")
 
     execute {
         firebaseAnalyticsSink.method.returnVoid()

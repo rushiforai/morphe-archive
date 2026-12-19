@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/photos/system/PhotosSystemAndCoexistPatches.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room Pixel Profile Engine, MicroG-RE + Account Fix, Clone, 6 Real Vector Adaptive Icons & Play Update Guard
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Pixel Profile Engine, MicroG-RE + Account Fix, Clone, 6 Real Vector Adaptive Icons & Play Update Guard
 
 package app.zaxor.patches.photos.system
 
@@ -89,7 +85,7 @@ private fun qualifyClassName(raw: String): String = when {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Clean-Room Generation-Isolated Pixel Device Profile Engine
+// 1. Generation-Isolated Pixel Device Profile Engine
 // ---------------------------------------------------------------------------
 private val photosDeviceProfileOption = stringOption(
     key = "deviceProfile",
@@ -467,20 +463,19 @@ val photosDeviceProfileSpoofPatch = patch(
         }
 
         // 1d. Native OneGoogle Bento "Unlimited storage" pill in Account Menu:
-        //     Structurally locate StorageState enum (UNLIMITED / OUT_OF_STORAGE / LOW_STORAGE_MODERATE)
-        //     and StorageInfo (toString contains "StorageInfo{state=") so the Account Menu cleanly renders
-        //     the native Google Cloud "Unlimited storage" pill (localized by Google Photos, zero progress bar / upsell)
-        //     whenever an Unlimited Pixel backup profile (Auto, Hybrid, Pixel XL, Pixel 5) is active.
+        //     Structurally locate StorageInfo (toString contains "StorageInfo{state=") FIRST, then
+        //     resolve its exact StorageState enum from its <init> fields (avoiding duplicate enums
+        //     in other packages that also declare UNLIMITED/OUT_OF_STORAGE) and look up UNLIMITED
+        //     in that exact enum's <clinit>. Injects a register-safe hook before return-void so the
+        //     Account Menu renders the native Google Cloud "Unlimited storage" pill (localized by
+        //     Google Photos, zero progress bar / upsell) whenever an Unlimited Pixel profile is active.
         run {
-            var storageStateEnumType: String? = null
-            var unlimitedStateField: String? = null
+            // Map every candidate StorageState enum type -> its static UNLIMITED field name.
+            val unlimitedFieldByEnum = HashMap<String, String>()
             classDefForEach { cls ->
-                if (storageStateEnumType != null || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
+                if (cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
                 if (!AccessFlags.ENUM.isSet(cls.accessFlags)) return@classDefForEach
-                if (!cls.photosHasString("UNLIMITED") ||
-                    !cls.photosHasString("OUT_OF_STORAGE") ||
-                    !cls.photosHasString("LOW_STORAGE_MODERATE")
-                ) {
+                if (!cls.photosHasString("UNLIMITED") || !cls.photosHasString("OUT_OF_STORAGE")) {
                     return@classDefForEach
                 }
                 val clinit = cls.methods.firstOrNull { it.name == "<clinit>" } ?: return@classDefForEach
@@ -491,57 +486,68 @@ val photosDeviceProfileSpoofPatch = patch(
                             if (insns[j].opcode == Opcode.SPUT_OBJECT) {
                                 val fRef = insns[j].photosFieldRef()
                                 if (fRef != null && fRef.definingClass == cls.type && fRef.type == cls.type) {
-                                    storageStateEnumType = cls.type
-                                    unlimitedStateField = fRef.name
+                                    unlimitedFieldByEnum[cls.type] = fRef.name
                                     break
                                 }
                             }
                         }
-                        if (unlimitedStateField != null) break
+                        if (cls.type in unlimitedFieldByEnum) break
                     }
                 }
             }
-            val stateEnum = storageStateEnumType
-            val unlField = unlimitedStateField
-            if (stateEnum != null && unlField != null) {
+
+            if (unlimitedFieldByEnum.isNotEmpty()) {
                 var hookedStorageInfo = false
                 classDefForEach { cls ->
                     if (hookedStorageInfo || cls.type.startsWith(EXTENSION_PREFIX)) return@classDefForEach
                     val looksLikeStorageInfo = cls.photosHasString("StorageInfo{state=") ||
-                        (cls.photosHasString("StorageInfo") && cls.fields.any { it.type == stateEnum })
+                        (cls.photosHasString("StorageInfo") && cls.fields.any { it.type in unlimitedFieldByEnum })
                     if (!looksLikeStorageInfo) return@classDefForEach
-                    val ctor = cls.methods.firstOrNull { m ->
-                        m.name == "<init>" && m.parameterTypes.any { it.toString() == stateEnum }
-                    } ?: return@classDefForEach
-                    val insns = ctor.implementation?.instructions?.toList() ?: return@classDefForEach
-                    val stateField = insns.firstOrNull { insn ->
-                        insn.opcode == Opcode.IPUT_OBJECT &&
-                            insn.photosFieldRef()?.definingClass == cls.type &&
-                            insn.photosFieldRef()?.type == stateEnum
-                    }?.photosFieldRef()?.name ?: return@classDefForEach
-                    val returnIdx = insns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
-                    if (returnIdx < 1) return@classDefForEach
-                    val mutCtor = mutableClassDefBy(cls.type).methods.single {
-                        it.name == "<init>" &&
-                            it.parameterTypes.map(CharSequence::toString) == ctor.parameterTypes.map(CharSequence::toString)
+
+                    for (ctor in cls.methods) {
+                        if (ctor.name != "<init>" || ctor.parameterTypes.isEmpty()) continue
+                        val insns = ctor.implementation?.instructions?.toList() ?: continue
+                        val statePut = insns.firstOrNull { insn ->
+                            if (insn.opcode != Opcode.IPUT_OBJECT) return@firstOrNull false
+                            val fRef = insn.photosFieldRef() ?: return@firstOrNull false
+                            fRef.definingClass == cls.type && fRef.type in unlimitedFieldByEnum
+                        }?.photosFieldRef() ?: continue
+
+                        val stateEnum = statePut.type
+                        val stateField = statePut.name
+                        val unlField = unlimitedFieldByEnum[stateEnum] ?: continue
+                        val returnIdx = insns.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+                        if (returnIdx < 1) continue
+
+                        val ctorParams = ctor.parameterTypes.map(CharSequence::toString)
+                        val mutCtor = mutableClassDefBy(cls.type).methods.single {
+                            it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == ctorParams
+                        }
+                        val mutImpl = mutCtor.implementation ?: continue
+                        val localCount = mutCtor.photosLocalRegisterCount()
+                        val regCount = mutImpl.registerCount
+                        // Ensure both p0 and scratchReg are valid 4-bit registers (< 16) for iput-object.
+                        val scratchReg = when {
+                            localCount >= 1 && localCount <= 15 -> "v0"
+                            regCount <= 15 -> "p1"
+                            else -> continue
+                        }
+                        val returnInsn = mutImpl.instructions[returnIdx]
+                        mutCtor.addInstructionsWithLabels(
+                            returnIdx,
+                            """
+                                invoke-static {}, $HOOKS_CLASS->shouldShowUnlimitedStorageCard()Z
+                                move-result $scratchReg
+                                if-eqz $scratchReg, :kazexor_keep_storage_state
+                                sget-object $scratchReg, $stateEnum->$unlField:$stateEnum
+                                iput-object $scratchReg, p0, ${cls.type}->$stateField:$stateEnum
+                            """.trimIndent(),
+                            ExternalLabel("kazexor_keep_storage_state", returnInsn),
+                        )
+                        hookedStorageInfo = true
+                        break
                     }
-                    val mutInsns = mutCtor.implementation?.instructions ?: return@classDefForEach
-                    val returnInsn = mutInsns[returnIdx]
-                    mutCtor.addInstructionsWithLabels(
-                        returnIdx,
-                        """
-                            invoke-static {}, $HOOKS_CLASS->shouldShowUnlimitedStorageCard()Z
-                            move-result p1
-                            if-eqz p1, :kazexor_keep_storage_state
-                            sget-object p1, $stateEnum->$unlField:$stateEnum
-                            iput-object p1, p0, ${cls.type}->$stateField:$stateEnum
-                        """.trimIndent(),
-                        ExternalLabel("kazexor_keep_storage_state", returnInsn),
-                    )
-                    hookedStorageInfo = true
                 }
-                // Issue #277: Google Photos 8.4.0+ may refactor the cosmetic OneGoogle StorageInfo
-                // pill constructor; never fail the entire Spoof Pixel device profile patch over it.
             }
         }
     }
@@ -802,7 +808,7 @@ val photosGmsCoreSupportPatch = patch(
             throw PatchException("Photos: Phenotype ContentProvider FLAG_SYSTEM validation site not found.")
         }
 
-        // 2d. Clean-room compiled-in MDD model manifest observer & Phenotype content-loader fallback:
+        // 2d. compiled-in MDD model manifest observer & Phenotype content-loader fallback:
         //     Captures Google Photos' own compiled-in DataFileGroup defaults from its flag registry
         //     <clinit> and augments MicroG-RE's Phenotype map when Heterodyne omits device-targeted
         //     universal on-device models (Portrait blur, Portrait light, Sky, HDR, Magic Eraser).
@@ -1150,7 +1156,7 @@ val photosChangePackageNamePatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 4. Custom App Name & 6 Real Clean-Room Vector Adaptive Launcher Icons (Opt-In)
+// 4. Custom App Name & 6 Real Vector Adaptive Launcher Icons (Opt-In)
 // ---------------------------------------------------------------------------
 private data class VectorIconPreset(
     val key: String,
@@ -1262,7 +1268,7 @@ private fun buildLegacyIconXml(base: String) = """
 @Suppress("unused")
 val photosCustomAppNameAndIconsPatch = patch(
     name = "Custom app name & launcher icons",
-    description = "[Opt-In • 6 Icons] • Custom Launcher Display Label (default: Photos Aurora) • 6 Clean-Room Vector Adaptive Icons (Stock, Prism, AMOLED Black, Emerald, Cyber Indigo, Stealth) with Material You monochrome & live switching",
+    description = "[Opt-In • 6 Icons] • Custom Launcher Display Label (default: Photos Aurora) • 6 Vector Adaptive Icons (Stock, Prism, AMOLED Black, Emerald, Cyber Indigo, Stealth) with Material You monochrome & live switching",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_PHOTOS)
@@ -1277,7 +1283,7 @@ val photosCustomAppNameAndIconsPatch = patch(
         val presetKey = photosIconPresetOption.value ?: "stock"
         applyPhotosDefault("photos_icon_preset", presetKey)
 
-        // 4a. Write clean-room vector adaptive icon resources (zero binary bloat, crisp at all DPIs)
+        // 4a. Write vector adaptive icon resources (zero binary bloat, crisp at all DPIs)
         val resRoot = resourceFile("res")
         val drawableDir = File(resRoot, "drawable").also { it.mkdirs() }
         val adaptiveDir = File(resRoot, "drawable-anydpi-v26").also { it.mkdirs() }

@@ -22,6 +22,10 @@
  * Modified for Heval's Morphe Patches on 2026-12-14 from hxreborn/morphe-patches (commit 55f4dc7),
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/NavigationTabs.java:
  * package renamed; shownCount() added for the collapsed-bar guard.
+ * 2026-12-18: Material's own active indicator is kept invisible inside the glass selection
+ * (hideIndicators), an icon Material already centred is left alone, icon sizes for the bar without
+ * labels (iconWidth, tallestIcon).
+ * 2026-12-18: the selected tab's label only (LabelsMode.SELECTED) where Material cannot do it.
  */
 package app.template.extension.fotmob.glass;
 
@@ -67,11 +71,63 @@ final class NavigationTabs {
 
     private final Set<Drawable> transparentRipples = Collections.newSetFromMap(new WeakHashMap<>());
 
+    private final int indicatorId;
+
+    private final Set<View> hiddenIndicators = Collections.newSetFromMap(new WeakHashMap<>());
+
     private ViewGroup row;
 
-    NavigationTabs(int iconId, int labelId) {
+    NavigationTabs(int iconId, int labelId, int indicatorId) {
         this.iconId = iconId;
         this.labelId = labelId;
+        this.indicatorId = indicatorId;
+    }
+
+    /**
+     * Keeps each tab's Material active indicator (the app's own pill behind the selected icon)
+     * invisible: the glass selection replaces it, and inside the tinted lens it showed as a dark
+     * box. Material only makes it visible again through setActiveIndicatorEnabled, so this runs on
+     * every pre-draw; INVISIBLE keeps the tab's layout unchanged.
+     */
+    void hideIndicators() {
+        if (this.indicatorId == 0) {
+            return;
+        }
+        for (View item : this.items) {
+            final View indicator = item.findViewById(this.indicatorId);
+            if (indicator != null && indicator.getVisibility() == View.VISIBLE) {
+                indicator.setVisibility(View.INVISIBLE);
+                this.hiddenIndicators.add(indicator);
+            }
+        }
+    }
+
+    /** Shows the indicators hidden by the bar again (the stock fallback after a failure). */
+    void restoreIndicators() {
+        for (View indicator : new ArrayList<>(this.hiddenIndicators)) {
+            if (indicator.getVisibility() == View.INVISIBLE) {
+                indicator.setVisibility(View.VISIBLE);
+            }
+        }
+        this.hiddenIndicators.clear();
+    }
+
+    /** The measured width of the tab's icon, or 0 without one. */
+    int iconWidth(View item) {
+        final View icon = icon(item);
+        return (icon != null) ? icon.getMeasuredWidth() : 0;
+    }
+
+    /** The measured height of the tallest tab icon, or 0 without icons. */
+    int tallestIcon() {
+        int tallest = 0;
+        for (View item : this.items) {
+            final View icon = icon(item);
+            if (icon != null) {
+                tallest = Math.max(tallest, icon.getMeasuredHeight());
+            }
+        }
+        return tallest;
     }
 
     List<View> items() {
@@ -138,12 +194,18 @@ final class NavigationTabs {
         return this.items.size();
     }
 
-    boolean showLabels(LabelsMode mode) {
+    /**
+     * Shows or hides the tab labels for the mode; true when something changed.
+     *
+     * @param selected with the SELECTED mode, the tab whose label stays; null when Material already
+     *                 shows only the selected label (every label is then left to Material)
+     */
+    boolean showLabels(LabelsMode mode, View selected) {
         boolean changed = false;
         final float fontScale = this.items.isEmpty() ? 1f
                 : this.items.get(0).getResources().getConfiguration().fontScale;
         for (View item : this.items) {
-            changed |= showLabel(item, mode.showsLabels());
+            changed |= showLabel(item, (selected == null) ? mode.showsLabels() : mode.showsLabel(item == selected));
             if (fontScale > 1f) {
                 changed |= fitLabel(item, fontScale);
             }
@@ -310,6 +372,12 @@ final class NavigationTabs {
             slot.setLayoutParams(params);
             return true;
         }
+        if (centeredByMaterial(params)) {
+            // Material's own icon-only layout (label visibility "unlabeled"): CENTER with equal
+            // margins. Rewriting it would differ from what Material re-applies on every tab switch,
+            // and its tab-switch transition would animate between the two (the icon jump).
+            return false;
+        }
         if (!this.baseGravities.containsKey(slot)) {
             this.baseGravities.put(slot, params.gravity);
             this.baseTopMargins.put(slot, params.topMargin);
@@ -321,6 +389,10 @@ final class NavigationTabs {
         params.topMargin = 0;
         slot.setLayoutParams(params);
         return true;
+    }
+
+    private static boolean centeredByMaterial(FrameLayout.LayoutParams params) {
+        return GlassConfig.centeredIcon(params.gravity, params.topMargin, params.bottomMargin);
     }
 
     private static View childOf(View item, View descendant) {

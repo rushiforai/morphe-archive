@@ -4,9 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.classDefForEach
-import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -15,8 +13,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-
-
 
 private const val PACKAGE_MANAGER    = "Landroid/content/pm/PackageManager;"
 private const val INSTALL_SOURCE_INFO = "Landroid/content/pm/InstallSourceInfo;"
@@ -104,7 +100,7 @@ private val ApplicationOnCreateFingerprint = Fingerprint(
 )
 
 @Suppress("unused")
-val spoofInstallSourcePatch = patch(
+val spoofInstallSourcePatch = bytecodePatch(
     name = "Spoof install source",
     description = """
         Makes the app think it was installed from a specific store (default: Google Play).
@@ -133,8 +129,6 @@ val spoofInstallSourcePatch = patch(
     ) { it == null || it.matches(Regex("^[a-z]\\w*(\\.[a-z]\\w*)+\$")) }
 
     extendWith("extensions/extension.mpe")
-
-    category("Compatibility")
 
     execute {
         val targetInstaller = installerPackageName ?: "com.android.vending"

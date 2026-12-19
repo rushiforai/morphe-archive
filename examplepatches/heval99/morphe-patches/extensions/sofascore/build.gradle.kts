@@ -15,6 +15,10 @@ android {
 
 dependencies {
     compileOnly(project(":extensions:hevalcontrols:core"))
+    // kotlin.jvm.functions.Function1 stub for the "Frosted glass" draw callbacks; the real
+    // interface comes from Sofascore, so the .mpe ships only the extension classes.
+    compileOnly(project(":extensions:sofascore:stub"))
+    testImplementation(project(":extensions:sofascore:stub"))
 
     // JVM unit tests of the pure-Java picker helpers (CountryIconsTest, CompetitionFilterTest, ShareLinkCleanerTest): .\gradlew :extensions:sofascore:testDebugUnitTest
     testImplementation(project(":extensions:hevalcontrols:core"))

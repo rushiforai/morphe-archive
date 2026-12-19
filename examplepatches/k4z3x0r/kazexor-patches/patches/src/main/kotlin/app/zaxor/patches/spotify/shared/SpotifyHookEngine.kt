@@ -1,13 +1,10 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/spicetify/morphe-patches, https://github.com/pablobaro/pablobaro-morphe-patches, https://github.com/sircoderin/morphe-patches (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/spotify/shared/SpotifyHookEngine.kt
-// Kotlin / Morphe Patcher 2.7 / Clean-room structural DEX engine for Spotify X0R:
+// Kotlin / Morphe Patcher 2.7 / structural DEX engine for Spotify X0R:
 //   - Application superclass onCreate() dynamic resolution & isApplied feature registration
 //   - Structural Remote-Config List-Builder ()Z getter runtime wrapper (zero hardcoded obfuscation)
 //   - Zero-reflection ProtobufList HomeStructure / BrowseStructure section filter injection
@@ -320,7 +317,7 @@ private fun readIntFieldNumbers(cd: ClassDef, names: Set<String>): List<Int> =
     }
 
 /**
- * Clean-room zero-reflection filter on `HomeStructure.sections_` (`ProtobufList<Section>`).
+ * zero-reflection filter on `HomeStructure.sections_` (`ProtobufList<Section>`).
  * Resolves `sections_`, `featureTypeCase_`, `*_FIELD_NUMBER`, and `ProtobufList.mutableCopyWithCapacity(I)`
  * structurally from DEX, then injects a synthetic static filter helper so `getSectionsList()` keeps
  * its original 1-register frame and returns a genuine `ProtobufList` subtype.

@@ -41,11 +41,23 @@ public final class RamblerWritingToolsPrompts {
         public final String key;
         public final String label;
         public final String summary;
+        final int labelResId;
+        final int summaryResId;
 
-        BuiltInStyle(String key, String label, String summary) {
+        BuiltInStyle(String key, String label, String summary, int labelResId, int summaryResId) {
             this.key = key;
             this.label = label;
             this.summary = summary;
+            this.labelResId = labelResId;
+            this.summaryResId = summaryResId;
+        }
+
+        public String displayLabel(Context context) {
+            return RamblerText.get(context, labelResId);
+        }
+
+        public String displaySummary(Context context) {
+            return RamblerText.get(context, summaryResId);
         }
     }
 
@@ -53,14 +65,22 @@ public final class RamblerWritingToolsPrompts {
 
     static {
         List<BuiltInStyle> styles = new ArrayList<BuiltInStyle>();
-        styles.add(new BuiltInStyle("proofread", "Proofread", "Fix grammar and spelling"));
-        styles.add(new BuiltInStyle("rephrase", "Rephrase", "Rewrite with fresh wording"));
-        styles.add(new BuiltInStyle("professional", "Professional", "Formal, work-ready tone"));
-        styles.add(new BuiltInStyle("friendly", "Friendly", "Warm and casual tone"));
-        styles.add(new BuiltInStyle("emojify", "Emojify", "Add expressive emojis"));
-        styles.add(new BuiltInStyle("elaborate", "Elaborate", "Expand with more detail"));
-        styles.add(new BuiltInStyle("shorten", "Shorten", "Condense into fewer words"));
-        styles.add(new BuiltInStyle("image", "Image", "Image style (when available)"));
+        styles.add(new BuiltInStyle("proofread", "Proofread", "Fix grammar and spelling",
+                R.string.rambler_wt_style_proofread_label, R.string.rambler_wt_style_proofread_summary));
+        styles.add(new BuiltInStyle("rephrase", "Rephrase", "Rewrite with fresh wording",
+                R.string.rambler_wt_style_rephrase_label, R.string.rambler_wt_style_rephrase_summary));
+        styles.add(new BuiltInStyle("professional", "Professional", "Formal, work-ready tone",
+                R.string.rambler_wt_style_professional_label, R.string.rambler_wt_style_professional_summary));
+        styles.add(new BuiltInStyle("friendly", "Friendly", "Warm and casual tone",
+                R.string.rambler_wt_style_friendly_label, R.string.rambler_wt_style_friendly_summary));
+        styles.add(new BuiltInStyle("emojify", "Emojify", "Add expressive emojis",
+                R.string.rambler_wt_style_emojify_label, R.string.rambler_wt_style_emojify_summary));
+        styles.add(new BuiltInStyle("elaborate", "Elaborate", "Expand with more detail",
+                R.string.rambler_wt_style_elaborate_label, R.string.rambler_wt_style_elaborate_summary));
+        styles.add(new BuiltInStyle("shorten", "Shorten", "Condense into fewer words",
+                R.string.rambler_wt_style_shorten_label, R.string.rambler_wt_style_shorten_summary));
+        styles.add(new BuiltInStyle("image", "Image", "Image style (when available)",
+                R.string.rambler_wt_style_image_label, R.string.rambler_wt_style_image_summary));
         BUILT_IN_STYLES = Collections.unmodifiableList(styles);
     }
 
@@ -190,10 +210,22 @@ public final class RamblerWritingToolsPrompts {
     public static final class StarterTemplate {
         public final String label;
         public final String instruction;
+        final int labelResId;
+        final int instructionResId;
 
-        StarterTemplate(String label, String instruction) {
+        StarterTemplate(String label, String instruction, int labelResId, int instructionResId) {
             this.label = label;
             this.instruction = instruction;
+            this.labelResId = labelResId;
+            this.instructionResId = instructionResId;
+        }
+
+        public String displayLabel(Context context) {
+            return RamblerText.get(context, labelResId);
+        }
+
+        public String displayInstruction(Context context) {
+            return RamblerText.get(context, instructionResId);
         }
     }
 
@@ -203,25 +235,39 @@ public final class RamblerWritingToolsPrompts {
         List<StarterTemplate> templates = new ArrayList<StarterTemplate>();
         templates.add(new StarterTemplate(
                 "Fix grammar",
-                "Fix grammar, spelling, and awkward phrasing while keeping my natural tone."));
+                "Fix grammar, spelling, and awkward phrasing while keeping my natural tone.",
+                R.string.rambler_wt_starter_fix_grammar_label,
+                R.string.rambler_wt_starter_fix_grammar_instr));
         templates.add(new StarterTemplate(
                 "Make concise",
-                "Make this shorter and clearer without losing any key information."));
+                "Make this shorter and clearer without losing any key information.",
+                R.string.rambler_wt_starter_concise_label,
+                R.string.rambler_wt_starter_concise_instr));
         templates.add(new StarterTemplate(
                 "Professional",
-                "Rewrite in a clear, polite, and professional tone."));
+                "Rewrite in a clear, polite, and professional tone.",
+                R.string.rambler_wt_starter_professional_label,
+                R.string.rambler_wt_starter_professional_instr));
         templates.add(new StarterTemplate(
                 "Casual & friendly",
-                "Rewrite in a warm, casual, and friendly tone."));
+                "Rewrite in a warm, casual, and friendly tone.",
+                R.string.rambler_wt_starter_casual_label,
+                R.string.rambler_wt_starter_casual_instr));
         templates.add(new StarterTemplate(
                 "Bullet points",
-                "Reorganize this into concise, easy-to-scan bullet points."));
+                "Reorganize this into concise, easy-to-scan bullet points.",
+                R.string.rambler_wt_starter_bullets_label,
+                R.string.rambler_wt_starter_bullets_instr));
         templates.add(new StarterTemplate(
                 "Translate to English",
-                "Translate this into natural, fluent English preserving the exact meaning."));
+                "Translate this into natural, fluent English preserving the exact meaning.",
+                R.string.rambler_wt_starter_translate_en_label,
+                R.string.rambler_wt_starter_translate_en_instr));
         templates.add(new StarterTemplate(
                 "Translate to French",
-                "Translate this into natural, fluent French preserving the exact meaning."));
+                "Translate this into natural, fluent French preserving the exact meaning.",
+                R.string.rambler_wt_starter_translate_fr_label,
+                R.string.rambler_wt_starter_translate_fr_instr));
         STARTER_TEMPLATES = Collections.unmodifiableList(templates);
     }
 
@@ -574,14 +620,18 @@ public final class RamblerWritingToolsPrompts {
     }
 
     public static String placementLabel(String placement) {
+        return placementLabel(null, placement);
+    }
+
+    public static String placementLabel(Context context, String placement) {
         String norm = normalizePlacement(placement);
         if (PLACEMENT_FIRST.equals(norm)) {
-            return "First (auto-run #1 saved prompt)";
+            return RamblerText.get(context, R.string.rambler_wt_placement_first);
         }
         if (PLACEMENT_AFTER_BUILTIN.equals(norm)) {
-            return "After built-in styles";
+            return RamblerText.get(context, R.string.rambler_wt_placement_after_builtin);
         }
-        return "Right after default style";
+        return RamblerText.get(context, R.string.rambler_wt_placement_after_first);
     }
 
     public static String normalizeStyleKey(String styleKey) {

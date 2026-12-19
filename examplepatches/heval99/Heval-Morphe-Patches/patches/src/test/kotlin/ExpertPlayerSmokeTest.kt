@@ -2,6 +2,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -79,7 +80,7 @@ class ExpertPlayerSmokeTest {
     }
 
     @Test
-    fun `Enable Premium marks the RevenueCat entitlement active`() {
+    fun `Enable Premium marks the RevenueCat entitlement active and injects one when none exists`() {
         val root = repoRoot()
         val apk = File(root, "apks/expertplayer/base.apk")
 
@@ -118,6 +119,58 @@ class ExpertPlayerSmokeTest {
         val p2 = ctor.implementation!!.registerCount - ins + 2
         assertEquals(p2, (first as OneRegisterInstruction).registerA, "the forced register must be p2 (isActive)")
         assertEquals(1, (first as NarrowLiteralInstruction).narrowLiteral, "isActive must be forced to 1")
+
+        // A never-purchased account has no EntitlementInfo objects, so the patch also adds a
+        // synthetic active entitlement into EntitlementInfos' all and active maps.
+        val synthetic = entitlementInfo.methods.singleOrNull { it.name == "morpheSyntheticEntitlement" }
+            ?: error("morpheSyntheticEntitlement helper was not added")
+        assertTrue(
+            synthetic.returnType == entitlementInfo.type &&
+                synthetic.instructions().firstOrNull()?.opcode == Opcode.NEW_INSTANCE &&
+                synthetic.instructions().any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    insn.opcode == Opcode.INVOKE_DIRECT_RANGE &&
+                        ref?.definingClass == entitlementInfo.type && ref.name == "<init>"
+                },
+            "morpheSyntheticEntitlement must construct and return an EntitlementInfo",
+        )
+        val withEntitlement = entitlementInfo.methods.singleOrNull { it.name == "morpheWithEntitlement" }
+            ?: error("morpheWithEntitlement helper was not added")
+        assertTrue(
+            withEntitlement.parameterTypes.map { it.toString() } == listOf("Ljava/util/Map;", entitlementInfo.type) &&
+                withEntitlement.returnType == "Ljava/util/Map;",
+            "morpheWithEntitlement must copy the all map and add the synthetic entitlement",
+        )
+        val infosCtor = classes.flatMap { cls ->
+            cls.methods.filter { method ->
+                method.name == "<init>" && method.parameterTypes.size == 2 &&
+                    method.parameterTypes[0].toString() == "Ljava/util/Map;" &&
+                    method.instructions().any { insn ->
+                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                        insn.opcode == Opcode.INVOKE_STATIC &&
+                            ref?.definingClass == entitlementInfo.type &&
+                            ref.name == "morpheSyntheticEntitlement"
+                    }
+            }
+        }.singleOrNull() ?: error("patched EntitlementInfos constructor not found")
+        val infosInsns = infosCtor.instructions()
+        assertTrue(
+            infosInsns.any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                insn.opcode == Opcode.INVOKE_INTERFACE && ref?.definingClass == "Ljava/util/Map;" &&
+                    ref.name == "put"
+            } &&
+                infosInsns.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    insn.opcode == Opcode.INVOKE_STATIC && ref?.name == "morpheWithEntitlement"
+                } &&
+                infosInsns.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                    insn.opcode == Opcode.IPUT_OBJECT && ref?.definingClass == infosCtor.definingClass &&
+                        ref?.type == "Ljava/util/Map;"
+                },
+            "EntitlementInfos constructor must add the synthetic entitlement to active and all maps",
+        )
     }
 }
 

@@ -193,6 +193,37 @@ public final class Fate {
         return Now.LIVE;
     }
 
+    /**
+     * The words for a comment that Reddit shows in its place among the other comments of
+     * a post, without its text: what Reddit itself says of it there, and nothing more.
+     * Nobody is asked anything for these.
+     *
+     * @param category Reddit's word for who took it down. Null: it says none.
+     * @param removed  Reddit marks it as removed
+     * @param takedown Reddit marks it as taken down by its own staff
+     * @param left     what Reddit left where the text was. Null: nothing.
+     */
+    static String inPlace(String category, boolean removed, boolean takedown, String left) {
+        if ("DELETED".equals(category)) return What.DELETED.words;
+        if ("MODERATOR".equals(category)) return What.MODERATOR.words;
+        if ("REDDIT".equals(category) || takedown) return What.REDDIT.words;
+        if (category != null) return What.REMOVED.words;
+        if (removed) return What.UNATTRIBUTED.words;
+        String plain = left == null ? "" : left.replace("\\", "").trim();
+        if (plain.equals("[deleted]")) return What.DELETED.words;
+        if (plain.equals("[removed]")) return What.UNATTRIBUTED.words;
+        if (plain.startsWith("[ Removed by Reddit")) return What.REDDIT.words;
+        return What.GONE.words;
+    }
+
+    /** What Reddit puts where a text was, or nothing at all. */
+    static boolean isPlaceholder(String text) {
+        if (text == null) return true;
+        String plain = text.replace("\\", "").trim();
+        return plain.isEmpty() || plain.equals("[removed]") || plain.equals("[deleted]")
+                || plain.startsWith("[ Removed by Reddit");
+    }
+
     private static Now ofPost(JSONObject now) {
         String type = text(now, "__typename");
         if (type == null) return Now.UNASKED;

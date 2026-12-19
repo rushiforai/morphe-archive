@@ -41,7 +41,7 @@ public final class RamblerCloseButton extends View implements ViewTreeObserver.O
         mask.setColor(Color.WHITE);
         setBackground(new RippleDrawable(
                 ColorStateList.valueOf((icon.getColor() & 0x00FFFFFF) | 0x26000000), null, mask));
-        setContentDescription("Cancel dictation");
+        setContentDescription(RamblerText.get(getContext(), R.string.rambler_close_cancel_dictation));
         setFocusable(true);
         setVisibility(INVISIBLE);
         setOnClickListener(view -> {

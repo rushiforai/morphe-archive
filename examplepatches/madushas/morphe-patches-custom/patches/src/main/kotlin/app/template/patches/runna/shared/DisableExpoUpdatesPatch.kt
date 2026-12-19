@@ -1,16 +1,19 @@
 package app.template.patches.runna.shared
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.returnEarly
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.template.patches.runna.RunnaKeys
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
+import app.template.patches.runna.settings.RUNNA_HOOKS
+import app.template.patches.runna.settings.markRunnaStatus
+import app.template.patches.runna.settings.runnaSettingsPatch
+import app.template.patches.runna.settings.wrapWithGate
 import com.android.tools.smali.dexlib2.AccessFlags
-
-
 
 /**
  * Matches expo-updates' enabled check, R8-renamed to
- * `expo.modules.updates.d$b.l(Context, Map): Boolean` in Runna 8.63.0.
+ * `expo.modules.updates.d$b.l(Context, Map): Boolean` in Runna 8.63.0 and 9.0.0.
  *
  * The method honours an override map entry named `enabled`, then reads the
  * `expo.modules.updates.ENABLED` meta-data value with
@@ -30,40 +33,46 @@ internal object ExpoUpdatesEnabledFingerprint : Fingerprint(
 
 /**
  * Switches Expo OTA updates off, the same state the app runs in with
- * `expo.modules.updates.ENABLED=false`.
+ * `expo.modules.updates.ENABLED=false`, behind a runtime switch.
  *
  * Runna's `app.config` ships `"updates": {"enabled": true, "url":
  * "https://u.expo.dev/f465c800-..."}` and expo-updates checks that endpoint on
  * launch. The downloaded update is a production JS bundle; on a later launch
  * expo-updates serves it instead of `assets/index.android.bundle`, which would
  * silently undo any bundle-side patching AND cost a network round trip on every
- * cold start (part of the reported slowness).
+ * cold start.
  *
  * `UpdatesController.initializeWithoutStarting` builds its configuration only
  * when `getUpdatesConfigurationValidationResult` reports `VALID`, and that
  * method returns `INVALID_NOT_ENABLED` as soon as the enabled check is false.
  * With no configuration the controller stays inactive and the React host keeps
- * loading the embedded asset, so forcing this getter to `false` stops the
- * download and the swap in one place.
- *
- * The manifest flag itself is not edited: a raw resource patch only
- * materialises the APK entries it asks ARSCLib for, and `AndroidManifest.xml`
- * is filtered out of the on-request set, so the binary manifest is not
- * available to that patch type.
+ * loading the embedded asset.
  */
 @Suppress("unused")
-internal val disableExpoUpdatesPatch = patch(
+internal val disableExpoUpdatesPatch = bytecodePatch(
     name = "Disable Expo OTA updates",
     description = "Stops the app from downloading a production JavaScript bundle over the " +
-        "embedded one on every launch. Required by bundle patches so a later Expo update " +
+        "patched one on every launch. Required by bundle patches so a later Expo update " +
         "cannot replace the patched JavaScript, and removes a network round trip from " +
-        "each cold start.",
+        "each cold start. On by default. Turn it off in Morphe settings > Performance.",
     default = true,
 ) {
     category("Performance")
     compatibleWith(COMPATIBILITY_RUNNA)
+    dependsOn(runnaSettingsPatch)
 
     execute {
-        ExpoUpdatesEnabledFingerprint.method.returnEarly(false)
+        val updatesClass = mutableClassDefBy("Lexpo/modules/updates/d\$b;")
+        updatesClass.wrapWithGate(
+            "l",
+            listOf("Landroid/content/Context;", "Ljava/util/Map;"),
+            "$RUNNA_HOOKS->disableExpoOta()Z",
+            // Gate on: report updates as disabled.
+            """
+            const/4 v1, 0x0
+            return v1
+            """.trimIndent(),
+        )
+        markRunnaStatus(RunnaKeys.EXPO_OTA)
     }
 }

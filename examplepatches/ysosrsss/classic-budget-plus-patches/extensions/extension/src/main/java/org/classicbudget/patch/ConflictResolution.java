@@ -11,6 +11,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Atomic resolution of supported differences in a plain transaction. */
@@ -29,9 +30,9 @@ final class ConflictResolution {
     private ConflictResolution() { }
 
     static boolean enabled(String folder) {
-        // Enable writes only after both clients and Windows have been qualified on isolated copies.
-        return PlusEdition.TEST_ONLY && folder != null
-            && folder.toUpperCase(java.util.Locale.ROOT).matches(".*(?:TEST|COPY).*");
+        // Qualified 8.12 on isolated copies, the real budget's copy, a phone and YNAB 4 Windows (c37-c40b);
+        // the user lifted the TEST-only limit 14.12. Every write still re-validates inside the native transaction.
+        return folder != null;
     }
 
     static int unresolved(Context context, String id, JSONObject records) throws Exception {
@@ -42,7 +43,7 @@ final class ConflictResolution {
                 String key = keys.next();
                 if (resolvedVersion(db, key) != null) continue;
                 JSONObject record = records.getJSONObject(key);
-                if (settledLater(db, record) || changedSince(db, record)) continue;
+                if (settledLater(db, record) || changedSince(db, record) || sameScheduledEntry(db, record)) continue;
                 unresolved++;
             }
             return unresolved;
@@ -72,6 +73,53 @@ final class ConflictResolution {
             }
         } catch (Exception unreadable) {
             // An unreadable record stays visible: the review screen reports it.
+            return false;
+        }
+    }
+
+    /** A transaction GUID that YNAB 4 makes from a schedule: "<schedule GUID>_<yyyy-MM-dd>_<n>". */
+    static final String SCHEDULED_GUID = ".+_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]+";
+
+    /**
+     * Two devices entered the same due schedule before seeing each other's change (14.12: this phone P-876 at
+     * 06:57, the other phone J-1438 at 09:54 with knowledge only up to P-873). YNAB 4 builds the transaction GUID
+     * from the schedule and the date, so both made the same transaction and the versions clash although every
+     * field is equal. Only that case counts: a scheduled GUID, the same schedule date and identical fields, still
+     * uncleared, unapproved, without a flag, split or transfer. Any other difference keeps the conflict visible.
+     */
+    static boolean sameScheduledEntry(SQLiteDatabase db, JSONObject record) {
+        try {
+            JSONObject payload = new JSONObject(record.getString("payload"));
+            JSONObject family = payload.getJSONObject("local");
+            JSONObject local = family.getJSONObject("row");
+            JSONObject incoming = payload.getJSONObject("incoming");
+            String guid = local.getString("guid");
+            if (!guid.matches(SCHEDULED_GUID)) return false;
+            if (!"transaction".equals(incoming.optString("entityType")) || !guid.equals(incoming.optString("entityId"))) return false;
+            if (incoming.optBoolean("isTombstone") || local.optInt("deleted") != 0) return false;
+            if (incoming.isNull("dateEnteredFromSchedule")) return false;
+            if (!sameText(local, "dateEnteredFromSchedule", incoming, "dateEnteredFromSchedule")) return false;
+            if (!sameText(local, "date", incoming, "date")) return false;
+            if (!sameText(local, "memo", incoming, "memo")) return false;
+            if (!sameText(local, "checkNo", incoming, "checkNumber")) return false;
+            long incomingAmount = new BigDecimal(incoming.getString("amount")).movePointRight(2).longValueExact();
+            if (local.getLong("amount") != incomingAmount) return false;
+            // As entered from a schedule: nothing cleared, approved or flagged on either side yet.
+            if (local.optInt("cleared") != 0 || !"Uncleared".equals(incoming.optString("cleared"))) return false;
+            if (local.optInt("accepted") != 0 || incoming.optBoolean("accepted")) return false;
+            if (local.optInt("flag", 0) != 0 || !incoming.isNull("flag")) return false;
+            if (!local.isNull("parentId") || !family.isNull("parent")) return false;
+            JSONArray parts = family.optJSONArray("subTransactions");
+            if (parts != null && parts.length() > 0) return false;
+            JSONArray incomingParts = incoming.optJSONArray("subTransactions");
+            if (incomingParts != null && incomingParts.length() > 0) return false;
+            if (!local.isNull("transferGuid") || !local.isNull("targAccountId")) return false;
+            if (!incoming.isNull("targetAccountId") || !incoming.isNull("transferTransactionId")) return false;
+            verifyReference(db, "accountTable", local, incoming, "accountId", "accountId");
+            verifyReference(db, "payeeTable", local, incoming, "payeeId", "payeeId");
+            return sameCategory(db, categoryId(local), incoming.isNull("categoryId") ? null : incoming.getString("categoryId"));
+        } catch (Exception different) {
+            // An unreadable record or any reference that does not match keeps the conflict for review.
             return false;
         }
     }

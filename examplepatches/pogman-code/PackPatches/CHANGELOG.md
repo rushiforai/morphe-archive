@@ -1,3 +1,27 @@
+## [1.2.0](https://github.com/pogman-code/PackPatches/compare/v1.1.0...v1.2.0) (2026-12-18)
+
+### ✨ New Features
+
+* add an estimated date field to the delivery form ([5ddf50e](https://github.com/pogman-code/PackPatches/commit/5ddf50eef36e6fccf00492c22e07d6a7312f2fd0))
+* show past estimated dates in the delivery list ([c0b5af7](https://github.com/pogman-code/PackPatches/commit/c0b5af7e7675008ae5f133244a88ac180b8ca130))
+* sort deliveries without status in the last status sort ([ec2f434](https://github.com/pogman-code/PackPatches/commit/ec2f434b98523e28ffd754a4454af64a83abcefe))
+
+### 🐛 Bug Fixes
+
+* sort accented category names alphabetically ([37cdc73](https://github.com/pogman-code/PackPatches/commit/37cdc73d95ec6c54f7728e52f88117306acc3ebf))
+
+## [1.2.0-dev.1](https://github.com/pogman-code/PackPatches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-18)
+
+### ✨ New Features
+
+* add an estimated date field to the delivery form ([5ddf50e](https://github.com/pogman-code/PackPatches/commit/5ddf50eef36e6fccf00492c22e07d6a7312f2fd0))
+* show past estimated dates in the delivery list ([c0b5af7](https://github.com/pogman-code/PackPatches/commit/c0b5af7e7675008ae5f133244a88ac180b8ca130))
+* sort deliveries without status in the last status sort ([ec2f434](https://github.com/pogman-code/PackPatches/commit/ec2f434b98523e28ffd754a4454af64a83abcefe))
+
+### 🐛 Bug Fixes
+
+* sort accented category names alphabetically ([37cdc73](https://github.com/pogman-code/PackPatches/commit/37cdc73d95ec6c54f7728e52f88117306acc3ebf))
+
 ## [1.1.0](https://github.com/pogman-code/PackPatches/compare/v1.0.0...v1.1.0) (2026-12-16)
 
 ### ✨ New Features

@@ -1,0 +1,276 @@
+{
+  "about": "Hand-curated half of the seam map: what code can't tell us. Keys match the app folders in the generated JSON. Keep factual; mark unknowns as null + an entry in `gaps`. Render with: node scripts/seam-map/render.mjs",
+  "engines": {
+    "ima-dai": {
+      "label": "Google IMA / DAI client SDK",
+      "shape": "The app's player asks Google's IMA SDK (client-side) or DAI (server-stitched pods) for ad breaks. The ad schedule surfaces in Java/Kotlin as cue points, ad-break lists or an AdsManager.",
+      "portable_seams": "Empty the cue-point / ad-break accessor; neuter AdsManager.start; null the SSAI AdsLoader getter; redirect live pods to a slate. Seams found in one IMA app usually port to the next (Fox One = Tubi-class)."
+    },
+    "ssai-manifest": {
+      "label": "Server-side stitching (SSAI) via manifest",
+      "shape": "The CDN stitches ads into the stream itself. The only client-visible trace is the manifest (ad periods, DateRanges, ID3/beacon tags) and the host names that serve it.",
+      "portable_seams": "Force a clean manifest (origin block, CDN fallback, ad-free URL swap); strip ad periods; or, for live passthrough SSAI, detect the break and MASK it (slate + mute)."
+    },
+    "proprietary": {
+      "label": "Proprietary native / JS ad engine",
+      "shape": "The ad decision lives in the app's own runtime — a native library, a JS VM inside a .so, or a WebView — not in a standard SDK.",
+      "portable_seams": "Find where the ad schedule crosses into the player (a response buffer, a JS function, an insertion-point accessor) and empty it there; native seams need re-pointing per version."
+    }
+  },
+  "apps": {
+    "primevideo": {
+      "engine": "proprietary",
+      "runtime": "libignite = WAMR AoT WASM runtime; player/timeline in QuickJS. v16 (6.24.x) removed the Java ad surface but left libignite's memcpy/memmove import slots unchanged, so the native GOT strip is still reachable there; it had never loaded on v16 because the loader fingerprint pinned accessFlags=[PUBLIC] against a `public final` onCreate (fixed 2026-11-07, device verification still pending). The Megablast Rust ad client is a DOWNLOADED .so.br blob, updatable server-side.",
+      "delivery": "Client-stitched: the app fetches an ad schedule (regolith / SGAI `getVideoAds` response, intraTitlePlaylist) and stitches ad pods into playback itself.",
+      "seam": "The regolith ad-playlist response inside libignite — intercepted by a native GOT/PLT hook (memcpy) and emptied; intraTitlePlaylist PATH1 skipped.",
+      "action": "Empty the ad playlist before the player sees it → the break is never scheduled.",
+      "patch_evidence": "`[rego] emptied playlist (~N ad(s), interior X bytes blanked)` + `PVKILL path=tv ads=N` at the moment each pod is fetched (2026-09-24 live: 1 pre-roll, 4 + 3 mid-roll ads emptied). v16 mid-roll kill: `inline: chapteringAdBreak parser located at +0x… (strings=… refs=…)` then `inline: chapteringAdBreak parser neutralized @… (…, located by scan)`; a working v16 session can otherwise be silent, since no break is requested.",
+      "device_signature": "When an ad DOES play (6.24.7 capture): decoder reconfigure (`Discard frames from previous generation`, `VideoResolutionChange`) + crop switch (title-specific, e.g. letterbox 960 → ad 1080) + ~27 `I/f Successfully uploaded metrics` in ~2 s from the app process. With the patch working: none of these at the marker, 0 metrics uploads.",
+      "drift": "v16 loader never fired because onCreate became `public final` vs an exact accessFlags match; the recorded fix (drop accessFlags) sat unapplied for weeks while docs blamed the v16 native move instead, so APPLY recorded drift fixes, don't just record them. Applied 2026-11-07; 6.24.7 device-confirmed and promoted to stable 2026-11-23; 6.24.13 still experimental, device verification pending. High-ad-region mid-roll truncation (#120) fixed in v1.37.4. #352 (Italy, Fire TV 4K Max, 6.24.7, 2026-12-01): a truncated mid-roll whose FIRST ad was the cut-off tail left one media-less ad (counters rego_trunc=1 rego_trunc_salv=1 rego_split=0) and the player failed PlaybackWaitingTimeout / InsufficientInMemoryBuffer after ~45 s; the #260 split refused for lack of a blanked gap, so split_off_first_tail now borrows the room from the tail's own blanked media.urls (`PVKILL path=tv-split-first`), device confirmation pending. 2026-12-11: 6.24.15+v16.0.1.422 added experimental (loader anchor OK, import slots intact, libignite 18.10 MB v7a). The v16 chapteringAdBreak mid-roll kill had been pinned to 6.24.7 v7a's address (0xdc00c0), so 6.24.13/6.24.15 skipped it with a prologue mismatch and arm64 never had it; it now locates the parser by shape on both ABIs (6.24.15: v7a 0xf2dc3c, arm64 0x134e4e8), device test pending.",
+      "gaps": [
+        "Timeline-action native symbols unresolved (Native_StartTimelineAction not in NativeSymbol table).",
+        "Live events (#381), answered 2026-12-11 (NBA, coffey, 6.24.15): breaks are stitched into the Sye feed (one UDP flow), so the chapteringAdBreak kill doesn't reach them (kill active, every break played). Device signature: decoder frame duration 16.7 -> 33.3 ms (60 -> 30 fps) at each ad start and back at the end, 7/7 breaks. Mask, not removal: opt-in experimental \"Prime Video live commercial-break slate\" reads frame cadence in media3 MediaCodecVideoRenderer.processOutputBuffer and mutes via MediaPipelineBackendEngine.setProperty(\"audioVolume\"). Patch evidence: MORPHE-PV-SLATE `cadence armed`, `PVLIVE break=on` / `break=off`, `slate shown mode=...`. Not yet run during a live game."
+      ]
+    },
+    "netflix": {
+      "engine": "proprietary",
+      "runtime": "JS VM inside libnetflix.so (V8 13.2, 32-bit).",
+      "delivery": "Ad metadata is produced and consumed in the app's JavaScript layer.",
+      "seam": "`getAdMetadata` in the JS bundle (wildcard MASTER re-anchor), plus the ad-kill script.",
+      "action": "Strip ad metadata so no ad is scheduled; household prompt handled separately (opt-in).",
+      "patch_evidence": "`KILL` tag: `PATCH V3-ADV ... verify=OK` and `PATCH V3-MASTER ... verify=OK` per copy of the ad code, with `V3: copy n patched ...` for each extra copy (at launch or in the `V3 follow-up` sweep); after a wake, a released copy or a periodic check hit, `REARM #n: ...` ending in `ad kill re-applied` or `no unpatched ad code`; `REARM check ok: ...` heartbeat about every 30 min.",
+      "device_signature": null,
+      "drift": "Anchor drift on 13.0.1 (re-anchored at getAdMetadata); #166 re-minify drift fixed v1.36.0 (wildcard MASTER) and v1.37.1. #370: ads return in a long-lived clone process after the TV wakes (edits verified ~23 h earlier, no restart); #369: same pattern on an onn 4K Plus after ~41 h. REARM re-applies the edits after a wake gap, when the patched bytes vanish, or when a periodic read-only check (5 min; 15 min on Amazon) finds an unpatched copy. #370 (Dec 10): a pre-roll at the first title ~2.4 min after launch, after copy 1 was dropped and its replacement re-patched by REARM; most likely a further copy built after the launch passes stopped. Every copy found is now patched, every patched copy is watched, and a follow-up sweep (15 s; 30 s on Amazon) runs for 10 min after the kill lands and after each REARM window. Household prompt is a TIMING wall for string patches — needs a load-hook.",
+      "gaps": [
+        "Pause-ad slips past PATCH B.",
+        "REARM and the follow-up sweep not yet device-verified; outside the follow-up windows, a rebuild while awake with the old copy intact is caught only at the next periodic check (up to 5 min, 15 on Amazon).",
+        "Device signature not captured."
+      ]
+    },
+    "disney": {
+      "engine": "proprietary",
+      "runtime": "Disney media player (legacy DSS SDK and new com.disney.dmp).",
+      "delivery": "VOD: SGAI/SSAI insertion points + ranges via `com.disney.dmp.internal.pbo.Insertion` (and the legacy DSS-SDK `Insertion`). LIVE is a SEPARATE channel: breaks arrive as HLS `#EXT-X-DATERANGE` interstitial tags (`CLASS=com.disney.media.break.v1` or `com.apple.hls.interstitial`) carrying START-DATE / END-DATE / PLANNED-DURATION / X-ASSET-LIST / X-COM-DISNEY-PAYLOAD, delivered to the player as `playlistRetrieved(DateTime, List<DateRange>)`. Live never travels through `Insertion`.",
+      "seam": "VOD: `Insertion` accessors `getPoints()` / `getRanges()` (legacy + DMP variants). LIVE: `playlistRetrieved(DateTime, List<DateRange>)` — R8-minified to `Lssc;->g(Lorg/joda/time/DateTime;Ljava/util/List;)V` on 26.20 (interface `Lnmh;`, logging decorator `Ljcl;->g`); parsed entirely in Java, so bytecode-reachable. Not patched: see docs/DISNEY_LIVE_AD_DELIVERY.md.",
+      "action": "VOD: return empty insertion points/ranges -> no breaks scheduled. 26.16: obfuscated MEL pause layer -> pause ad made optional. LIVE: nothing shipped. Two gates (`cub.p:Li08`, `cub.j:Z`) choose client-side `scheduleLiveInterstitials` (removable by filtering the DateRange list) vs passthrough (nothing scheduled -> mask only, as ESPN does). The measured ESPN-in-Disney+ stream takes the passthrough branch.",
+      "patch_evidence": null,
+      "device_signature": "LIVE passthrough: one continuous decoder session over ~25 min — 0 `C2VdecComponent`/`CCodec` lines, 0 decoder `onStopDone`, 1 `WVCdm` op, `PLAYING(3)` throughout, strictly monotonic position. VOD baseline over a comparable span: 1,744 codec lines, 12 stops, 421 `WVCdm` ops. The app emits none of its own `p97.w` logging in release, so logcat shows zero ad vocabulary either way.",
+      "drift": "Verified through 26.20.0+rc3-2026.11.02; 26.16 pause-ad needed an optional patch (#167). Live seam names `Lssc;`/`g` are R8 and drift every version — re-anchor on the in-method strings `com.disney.media.break.v1`, `X-COM-DISNEY-PAYLOAD`, `X-ASSET-LIST`.",
+      "gaps": [
+        "Re-anchor the 26.16+ pause-ad seam.",
+        "No runtime log line.",
+        "LIVE: no user-flagged commercial-break timestamp yet, so passthrough is consistent-with, not proven.",
+        "LIVE: pcap a break to see whether an X-ASSET-LIST URI is fetched (decides client-side vs passthrough).",
+        "LIVE: resolve what sets the gates cub.p / cub.j."
+      ]
+    },
+    "hbomax": {
+      "engine": "ssai-manifest",
+      "runtime": "WBD/Discovery player (`com.discovery.player.*`).",
+      "delivery": "SSAI: ads stitched server-side; manifests from media.max.com / gmss / fwmrm (FreeWheel).",
+      "seam": "Network origins (in-app block on media.max.com/gmss/fwmrm → clean `_fallback.mpd`) and the CDN-fallback coordinator (`isUsingAlternateCdn()` → true).",
+      "action": "Force the ad-free fallback manifest; Prefer Ad-Free Stream fixes the mid-roll 39999 fatal.",
+      "patch_evidence": null,
+      "device_signature": null,
+      "drift": "7.5.12 package rename; 7.7.0.78 dynamic-register fix (P2). Household prompt = server-side ExtraMember wall (not bytecode-beatable).",
+      "gaps": [
+        "Keep the opt-in origin-block OFF (fatals mid-roll).",
+        "Device signature not captured."
+      ]
+    },
+    "paramount": {
+      "engine": "ima-dai",
+      "runtime": "AVIA player (com.paramount.android.avia) + Google IMA / DAI.",
+      "delivery": "VOD: client ad decision. Live: full-service IMA-DAI → one stitched stream (no CDN-fallback seam).",
+      "seam": "VOD `shouldPlayAd()`; live: pod requests.",
+      "action": "VOD: shouldPlayAd → false. Live: pure slate-redirect (accepted ceiling — in-interceptor PTS alignment crashed weak hardware).",
+      "patch_evidence": null,
+      "device_signature": null,
+      "drift": "16.17 ANR fixed in v1.19.0; fingerprints hardened for 16.19. 17.3.0 (experimental): all three seams unchanged; VOD device-verified 2026-11-12, pause/mid-roll/live not yet re-verified.",
+      "gaps": [
+        "Device signature not captured."
+      ]
+    },
+    "pluto": {
+      "engine": "ssai-manifest",
+      "runtime": "Paramount's AVIA player (AviaPlayer.startExoplayer) over media3/ExoPlayer; Pluto stitcher sessions.",
+      "delivery": "SSAI via Pluto's stitcher: VOD sessions carry ad breaks; live streams carry ID3 ad beacons.",
+      "seam": "VOD: `StitcherSession.getAdBreaks()` + DASH ad-period strip (content-id rule + ad URL tokens) + beacon/pause/clickable-ad binders. Live: `ID3AdsBeaconTracker.consumeID3` as the break DETECTOR; the mute reads the ExoPlayer from the AviaPlayer captured at `AviaPlaybackController.<init>` and `AviaPlayer.startExoplayer`.",
+      "action": "VOD: remove ad breaks entirely. Live: mask the break (black cover + mute), lifted when the show returns.",
+      "patch_evidence": "`muteStream: OK` + `muteExo: OK` + `showCover` + `live ad break -> mask ON (mode=BOTH)` ~0.1 s after the first beacon; `live ad break -> mask OFF (last ad ended (QUARTILE_END, no next ad))` ~1.2 s after the last ad's QUARTILE_END (6.5 s no-tick fallback remains) (tag MORPHE-PLUTO-SLATE). VOD (tag MORPHE-DASH-MF): `ad rule: content-id [<title id>]`, one `period i … AD(token) | AD(not title) | keep` line per period, then `STRIPPED N ad periods (M by content id), kept K content, newDurationMs=…` (should equal the title's true runtime).",
+      "device_signature": "Live (2026-09-24 captures, 5.66.0): the app's OWN verbose log `V/ID3AdsBeaconTracker consumeID3: ID3Tag(creativeId=…, currentIndexSec=N, maximumIndexSec=30|15, typeFlags=[…])` every ~5 s per ad; `START_OF_MEDIA` = ad start, `QUARTILE_END` = ad end, creativeId changes per ad, next ad starts 80–104 ms after the previous QUARTILE_END. A decoder re-init at each splice. NOT a signature: resolution changes — HLS adaptive bitrate switches 720/360 all the time without ads.",
+      "drift": "#144 fixed (positive ad-detect + <40% guard); #147 resume fixed; #152 live mask shipped, mute fixed v1.35.1. #371: the 5.66 strip kept the ad formats first found on v17 (click-tracked clips, channel bumpers, reordered creative paths) because those fixes went to v17 only; v17's content-id rule and tokens ported to 5.66, and the slate's player mute now reads the ExoPlayer afresh each tick (the cached handle could be stale).",
+      "gaps": [
+        "#371 fixes not yet device-verified on 5.66 (no leanback test device): confirm the 5.66 period ids have the `<asset id>-<timestamp>` shape (`ad rule: content-id`), that the stripped runtime matches the film, and that `muteExo` silences the ad with `slate_stream_mute_off` set."
+      ]
+    },
+    "espn": {
+      "engine": "ssai-manifest",
+      "runtime": "ESPN player (MediaPlayerViewModel) with passthrough SSAI on live.",
+      "delivery": "Live: passthrough SSAI, breaks marked by DateRanges in the manifest. VOD: client flag.",
+      "seam": "Live: DateRanges × playhead → break detector. VOD: `isAdDisabled`. `ProgramData.eventId` feeds the scoreboard slate.",
+      "action": "Live: mask (animated slate + mute). VOD: ads disabled.",
+      "patch_evidence": "Tag MORPHE-ESPN-SLATE (slate on/off, mute, scoreboard).",
+      "device_signature": null,
+      "drift": "onProgramData needs an R8 -keep or NoSuchMethodError bounces live games.",
+      "gaps": [
+        "Device signature not captured."
+      ]
+    },
+    "mlbtv": {
+      "engine": "ima-dai",
+      "runtime": "MLB.tv player.",
+      "delivery": "Live: Google DAI pod serving (same shape as Paramount live).",
+      "seam": "Pod requests (slate-redirect near drop-in).",
+      "action": "Redirect live ad pods to a slate.",
+      "patch_evidence": "Tag MORPHE-MLB-ADBREAK.",
+      "device_signature": null,
+      "drift": null,
+      "gaps": [
+        "Early (recon-stage) seam.",
+        "Device signature not captured."
+      ]
+    },
+    "peacock": {
+      "engine": "ssai-manifest",
+      "runtime": "Peacock player with WebView + XTV client + OkHttp networking.",
+      "delivery": "DAI manifests via WebView (`/dai/pub/` paths).",
+      "seam": "Manifest URL (`/dai/pub/` → `/pub/`), XTV client setters, OkHttp builder.",
+      "action": "Swap to the ad-free manifest path; block ad hosts in OkHttp.",
+      "patch_evidence": "Extension log lines (see generated section).",
+      "device_signature": null,
+      "drift": null,
+      "gaps": [
+        "Live not covered.",
+        "Device signature not captured."
+      ]
+    },
+    "tubi": {
+      "engine": "ima-dai",
+      "runtime": "Fox IMA-DAI SDK.",
+      "delivery": "Client-side ad decisions through the Fox SDK.",
+      "seam": "SDK ad hooks 1/2/3/5/6 (per-version R8 class renames).",
+      "action": "Skip ads at the SDK boundary.",
+      "patch_evidence": null,
+      "device_signature": null,
+      "drift": "R8 renames classes each version → per-version re-pin map (10.36.5000 shipped 2026-09-29: ImagePauseAds l→m, TvWebFragment client Po→Ap, Rainmaker sf→Sf, NetworkResponse Mm/d→qn/d).",
+      "gaps": [
+        "No runtime log line.",
+        "Device signature not captured."
+      ]
+    },
+    "foxone": {
+      "engine": "ima-dai",
+      "runtime": "Same Fox IMA-DAI SDK as Tubi.",
+      "delivery": "Client-side via the Fox SDK.",
+      "seam": "Tubi hooks 1/2/3/5/6 are near drop-in; auto-skip-by-seek (dispatchAdPodStart + seekTo) explored.",
+      "action": "Skip ads.",
+      "patch_evidence": null,
+      "device_signature": null,
+      "drift": null,
+      "gaps": [
+        "Auto-skip-by-seek 3-patch WIP uncommitted.",
+        "Device signature not captured."
+      ]
+    },
+    "rte": {
+      "engine": "ima-dai",
+      "runtime": "24i player on media3 + IMA (VOD).",
+      "delivery": "Client-side IMA VOD ads.",
+      "seam": "Cue-points `long[]` (Hook3) and `AdsManager.start`.",
+      "action": "Empty cue points; neuter AdsManager.start. ⚠️ Neutering onAdsManagerLoaded HANGS.",
+      "patch_evidence": null,
+      "device_signature": null,
+      "drift": null,
+      "gaps": [
+        "No runtime log line.",
+        "Device signature not captured."
+      ]
+    },
+    "vix": {
+      "engine": "ima-dai",
+      "runtime": "IMA DAI pod serving (baked SSAI).",
+      "delivery": "Server-stitched pods via IMA DAI.",
+      "seam": "Cue-empty (+ clone build).",
+      "action": "Empty cues; clone to avoid keystore mismatch.",
+      "patch_evidence": null,
+      "device_signature": null,
+      "drift": "Device's ViX key ≠ CLI key → uninstall or clone.",
+      "gaps": [
+        "Parked; cue-empty built but unverified.",
+        "Device signature not captured."
+      ]
+    },
+    "twitchatv": {
+      "engine": "proprietary",
+      "runtime": "Starshot WebView player (Android TV build only).",
+      "delivery": "HLS with server-inserted ad segments + X-TV-TWITCH-AD-* signal tags; native IVS pre-roll.",
+      "seam": "WebView `shouldInterceptRequest` on playlists/segments.",
+      "action": "Blank-substitute ad segments with PTS smoothing (the client ceiling; zero-ads blocked by native pre-roll).",
+      "patch_evidence": "Extension log lines (see generated section).",
+      "device_signature": null,
+      "drift": "v9.0.0 is a native ExoPlayer build that predates Starshot → incompatible (#164).",
+      "gaps": [
+        "Device signature not captured."
+      ]
+    },
+    "mediaset": {
+      "engine": "proprietary",
+      "runtime": "Thin native shell: WebView runs Mediaset's remote React TV app (static1.mediasetplay.mediaset.it/app/ctv-lng/androidtv/), media3 ExoPlayer driven over Media3JavascriptBridge. No ad SDK in Java.",
+      "delivery": "Client-side: per play request the web app gets advData (engine FREEWHEEL or IMA) and calls FreeWheel (*.fwmrm.net) or a Google VMAP tag (pubads.g.doubleclick.net, optionally via SpringServe); pause/welcome display ads from gampad/adx. Ad media then goes to the native player.",
+      "seam": "Shell WebViewClient `shouldInterceptRequest` (BaseActivity$getClient$1) — every web-app request passes through it.",
+      "action": "Answer ad-decision hosts (fwmrm.net, doubleclick.net, springserve.com, 2mdn.net) with an empty 204 + CORS, so no ad is ever chosen.",
+      "patch_evidence": "logcat tag MediasetAds: `blocked ad call: <host><path>`.",
+      "device_signature": null,
+      "drift": "Seam is the shell's own Java (unobfuscated); ad logic is remote JS and can change without an APK update. Fallback seam: remote config keys freewheel.skipAdsVod / freewheel.skipAdsLive. Field-verified on 8.1.13 and 8.1.20 (#217): VOD and live ad-free on a free account.",
+      "gaps": [
+        "Device signature not captured (field test in Italy had no logcat)."
+      ]
+    },
+    "mediasetspain": {
+      "engine": "ima-dai",
+      "runtime": "Native leanback app (`es.mediaset.apptv`, mostly unobfuscated) on Mediaset's player SDK `com.mediaset.player_sdk_android` (ExoPlayer 2) and ad module `com.mediaset.videoads`. One build for Android TV and Fire TV (LEANBACK_LAUNCHER + Amazon permission). Not related to the phone app `com.mitelelite`.",
+      "delivery": "Client-side IMA VMAP: one AdsLoader.requestAds in BasePlayerFragment.onPlayerServiceBound, only when showPrerolls is true; VOD mid-rolls (PlayerVodFragment.playMidroll) start the same AdsManager. Live DAI channels go through PlayerLiveFragment.playDaiContent (server-stitched). Launch ad: AdActivity → VideoAdsComponent (IMA). Pause ad TVAdPauseView and in-content banner AdInContentView are image ads.",
+      "seam": "`BasePlayerFragment.preparePlayback(String, boolean)` (the only writer of adTag/showPrerolls), `AdActivity.initAds(String)`, `TVAdPauseView.showAdOnPause(AdDataResponse)`, `AdInContentView.showAdInContent(AdDataResponse)`.",
+      "action": "showPrerolls forced false, so onPlayerServiceBound takes its own no-ads branch (hideAdPlayer, onPlayerDidSetup after 2 s) and no IMA request is made; initAds calls the activity's own goToMainActivity (the onAdsError path); the two overlay methods return before showing anything.",
+      "patch_evidence": "logcat tag MediasetSpainAds: `pre-roll/mid-roll ads off (showPrerolls true -> false)`, `skipped the launch ad`, `skipped a pause ad`, `skipped an in-content banner ad`.",
+      "device_signature": null,
+      "drift": "All hooks pin unobfuscated SDK/app names. Static-only on 2.15.1 (#390): hooks verified in the decompiled smali, never run on a device. The earlier com.mitelelite phone patch (#393) was removed: wrong app, and its AdProviderConfig.enabled() cut looped live channels on a phone. Next lead for live: playDaiContent / isDai.",
+      "gaps": [
+        "Never installed or played on a device (Spain-only); Fire TV and Google TV both unverified.",
+        "Live DAI channels untouched.",
+        "Pause/banner ad image requests are still made; only the display is skipped."
+      ]
+    },
+    "discoveryplus": {
+      "engine": "ssai-manifest",
+      "runtime": "WBD Bolt/Beam player shared with HBO Max (`com.discovery.player.*`, `com.wbd.beam.player.*`, `com.wbd.adtech.bolt.*`); UI is You.i Engine (`CYI*` native logs).",
+      "delivery": "SSAI: ads stitched server-side into the DASH stream; ad-break timeline built from the GMSS/AdSparx payload. Nonlinear (overlay/pause) ads fetched by BoltDynamicAdFetcher.",
+      "seam": "`PlayableKt.getStreamInfo` (PRIMARY → FALLBACK remap), `TimelineStateKt.isAdBreakAlreadyWatched` (Beam GMSS seek mediator watched-state check), Bolt nonlinear request/fetch, live preroll entry builder. Free-tier gate: `IapManager.onStoreMarketplaceRetrievalCompleted` (Play storefront country → native PlatformIAPBroker → server-side welcome CTAs).",
+      "action": "Prefer the ad-free FALLBACK stream (verified present on the Italian free tier); otherwise mark every ad break watched so GmssSeekMediator.onRangeEnded skips it. Opt-in Store Country Override reports IT so the \"Naviga gratis\" free tier is offered.",
+      "patch_evidence": "`I/DplayStreamSelector: remapping PRIMARY -> FALLBACK stream` on every stream lookup; `W/PlatformIAPBroker: Country code available: IT` with Store Country Override.",
+      "device_signature": "Clean start: `c2.amlogic.avc.decoder.secure` from the first frame, BUFFERING → PLAYING at position 0 within ~1 s (onn 4K Plus, 2026-11-20).",
+      "drift": "22.1.0.71 is the first target. SsaiInfoTimelineBuilder is deliberately NOT suppressed (without a manifest filter the stitched ads would play as content). The welcome-screen options depend on the Google Play storefront country, not the IP: a US Play account or a re-signed app hides \"Naviga gratis\" even on an Italian IP (#334).",
+      "gaps": [
+        "Mid-roll breaks not reached in device testing (three ~30 s plays).",
+        "Non-DRM titles not tested.",
+        "Store Country Override effect on subscribers outside Italy unknown (kept opt-in)."
+      ]
+    },
+    "joyn": {
+      "engine": "proprietary",
+      "runtime": "Native Kotlin app (R8-obfuscated). Ads come from ProSiebenSat.1's own \"Ads Wrapper\" Ad SDK: a JS bundle in assets driven over a JS bridge (`AdSdkSender`/`AdSdkReceiver`). No Google IMA.",
+      "delivery": "Client-side: the Ad SDK instance is attached to the player when the player is built and drives the pre/mid-roll ad pods. The app has its own ad-free branch that logs \"Ads are disabled; skipping Ad SDK setup on the player\".",
+      "seam": "The player setup method (6.5.2-ATV: `Lv30/e;->c()`) reads an \"ads enabled\" Boolean and either attaches the Ad SDK or takes the ads-disabled branch. Anchored by reference: the class holding the ads-disabled log string (R8-merged log lambda, 6.5.2: `Lr30/y;`), then the method that constructs it and calls `Boolean.booleanValue()`, then the last booleanValue + move-result before the first lambda construction.",
+      "action": "Replace that move-result with `const/4 vX, 0x0`, so the player always takes the app's own ads-disabled branch and the Ad SDK is never attached. Same seam as hxreborn's phone \"Hide ads\" patch.",
+      "patch_evidence": null,
+      "device_signature": null,
+      "drift": "6.5.2-ATV-605282491 is the first target. hxreborn's phone patch fails on this TV build (#328): R8 merged the three log lambdas into one top-level switch class (no `$` suffix) and inlined the player factory into its caller.",
+      "gaps": [
+        "Not device-verified: playback needs a Joyn account, and NordVPN on the test TV could not get a German IP. The patched app installs and reaches the home screen on an onn 4K Plus.",
+        "Expected device signature (unconfirmed): the app's own log line \"Ads are disabled; skipping Ad SDK setup on the player\" at playback start.",
+        "Unknown whether live channels carry server-stitched ads that the Ad SDK only tracks."
+      ]
+    }
+  }
+}

@@ -553,7 +553,7 @@ final class YouTubeScrollToolbarHelper {
                         ? containsSearchEditText(appBar, 0)
                         : (hook != null && !hook.lastShouldScrollAway));
         boolean subpageAllowed = YouTubeAddonSettings.SCROLL_SUBPAGES.get()
-                || YouTubeLibraryIconHelper.isHomeTabSelected();
+                || YouTubeFullscreenFilter.isHomeTabSelected();
         boolean shouldScrollAway = isActive() && subpageAllowed && !pauseInSearch;
         boolean scrollChipBar = YouTubeAddonSettings.SCROLL_CHIP_BAR.get();
         int desiredFlags = resolveDesiredScrollFlags();

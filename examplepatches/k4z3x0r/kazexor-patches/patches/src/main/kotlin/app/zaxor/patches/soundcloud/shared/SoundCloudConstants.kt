@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/soundcloud/shared/SoundCloudConstants.kt
 
@@ -61,7 +57,7 @@ internal object SoundCloudConstants {
     val COMPATIBILITY = Compatibility(
         name = "SoundCloud",
         packageName = PACKAGE_NAME,
-        description = "SoundCloud 2026.12.04-release with KazeXor clean-room Aurora suite: Audio/Queue & Multi-SDK Ad Shield, 0.5x–2.5x Playback Speed & Pitch Studio, Non-Root 5-Band EQ & Loudness DSP, Clean ?si= Share Sanitizer, Clean Waveform & Repost Filter, Sunset/Lavender Icon Switcher, and Aurora v6.0 Control Hub.",
+        description = "SoundCloud 2026.12.04-release with KazeXor Aurora suite: Audio/Queue & Multi-SDK Ad Shield, 0.5x–2.5x Playback Speed & Pitch Studio, Non-Root 5-Band EQ & Loudness DSP, Clean ?si= Share Sanitizer, Clean Waveform & Repost Filter, Sunset/Lavender Icon Switcher, and Aurora v6.0 Control Hub.",
         appIconColor = 0xFF5500,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(

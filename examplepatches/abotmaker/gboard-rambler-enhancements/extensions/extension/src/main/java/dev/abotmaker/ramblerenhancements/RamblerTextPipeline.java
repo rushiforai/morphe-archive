@@ -1148,24 +1148,32 @@ public final class RamblerTextPipeline {
     }
 
     public static String formatDurationLabel(int seconds) {
+        return formatDurationLabel(null, seconds);
+    }
+
+    public static String formatDurationLabel(Context context, int seconds) {
         if (seconds <= 0) {
-            return "Gboard default";
+            return RamblerText.get(context, R.string.rambler_duration_gboard_default);
         }
         if (seconds % 60 == 0) {
             int mins = seconds / 60;
-            return mins + (mins == 1 ? " minute" : " minutes");
+            return RamblerText.quantity(context, R.plurals.rambler_duration_minutes, mins, mins);
         }
-        return seconds + " seconds";
+        return RamblerText.quantity(context, R.plurals.rambler_duration_seconds, seconds, seconds);
     }
 
     public static String formatDurationBadge(int seconds) {
+        return formatDurationBadge(null, seconds);
+    }
+
+    public static String formatDurationBadge(Context context, int seconds) {
         if (seconds <= 0) {
-            return "Default";
+            return RamblerText.get(context, R.string.rambler_duration_default);
         }
         if (seconds % 60 == 0) {
-            return (seconds / 60) + " min";
+            return RamblerText.format(context, R.string.rambler_duration_badge_min, seconds / 60);
         }
-        return seconds + "s";
+        return RamblerText.format(context, R.string.rambler_duration_badge_sec, seconds);
     }
 
     private static void logInfoSafely(String message) {

@@ -19,6 +19,7 @@ public final class HomeSelectionBar {
         } catch(Exception unavailable){return;}
         Switch toggle=new Switch(activity);toggle.setText("HOMEの複数選択ボタンを下部に表示（242）");
         SharedPreferences prefs=SettingsProfiles.prefs(activity);
+        toggle.setTag(SettingLinkEntry.KEY_TAG,KEY);
         toggle.setChecked(prefs.getBoolean(KEY,false));panel.addView(toggle);
         toggle.setOnCheckedChangeListener((view,on)->prefs.edit().putBoolean(KEY,on).apply());
         TextView help=new TextView(activity);help.setText("DAT落ちを選択・全て選択・全て解除・削除を下部へ移します。一覧の下端に操作バーの領域を確保します。");panel.addView(help);

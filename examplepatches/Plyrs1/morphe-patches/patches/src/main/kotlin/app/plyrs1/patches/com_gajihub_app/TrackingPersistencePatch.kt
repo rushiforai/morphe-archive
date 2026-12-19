@@ -11,9 +11,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 @Suppress("unused")
 val trackingPersistencePatch = patch(
     name = "Persistent Live Tracking",
-    description = "Auto-reposts the live tracking notification if dismissed on Android 14+ and " +
-            "automatically recovers live tracking when GajiHub is reopened after strict battery " +
-            "optimization or the OS stops the background service.",
+    description = "Auto-reposts the live tracking notification if dismissed on Android 14+, " +
+            "restarts the JS worker if the foreground service stays alive but tracking stalls, " +
+            "and automatically recovers live tracking when GajiHub is reopened after strict " +
+            "battery optimization or the OS stops the background service.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_GAJIHUB)

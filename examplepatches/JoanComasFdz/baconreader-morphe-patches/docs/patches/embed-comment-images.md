@@ -29,8 +29,9 @@ links point to.
 **Settings** (BaconReader → Settings → Patches, under "Images and videos"):
 - **Show images** (on by default): shows GIFs, image links and Imgur albums as images. Emotes show either way.
 - **Full width by default** (off by default): images in comments start at full width instead of up to 200×200.
-- **Long press to download** (on by default): a long press on an image saves it to Downloads/BaconReader. Off, a long
-  press does nothing, in comments, Reddit galleries and Imgur albums.
+- **Long press to download** (on by default): a long press on an image saves it to Downloads/BaconReader, and in a
+  Reddit gallery or an Imgur album asks "Download this media file?". Turned off, a long press does nothing in any of
+  them.
 - **Load images only on Wi-Fi** (off by default): on mobile data, images and video previews wait for a tap.
 - **Load images only when tapped** (off by default): images and video previews wait for a tap on every network, with
   "Tap to load image".

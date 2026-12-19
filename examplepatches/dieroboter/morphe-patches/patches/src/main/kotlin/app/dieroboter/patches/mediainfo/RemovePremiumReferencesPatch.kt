@@ -16,28 +16,52 @@ import org.w3c.dom.Node
 private val PREMIUM_STRINGS = setOf("premium_title", "premium_summary")
 
 /**
- * Every values file that defines the premium strings in 26.10: the default
- * file plus 14 locale overrides. The device locale selects the override
+ * Every values file that defines the premium strings in 26.12: the default
+ * file plus 38 locale overrides. The device locale selects the override
  * (English renders premium_summary as "Premium subscribers features", not
  * the default text), so blanking only the default file leaves the header
  * visible on any device whose locale has its own definition.
  */
 private val PREMIUM_STRING_FILES = listOf(
     "res/values/strings.xml",
+    "res/values-ar/strings.xml",
+    "res/values-be/strings.xml",
+    "res/values-bg/strings.xml",
+    "res/values-ca/strings.xml",
     "res/values-cs/strings.xml",
+    "res/values-da/strings.xml",
     "res/values-de/strings.xml",
+    "res/values-el/strings.xml",
     "res/values-en/strings.xml",
     "res/values-es/strings.xml",
+    "res/values-eu/strings.xml",
+    "res/values-fa/strings.xml",
     "res/values-fr/strings.xml",
+    "res/values-gl/strings.xml",
+    "res/values-hr/strings.xml",
+    "res/values-hu/strings.xml",
+    "res/values-hy/strings.xml",
     "res/values-id/strings.xml",
     "res/values-it/strings.xml",
     "res/values-ja/strings.xml",
+    "res/values-ka/strings.xml",
+    "res/values-ko/strings.xml",
+    "res/values-lt/strings.xml",
+    "res/values-nl/strings.xml",
+    "res/values-pl/strings.xml",
     "res/values-pt/strings.xml",
     "res/values-pt-rBR/strings.xml",
+    "res/values-ro/strings.xml",
     "res/values-ru/strings.xml",
+    "res/values-sk/strings.xml",
+    "res/values-sq/strings.xml",
+    "res/values-sv/strings.xml",
+    "res/values-th/strings.xml",
     "res/values-tr/strings.xml",
     "res/values-uk/strings.xml",
-    "res/values-zh-rCN/strings.xml"
+    "res/values-zh-rCN/strings.xml",
+    "res/values-zh-rHK/strings.xml",
+    "res/values-zh-rTW/strings.xml"
 )
 
 /** res/menu/menu_main.xml with the subscription item removed (stock content, decoded). */
@@ -64,7 +88,7 @@ private fun blankPremiumStrings(document: Document): Int {
 }
 
 /**
- * Remove premium references (MediaInfo 26.10).
+ * Remove premium references (MediaInfo 26.12).
  *
  * Two user-visible premium surfaces exist, and both are plain resources:
  *
@@ -90,7 +114,7 @@ private fun blankPremiumStrings(document: Document): Int {
  *   attributes - and the settings fragment looks its preferences up by
  *   their own keys, which works at any depth, so nothing misses it.
  *   Both strings are also blanked in every values file that defines
- *   them - the default file and all 14 locale overrides - so no premium
+ *   them - the default file and all 38 locale overrides - so no premium
  *   wording survives anywhere the strings might still be resolved.
  *
  * The menu rewrite is guarded: if the staged menu does not mention

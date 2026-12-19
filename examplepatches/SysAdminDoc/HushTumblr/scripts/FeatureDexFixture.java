@@ -742,6 +742,49 @@ public final class FeatureDexFixture {
     }
 
     /**
+     * The dashboard's host, Hide the dashboard tab row's dashboardTabRow. Its onViewCreated asks the
+     * tab host for the row of tabs, then looks up the edit tabs button and keeps it in a field, and
+     * one other method shows that button. Unless clean, the row goes to its hook right where it
+     * lands and the button's method asks its question first, returning at once on true. "missing"
+     * leaves the row's hook out, "wrong-register" hands it the view instead of the row, and
+     * "unguarded" asks the question without acting on the answer.
+     */
+    private static void dashboardTabRow(Map<String, List<Method>> classes, String variant) {
+        String host = "Lcom/tumblr/tabbeddashboard/fragments/TabbedDashboardHostFragment;", tabHost = "Lcom/tumblr/tabbedhost/fragment/TabHostFragment;",
+                tabLayout = "Lcom/google/android/material/tabs/TabLayout;", view = "Landroid/view/View;", imageView = "Landroid/widget/ImageView;",
+                hookOwner = BASE + "ui/DashboardTabRow;";
+        boolean hooked = !variant.equals("clean");
+        // onViewCreated(View, Bundle) has v0 to v2, then this in v3, the view in v4 and the bundle in v5.
+        List<Instruction> made = new ArrayList<>(List.of(
+                invoke(Opcode.INVOKE_VIRTUAL, ref(tabHost, "a5", tabLayout), 3),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 5)));
+        if (hooked && !variant.equals("missing"))
+            made.add(invoke(Opcode.INVOKE_STATIC, ref(hookOwner, "hideRow", VOID, view), variant.equals("wrong-register") ? 4 : 5));
+        made.addAll(List.of(
+                new ImmutableInstruction21c(Opcode.SGET, 0, new ImmutableFieldReference("Lcom/tumblr/R$id;", "configure_dashboard_tabs", "I")),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(view, "findViewById", view, "I"), 4, 0),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+                new ImmutableInstruction21c(Opcode.CHECK_CAST, 0, new ImmutableTypeReference(imageView)),
+                member(Opcode.IPUT_OBJECT, 0, 3, host, "y", imageView),
+                end()));
+        // The button's method has v0 and v1, then this in v2.
+        List<Instruction> shows = new ArrayList<>();
+        if (hooked) {
+            shows.add(invoke(Opcode.INVOKE_STATIC, ref(hookOwner, "skipEditButton", "Z")));
+            shows.add(new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0));
+            if (!variant.equals("unguarded")) shows.addAll(List.of(new ImmutableInstruction21t(Opcode.IF_EQZ, 0, 3), end()));
+        }
+        shows.addAll(List.of(member(Opcode.IGET_OBJECT, 0, 2, host, "y", imageView), new ImmutableInstruction11n(Opcode.CONST_4, 1, 0),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(view, "setVisibility", VOID, "I"), 0, 1), end()));
+        classes.put(host, List.of(method(host, "onViewCreated", VOID, false, 6, made, view, "Landroid/os/Bundle;"),
+                method(host, "q6", VOID, false, 3, shows)));
+        if (hooked) classes.put(hookOwner, List.of(
+                method(hookOwner, "hideRow", VOID, true, 2, List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), end()), view),
+                method(hookOwner, "skipEditButton", "Z", true, 1,
+                        List.of(readiness(), new ImmutableInstruction11x(Opcode.MOVE_RESULT, 0), new ImmutableInstruction11x(Opcode.RETURN, 0)))));
+    }
+
+    /**
      * The four places the Blaze buttons on posts are answered, Hide Blaze prompts' blazeButtons: the
      * show-Blaze getter of the row under your own posts (found through its printout), the can-Blaze
      * getter a post menu asks before it reads the Blaze label, the share sheet's can_blaze test and
@@ -1053,6 +1096,14 @@ public final class FeatureDexFixture {
             unreadDots(classes, variant);
             smallCase(root, "feature-small-unread-" + variant, classes, "hideUnreadDots", variant.equals("good") ? ""
                     : variant.equals("missing") ? "has 0 calls" : "doesn't take what its rule hands it");
+        }
+        for (String variant : List.of("good", "missing", "wrong-register", "unguarded")) {
+            reset(); enable("hideDashboardTabRow");
+            Map<String, List<Method>> classes = new LinkedHashMap<>(settings);
+            dashboardTabRow(classes, variant);
+            smallCase(root, "feature-small-tab-row-" + variant, classes, "hideDashboardTabRow", variant.equals("good") ? ""
+                    : variant.equals("missing") ? "has 0 calls" : variant.equals("wrong-register") ? "doesn't take what its rule hands it"
+                    : "isn't asked first thing");
         }
         // The clean target has all four Blaze answers, so a build that skips them, the capability off, is refused too.
         for (String variant : List.of("good", "missing", "wrong-register", "uncontrolled", "false-capability")) {
@@ -1673,6 +1724,7 @@ public final class FeatureDexFixture {
         tagBlogLinks(clean, "clean");
         footerButtons(clean, "", "clean");
         unreadDots(clean, "clean");
+        dashboardTabRow(clean, "clean");
         blazeButtons(clean, "clean");
         timestamps(clean, "clean");
         imageDescriptions(clean, "clean");

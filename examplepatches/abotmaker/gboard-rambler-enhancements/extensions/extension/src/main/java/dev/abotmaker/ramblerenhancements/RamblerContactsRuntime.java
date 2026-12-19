@@ -36,6 +36,7 @@ public final class RamblerContactsRuntime {
     public enum SyncStatus {
         ADDED,
         UP_TO_DATE,
+        DISABLED,
         NO_PERMISSION,
         STORE_NOT_READY,
         BUSY,
@@ -76,7 +77,8 @@ public final class RamblerContactsRuntime {
             return;
         }
         RamblerFlagRuntime.seedAndRefreshIfNeeded(context);
-        if (!RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
+        if (!RamblerDynamicConfig.FEATURE_CONTACT_NAMES
+                || !RamblerEnhancementsSettings.readAutoSyncContactsEnabled(context)) {
             return;
         }
         if (!RUNNING.compareAndSet(false, true)) {
@@ -87,7 +89,7 @@ public final class RamblerContactsRuntime {
                 : context;
         Thread worker = new Thread(() -> {
             try {
-                seed(app, READY_ATTEMPTS, READY_INTERVAL_MS);
+                seed(app, READY_ATTEMPTS, READY_INTERVAL_MS, true);
             } catch (Throwable error) {
                 Log.w(TAG, "Adding contact names to Rambler failed", error);
             } finally {
@@ -123,7 +125,7 @@ public final class RamblerContactsRuntime {
         Thread worker = new Thread(() -> {
             SyncResult result;
             try {
-                result = seed(app, MANUAL_SYNC_ATTEMPTS, MANUAL_SYNC_INTERVAL_MS);
+                result = seed(app, MANUAL_SYNC_ATTEMPTS, MANUAL_SYNC_INTERVAL_MS, false);
             } catch (Throwable error) {
                 Log.w(TAG, "Manual contact sync failed", error);
                 result = new SyncResult(SyncStatus.ERROR, 0);
@@ -155,11 +157,19 @@ public final class RamblerContactsRuntime {
     }
 
     public static boolean resetSeededMemory(Context context) {
-        return RamblerEnhancementsSettings.clearSeededContacts(context);
+        boolean disabled = RamblerEnhancementsSettings.writeAutoSyncContactsEnabled(context, false);
+        boolean cleared = RamblerEnhancementsSettings.clearSeededContacts(context);
+        return disabled && cleared;
     }
 
-    private static SyncResult seed(Context context, int attempts, long intervalMs)
+    static SyncResult seed(
+            Context context, int attempts, long intervalMs, boolean requireAutoSyncEnabled)
             throws InterruptedException {
+        if (requireAutoSyncEnabled
+                && !RamblerEnhancementsSettings.readAutoSyncContactsEnabled(context)) {
+            Log.i(TAG, "Auto-sync contact names is disabled; skipping automatic contact import");
+            return new SyncResult(SyncStatus.DISABLED, 0);
+        }
         if (!hasContactsPermission(context)) {
             Log.i(TAG, "Contacts access not granted; no contact names added");
             return new SyncResult(SyncStatus.NO_PERMISSION, 0);
@@ -172,13 +182,25 @@ public final class RamblerContactsRuntime {
         if (fresh.isEmpty()) {
             return new SyncResult(SyncStatus.UP_TO_DATE, 0);
         }
+        final boolean[] abortedByDisable = {false};
         if (!addWhenReady(
-                () -> RamblerMuseStatsBridge.addWords(context, fresh),
+                () -> {
+                    if (requireAutoSyncEnabled
+                            && !RamblerEnhancementsSettings.readAutoSyncContactsEnabled(context)) {
+                        abortedByDisable[0] = true;
+                        return true;
+                    }
+                    return RamblerMuseStatsBridge.addWords(context, fresh);
+                },
                 attempts,
                 intervalMs)) {
             Log.w(TAG, "MUSE_STATS store not ready; " + fresh.size()
                     + " contact names will be added next start");
             return new SyncResult(SyncStatus.STORE_NOT_READY, 0);
+        }
+        if (abortedByDisable[0]) {
+            Log.i(TAG, "Auto-sync contact names was disabled before seeding completed; aborted");
+            return new SyncResult(SyncStatus.DISABLED, 0);
         }
         seeded.addAll(fresh);
         RamblerEnhancementsSettings.writeSeededContacts(context, seeded);

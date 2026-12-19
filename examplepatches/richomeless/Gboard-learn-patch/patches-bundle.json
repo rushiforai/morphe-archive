@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T02:49:34",
-  "description": "## [1.14.0](https://github.com/richomeless/Gboard-learn-patch/compare/v1.13.0...v1.14.0) (2026-12-18)\n\n### ✨ New Features\n\n* add OTP auto copy patch ([e730a69](https://github.com/richomeless/Gboard-learn-patch/commit/e730a69527c110ebed30ae667508ff7ec36f2b23))",
-  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.14.0/patches-1.14.0.mpp",
+  "created_at": "2026-12-18T10:06:25",
+  "description": "## [1.14.2](https://github.com/richomeless/Gboard-learn-patch/compare/v1.14.1...v1.14.2) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **ui:** put the scroll thumb on the screen edge like Gboard ([f35c90c](https://github.com/richomeless/Gboard-learn-patch/commit/f35c90c4b60d8c3b7680f6636e4bfce9c6538af8))",
+  "download_url": "https://github.com/richomeless/Gboard-learn-patch/releases/download/v1.14.2/patches-1.14.2.mpp",
   "signature_download_url": "",
-  "version": "1.14.0"
+  "version": "1.14.2"
 }

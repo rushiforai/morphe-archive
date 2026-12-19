@@ -7,9 +7,18 @@ import app.template.patches.sofascore.controls.SOFASCORE_EXTERNAL_LINKS
 import app.template.patches.sofascore.controls.SOFASCORE_HOUR_FORMAT
 import app.template.patches.sofascore.controls.SOFASCORE_SCREEN_CALM
 import app.template.patches.sofascore.controls.SOFASCORE_SHARE_LINKS
+import app.template.patches.sofascore.controls.SOFASCORE_SHORTCUT
 import app.template.patches.sofascore.layout.HIDE_AI_INSIGHTS
 import app.template.patches.sofascore.layout.HIDE_TICKET_TRACKER
-import app.template.patches.sofascore.misc.font.SOFASCORE_FONT_FILES
+import app.template.patches.sofascore.misc.font.CUSTOM_FONT_BOLD_RESOURCE
+import app.template.patches.sofascore.misc.font.CUSTOM_FONT_MEDIUM_RESOURCE
+import app.template.patches.sofascore.misc.font.CUSTOM_FONT_RESOURCE
+import app.template.patches.sofascore.misc.font.FontSlotWeight
+import app.template.patches.sofascore.misc.font.SOFASCORE_FONTS
+import app.template.patches.sofascore.misc.font.fontFamilyXml
+import app.template.patches.sofascore.misc.font.readFontInfo
+import com.reandroid.arsc.chunk.TableBlock
+import com.reandroid.arsc.chunk.xml.ResXmlDocument
 import app.template.patches.sofascore.misc.links.OPEN_LINKS_IN_BROWSER
 import app.template.patches.sofascore.misc.lists.COMPACT_MATCH_LISTS
 import app.template.patches.sofascore.misc.screen.KEEP_SCREEN_ON
@@ -39,6 +48,14 @@ import app.template.patches.sofascore.layout.MAIN_TAB_FEATURES
 import app.template.patches.sofascore.layout.MATCH_TAB_FEATURES
 import app.template.patches.sofascore.layout.DEFAULT_MATCH_TAB_FEATURES
 import app.template.patches.sofascore.layout.DEFAULT_MATCH_TAB_TITLES
+import app.template.patches.sofascore.layout.DEFAULT_COMPETITION_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_COMPETITION_TAB_TITLES
+import app.template.patches.sofascore.layout.DEFAULT_TEAM_TAB_FEATURES
+import app.template.patches.sofascore.layout.DEFAULT_TEAM_TAB_TITLES
+import app.template.patches.sofascore.layout.LEAGUE_ACTIVITY_CLASS
+import app.template.patches.sofascore.layout.TEAM_ACTIVITY_CLASS
+import app.template.patches.sofascore.details.MATCH_CARDS
+import app.template.patches.sofascore.details.MATCH_CARD_FEATURES
 import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_DAY
 import app.template.patches.sofascore.misc.theme.COLOUR_BLIND_NIGHT
 import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
@@ -66,7 +83,12 @@ import app.template.patches.sofascore.competitions.HIDDEN_COMPETITIONS
 import app.template.patches.sofascore.countries.COMPETITION_FILTER
 import app.template.patches.sofascore.countries.COUNTRY_FILTER
 import app.template.patches.sofascore.countries.HIDDEN_COUNTRIES
-import app.template.patches.sofascore.countries.NETWORK_COROUTINE_API
+import app.template.patches.sofascore.countries.CATEGORY_SCHEDULED_EVENTS_PATH
+import app.template.patches.sofascore.countries.DATE_POPULAR_EVENTS_PATH
+import app.template.patches.sofascore.countries.INDEXED_EVENTS_PAGE_PATH
+import app.template.patches.sofascore.countries.SPORT_LIVE_EVENTS_PATH
+import app.template.patches.sofascore.countries.UNIQUE_TOURNAMENT_SCHEDULED_EVENTS_PATH
+import app.template.patches.sofascore.countries.annotationStrings
 import app.template.patches.sofascore.countries.COLLAPSIBLE_CATEGORY_PREFIX
 import app.template.patches.sofascore.countries.QUICK_HIDE
 import app.template.patches.sofascore.countries.QUICK_HIDE_CLASS
@@ -94,9 +116,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -178,6 +202,9 @@ private val SOFASCORE_PATCHES = setOf(
     "Hide sports",
     "Start sport",
     "Default match tab",
+    "Default competition tab",
+    "Default team tab",
+    "Hide match cards",
     "Date order",
     "Slower widget refresh",
     "Spoiler-free mode",
@@ -201,6 +228,7 @@ private const val GLOBAL_SETTINGS = "Landroid/provider/Settings\$Global;"
 private const val WIDGET_REFRESH_WORKER = "Lcom/sofascore/results/service/WidgetPeriodicRefreshWorker;"
 
 private const val SETTINGS_FRAGMENT = "Lcom/sofascore/results/settings/SettingsFragment;"
+private const val MAIN_ACTIVITY = "Lcom/sofascore/results/main/MainActivity;"
 private const val HEVAL_EXTENSION = "Lapp/template/extension/hevalcontrols/"
 
 /**
@@ -212,6 +240,9 @@ private val HEVAL_FEATURES: List<HevalFeature> = listOf(HIDE_AI_INSIGHTS) +
     SPORT_FEATURES.map { it.second } +
     START_SPORT_FEATURES.map { it.second } +
     DEFAULT_MATCH_TAB_FEATURES.map { it.second } +
+    DEFAULT_COMPETITION_TAB_FEATURES.map { it.second } +
+    DEFAULT_TEAM_TAB_FEATURES.map { it.second } +
+    MATCH_CARD_FEATURES.map { it.second } +
     DATE_ORDER_FEATURES +
     DISABLE_RATING_PROMPTS +
     BLOCK_MARKETING_NOTIFICATIONS +
@@ -322,6 +353,64 @@ class SofascoreSmokeTest {
     }
 
     private fun Instruction.call(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+    /**
+     * Whether [register] is written before it is read on every path from instruction [start]: fall-through,
+     * branch and switch targets, and the catch handlers covering each instruction that can throw. Wide
+     * reads of the register below count as reads.
+     */
+    private fun Method.registerDeadAt(register: Int, start: Int): Boolean {
+        val impl = implementation!!
+        val insns = impl.instructions.toList()
+        val offsets = insns.runningFold(0) { offset, instruction -> offset + instruction.codeUnits }
+        val indexAt = offsets.withIndex().associate { (i, offset) -> offset to i }
+        val handlers = impl.tryBlocks.map { block ->
+            Triple(block.startCodeAddress, block.startCodeAddress + block.codeUnitCount, block.exceptionHandlers.map { it.handlerCodeAddress })
+        }
+        fun Instruction.writes(): Int? =
+            if (opcode.setsRegister() && opcode != Opcode.CHECK_CAST) (this as? OneRegisterInstruction)?.registerA else null
+        fun Instruction.reads(): List<Int> {
+            val all = when (this) {
+                is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+                is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+                is ThreeRegisterInstruction -> listOf(registerA, registerB, registerC)
+                is TwoRegisterInstruction -> listOf(registerA, registerB)
+                is OneRegisterInstruction -> listOf(registerA)
+                else -> emptyList()
+            }
+            // *_2ADDR forms read their A register as well as writing it.
+            val read = if (writes() != null && !opcode.name.endsWith("_2ADDR")) all.drop(1) else all
+            val wide = opcode.name.let { "WIDE" in it || "LONG" in it || "DOUBLE" in it }
+            return if (wide) read + read.map { it + 1 } else read
+        }
+        val seen = HashSet<Int>()
+        val work = ArrayDeque(listOf(start))
+        while (work.isNotEmpty()) {
+            val i = work.removeLast()
+            if (i !in insns.indices || !seen.add(i)) continue
+            val insn = insns[i]
+            if (register in insn.reads()) return false
+            if (insn.opcode.canThrow()) {
+                handlers.filter { (from, to, _) -> offsets[i] in from until to }
+                    .forEach { (_, _, targets) -> targets.forEach { indexAt[it]?.let(work::add) } }
+            }
+            if (insn.writes() == register) continue
+            when {
+                insn.opcode == Opcode.PACKED_SWITCH || insn.opcode == Opcode.SPARSE_SWITCH -> {
+                    val payload = insns[indexAt.getValue(offsets[i] + (insn as OffsetInstruction).codeOffset)] as SwitchPayload
+                    payload.switchElements.forEach { work.add(indexAt.getValue(offsets[i] + it.offset)) }
+                    work.add(i + 1)
+                }
+                insn.opcode == Opcode.FILL_ARRAY_DATA -> work.add(i + 1)
+                insn is OffsetInstruction -> {
+                    work.add(indexAt.getValue(offsets[i] + insn.codeOffset))
+                    if (insn.opcode.canContinue()) work.add(i + 1)
+                }
+                insn.opcode.canContinue() -> work.add(i + 1)
+            }
+        }
+        return true
+    }
 
     /** Index of the instruction the branch at [index] jumps to. */
     private fun List<Instruction>.branchTarget(index: Int): Int {
@@ -447,6 +536,125 @@ class SofascoreSmokeTest {
         check(onViewCreated.instructions().count { it.call()?.definingClass == SOFASCORE_CONTROLS_ENTRY } == 1) {
             "addRow is called more than once"
         }
+
+        // 5. #264: MainActivity.onCreateOptionsMenu passes the Menu (p1, the stock inflate target)
+        // to addToMenu right after the single MenuInflater.inflate; the stock findItem code follows.
+        val optionsMenu = (byType[MAIN_ACTIVITY] ?: error("$MAIN_ACTIVITY not found")).methods.single {
+            it.name == "onCreateOptionsMenu" && it.params() == listOf("Landroid/view/Menu;")
+        }
+        val menuInsns = optionsMenu.instructions()
+        val menuP1 = optionsMenu.implementation!!.registerCount - 1
+        val inflates = menuInsns.withIndex().filter { it.value.call()?.let { c -> c.definingClass == "Landroid/view/MenuInflater;" && c.name == "inflate" } == true }
+        check(inflates.size == 1) { "onCreateOptionsMenu inflates ${inflates.size} menus" }
+        val inflateAt = inflates.single().index
+        check((menuInsns[inflateAt] as FiveRegisterInstruction).registerE == menuP1) { "the stock inflate no longer targets p1" }
+        val shortcut = menuInsns.getOrNull(inflateAt + 1)
+        check(shortcut?.opcode == Opcode.INVOKE_STATIC_RANGE && shortcut.call()?.definingClass == SOFASCORE_SHORTCUT &&
+            shortcut.call()?.name == "addToMenu" && shortcut.call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/Menu;") &&
+            (shortcut as RegisterRangeInstruction).startRegister == menuP1 && shortcut.registerCount == 1
+        ) { "onCreateOptionsMenu does not call addToMenu(p1) after inflate; got ${shortcut?.opcode} ${shortcut?.call()}" }
+        check(menuInsns.getOrNull(inflateAt + 3)?.call()?.name == "findItem") { "onCreateOptionsMenu: stock findItem moved" }
+        check(menuInsns.count { it.call()?.definingClass == SOFASCORE_SHORTCUT } == 1) { "addToMenu is called more than once" }
+        check("menu_profile" in byType.getValue(SOFASCORE_SHORTCUT).methods.flatMap { it.strings() }) {
+            "PatchSettingsShortcut does not look up menu_profile"
+        }
+        check("${HEVAL_EXTENSION}ui/ProfileShortcut;" in byType) { "ProfileShortcut is not in the patched dex" }
+    }
+
+    /**
+     * Use custom font: every stock font resource keeps its name and id but now holds a font-family XML that points
+     * at the added custom font resource with the weight the resource stands for. [variable] is the variable font
+     * file (wght 300-800, wdth 80-100), [staticBold] the static bold file.
+     */
+    private fun assertCustomFont(stock: File, patched: File, variable: File, staticBold: File) {
+        fun table(apk: File) = ZipFile(apk).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
+        val stockTable = table(stock)
+        val patchedTable = table(patched)
+        fun font(table: TableBlock, name: String) = table.getLocalResource("font", name) ?: error("font/$name is not in resources.arsc")
+        val stockIds = SOFASCORE_FONTS.map { font(stockTable, it.name).resourceId }.toSet()
+        check(stockIds.size == 9) { "expected nine stock font ids, got $stockIds" }
+
+        // The added resources: the variable font (.ttf) and the static bold file (.otf, CFF); no medium file was given.
+        val added = mapOf(
+            "res/font/$CUSTOM_FONT_RESOURCE.ttf" to variable.readBytes(),
+            "res/font/$CUSTOM_FONT_BOLD_RESOURCE.otf" to staticBold.readBytes(),
+        )
+        for ((name, path) in listOf(CUSTOM_FONT_RESOURCE to added.keys.first(), CUSTOM_FONT_BOLD_RESOURCE to added.keys.last())) {
+            val entry = font(patchedTable, name)
+            check(entry.resourceId !in stockIds && entry.resourceId ushr 16 == 0x7f09) { "font/$name got id 0x%08x".format(entry.resourceId) }
+            check(entry.stringValues.asSequence().toList() == listOf(path)) { "font/$name points at ${entry.stringValues.asSequence().toList()}" }
+        }
+        check(patchedTable.getLocalResource("font", CUSTOM_FONT_MEDIUM_RESOURCE) == null) { "a medium font was added without a medium file" }
+
+        // Expected weight, variation settings and target per stock font. The condensed width is clamped to the
+        // font's 80 minimum; the static bold file keeps its own weight (OS/2 700) and gets no variation settings.
+        val expected = mapOf(
+            "optimistic_vf" to Triple(CUSTOM_FONT_RESOURCE, 400, "'wght' 400"),
+            "roboto_medium_numbers" to Triple(CUSTOM_FONT_RESOURCE, 500, "'wght' 500"),
+            "sofascore_mono_regular" to Triple(CUSTOM_FONT_RESOURCE, 400, "'wght' 400"),
+            "sofascore_sans_bold" to Triple(CUSTOM_FONT_BOLD_RESOURCE, 700, null),
+            "sofascore_sans_bold_condensed" to Triple(CUSTOM_FONT_BOLD_RESOURCE, 700, null),
+            "sofascore_sans_medium" to Triple(CUSTOM_FONT_RESOURCE, 500, "'wght' 500"),
+            "sofascore_sans_medium_condensed" to Triple(CUSTOM_FONT_RESOURCE, 500, "'wght' 500, 'wdth' 80"),
+            "sofascore_sans_regular" to Triple(CUSTOM_FONT_RESOURCE, 400, "'wght' 400"),
+            "sofascore_sans_regular_condensed" to Triple(CUSTOM_FONT_RESOURCE, 400, "'wght' 400, 'wdth' 80"),
+        )
+        check(expected.keys == SOFASCORE_FONTS.map { it.name }.toSet()) { "font list changed: ${SOFASCORE_FONTS.map { it.name }}" }
+        val attribute = Regex("""(?:android:)?(\w+)="([^"]*)"""")
+        val fontAttributeIds = mapOf(
+            "r0x01010532" to "font", "r0x01010533" to "fontWeight", "r0x0101053f" to "fontStyle", "r0x01010570" to "fontVariationSettings",
+        )
+        ZipFile(patched).use { zip ->
+            for ((path, bytes) in added) {
+                val entry = zip.getEntry(path) ?: error("$path missing from patched APK")
+                check(zip.getInputStream(entry).use { it.readBytes() }.contentEquals(bytes)) { "$path is not the custom font file" }
+            }
+            for (font in SOFASCORE_FONTS) {
+                val (target, weight, variation) = expected.getValue(font.name)
+                check(zip.getEntry(font.path) == null) { "${font.path} is still in the patched APK" }
+                // Same name and id as stock; the entry now names the XML.
+                val entry = font(patchedTable, font.name)
+                check(entry.resourceId == font(stockTable, font.name).resourceId) {
+                    "font/${font.name} id changed: 0x%08x -> 0x%08x".format(font(stockTable, font.name).resourceId, entry.resourceId)
+                }
+                check(entry.stringValues.asSequence().toList() == listOf(font.xmlPath)) {
+                    "font/${font.name} points at ${entry.stringValues.asSequence().toList()}"
+                }
+                val xmlEntry = zip.getEntry(font.xmlPath) ?: error("${font.xmlPath} missing from patched APK")
+                val document = ResXmlDocument()
+                zip.getInputStream(xmlEntry).use { document.readBytes(it) }
+                document.setPackageBlock(patchedTable.pickOne())
+                val xml = document.serializeToXml()
+                check(Regex("<font-family\\s").containsMatchIn(xml) && Regex("<font\\s").findAll(xml).count() == 1) {
+                    "${font.xmlPath} is not a one-font font-family:\n$xml"
+                }
+                // Without the framework table ARSCLib prints android attributes by id (r0x0101xxxx).
+                val fontElement = Regex("<font\\s[^>]*>").find(xml)!!.value
+                val attributes = attribute.findAll(fontElement).associate { (fontAttributeIds[it.groupValues[1]] ?: it.groupValues[1]) to it.groupValues[2] }
+                check(attributes["font"] == "@font/$target") { "${font.xmlPath}: font=${attributes["font"]}, want @font/$target\n$xml" }
+                check(attributes["fontWeight"] == "$weight") { "${font.xmlPath}: fontWeight=${attributes["fontWeight"]}, want $weight\n$xml" }
+                check(attributes["fontStyle"] == "0" || attributes["fontStyle"] == "normal") { "${font.xmlPath}: fontStyle=${attributes["fontStyle"]}\n$xml" }
+                check(attributes["fontVariationSettings"] == variation) {
+                    "${font.xmlPath}: fontVariationSettings=${attributes["fontVariationSettings"]}, want $variation\n$xml"
+                }
+            }
+        }
+
+        // A single static font keeps its own weight in every resource and gets no variation settings: Android
+        // would not make it bold, so the bold resources do not claim 700.
+        val staticRegular = ZipFile(stock).use { zip -> zip.getInputStream(zip.getEntry("res/font/sofascore_sans_regular.otf")).use { it.readBytes() } }
+        val staticInfo = readFontInfo(staticRegular)
+        check(staticInfo.axes.isEmpty() && staticInfo.weightClass == 400) { "static test font: axes=${staticInfo.axes.keys} weight=${staticInfo.weightClass}" }
+        for (slot in FontSlotWeight.entries) {
+            val xml = fontFamilyXml(CUSTOM_FONT_RESOURCE, staticInfo, slot, condensed = true)
+            check("android:fontWeight=\"400\"" in xml && "fontVariationSettings" !in xml && "@font/$CUSTOM_FONT_RESOURCE\"" in xml) {
+                "static font XML for $slot:\n$xml"
+            }
+        }
+        val variableInfo = readFontInfo(variable.readBytes())
+        check(variableInfo.axes["wght"]?.let { it.min == 300f && it.max == 800f } == true && variableInfo.axes["wdth"]?.min == 80f) {
+            "variable test font axes: ${variableInfo.axes.mapValues { "${it.value.min}..${it.value.max}" }}"
+        }
     }
 
     @Test
@@ -459,34 +667,31 @@ class SofascoreSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         var patchedApkFile: File? = null
+        // Use custom font: Sofascore's own variable font (wght 300-800, wdth 80-100) as the font file and its
+        // static bold file as the bold font file, so both kinds are checked in one run.
         val customFont = File(workDir, "custom-font.ttf")
+        val customBoldFont = File(workDir, "custom-font-bold.otf")
         ZipFile(apk).use { zip ->
-            val entry = zip.getEntry("res/font/roboto_medium_numbers.ttf")
-                ?: error("stock font res/font/roboto_medium_numbers.ttf not found")
-            zip.getInputStream(entry).use { input -> customFont.outputStream().use { input.copyTo(it) } }
+            for ((path, copy) in listOf("res/font/optimistic_vf.ttf" to customFont, "res/font/sofascore_sans_bold.otf" to customBoldFont)) {
+                val entry = zip.getEntry(path) ?: error("stock font $path not found")
+                zip.getInputStream(entry).use { input -> copy.outputStream().use { input.copyTo(it) } }
+            }
         }
         val allPatches = loadAllPatches(newestPatchBundle(root))
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.11.30",
+            version = "26.12.07",
             patchNames = SOFASCORE_PATCHES,
             allPatches = allPatches,
             onPatchedApk = { patchedApkFile = File(workDir, "kept-chelsea.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
             options = mapOf(
                 "Accent colours" to mapOf("scheme" to "Chelsea"),
-                "Use custom font" to mapOf("fontFile" to customFont.absolutePath),
+                "Use custom font" to mapOf("fontFile" to customFont.absolutePath, "boldFontFile" to customBoldFont.absolutePath),
             ),
         )
-        val fontBytes = customFont.readBytes()
-        ZipFile(patchedApkFile ?: error("patched APK missing")).use { zip ->
-            for (path in SOFASCORE_FONT_FILES) {
-                val entry = zip.getEntry(path) ?: error("$path missing from patched APK")
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                check(bytes.contentEquals(fontBytes)) { "$path was not replaced with the custom font" }
-            }
-        }
+        assertCustomFont(apk, patchedApkFile ?: error("patched APK missing"), customFont, customBoldFont)
         assertMountHost(classes, "com.facebook.CustomTabMainActivity")
         val byType = classes.associateBy { it.type }
         val diagnostics = "emitted classes=${classes.size}"
@@ -953,9 +1158,11 @@ class SofascoreSmokeTest {
         // 26.11.16: the rows query is also held alone by a second lambda class (rowsOnly); 26.11.23 merged that
         // class with the names lambdas (rows + names, y2m: the names SQL loaded at the top, a column-name load
         // into the same register in another case).
-        val rowsAndNames = "SELECT * FROM sport_order ORDER BY sportOrder ASC, $namesOnly"
-        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsAndNames to 1))
-        assertReturnFilter("filterSportNames", mapOf(rowsAndNames to 2))
+        // 26.12.07 split them again: the rows query alone in one lambda class (jem), the names query alone
+        // in another (qzl, loaded once above its switch).
+        val rowsOnly = "SELECT * FROM sport_order ORDER BY sportOrder ASC"
+        assertReturnFilter("filterSportOrders", mapOf(rowsAndSelected to 1, rowsOnly to 1))
+        assertReturnFilter("filterSportNames", mapOf(namesOnly to 2))
         // One selected-sport case in 26.11.16 (two before: rows+selected and names+selected); two again in 26.11.23
         // (two cases of the one lambda class prepare the selected SQL, kept in v0), and the three returns of the
         // PREF_HOME_SPORT_V2 getter.
@@ -1023,6 +1230,9 @@ class SofascoreSmokeTest {
         // Default match tab (2026-12-13).
         assertMatchPageAdditions(classes, stockClasses)
 
+        // Default competition tab, Default team tab and Hide match cards (2026-12-18).
+        assertPageTabsAndCards(classes, stockClasses)
+
         // Hide from pages (2026-11-23): the Leagues tab's country row hook (the page gates are in assertSpoilerFree).
         assertQuickHideRow(classes, stockClasses)
 
@@ -1084,7 +1294,7 @@ class SofascoreSmokeTest {
         val dir = File(workDir, dirName).also { it.mkdirs() }
         var kept: File? = null
         applyPatches(
-            apk = stockApk, workDir = dir, pkg = PKG, version = "26.11.30",
+            apk = stockApk, workDir = dir, pkg = PKG, version = "26.12.07",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = names + "Disable ads", allPatches = allPatches,
             onPatchedApk = { kept = File(dir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -1401,7 +1611,7 @@ class SofascoreSmokeTest {
             apk = stockApk,
             workDir = myDir,
             pkg = PKG,
-            version = "26.11.30",
+            version = "26.12.07",
             // A bytecode patch rides along: the harness needs a patched dex to emit the APK.
             patchNames = setOf("Accent colours", "Disable ads"),
             allPatches = allPatches,
@@ -1596,7 +1806,9 @@ class SofascoreSmokeTest {
             insns.any { it.touches(Opcode.SGET_OBJECT) } && insns.none { it.touches(Opcode.SPUT_OBJECT) }
         }
         val readSites = readers.sumOf { m -> m.instructions().count { it.touches(Opcode.SGET_OBJECT) } }
-        check(readers.size == 8 && readSites == 8) { "expected 8 branding reads in 8 methods, found $readSites in ${readers.size}" }
+        // 26.12.07: 9, one more than 26.11.30 (four (I, Context, String, Z)BrandingEvent lookups, the feed,
+        // fantasy, two coroutines and the loader); every read is hooked the same way.
+        check(readers.size == 9 && readSites == 9) { "expected 9 branding reads in 9 methods, found $readSites in ${readers.size}" }
         for (stock in readers) {
             val label = "${stock.definingClass}->${stock.name}"
             val s = stock.instructions().withoutNops()
@@ -2449,14 +2661,10 @@ class SofascoreSmokeTest {
         check(bh.branchTarget(k + 2) == bh.branchTarget(k - 1) && bh.branchTarget(k - 1) == skipTo + 3) {
             "the banner hook does not jump to the null check's own target"
         }
-        // The scratch is dead at the target: written there before any read (stock straight-line code).
-        val firstUse = (skipTo until stockB.size).first { i ->
-            val insn = stockB[i]
-            (insn is FiveRegisterInstruction && (0 until insn.registerCount).any { r -> listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG)[r] == scratchReg }) ||
-                (insn is TwoRegisterInstruction && insn.registerB == scratchReg) || (insn is OneRegisterInstruction && insn.registerA == scratchReg)
-        }
-        check(stockB[firstUse].opcode == Opcode.MOVE_RESULT_OBJECT && (skipTo until firstUse).none { stockB[it] is OffsetInstruction }) {
-            "v$scratchReg is used at the banner skip target before it is written (${stockB[firstUse].opcode})"
+        // The scratch is dead at the target: written before any read on every stock path from there
+        // (26.11.30 straight-line; 26.12.07 the next module's null check branches first).
+        check(stockOf(bannerHost).registerDeadAt(scratchReg, skipTo)) {
+            "v$scratchReg may be read after the banner skip target before it is written"
         }
         check(stockB.jumpsTo(k).isEmpty()) { "branches land on the banner hook site" }
         assertOnlyAdded(bannerHost, listOf(k, k + 1, k + 2), "the media banner block")
@@ -2602,6 +2810,154 @@ class SofascoreSmokeTest {
         check(firstWrite >= 0 && (firstUse < 0 || firstWrite < firstUse)) { "v$scratch may still be live after the match tab seed" }
         DEFAULT_MATCH_TAB_TITLES.forEach { (tab, _) ->
             check(classes.single { it.type == field.type }.methods.single { it.name == "<clinit>" }.strings().contains(tab)) { "$tab not in ${field.type}" }
+        }
+    }
+
+    /**
+     * Default competition tab and Default team tab (2026-12-18), Hide match cards (2026-12-18).
+     * Both page onCreates start with `invoke-static/range {p0 .. p1} PageTabs.onCreate` before the stock
+     * invoke-super. Team: right after the INITIAL_TAB store (iput-object vV, p0, <field>) comes `if-nez vV;
+     * const-class vS; invoke-static {p0, vS} teamTab; move-result-object vS; if-eqz vS; check-cast vS;
+     * iput-object vS, p0, <field>`, vV untouched and vS dead in the stock code there. Competition: in the
+     * season observer, between the initialTab cast (vV) and its stock if-nez, `if-nez vV; const-class vT;
+     * invoke-static {vA, vT} competitionTab; move-result-object vT; if-eqz vT; check-cast vT; invoke-virtual
+     * {vA} <stock adapter getter>; move-result-object vS; invoke-virtual {vS, vT} <stock indexOf>; move-result
+     * vS; if-ltz vS; move-object vV, vT`, every skip landing on the stock if-nez; vT and vS are dead there in
+     * the stock code (the sport slug, the saved tab and the other live registers are not touched).
+     */
+    private fun assertPageTabsAndCards(classes: List<ClassDef>, stockClasses: List<ClassDef>) {
+        val pageTabs = "Lapp/template/extension/sofascore/PageTabs;"
+        fun List<ClassDef>.onCreate(type: String) = single { it.type == type }.methods
+            .single { it.name == "onCreate" && it.params() == listOf("Landroid/os/Bundle;") }
+        fun List<ClassDef>.enumNames(type: String) = single { it.type == type }.methods.single { it.name == "<clinit>" }.strings().toSet()
+
+        // 1. The fresh-page note at the start of both onCreates.
+        for (type in listOf(LEAGUE_ACTIVITY_CLASS, TEAM_ACTIVITY_CLASS)) {
+            val method = classes.onCreate(type)
+            val p = method.instructions()
+            val stock = stockClasses.onCreate(type).instructions()
+            val p0 = method.implementation!!.registerCount - 2
+            check(
+                p[0].opcode == Opcode.INVOKE_STATIC_RANGE && p[0].call()?.definingClass == pageTabs && p[0].call()?.name == "onCreate" &&
+                    (p[0] as RegisterRangeInstruction).startRegister == p0 && (p[0] as RegisterRangeInstruction).registerCount == 2 &&
+                    p[1].opcode == stock[0].opcode && p[1].call() == stock[0].call()
+            ) { "$type.onCreate does not start with PageTabs.onCreate(p0, p1) before the stock code: ${p.take(2).map { it.opcode }}" }
+        }
+
+        // 2. Team: the seed right after the INITIAL_TAB store.
+        run {
+            val method = classes.onCreate(TEAM_ACTIVITY_CLASS)
+            val stockMethod = stockClasses.onCreate(TEAM_ACTIVITY_CLASS)
+            val p = method.instructions()
+            val stock = stockMethod.instructions()
+            fun storeIndex(list: List<Instruction>): Int {
+                val key = list.indexOfFirst { it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == "INITIAL_TAB" }
+                return (key + 1 until list.size).first { list[it].opcode == Opcode.IPUT_OBJECT && list[it].field()?.definingClass == TEAM_ACTIVITY_CLASS }
+            }
+            val si = storeIndex(stock)
+            val pi = storeIndex(p)
+            val stockStore = stock[si] as TwoRegisterInstruction
+            val field = stock[si].field()!!
+            val value = stockStore.registerA
+            val activity = stockStore.registerB
+            val scratch = (p[pi + 2] as OneRegisterInstruction).registerA
+            val after = pi + 8
+            val call = p[pi + 3] as? FiveRegisterInstruction
+            check(
+                activity == method.implementation!!.registerCount - 2 &&
+                    (p[pi] as TwoRegisterInstruction).registerA == value && (p[pi] as TwoRegisterInstruction).registerB == activity &&
+                    p[pi + 1].opcode == Opcode.IF_NEZ && (p[pi + 1] as OneRegisterInstruction).registerA == value && p.branchTarget(pi + 1) == after &&
+                    p[pi + 2].opcode == Opcode.CONST_CLASS && ((p[pi + 2] as ReferenceInstruction).reference as TypeReference).type == field.type &&
+                    p[pi + 3].opcode == Opcode.INVOKE_STATIC && p[pi + 3].call()?.definingClass == pageTabs && p[pi + 3].call()?.name == "teamTab" &&
+                    call != null && call.registerCount == 2 && call.registerC == activity && call.registerD == scratch &&
+                    p[pi + 4].opcode == Opcode.MOVE_RESULT_OBJECT && (p[pi + 4] as OneRegisterInstruction).registerA == scratch &&
+                    p[pi + 5].opcode == Opcode.IF_EQZ && (p[pi + 5] as OneRegisterInstruction).registerA == scratch && p.branchTarget(pi + 5) == after &&
+                    p[pi + 6].opcode == Opcode.CHECK_CAST && ((p[pi + 6] as ReferenceInstruction).reference as TypeReference).type == field.type &&
+                    p[pi + 7].opcode == Opcode.IPUT_OBJECT && (p[pi + 7] as TwoRegisterInstruction).registerA == scratch &&
+                    (p[pi + 7] as TwoRegisterInstruction).registerB == activity && p[pi + 7].field() == field &&
+                    scratch != value && scratch != activity
+            ) { "the INITIAL_TAB store is not followed by the PageTabs.teamTab seed: ${p.subList(pi, minOf(p.size, pi + 9)).map { it.opcode }}" }
+            check(p[after].opcode == stock[si + 1].opcode && p[after].call() == stock[si + 1].call()) { "the stock code after the INITIAL_TAB store moved" }
+            check(stockMethod.registerDeadAt(scratch, si + 1)) { "v$scratch is live in the stock TeamActivity.onCreate after the INITIAL_TAB store" }
+            val names = classes.enumNames(field.type)
+            DEFAULT_TEAM_TAB_TITLES.forEach { (tab, _) -> check(tab in names) { "$tab not in ${field.type}" } }
+        }
+
+        // 3. Competition: the seed in the season observer, between the initialTab cast and its null check.
+        run {
+            fun List<ClassDef>.observer() = flatMap { it.methods }.single { m ->
+                m.name == "onChanged" && m.params() == listOf("Ljava/lang/Object;") && m.returnType == "V" &&
+                    m.strings().containsAll(listOf("initialTab", "basketball", "football"))
+            }
+            val method = classes.observer()
+            val stockMethod = stockClasses.observer()
+            val p = method.instructions()
+            val stock = stockMethod.instructions()
+            fun readIndex(list: List<Instruction>): Int {
+                val key = list.indexOfFirst { it.opcode == Opcode.CONST_STRING && ((it as ReferenceInstruction).reference as StringReference).string == "initialTab" }
+                return (key + 1 until list.size).first { list[it].opcode == Opcode.INVOKE_STATIC && list[it].call()?.returnType == "Ljava/io/Serializable;" }
+            }
+            val sr = readIndex(stock)
+            val pr = readIndex(p)
+            val sAt = sr + 3
+            val at = pr + 3
+            val tabEnum = ((stock[sr + 2] as ReferenceInstruction).reference as TypeReference).type
+            val value = (stock[sr + 2] as OneRegisterInstruction).registerA
+            check(stock[sAt].opcode == Opcode.IF_NEZ) { "the stock initialTab cast is not followed by if-nez" }
+            val lookup = stock.branchTarget(sAt)
+            val activity = (stock[lookup] as FiveRegisterInstruction).registerC
+            val adapterRef = stock[lookup].call()
+            val indexRef = stock[lookup + 2].call()
+            val tab = (p[at + 1] as OneRegisterInstruction).registerA
+            val scratch = (p[at + 7] as OneRegisterInstruction).registerA
+            val stockCheck = at + 12
+            val seed = p[at + 2] as? FiveRegisterInstruction
+            val adapter = p[at + 6] as? FiveRegisterInstruction
+            val index = p[at + 8] as? FiveRegisterInstruction
+            check(
+                adapterRef != null && adapterRef.definingClass == LEAGUE_ACTIVITY_CLASS && indexRef != null && indexRef.returnType == "I" &&
+                    p[at].opcode == Opcode.IF_NEZ && (p[at] as OneRegisterInstruction).registerA == value && p.branchTarget(at) == stockCheck &&
+                    p[at + 1].opcode == Opcode.CONST_CLASS && ((p[at + 1] as ReferenceInstruction).reference as TypeReference).type == tabEnum &&
+                    p[at + 2].opcode == Opcode.INVOKE_STATIC && p[at + 2].call()?.definingClass == pageTabs && p[at + 2].call()?.name == "competitionTab" &&
+                    seed != null && seed.registerCount == 2 && seed.registerC == activity && seed.registerD == tab &&
+                    p[at + 3].opcode == Opcode.MOVE_RESULT_OBJECT && (p[at + 3] as OneRegisterInstruction).registerA == tab &&
+                    p[at + 4].opcode == Opcode.IF_EQZ && (p[at + 4] as OneRegisterInstruction).registerA == tab && p.branchTarget(at + 4) == stockCheck &&
+                    p[at + 5].opcode == Opcode.CHECK_CAST && ((p[at + 5] as ReferenceInstruction).reference as TypeReference).type == tabEnum &&
+                    (p[at + 5] as OneRegisterInstruction).registerA == tab &&
+                    p[at + 6].opcode == Opcode.INVOKE_VIRTUAL && p[at + 6].call() == adapterRef && adapter != null && adapter.registerCount == 1 && adapter.registerC == activity &&
+                    p[at + 7].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    p[at + 8].opcode == Opcode.INVOKE_VIRTUAL && p[at + 8].call() == indexRef && index != null && index.registerCount == 2 &&
+                    index.registerC == scratch && index.registerD == tab &&
+                    p[at + 9].opcode == Opcode.MOVE_RESULT && (p[at + 9] as OneRegisterInstruction).registerA == scratch &&
+                    p[at + 10].opcode == Opcode.IF_LTZ && (p[at + 10] as OneRegisterInstruction).registerA == scratch && p.branchTarget(at + 10) == stockCheck &&
+                    p[at + 11].opcode == Opcode.MOVE_OBJECT && (p[at + 11] as TwoRegisterInstruction).registerA == value &&
+                    (p[at + 11] as TwoRegisterInstruction).registerB == tab &&
+                    p[stockCheck].opcode == Opcode.IF_NEZ && (p[stockCheck] as OneRegisterInstruction).registerA == value &&
+                    p[p.branchTarget(stockCheck)].call() == adapterRef &&
+                    tab != scratch && tab != value && tab != activity && scratch != value && scratch != activity
+            ) { "the initialTab cast is not followed by the PageTabs.competitionTab seed: ${p.subList(at, minOf(p.size, at + 13)).map { it.opcode }}" }
+            check(stockMethod.registerDeadAt(tab, sAt) && stockMethod.registerDeadAt(scratch, sAt)) {
+                "v$tab or v$scratch is live in the stock season observer at the initialTab null check"
+            }
+            val names = classes.enumNames(tabEnum)
+            DEFAULT_COMPETITION_TAB_TITLES.forEach { (t, _) -> check(t in names) { "$t not in $tabEnum" } }
+        }
+
+        // 4. Hide match cards: every card still names a Details module, and the extension carries the names and
+        // applies the hidden cards at the shared module hook (asserted in assertIdeaBatch).
+        val moduleNames = classes.filter { c ->
+            c.superclass == "Ljava/lang/Enum;" && c.methods.any { it.name == "<clinit>" && "TV_CHANNELS" in it.strings() }
+        }.single().methods.single { it.name == "<clinit>" }.strings().toSet()
+        MATCH_CARDS.forEach { (key, _, modules) ->
+            check(modules.all { it in moduleNames }) { "the Details module enum lacks ${modules - moduleNames} (card $key)" }
+        }
+        val detailModules = classes.single { it.type == DETAIL_MODULES }
+        val extensionStrings = detailModules.methods.flatMap { it.strings() }.toSet()
+        val cardStrings = MATCH_CARDS.flatMap { (key, _, modules) -> modules + key } + "sofascore.hide_card_"
+        check(extensionStrings.containsAll(cardStrings)) { "DetailModules lacks ${cardStrings - extensionStrings}" }
+        val filter = detailModules.methods.single { it.name == "filterModules" }.instructions()
+        check(filter.any { it.call()?.name == "hiddenCards" } && filter.any { it.call()?.name == "withoutModules" && it.call()?.parameterTypes?.size == 5 }) {
+            "DetailModules.filterModules does not apply the hidden cards"
         }
     }
 
@@ -2938,16 +3294,25 @@ class SofascoreSmokeTest {
         // calling the request, the register returning the request's result (the result register, or
         // a move-object copy of it: categoryScheduledEvents in ro3) goes through the filter right
         // before its return, and every branch that returned it now jumps to the filter.
-        // A date's popular matches in the Matches tab (2026-11-22): getPopularEvents(sport,
-        // countryCode, date, continuation); its (continuation) overload is a head-to-head request.
-        fun MethodReference.isApi(api: String) = definingClass == NETWORK_COROUTINE_API && name == api &&
-            (api != "getPopularEvents" || (parameterTypes.size == 4 && parameterTypes.take(3).all { it.toString() == "Ljava/lang/String;" }))
-        for ((api, helper) in listOf(
-            "sportLiveEvents" to "filterEventList",
-            "getIndexedEventsPage" to "filterEventList",
-            "categoryScheduledEvents" to "filterCategoryEvents",
-            "getPopularEvents" to "filterEventList",
+        // A date's popular matches in the Matches tab (2026-11-22): the (sport, countryCode, date)
+        // request; the other popular-events requests are different paths. 26.12.07 renames the
+        // Retrofit service (NetworkCoroutineAPI) and its methods, so each request is found by its
+        // endpoint path on the service method's annotation.
+        fun endpoint(path: String): Method {
+            val found = classes.filter { AccessFlags.INTERFACE.isSet(it.accessFlags) }.flatMap { it.methods }
+                .filter { it.implementation == null && path in it.annotationStrings() }
+            check(found.size == 1) { "expected one service method for $path, found ${found.size}" }
+            return found.single()
+        }
+        fun MethodReference.isApi(api: Method) = definingClass == api.definingClass && name == api.name &&
+            returnType == api.returnType && parameterTypes.map { it.toString() } == api.parameterTypes.map { it.toString() }
+        for ((path, helper) in listOf(
+            SPORT_LIVE_EVENTS_PATH to "filterEventList",
+            INDEXED_EVENTS_PAGE_PATH to "filterEventList",
+            CATEGORY_SCHEDULED_EVENTS_PATH to "filterCategoryEvents",
+            DATE_POPULAR_EVENTS_PATH to "filterEventList",
         )) {
+            val api = endpoint(path)
             val callers = classes.flatMap { it.methods }.filter { m ->
                 m.instructions().any { it.call()?.isApi(api) == true }
             }
@@ -2977,8 +3342,9 @@ class SofascoreSmokeTest {
         }
         // Pinned leagues stay (the rows say so): the per-league request behind the Matches tab's
         // pinned section and a league's page is not filtered.
+        val pinned = endpoint(UNIQUE_TOURNAMENT_SCHEDULED_EVENTS_PATH)
         val pinnedCallers = classes.flatMap { it.methods }.filter { m ->
-            m.instructions().any { it.call()?.isApi("uniqueTournamentScheduledEvents") == true }
+            m.instructions().any { it.call()?.isApi(pinned) == true }
         }
         check(pinnedCallers.isNotEmpty() && pinnedCallers.none { m -> m.instructions().any { it.call()?.definingClass == COUNTRY_FILTER } }) {
             "uniqueTournamentScheduledEvents callers ${pinnedCallers.map { it.definingClass }} are missing or filtered"

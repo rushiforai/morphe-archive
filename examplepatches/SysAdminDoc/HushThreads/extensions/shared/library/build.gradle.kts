@@ -4,7 +4,9 @@ plugins {
 
 android {
     namespace = "app.morphe.extension"
-    compileSdk = 35
+    // The SDK the Morphe extension plugin compiles the Threads extension against, so both see the
+    // same Android API.
+    compileSdk = 37
 
     defaultConfig {
         // Threads 450 declares minSdk 28, and this library only ever runs inside it.

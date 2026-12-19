@@ -1,3 +1,21 @@
+## [0.1.41](https://github.com/desumax/visual-settings-editor/compare/v0.1.40...v0.1.41) (2026-12-19)
+
+### ✨ New Features
+
+* settings list from Morphe 2.7.0-dev.6, with what the stable Morphe still has kept ([bd05cb8](https://github.com/desumax/visual-settings-editor/commit/bd05cb8781b7ffff090f97eb5b25a671873631bc))
+
+## [0.1.40](https://github.com/desumax/visual-settings-editor/compare/v0.1.39...v0.1.40) (2026-12-19)
+
+### ✨ New Features
+
+* previews follow your other settings: stories draw the bars and buttons you left ([4206197](https://github.com/desumax/visual-settings-editor/commit/420619791cfcee90dce7309fad7c75e7a4e36330))
+
+### 🐛 Bug Fixes
+
+* a new Morphe setting that is locked says which setting it needs and leads there ([8d768b0](https://github.com/desumax/visual-settings-editor/commit/8d768b078a1610308dff7b55fa047f0d1c2362c4))
+* Glass on a light YouTube shows toasts as dark words on a light pill wherever the full glass is off ([9f0a745](https://github.com/desumax/visual-settings-editor/commit/9f0a74536db74d662d0bc550fb9d7e8ed8ad325e))
+* Keep navigation bar visible and Hide microphone button stories draw again after previews started following other settings ([e514c57](https://github.com/desumax/visual-settings-editor/commit/e514c57b15d93bfaec6e6777f7e39c5afdc99c8f))
+
 ## [0.1.39](https://github.com/desumax/visual-settings-editor/compare/v0.1.38...v0.1.39) (2026-12-16)
 
 ### ✨ New Features

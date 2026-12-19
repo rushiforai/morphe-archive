@@ -1,15 +1,19 @@
 // SPDX-FileCopyrightText: 2026 JoanComasFdz
 // SPDX-License-Identifier: GPL-3.0-only
 // A GitHub Codespace, or desktop VS Code's Dev Containers, on this repository: the e2e tests' .NET and Node, what the
-// VS Code extension's scenarios record with, zsh and tmux, and the BaconReader Morphe e2e recordings extension installed
-// from its source. One numbered script per feature, run by postCreateCommand.sh (README.md here lists them). No Android
-// phone and no patcher: the app's scenarios and the bundle need a cloud session (patcher-specific-build.md).
+// VS Code extension's scenarios record with, the GitHub CLI, zsh and tmux, and the BaconReader Morphe e2e recordings
+// extension installed from its source. One numbered script per feature, run by postCreateCommand.sh (README.md here
+// lists them). No Android phone and no patcher: the app's scenarios and the bundle need a cloud session
+// (patcher-specific-build.md).
 // tools/vscode-extension/README.md, "Install", says how to use it.
 {
   "name": "BaconReader Morphe patches",
   "image": "mcr.microsoft.com/devcontainers/base:noble",
   "features": {
-    "ghcr.io/devcontainers/features/node:1": { "version": "22", "pnpmVersion": "none" }
+    "ghcr.io/devcontainers/features/node:1": { "version": "22", "pnpmVersion": "none" },
+    // gh, for tools/e2e/fork-pr.sh (CONTRIBUTING.md, "A pull request from a fork"); 7-install-gh-login-check.sh reminds
+    // to sign it in.
+    "ghcr.io/devcontainers/features/github-cli:1": {}
   },
   "containerEnv": {
     "DOTNET_NOLOGO": "1",

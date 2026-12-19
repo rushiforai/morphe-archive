@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/test/kotlin/app/zaxor/patches/FloatingPillAndSettingsEntryRuleTest.kt
 // Kotlin / kotlin.test + JUnit 5 / Permanent regression guard for Floating X0R Pill Default OFF + Exclusive Settings Entry
@@ -97,10 +93,16 @@ class FloatingPillAndSettingsEntryRuleTest {
         val fbRt = File(root, "extensions/fblite/src/main/java/app/zaxor/extension/fblite/FbLiteRuntime.java").readText()
         assertTrue(fbRt.contains("AuroraExclusiveSettingsEntry.attachToSettingsActivity"), "Facebook Lite must mount AuroraExclusiveSettingsEntry in Settings")
 
+        // 7b. Locket Widget: isFloatingPillEnabled defaults false + live toggle + uses AuroraExclusiveSettingsEntry
+        val lkSettings = File(root, "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSettings.java").readText()
+        assertTrue(lkSettings.contains("getBool(KEY_FLOATING_PILL, false)"), "Locket KEY_FLOATING_PILL must default false")
+        val lkDialog = File(root, "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSettingsDialog.java").readText()
+        assertTrue(lkDialog.contains("LocketSettings.isFloatingPillEnabled()"), "Locket Hub must expose live Floating Pill toggle")
+        val lkRt = File(root, "extensions/locket/src/main/java/app/zaxor/extension/locket/LocketRuntime.java").readText()
+        assertTrue(lkRt.contains("AuroraExclusiveSettingsEntry.attachToSettingsActivity"), "Locket must mount AuroraExclusiveSettingsEntry in Settings")
+
         // 8–17. All 10 newer Aurora Hub extensions default KEY_FLOATING_PILL to false and mount AuroraExclusiveSettingsEntry
         val modernSuiteApps = listOf(
-            "amazonmusic" to "AmazonMusic",
-            "filemanager" to "FileManager",
             "booking" to "Booking",
             "duolingo" to "Duolingo",
             "facebook" to "Facebook",

@@ -1,3 +1,5 @@
+[English](README.md) | [한국어](README.ko.md) | [日本語](README.ja.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [Español](README.es.md) | [Русский](README.ru.md)
+
 <p>
 <picture>
   <source srcset="assets/hero@2x.webp" type="image/webp">
@@ -7,8 +9,9 @@
 
 Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no database has timed. The patches add on-device skip detection, automatic stream selection, per-show audio and subtitle memory, an SDH subtitle filter (SDH: subtitles for the deaf and hard of hearing), and external player hand-off. Built for Android TV, with phone support since 1.7. Apply them to your own APK with the Morphe app patcher.
 
-> **About this fork.** This is a fork of [tikkamasalla/stremio-morphe-patches](https://github.com/tikkamasalla/stremio-morphe-patches) that adds Stremio phone 2.7.1 support and two player fixes:
+> **About this fork.** This is a fork of [tikkamasalla/stremio-morphe-patches](https://github.com/tikkamasalla/stremio-morphe-patches) that adds Stremio phone 2.7.1 support and three player features:
 > * [Load subtitles from device](#load-subtitles-from-device): pick an `.srt`, `.smi`, `.ass`, `.ssa`, or `.vtt` file from phone storage in the player's Subtitles panel.
+> * [Subtitle font folder](#subtitle-font-folder): let ASS/SSA subtitles use fonts from a folder on your phone.
 > * [ExoPlayer audio with ASS subtitles](#exoplayer-audio-with-ass-subtitles): DTS and TrueHD audio no longer go silent when the experimental "SSA / ASS Subtitles" option is on.
 >
 > Every other feature comes from upstream unchanged.
@@ -26,6 +29,7 @@ Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no d
 | [Per-show track memory](#per-show-track-memory) | Choose audio and subtitle languages once. Every later episode of the show starts with them. | `Remember tracks per show` patch |
 | [External player hand-off](#external-player-hand-off) | Your external player gets the episode, position, and subtitles. Progress comes back, and the next episode starts there. | `External player progress` and `Binge with external players` patches |
 | [Load subtitles from device](#load-subtitles-from-device) | Subtitle files from phone storage in the player's Subtitles panel, in any common encoding. | `Load subtitles from device` patch (on by default) |
+| [Subtitle font folder](#subtitle-font-folder) | ASS/SSA subtitles drawn with the fonts they ask for, from a folder you choose. | `Subtitle font folder` patch (on by default) |
 | [ExoPlayer audio with ASS subtitles](#exoplayer-audio-with-ass-subtitles) | DTS and TrueHD play in ExoPlayer with "SSA / ASS Subtitles" on. | `Fix ExoPlayer audio with ASS subtitles` patch (on by default) |
 | [Spoiler shield](#spoiler-shield) | Browse a series without seeing what happens next. | `Hide spoilers` patch |
 
@@ -45,7 +49,7 @@ Skip intros, recaps, and credits in Stremio and Vimu, including on episodes no d
 
 ## Supported versions
 
-This fork recommends Stremio phone 2.7.1. On 2.7.1 the default selection applies 13 Stremio patches; `Side-by-side install` and `Hide spoilers` are off by default. The versions below 2.7.1 are inherited from upstream and can still be patched as experimental targets, but this fork's two new patches were built and tested on 2.7.1 only.
+This fork recommends Stremio phone 2.7.1. On 2.7.1 the default selection applies 15 Stremio patches; `Side-by-side install` and `Hide spoilers` are off by default. The versions below 2.7.1 are inherited from upstream and can still be patched as experimental targets, but this fork's new patches were built and tested on 2.7.1 only.
 
 | App | Version | Notes |
 |---|---|---|
@@ -53,7 +57,7 @@ This fork recommends Stremio phone 2.7.1. On 2.7.1 the default selection applies
 | Stremio TV | 1.10.4 | `arm64` and `armeabi-v7a` builds. |
 | Stremio TV | 1.12.0 | `arm64` and `armeabi-v7a` (bundle). |
 | Stremio phone (`com.stremio.one`, touch UI) | 2.4.0, 2.5.0 | Touch skip button. Open Mod settings from the launcher shortcut. |
-| Stremio phone | **2.7.1** | Recommended target of this fork (`arm64-v8a`, version code 23845729). Adds Load subtitles from device and the ExoPlayer ASS audio fix. |
+| Stremio phone | **2.7.1** | Recommended target of this fork (`arm64-v8a`, version code 23845729). Adds Load subtitles from device, Subtitle font folder, and the ExoPlayer ASS audio fix. |
 | Vimu Media Player (`net.gtvbox.videoplayer`) | 12.00 | Seven dedicated Vimu patches. |
 
 On every Stremio version except 1.6.12, skips snap to keyframes (landing 1-2 seconds early) and the progress bar does not show skip marks. See the [feature guide](docs/FEATURES.md) for a full version breakdown.
@@ -255,6 +259,17 @@ A `📂 Load from device` entry appears in the language list of the player's Sub
 
 Loaded files appear under the same `Load from device` group with their file names and are copied to the app's cache, so the original file can be moved afterwards. Files are limited to 16 MB. The file is format-checked by name first and by content when the name has no known extension.
 
+### Subtitle font folder
+
+ASS/SSA subtitles name the fonts they want (for example `맑은 고딕` or `Meiryo`). Android does not ship those fonts, so the player falls back to a default font and styled subtitles lose their look. This patch lets you choose a folder of `.ttf`, `.otf`, or `.ttc` files (for example `/sdcard/Fonts`) that all three players search first.
+
+* **Where to set it:** the `🔤 Subtitle font folder` entry in the player's Subtitles panel (shown in the phone's language), Stremio Settings > Subtitles, or Mod settings. The screen shows how many font files it found (subfolders included). Changes apply from the next playback.
+* **Permission:** Android's "All files access" for Stremio, so the players can read the folder in place without copying it.
+* **Players:** mpv (recommended), VLC, and ExoPlayer with "SSA / ASS Subtitles" on.
+* **Turning it off:** `Reset` in the same screen restores the stock fonts.
+
+**Use mpv for ASS subtitles loaded from device.** In ExoPlayer, Stremio pre-renders a whole `.ass` file the moment it is added. Long files take a while to appear, the first lines can come out empty when the track switches during that step, and the rendered text is slightly wider than in mpv. mpv and VLC render ASS live and are not affected.
+
 ### ExoPlayer audio with ASS subtitles
 
 With Stremio's experimental "SSA / ASS Subtitles" option on (Settings, Player, shown only when Exo Player is selected), Stremio builds ExoPlayer without its FFmpeg decoders. On phones without hardware DTS or TrueHD decoding, those audio tracks were silent and the audio track button disappeared. The patch hands the ASS subtitle path the same FFmpeg-enabled decoder factory Stremio uses when the option is off, so audio decodes in software when the phone cannot.
@@ -283,7 +298,7 @@ With Stremio's experimental "SSA / ASS Subtitles" option on (Settings, Player, s
 
 * **Embedded chapters:** Read from Matroska and WebM files streamed over `http(s)`.
 * **Unmarked scenes:** Online credits timestamps can skip over an unmarked mid-credits or post-credits scene.
-* **Load subtitles from device:** Loaded files last until the video closes. Bitmap subtitles (`.sub`/`.idx`, `.sup`) are not supported. With ExoPlayer, adding a file briefly re-buffers the video.
+* **Load subtitles from device:** Loaded files last until the video closes. Bitmap subtitles (`.sub`/`.idx`, `.sup`) are not supported. With ExoPlayer, adding a file briefly re-buffers the video, and `.ass`/`.ssa` files are less reliable than in mpv (see [Subtitle font folder](#subtitle-font-folder)).
 * **Required settings:** `Remember tracks` requires Stremio's built-in "auto select" option on builds newer than 1.6.12. `Auto-pick` requires `Always show stream list` to be turned off.
 
 ## Network connections
@@ -303,7 +318,7 @@ If patching fails or a feature misbehaves, open an issue (in [this fork](https:/
 To build the patches from source, run `./gradlew :patches:build` and load `patches/build/libs/patches-*.mpp` in Morphe Desktop.
 
 <!-- PATCHES_START -->
-> **[v1.10.0-dev.3](https://github.com/KW1J/stremio-morphe-patches/releases/tag/v1.10.0-dev.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
+> **[v1.10.0](https://github.com/KW1J/stremio-morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
 <details>
 <summary> Vimu&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
@@ -344,7 +359,7 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 | [Fix ExoPlayer audio with ASS subtitles](#fix-exoplayer-audio-with-ass-subtitles) | Keeps the FFmpeg audio/video decoders in ExoPlayer when the experimental "SSA / ASS Subtitles" option is on, so DTS / TrueHD audio is no longer silent. |  |
 | [Hide spoilers](#hide-spoilers) | Hides thumbnails and synopses for unwatched episodes in Stremio.<br><br>Hide spoilers v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches |  |
 | [Intro Skip](#intro-skip) | Adds intro and recap skip controls for TV shows, movies and anime in Stremio.<br><br>Intro Skip v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches | • Enable debug mode |
-| [Load subtitles from device](#load-subtitles-from-device) | Adds "Load from device" to the player's Subtitles panel: pick an .srt, .smi, .ass, .ssa or .vtt file from phone storage (any encoding) and it plays with the video. |  |
+| [Load subtitles from device](#load-subtitles-from-device) | Adds "Load from device" to the player's Subtitles panel: pick an .srt, .smi, .ass, .ssa or .vtt file from phone storage (any encoding) and it plays with the video. Use mpv for .ass/.ssa files: ExoPlayer pre-renders them slowly and less reliably. |  |
 | [Load subtitles from device manifest](#load-subtitles-from-device-manifest) | Declares the file-picker screen for Load subtitles from device. Runs with that patch. |  |
 | [Mod settings](#mod-settings) | Adds one Mod settings screen with every setting of these patches: from Stremio Settings on TV 1.10.4/1.12.0, from the launcher shortcut or App info on phone 2.x. |  |
 | [Mod settings manifest](#mod-settings-manifest) | Declares the Mod settings screen in the manifest. Runs with Mod settings. |  |

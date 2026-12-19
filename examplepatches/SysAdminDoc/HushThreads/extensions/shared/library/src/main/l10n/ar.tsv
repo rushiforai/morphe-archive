@@ -496,3 +496,10 @@ Videos stop at the end instead of starting over.	يتوقف الفيديو عن�
 Notification setup fix	إصلاح إعداد الإشعارات
 Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	قد تتعطل الطريقة القديمة التي يسجّل بها Threads للإشعارات على Android 12 والإصدارات الأحدث. هذا الإصلاح يمنع ذلك التعطل.
 the notification setup fix	إصلاح إعداد الإشعارات
+# context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
+Interest prompts in your feed	أسئلة الاهتمام في خلاصتك
+Full size photos in your feed	صور بالحجم الكامل في خلاصتك
+Swiping from your feed into Search	السحب من خلاصتك إلى البحث
+# context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
+Copy text, post times and post buttons	نسخ النص وأوقات المنشورات وأزرارها
+Copy text and the buttons on posts	نسخ النص والأزرار على المنشورات

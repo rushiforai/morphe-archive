@@ -57,14 +57,16 @@ object ConsentGateFingerprint : Fingerprint(
 
 /**
  * The consent info update task, run()V in an R8-obfuscated class.
- * Matched by name + the "consent_status" string it writes after a consent update.
+ * Matched by name + the two UMP preference keys it writes after a consent
+ * update; either string alone could appear in another SDK's run()V.
  */
 object ConsentUpdateTaskFingerprint : Fingerprint(
     name = "run",
     returnType = "V",
     parameters = listOf(),
     filters = listOf(
-        string("consent_status")
+        string("consent_status"),
+        string("privacy_options_requirement_status")
     )
 )
 

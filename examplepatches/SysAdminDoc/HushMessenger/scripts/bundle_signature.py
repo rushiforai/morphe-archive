@@ -8,7 +8,8 @@ refuses a later bundle signed with any other key, or with none.
 
 The build signs in patches/build.gradle.kts with the JDK. This module checks it for the release
 check, signs the test fixtures, and makes the key pair, with Ed25519 written out from RFC 8032 so
-nothing outside the standard library is needed.
+nothing outside the standard library is needed. The private key file it makes is readable by its
+owner alone.
 """
 
 import argparse
@@ -16,6 +17,8 @@ import base64
 import binascii
 import hashlib
 import os
+import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -41,6 +44,7 @@ def _point_add(a, b):
 
 
 def _point_mul(scalar, point):
+    """scalar * point for public values only: its steps depend on the scalar's bits."""
     result = (0, 1, 1, 0)
     while scalar > 0:
         if scalar & 1:
@@ -48,6 +52,27 @@ def _point_mul(scalar, point):
         point = _point_add(point, point)
         scalar >>= 1
     return result
+
+
+def _swap(a, b, bit):
+    # Both points come back swapped when bit is 1, through a mask instead of a branch on it.
+    mask = -bit
+    pairs = [(x, y, mask & (x ^ y)) for x, y in zip(a, b)]
+    return tuple(x ^ t for x, _, t in pairs), tuple(y ^ t for _, y, t in pairs)
+
+
+def _point_mul_secret(scalar, point):
+    """scalar * point for a secret scalar below 2**256: a Montgomery ladder that runs the same 256 adds and 256
+    doubles whatever the scalar is, choosing between them with a masked swap, so the steps don't give away its bits.
+    Python's integers still take value-dependent time, so this narrows the leak rather than closing it."""
+    low, high = IDENTITY, point
+    for index in range(255, -1, -1):
+        bit = (scalar >> index) & 1
+        low, high = _swap(low, high, bit)
+        high = _point_add(low, high)
+        low = _point_add(low, low)
+        low, high = _swap(low, high, bit)
+    return low
 
 
 def _point_equal(a, b):
@@ -104,14 +129,14 @@ def public_key(seed):
     """The raw Ed25519 public key of a 32-byte private key seed."""
     if len(seed) != 32:
         raise ValueError("An Ed25519 private key is 32 bytes")
-    return _compress(_point_mul(_expand(seed)[0], BASE))
+    return _compress(_point_mul_secret(_expand(seed)[0], BASE))
 
 
 def ed25519_sign(seed, message):
     scalar, prefix = _expand(seed)
     public = public_key(seed)
     nonce = _hash_mod_q(prefix + message)
-    commitment = _compress(_point_mul(nonce, BASE))
+    commitment = _compress(_point_mul_secret(nonce, BASE))
     challenge = _hash_mod_q(commitment + public + message)
     return commitment + ((nonce + challenge * scalar) % Q).to_bytes(32, "little")
 
@@ -228,6 +253,39 @@ def read_public(path):
     return text
 
 
+def _limit_to_current_user(path):
+    # Windows ignores the 0o600 mode, so the file's inherited ACL is replaced by one granting only this user.
+    system = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+    try:
+        who = subprocess.run(
+            [str(system / "whoami.exe"), "/user", "/fo", "csv", "/nh"],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        sid = who.strip().rsplit(",", 1)[-1].strip('"')
+        if not re.fullmatch(r"S-1-[0-9-]+", sid):
+            raise ValueError(f"whoami gave no user SID ({who.strip()!r})")
+        subprocess.run(
+            [str(system / "icacls.exe"), str(path), "/inheritance:r", "/grant:r", f"*{sid}:(F)"],
+            capture_output=True, text=True, check=True,
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError(f"Couldn't limit {path} to the current user: {error}") from error
+
+
+def _write_private(path, text):
+    """Writes the private key to a new file only its owner can read: mode 0o600, and on Windows an ACL with only
+    the current user, both set while the file is still empty."""
+    os.close(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    try:
+        if os.name == "nt":
+            _limit_to_current_user(path)
+        with open(path, "w", encoding="ascii", newline="\n") as handle:
+            handle.write(text)
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+
 def generate(key_path, public_path):
     if key_path.exists():
         raise ValueError(
@@ -236,7 +294,7 @@ def generate(key_path, public_path):
     seed = os.urandom(32)
     public = base64.b64encode(public_key(seed)).decode("ascii")
     key_path.parent.mkdir(parents=True, exist_ok=True)
-    key_path.write_text(base64.b64encode(seed).decode("ascii") + "\n", encoding="ascii")
+    _write_private(key_path, base64.b64encode(seed).decode("ascii") + "\n")
     public_path.write_text(public + "\n", encoding="ascii")
     return public
 

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.11",
+  "version": "1.2.7",
   "patches": [
     {
       "name": "Android 10 support",
@@ -60,28 +60,21 @@
           ]
         },
         {
-          "packageName": "com.spotify.musia",
-          "name": "Spotify (BYD Multi Patcher)",
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#1DB954",
           "signatures": [
-            "c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.1.82.2161",
+              "version": "9.2.14.22",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "8.9.76.538",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 21,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -191,7 +184,7 @@
     },
     {
       "name": "Display size",
-      "description": "Lets you choose Maps' display density (dpi) for Maps only, in Settings → Morphe BYD Settings → Display size: smaller text and buttons and more map, or the system's size. Based on fangkampanat's UI density.",
+      "description": "Lets you choose Maps' display density (dpi) for Maps only, in Settings → BYD Settings → Display size: smaller text and buttons and more map, or the system's size. Based on fangkampanat's UI density.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -221,7 +214,7 @@
     },
     {
       "name": "Live card: Car info",
-      "description": "Adds the car's battery, fuel, fuel use, distance and more to the Live card on the map. Needs the BYD Destroyer Services app. Turn it on in Morphe BYD Settings, Live cards.",
+      "description": "Adds the car's battery, fuel, fuel use, distance and more to the Live card on the map. Needs the BYD Destroyer Services app. Turn it on in BYD Settings, Live cards.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -326,28 +319,21 @@
           ]
         },
         {
-          "packageName": "com.spotify.musia",
-          "name": "Spotify (BYD Multi Patcher)",
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
           "description": null,
           "apkFileType": "APKM",
           "appIconColor": "#1DB954",
           "signatures": [
-            "c1df0e8b7f4a5ef2e3df8c11376f783971a6ce831e99de0cc6290d8252b998ee"
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
           ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.1.82.2161",
+              "version": "9.2.14.22",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            },
-            {
-              "version": "8.9.76.538",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 21,
+              "minSdk": 24,
               "description": null
             }
           ]

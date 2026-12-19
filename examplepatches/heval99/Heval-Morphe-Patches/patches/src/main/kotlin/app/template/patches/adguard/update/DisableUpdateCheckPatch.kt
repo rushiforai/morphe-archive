@@ -8,6 +8,9 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_ADGUARD
 import app.template.patches.shared.Constants.COMPATIBILITY_ADGUARD_TV
 import app.template.patches.shared.addInstructionsWithLabelsChecked
+import app.template.patches.shared.isGoto
+import app.template.patches.shared.isIf
+import app.template.patches.shared.isSwitch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -97,7 +100,7 @@ val adGuardDisableUpdateCheckPatch = bytecodePatch(
         // registers it writes itself, which makes it a valid jump target).
         val after = task.instructions.drop(tailIndex)
         val end = after.indexOfFirst { it.opcode == Opcode.RETURN_OBJECT }
-        if (end < 0 || after.take(end).any { it.opcode.name.startsWith("IF_") || it.opcode.name.startsWith("GOTO") }) {
+        if (end < 0 || after.take(end).any { it.opcode.isIf || it.opcode.isGoto || it.opcode.isSwitch }) {
             throw PatchException("Disable update check: the UpToDate tail of $taskClass->$taskSignature is not straight-line")
         }
 

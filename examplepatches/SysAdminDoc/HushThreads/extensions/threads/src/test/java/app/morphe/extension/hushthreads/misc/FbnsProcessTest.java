@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -29,7 +30,7 @@ import java.util.function.Supplier;
 @Config(sdk = 30)
 public class FbnsProcessTest {
     private final List<Runnable> posted = new ArrayList<>();
-    private final List<Runnable> repeated = new ArrayList<>();
+    private final List<LongSupplier> repeated = new ArrayList<>();
     private int exits;
     private int threads = 55;
     private String name = "com.instagram.barcelona:fbns";
@@ -38,7 +39,7 @@ public class FbnsProcessTest {
     private Consumer<Runnable> savedPost;
     private Runnable savedExit;
     private IntSupplier savedThreadCount;
-    private Consumer<Runnable> savedRepeat;
+    private Consumer<LongSupplier> savedRepeat;
 
     @Before
     public void seams() {
@@ -144,14 +145,14 @@ public class FbnsProcessTest {
     @Test
     public void aRunawayEndsTheProcessWhileTheServiceRuns() {
         FbnsProcess.serviceCreated();
-        Runnable count = repeated.get(0);
+        LongSupplier count = repeated.get(0);
 
         threads = FbnsProcess.RUNAWAY_THREADS;
-        count.run();
+        count.getAsLong();
         assertEquals("ended at the limit itself", 0, exits);
 
         threads = 8_000;
-        count.run();
+        count.getAsLong();
         assertEquals(1, exits);
     }
 
@@ -159,7 +160,30 @@ public class FbnsProcessTest {
     public void anUnreadableCountNeverEndsTheProcess() {
         FbnsProcess.serviceCreated();
         threads = 0;
-        repeated.get(0).run();
+        repeated.get(0).getAsLong();
         assertEquals(0, exits);
+    }
+
+    /**
+     * A calm process is counted every ten seconds, and one that has grown every two, so a runaway
+     * still ends within seconds of the limit while the usual 60 threads cost a fifth of the wakeups.
+     */
+    @Test
+    public void theCountSlowsDownWhileTheProcessIsCalm() {
+        FbnsProcess.serviceCreated();
+        LongSupplier count = repeated.get(0);
+
+        threads = 55;
+        assertEquals(FbnsProcess.CALM_MILLIS, count.getAsLong());
+        threads = FbnsProcess.CALM_THREADS - 1;
+        assertEquals(FbnsProcess.CALM_MILLIS, count.getAsLong());
+        threads = FbnsProcess.CALM_THREADS;
+        assertEquals(FbnsProcess.CHECK_MILLIS, count.getAsLong());
+        threads = FbnsProcess.RUNAWAY_THREADS;
+        assertEquals(FbnsProcess.CHECK_MILLIS, count.getAsLong());
+        assertEquals(0, exits);
+        threads = 0;
+        assertEquals("an unreadable count waits like a calm one", FbnsProcess.CALM_MILLIS, count.getAsLong());
+        assertTrue(FbnsProcess.CALM_MILLIS == 10_000 && FbnsProcess.CHECK_MILLIS == 2_000);
     }
 }

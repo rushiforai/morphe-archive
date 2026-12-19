@@ -114,6 +114,7 @@ final class Sketches {
         // Interface: the dashboard's header and the screens round it.
         toggle(Settings.HIDE_SIDE_MENU, Sketches::hideSideMenu);
         toggle(Settings.HIDE_FOR_YOU_TAB, Sketches::hideForYouTab);
+        toggle(Settings.HIDE_DASHBOARD_TAB_ROW, Sketches::hideDashboardTabRow);
         toggle(Settings.HIDE_AD_FREE_BANNER, Sketches::hideAdFreeBanner);
         toggle(Settings.HIDE_TUMBLRMART, Sketches::hideDiamond);
         toggle(Settings.FIT_FULL_SCREEN_VIDEOS, Sketches::fitFullScreenVideos);
@@ -368,6 +369,28 @@ final class Sketches {
         p.dashboard();
         p.fill(STATUS, STATUS + Phone.HEADER, p.screen);
         p.header(STATUS, 0, 0, on ? 0 : p.accent);
+    }
+
+    /**
+     * The dashboard's top bar with Tumblr's logo, and under it the row of tabs in the accent (Following
+     * underlined, then two more), then the top bar alone with the posts moved up into the row's place.
+     */
+    private static void hideDashboardTabRow(Phone p, boolean on) {
+        p.statusBar();
+        float top = STATUS;
+        p.rect(5, top + 3, 11, top + Phone.HEADER - 3, 1.5f, p.line);
+        top += Phone.HEADER;
+        if (!on) {
+            float middle = top + Phone.HEADER / 2f;
+            p.text(5, middle - 0.5f, 16, p.accent);
+            p.rect(5, middle + 3, 21, middle + 4, 0.5f, p.accent);
+            p.text(26, middle - 0.5f, 13, p.accent);
+            p.text(44, middle - 0.5f, 14, p.accent);
+            top += Phone.HEADER;
+        }
+        p.feed(top + 2, TABS_TOP);
+        p.tabBar(ALL_TABS, -1, 0, -1, 0);
+        p.navigationBar();
     }
 
     /** The Ad-Free Browsing banner at the top of the dashboard, then the posts moved up into its place. */

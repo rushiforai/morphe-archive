@@ -9,7 +9,7 @@ import { vfxEffects } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive } from "./section-order.js";
 import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage,
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage, pb7,
   player7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
@@ -55,7 +55,7 @@ scen("captions", "copy_transcript_chapters", (box, on) => {
 // Show in Shorts menus (FlyoutUtils.addShortsPlayerFlyoutButtons): "Copy transcript" with the copy icon among Morphe's items
 // at the top of a Short's menu, after Playback speed and Autoplay Shorts and before Download, above a divider and YouTube's
 // own items (also in the ⋮ menu of a Short in the feed)
-hidePage("shorts", "copy_transcript_shorts_flyout", "A Short's menu", short7(5) + `<div style="position:absolute;inset:0;background:rgba(0,0,0,.45)"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:7px 7px 0 0;padding:3px 6px 5px;font-size:6px;display:grid">
+hidePage("shorts", "copy_transcript_shorts_flyout", "A Short's menu", () => short7(5) + `<div style="position:absolute;inset:0;background:rgba(0,0,0,.45)"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:7px 7px 0 0;padding:3px 6px 5px;font-size:6px;display:grid">
   <i style="width:14px;height:2px;border-radius:1px;background:#555;justify-self:center;margin-bottom:2px"></i>${item7("speed", "Playback speed · 1x")}${item7("loop", "Autoplay Shorts · Off")}${tgt7(item7("copy", "Copy transcript"))}${item7("dl", "Download")}
   <i style="height:1px;background:#3a3a3a;margin:2px 0"></i>${item7("cc", "Captions")}${item7("music", "Audio track")}${item7("flag", "Report")}</div>`, { raw: true, invert: true });
 
@@ -73,7 +73,7 @@ function alPage7(v, btn) {
   return `<div style="position:absolute;inset:0;background:#000"></div><div class="alv7" style="position:absolute;left:0;right:0;top:${alTop(v)};height:${AL_H}%;background:${ART[0]};background-size:cover;transition:top .45s var(--ease)"></div>
     <div class="alc7" style="position:absolute;inset:0;background:rgba(0,0,0,.35);transition:opacity .4s">
       <b style="position:absolute;left:6%;top:7%;font-size:7px;font-weight:500">Night train to Bodø</b>
-      <span style="position:absolute;right:5%;bottom:calc(16% + 5px);display:flex;gap:5px;align-items:center">${btn ? `<span class="alb7 new7" style="display:grid;place-items:center;width:11px;height:11px">${alIco7(v)}</span>` : ""}${ico7("full", 9)}</span>
+      <span style="position:absolute;right:5%;bottom:calc(16% + 5px);display:flex;gap:5px;align-items:center">${btn ? `<span class="alb7 new7" style="display:grid;place-items:center;width:11px;height:11px">${alIco7(v)}</span>` : ""}${pb7("full", 9)}</span>
       ${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`;
 }
 scen("fullscreen", "fullscreen_video_alignment", (box, v) => {
@@ -124,7 +124,7 @@ scen("player", "fullscreen_video_scale_button", (box, on) => {
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:#000"></div><div class="vsv7" style="position:absolute;left:0;right:0;top:${(100 - AL_H) / 2}%;height:${AL_H}%;background:${ART[0]};background-size:cover;transition:transform .45s var(--ease)"></div>
     <div style="position:absolute;inset:0;background:rgba(0,0,0,.35)">
       <b style="position:absolute;left:6%;top:7%;font-size:7px;font-weight:500">Night train to Bodø</b>
-      <span style="position:absolute;right:5%;bottom:calc(16% + 5px);display:flex;gap:5px;align-items:center">${on ? `<span class="vsb7 new7" style="display:grid;place-items:center;width:11px;height:11px">${vsIco7(v)}</span>` : ""}${ico7("full", 9)}</span>
+      <span style="position:absolute;right:5%;bottom:calc(16% + 5px);display:flex;gap:5px;align-items:center">${on ? `<span class="vsb7 new7" style="display:grid;place-items:center;width:11px;height:11px">${vsIco7(v)}</span>` : ""}${pb7("full", 9)}</span>
       ${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`);
   const dev = box.querySelector(".dev"), vid = dev.querySelector(".vsv7");
   vid.style.transform = vsScale(v);
@@ -205,14 +205,14 @@ const VFX_LIST = ["", "Enhance (low)", "Enhance (medium)", "Enhance (high)", "Vi
 SCN_HOLD.morphe_video_effect_button_flyout = 4600;
 scen("flyout", "video_effect_button_flyout", (box, on) => {
   situation("Opening the player's settings menu");
-  box.innerHTML = device("port", watch7(`<span class="vfg7" style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span>`));
+  box.innerHTML = device("port", watch7(`<span class="vfg7" style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8, "", true)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pl = dev.querySelector(".plv7");
   pl.style.transition = "filter .3s";
   const row = (ic, t, val = "", cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ic}<span style="flex:1;min-width:0">${t}</span><span style="color:#aaa;font-size:6px">${val}</span></div>`;
   const menu = `<div class="vfm7" style="position:absolute;left:0;right:0;bottom:0;z-index:5;animation:sheetup .25s var(--ease)"><div style="background:#212121;border-radius:7px 7px 0 0;padding:4px 6px 6px;font-size:7px;display:grid">
     ${on ? row(VFX_ICO, "Video effect", "", "vfi7 new7") + `<i style="height:1px;background:#3a3a3a;margin:2px 0"></i>` : ""}${row(ico7("tune"), "Quality", "Auto (1080p)")}${row(ico7("cc"), "Captions", "Off")}${row(ico7("speed"), "Playback speed", "Normal")}${row(ico7("timer"), "Sleep timer", "Off")}${row(ico7("lock"), "Lock screen")}${row(ico7("gear"), "Additional settings")}</div></div>`;
   at(0, KEEP);
-  ghTap(dev, f, () => dev.querySelectorAll(".vfg7 svg")[1], 500, () => dev.insertAdjacentHTML("beforeend", `<div class="vfd7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:4;animation:ghostin .25s var(--ease)"></div>` + menu));
+  ghTap(dev, f, () => dev.querySelector('.vfg7 [data-part~="morphe_hide_settings_button"]'), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="vfd7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:4;animation:ghostin .25s var(--ease)"></div>` + menu));
   if (!on) return "";
   const pick = n => VFX_LIST.map(e => `<div class="vfr7" data-v="${esc(e)}" style="display:flex;gap:4px;align-items:center;padding:2.5px 0;line-height:1.15"><span style="width:8px;display:grid;flex:none">${e === n ? ico7("check", 8) : ""}</span><span>${e || "Off"}</span></div>`).join("");
   ghTap(dev, f, () => dev.querySelector(".vfi7"), 1600, () => {
@@ -276,7 +276,7 @@ scen("behaviour", "external_downloader_quick_menu", (box, on) => {
 // The phone's player with its Cast button (top right, beside captions and settings); while casting, YouTube dims the
 // picture and writes "Casting to <device>" over it, and the Cast button is filled
 const CAST_TV = "Living room TV";
-const castPl7 = (art, casting, title) => player7(art, `<span class="cb7" style="position:absolute;right:4px;top:3px;display:flex;gap:4px">${ico7("cc", 7)}${ico7("cast", 7, casting ? "#3ea6ff" : "")}${ico7("gear", 7)}</span>`
+const castPl7 = (art, casting, title) => player7(art, `<span class="cb7" style="position:absolute;right:4px;top:3px;display:flex;gap:4px">${pb7("cc", 7)}${pb7("cast", 7, casting ? "#3ea6ff" : "", true)}${pb7("gear", 7)}</span>`
   + (casting ? `<div class="cst7" style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:grid;place-content:center;justify-items:center;gap:2px;font-size:6px">${ico7("cast", 10, "#3ea6ff")}<span>Casting to ${CAST_TV}</span></div>` : ""))
   + `<b class="plt7" style="display:block;font-size:6.5px;margin-top:3px">${title}</b>`;
 // Show Cast devices without ads in the Cast menu (CastMenuLounge, SCREEN_NAME_SUFFIX " (no ads)"): the Cast menu lists
@@ -287,7 +287,7 @@ scen("player", "cast_ad_free_cast_menu", (box, on) => {
   box.innerHTML = device("port", pageRows(castPl7(3, false, "Building a tiny cabin") + row7(2, "Roof day!") + row7(4, "Night train to Bodø")));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   const tv = (t, cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0">${ico7("tv", 8)}<span>${t}</span></div>`;
-  ghTap(dev, f, () => dev.querySelectorAll(".cb7 .ico")[1], 500, () => sheet7(dev, `<b style="font-size:7.5px">Select a device</b>${tv(CAST_TV)}${on ? tgt7(tv(CAST_TV + " (no ads)", "nad7")) : ""}${item7("link", "Link with TV code")}`));
+  ghTap(dev, f, () => dev.querySelector('.cb7 [data-part~="morphe_hide_cast_button"]'), 500, () => sheet7(dev, `<b style="font-size:7.5px">Select a device</b>${tv(CAST_TV)}${on ? tgt7(tv(CAST_TV + " (no ads)", "nad7")) : ""}${item7("link", "Link with TV code")}`));
   return "";
 });
 // Restore old Cast behavior (CastingPatch.disconnectCastOnVideoSelect / disconnectCastOnPlayerClose): YouTube now ends
@@ -526,7 +526,7 @@ const ncRow7 = (t, cls = "") => `<div class="${cls}" style="display:flex;gap:5px
 const ncTrack7 = (lang, who, ok, likes, cls = "") => `<div class="${cls}" style="padding:3px 5px;border-radius:5px;background:#333;line-height:1.3"><div>${lang} · ${who}</div><div style="color:#aaa;font-size:5.5px">${ok ? "Verified" : "Unverified"} · ${likes} likes</div></div>`;
 SCN_HOLD.morphe_community_captions = 5200;
 scen("captions", "community_captions", (box, on) => {
-  box.innerHTML = device("port", watch7(`<span class="ncc7" style="position:absolute;right:5px;top:4px">${ico7("cc", 9)}</span><span class="ncl7" style="position:absolute;left:50%;bottom:7px;translate:-50% 0;font-size:6.5px;line-height:1.3;color:#fff;background:rgba(8,8,8,.8);padding:0 4px;border-radius:2px;white-space:nowrap;opacity:0;transition:opacity .25s">Welcome back to the cabin</span>`));
+  box.innerHTML = device("port", watch7(`<span class="ncc7" style="position:absolute;right:5px;top:4px">${pb7("cc", 9, "", true)}</span><span class="ncl7" style="position:absolute;left:50%;bottom:7px;translate:-50% 0;font-size:6.5px;line-height:1.3;color:#fff;background:rgba(8,8,8,.8);padding:0 4px;border-radius:2px;white-space:nowrap;opacity:0;transition:opacity .25s">Welcome back to the cabin</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(0, KEEP);
   ghTap(dev, f, () => dev.querySelector(".ncc7"), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="ncm7" style="position:absolute;left:4%;right:4%;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:5px 5px 7px;display:grid;gap:2px;font-size:6.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:7px;padding:0 3px 2px">Captions</b>${ncRow7("Off")}${ncRow7("English (auto-generated)")}${ncRow7("German")}${on ? ncRow7(`${ico7("cc", 7)}NekoCap`, "ncn7 new7") : ""}</div>`));

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosQrAndPaletteEngine.java
 // Java / Android API 26+ / Pure-Java Offline QR + VietQR EMVCo + Phishing Decoder & Median-Cut 6-Color Palette Studio
@@ -43,7 +39,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * 100% clean-room offline QR / VietQR / Phishing decoder and Median-Cut color palette extractor
+ * offline QR / VietQR / Phishing decoder and Median-Cut color palette extractor
  * (zero ML Kit, zero ZXing, zero network calls):
  * <ul>
  *   <li><b>#6 Offline QR / VietQR EMVCo &amp; Phishing Decoder:</b> Integral-image adaptive

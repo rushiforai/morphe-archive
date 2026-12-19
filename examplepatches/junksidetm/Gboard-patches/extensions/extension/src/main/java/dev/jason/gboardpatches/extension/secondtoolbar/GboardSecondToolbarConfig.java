@@ -19,10 +19,13 @@ public final class GboardSecondToolbarConfig {
             "pref_second_toolbar_toggle_enabled";
     public static final String PREF_KEY_POSITION = "pref_second_toolbar_position";
     public static final String PREF_KEY_ALIGNMENT = "pref_second_toolbar_alignment";
+    public static final String PREF_KEY_VISIBLE_COUNT = "pref_second_toolbar_visible_count";
     public static final String PREF_KEY_ICON_SCALE_PERCENT =
             "pref_second_toolbar_icon_scale_percent";
     public static final String PREF_KEY_ROW_HEIGHT_PERCENT =
             "pref_second_toolbar_row_height_percent";
+    public static final String PREF_KEY_AUTO_CLOSE_AFTER_TAP =
+            "pref_second_toolbar_auto_close_after_tap";
     public static final String PREF_KEY_TOKENS_JSON = "pref_second_toolbar_tokens_json";
     public static final String PREF_KEY_CATALOG_JSON = "pref_second_toolbar_catalog_json";
 
@@ -32,6 +35,11 @@ public final class GboardSecondToolbarConfig {
     public static final String ALIGNMENT_LEFT = "left";
     public static final String ALIGNMENT_CENTER = "center";
     public static final String ALIGNMENT_EVEN = "even";
+
+    public static final int VISIBLE_COUNT_MATCH_PRIMARY = 0;
+    public static final int MIN_VISIBLE_COUNT = 3;
+    public static final int MAX_VISIBLE_COUNT = 10;
+    public static final int DEFAULT_VISIBLE_COUNT = 7;
 
     public static final int MIN_ICON_SCALE_PERCENT = 50;
     public static final int MAX_ICON_SCALE_PERCENT = 150;
@@ -45,17 +53,27 @@ public final class GboardSecondToolbarConfig {
 
     public static final boolean DEFAULT_ENABLED = false;
     public static final boolean DEFAULT_TOOLBAR_TOGGLE_ENABLED = true;
+    public static final boolean DEFAULT_AUTO_CLOSE_AFTER_TAP = false;
     public static final String DEFAULT_POSITION = POSITION_ABOVE;
     public static final String DEFAULT_ALIGNMENT = ALIGNMENT_LEFT;
     public static final int MAX_SELECTED_TOKENS = 30;
     public static final int MAX_CATALOG_ENTRIES = 120;
 
     public static final String TOOLBAR_TOGGLE_TOKEN = "second_toolbar_toggle";
+    /**
+     * Row-only button that switches auto-close after tap. It is not a Gboard toolbar button,
+     * so it never appears in the discovered catalog.
+     */
+    public static final String PIN_TOKEN = "second_toolbar_pin";
 
     public static final String METHOD_SYNC_CATALOG = "sync_second_toolbar_catalog";
     public static final String BUNDLE_KEY_CATALOG_JSON = "second_toolbar_catalog_json";
     public static final String METHOD_SET_ENABLED = "set_second_toolbar_enabled";
     public static final String BUNDLE_KEY_ENABLED = "second_toolbar_enabled";
+    public static final String METHOD_SET_AUTO_CLOSE_AFTER_TAP =
+            "set_second_toolbar_auto_close_after_tap";
+    public static final String BUNDLE_KEY_AUTO_CLOSE_AFTER_TAP =
+            "second_toolbar_auto_close_after_tap";
 
     private static final String LEGACY_TEXT_EDITING_TOKEN = "text_editing";
     private static final String CANONICAL_TEXT_EDITING_TOKEN = "textediting";
@@ -97,6 +115,13 @@ public final class GboardSecondToolbarConfig {
             return ALIGNMENT_EVEN;
         }
         return ALIGNMENT_LEFT;
+    }
+
+    public static int sanitizeVisibleCount(int value) {
+        if (value <= VISIBLE_COUNT_MATCH_PRIMARY) {
+            return VISIBLE_COUNT_MATCH_PRIMARY;
+        }
+        return Math.max(MIN_VISIBLE_COUNT, Math.min(MAX_VISIBLE_COUNT, value));
     }
 
     public static int sanitizeIconScalePercent(int value) {

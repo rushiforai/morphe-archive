@@ -219,6 +219,18 @@ public sealed partial class Reddit(RedditWorld world)
         world.AddMessage(TestAccountOf(world), subject, body);
 
     /// <summary>
+    /// "the test account has &lt;count&gt; read messages": private messages "Read subject 1"… saying "Read message 1"…,
+    /// already read, the newest of its inbox, the last one newest.
+    /// </summary>
+    public void TheTestAccountHasReadMessages(int count)
+    {
+        for (var number = 1; number <= count; number++)
+        {
+            world.AddMessage(TestAccountOf(world), $"Read subject {number}", $"Read message {number}").IsNew = false;
+        }
+    }
+
+    /// <summary>
     /// "Reddit answers the comments of the post "&lt;title&gt;" &lt;seconds&gt; seconds late": with the post as it was
     /// when the app asked, so a vote made meanwhile isn't in it.
     /// </summary>

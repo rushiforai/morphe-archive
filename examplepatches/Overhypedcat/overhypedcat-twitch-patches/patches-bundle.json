@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T13:04:11",
-  "description": "## [4.10.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.0...v4.10.1) (2026-12-17)\n\n### Bug Fixes\n\n* the stream opened right after Twitch starts is ad-blocked, and switching the quality unlock on reloads it ([8403379](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/8403379c205f3ec30d25c4cc04136916f3eb68d7))\n* with the quality unlock on, the stream opened right after Twitch starts reloads once when it has a higher quality ([5f5c941](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/5f5c941384550ea66a1ce538ea9792612885138e))",
-  "download_url": "https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/download/v4.10.1/patches-4.10.1.mpp",
+  "created_at": "2026-12-18T21:39:01",
+  "description": "## [4.10.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2...v4.10.3) (2026-12-18)\n\n### Bug Fixes\n\n* switching the quality unlock off brings the stream back to Twitch's own qualities ([1e20fdc](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/1e20fdce4c75dd063a8d47bb4c75394142a4c052))",
+  "download_url": "https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/download/v4.10.3/patches-4.10.3.mpp",
   "signature_download_url": "",
-  "version": "4.10.1"
+  "version": "4.10.3"
 }

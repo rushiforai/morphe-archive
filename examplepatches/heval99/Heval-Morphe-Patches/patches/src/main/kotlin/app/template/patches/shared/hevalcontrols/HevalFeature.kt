@@ -46,6 +46,12 @@ data class HevalFeature(
      * protection and hides betting and promotions). Only for runtime switches.
      */
     val calm: Boolean = false,
+    /**
+     * For a [HevalFeatureKind.PAGE] row only: the fully qualified Java class (in the app's
+     * extension) whose `public static View create(Activity, Runnable close, Runnable restart)` builds
+     * the page. Declare pages with [HevalPageFeature].
+     */
+    val page: String = "",
 ) {
     init {
         require(ID_REGEX.matches(id)) { "Invalid Patch settings feature id: $id" }
@@ -66,6 +72,16 @@ data class HevalFeature(
             require(kind == HevalFeatureKind.SWITCH) { "List feature $id cannot be part of Calm mode" }
             require(!buildTimeOnly) { "Build-time-only feature $id cannot be part of Calm mode" }
         }
+        if (kind == HevalFeatureKind.PAGE) {
+            require(PAGE_CLASS_REGEX.matches(page)) { "Page feature $id has an invalid page class: $page" }
+            require(!default) { "Page feature $id cannot be on by default" }
+            require(!buildTimeOnly) { "Page feature $id cannot be build-time-only" }
+            require(!restartRequired) { "Page feature $id has no switch to restart for; the page says so itself" }
+            require(choice.isEmpty()) { "Page feature $id cannot be a choice option" }
+            require(!calm) { "Page feature $id cannot be part of Calm mode" }
+        } else {
+            require(page.isEmpty()) { "Feature $id names a page class but is not a page" }
+        }
         if (choice.isNotEmpty()) {
             require(kind == HevalFeatureKind.SWITCH) { "List feature $id cannot be a choice option" }
             require(!buildTimeOnly) { "Build-time-only feature $id cannot be a choice option" }
@@ -76,6 +92,9 @@ data class HevalFeature(
     companion object {
         val ID_REGEX = Regex("^[a-z][a-z0-9_.]{0,63}$")
         val ICON_REGEX = Regex("^[a-z][a-z0-9_]{0,31}$")
+
+        /** Matches `Feature.isValidPageClass` in the extension (dotted ASCII Java identifiers, with a package). */
+        val PAGE_CLASS_REGEX = Regex("^(?=.{1,200}$)[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+$")
     }
 }
 
@@ -90,7 +109,41 @@ enum class HevalFeatureKind {
      * list (the default) is stock.
      */
     LIST,
+
+    /**
+     * A row that opens a settings page built by the app's own extension ([HevalFeature.page]). Not a
+     * switch: never on, never saved or exported; the page keeps its own values.
+     */
+    PAGE,
 }
+
+/**
+ * A row that opens an app page (for example the floating bar's "Navigation bar" page). Registered
+ * like any feature; [dependencies] that are missing from the APK make the row Unsupported.
+ *
+ * @param page Fully qualified Java class name in the app's extension, for example
+ *        `app.template.extension.truecaller.glass.NavigationBarPage`.
+ */
+@Suppress("FunctionName")
+fun HevalPageFeature(
+    id: String,
+    name: String,
+    description: String,
+    category: String,
+    page: String,
+    dependencies: List<String> = emptyList(),
+    icon: String = "",
+) = HevalFeature(
+    id = id,
+    name = name,
+    description = description,
+    category = category,
+    default = false,
+    dependencies = dependencies,
+    kind = HevalFeatureKind.PAGE,
+    icon = icon,
+    page = page,
+)
 
 /**
  * A "pick items to hide" list setting (for example hidden countries). Registered like any feature,
@@ -137,6 +190,9 @@ fun HevalListFeature(
  * Features without an icon encode exactly as before. A list feature ([HevalFeatureKind.LIST], 2026-11-03) adds a ninth field, `list`. Switches never
  * get one, so a registry without lists encodes exactly as before (pinned by `registry-v1.txt`);
  * `registry-v1-lists.txt` pins a registry with a list.
+ *
+ * A page row ([HevalFeatureKind.PAGE], 2026-12-17) has the ninth field `page`, fields ten to twelve
+ * as usual, and the page class as a thirteenth field. Registries without pages encode as before.
  */
 object HevalRegistryCodec {
     const val HEADER_PREFIX = "hevalcontrols-registry:"
@@ -144,6 +200,9 @@ object HevalRegistryCodec {
 
     /** The ninth field of a list record. */
     const val KIND_LIST = "list"
+
+    /** The ninth field of a page record. */
+    const val KIND_PAGE = "page"
 
     fun encode(features: List<HevalFeature>): String {
         val duplicates = features.groupBy { it.id }.filterValues { it.size > 1 }.keys
@@ -162,8 +221,15 @@ object HevalRegistryCodec {
                     flag(feature.buildTimeOnly),
                     feature.dependencies.joinToString(","),
                 ).let { fields ->
-                    val kind = if (feature.kind == HevalFeatureKind.LIST) KIND_LIST else ""
+                    val kind = when (feature.kind) {
+                        HevalFeatureKind.LIST -> KIND_LIST
+                        HevalFeatureKind.PAGE -> KIND_PAGE
+                        HevalFeatureKind.SWITCH -> ""
+                    }
                     when {
+                        // A page names its class in the thirteenth field.
+                        feature.kind == HevalFeatureKind.PAGE ->
+                            fields + kind + escape(feature.icon) + escape(feature.choice) + "" + escape(feature.page)
                         // The calm flag is the twelfth field, the choice title the eleventh, the icon the
                         // tenth and the kind the ninth; each earlier field is written empty when a later
                         // one is present.

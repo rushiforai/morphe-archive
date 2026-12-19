@@ -23,6 +23,7 @@
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/TabIndicator.java:
  * package renamed; the animation frame is guarded and a failure turns the bar into a plain
  * FrameLayout (stop() added).
+ * 2026-12-18: the ink and the largest corner radius can be changed (Navigation bar page looks).
  */
 package app.template.extension.fotmob.glass;
 
@@ -74,7 +75,9 @@ final class TabIndicator implements TimeAnimator.TimeListener {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    private final int inkAlpha;
+    private int inkAlpha;
+
+    private float maxRadius = Float.MAX_VALUE;
 
     private final RectF shown = new RectF();
 
@@ -99,6 +102,16 @@ final class TabIndicator implements TimeAnimator.TimeListener {
     private boolean pressed;
 
     private boolean growsIntoLens = true;
+
+    void setInk(int ink) {
+        this.paint.setColor(ink);
+        this.inkAlpha = Color.alpha(ink);
+    }
+
+    /** Largest corner radius of the selection; Float.MAX_VALUE keeps a round pill. */
+    void setMaxRadius(float maxRadius) {
+        this.maxRadius = maxRadius;
+    }
 
     TabIndicator(View host, int ink) {
         this.host = host;
@@ -203,7 +216,7 @@ final class TabIndicator implements TimeAnimator.TimeListener {
             return;
         }
         final RectF bounds = bounds();
-        final float radius = bounds.height() / 2f;
+        final float radius = Math.min(this.maxRadius, bounds.height() / 2f);
         this.paint.setAlpha(Math.round(this.inkAlpha * (1f - pressProgress())));
         canvas.drawRoundRect(bounds, radius, radius, this.paint);
     }

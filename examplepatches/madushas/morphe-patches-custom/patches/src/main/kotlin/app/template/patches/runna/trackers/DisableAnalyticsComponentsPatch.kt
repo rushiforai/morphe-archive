@@ -1,11 +1,8 @@
 package app.template.patches.runna.trackers
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
 import org.w3c.dom.Element
-
-
 
 private const val MANIFEST = "AndroidManifest.xml"
 
@@ -70,7 +67,7 @@ private val OPT_OUTS = mapOf(
  * removes the native components that start before any JavaScript runs.
  */
 @Suppress("unused")
-val disableAnalyticsComponentsPatch = patch(
+val disableAnalyticsComponentsPatch = resourcePatch(
     name = "Disable analytics components",
     description = "Disables Firebase AppMeasurement and the Sentry startup providers in " +
         "the manifest (they run before Application.onCreate), switches off Facebook " +

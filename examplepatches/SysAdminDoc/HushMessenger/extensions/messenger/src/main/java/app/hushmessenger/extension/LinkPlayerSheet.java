@@ -46,9 +46,12 @@ import android.widget.TextView;
  * buttons. The other three embeds carry their own buttons inside the frame, with the title line, the full-screen
  * button and the open-in-the-app button around them.
  *
- * <p>The frame gets a jar of its own that's emptied when the window opens and again when it closes, refuses
- * third-party cookies, keeps nothing on disk, and has files, content and location all turned off. Page storage is on,
- * since TikTok's embed shows only "Server error" without it (#246), and it goes out with the jar. The privacy host is
+ * <p>Android keeps one cookie jar and one page storage for every web page in Messenger, Messenger's own included, so
+ * the window never empties them. The frame refuses third-party cookies, and has files, content and location all
+ * turned off. Page storage is on, since TikTok's embed shows only "Server error" without it (#246). When the window
+ * closes it ends the cookies the frame added, the ones its sites didn't have before it loaded, and deletes YouTube's
+ * and TikTok's page storage. Cookies the sites already had stay, Messenger's sign-ins among them, and so does what
+ * Facebook's and Instagram's sites store, which Messenger's own pages use. The privacy host is
  * tried first, and the ordinary one only if that fails to load, which happens on a phone or a router that blocks the
  * privacy host by name. If the second try fails too the window closes and the link goes on to the app it belongs to,
  * so a tap is never swallowed by a frame that stayed blank. Only the page itself failing counts: an embed fetches a
@@ -76,12 +79,25 @@ final class LinkPlayerSheet {
     /** The window that's up, so a second tap replaces it instead of stacking another one on top. Tests read it. */
     static volatile LinkPlayerSheet showing;
 
-    /** Empties the frame's cookie jar. Tests swap it, since there's no browser process under them. */
+    /**
+     * The browser's cookie jar and page storage, which Messenger's own web pages share with the frame. Tests swap it,
+     * since Robolectric's jar keeps a cookie that's set already expired, where the browser's deletes it.
+     */
     interface Jar {
-        void clear();
+        /** The names of the cookies a page on [site] would be sent now. */
+        java.util.Set<String> cookieNames(String site);
+        /** Ends the cookie [name] on [site], whether it was set for that host alone or for its whole domain. */
+        void expire(String site, String name);
+        /** Deletes what pages on [site] keep in page storage. */
+        void deleteStorage(String site);
     }
 
-    static volatile Jar cookies = LinkPlayerSheet::clearBrowserState;
+    static volatile Jar jar = new BrowserJar();
+    /**
+     * Each site the frame loaded from, with the names of the cookies it had just before the first load there. Closing
+     * the window takes back only the others.
+     */
+    private final java.util.Map<String, java.util.Set<String>> cookiesBefore = new java.util.LinkedHashMap<>();
 
     /** Makes the frame. Tests hand in one that counts what it's asked. */
     interface Frames {
@@ -156,7 +172,6 @@ final class LinkPlayerSheet {
 
     private boolean open() {
         try {
-            cookies.clear();
             Dialog built = new Dialog(context, MaterialYouTheme.chatDialogTheme());
             built.setContentView(card());
             built.setOnDismissListener(gone -> release());
@@ -258,7 +273,8 @@ final class LinkPlayerSheet {
         });
         WebSettings settings = web.getSettings();
         // The embeds are scripts, so this one has to be on. Their page storage is on too, since TikTok's won't start
-        // without it, and the jar empties it with the cookies. Everything else a script could keep or reach is off.
+        // without it, and closing deletes it on YouTube's and TikTok's sites. Everything else a script could keep or
+        // reach is off.
         settings.setJavaScriptEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setDomStorageEnabled(true);
@@ -272,8 +288,7 @@ final class LinkPlayerSheet {
         settings.setSaveFormData(false);
         if (Build.VERSION.SDK_INT >= 29) settings.setForceDark(WebSettings.FORCE_DARK_ON);
         try {
-            CookieManager jar = CookieManager.getInstance();
-            jar.setAcceptThirdPartyCookies(web, false);
+            CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         } catch (RuntimeException | LinkageError noBrowser) {
             // A phone with no usable WebView answers here, and the window closes itself on the load failure below.
             Settings.hookFailedPrivately(LinkPlayer.KEY, "No cookie jar for the video frame", noBrowser);
@@ -404,6 +419,7 @@ final class LinkPlayerSheet {
 
     private void load(String page) {
         if (frame == null) return;
+        noteCookies(currentHost());
         loads++;
         sizeStage();
         if (embed.ownControls) frame.loadDataWithBaseURL(currentHost(), youtubeDocument(page), "text/html", "utf-8", null);
@@ -582,25 +598,33 @@ final class LinkPlayerSheet {
     /**
      * The YouTube frame, wrapped in a page of Hush's own. The wrapper talks to the frame with the messages YouTube's
      * embed already listens for when enablejsapi is set, so no script of YouTube's is loaded to drive it and no Java
-     * object is handed to the page. The player's state and the video's title come back the same way.
+     * object is handed to the page. The player's state and the video's title come back the same way. Messages go only to
+     * the YouTube site the frame is on, and only that site's frame is heard. The address goes in escaped, as in
+     * frameDocument.
      */
     static String youtubeDocument(String page) {
         return "<!doctype html><html><head><meta charset='utf-8'>"
             + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             + "<style>html,body{margin:0;padding:0;background:#000;height:100%;overflow:hidden}"
             + "iframe{border:0;width:100%;height:100%;display:block}</style></head><body>"
-            + "<iframe id='f' allow='autoplay; encrypted-media' allowfullscreen src='" + page + "'></iframe>"
-            + "<script>var f=document.getElementById('f'),st=-1,ttl='';"
-            + "function send(n,a){try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:n,args:a||[]}),'*');}catch(e){}}"
-            + "window.addEventListener('message',function(e){try{var d=JSON.parse(e.data);"
+            + "<iframe id='f' allow='autoplay; encrypted-media' allowfullscreen src='" + TextUtils.htmlEncode(page) + "'></iframe>"
+            + "<script>var f=document.getElementById('f'),o='" + youtubeOrigin(page) + "',st=-1,ttl='';"
+            + "function send(n,a){try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:n,args:a||[]}),o);}catch(e){}}"
+            + "window.addEventListener('message',function(e){try{if(e.origin!==o||e.source!==f.contentWindow)return;var d=JSON.parse(e.data);"
             + "if(d.event==='onStateChange'){st=d.info;}"
             + "else if(d.event==='infoDelivery'&&d.info){"
             + "if(typeof d.info.playerState==='number'){st=d.info.playerState;}"
             + "if(d.info.videoData&&d.info.videoData.title){ttl=d.info.videoData.title;}}}catch(x){}});"
-            + "f.addEventListener('load',function(){try{f.contentWindow.postMessage(JSON.stringify({event:'listening'}),'*');}catch(e){}});"
+            + "f.addEventListener('load',function(){try{f.contentWindow.postMessage(JSON.stringify({event:'listening'}),o);}catch(e){}});"
             + "function hushPlay(){send('playVideo');}function hushPause(){send('pauseVideo');}"
             + "function hushReplay(){send('seekTo',[0,true]);send('playVideo');}"
             + "function hushStatus(){return st+'\\u0001'+ttl;}</script></body></html>";
+    }
+
+    /** The YouTube site [page] is on: the ordinary one for the second try, the privacy host otherwise. */
+    static String youtubeOrigin(String page) {
+        return page != null && page.startsWith(LinkPlayer.YOUTUBE_FALLBACK_HOST + "/") ? LinkPlayer.YOUTUBE_FALLBACK_HOST
+            : LinkPlayer.YOUTUBE_HOST;
     }
 
     private void poll() {
@@ -771,10 +795,21 @@ final class LinkPlayerSheet {
         handOff(link);
     }
 
-    /** Closes the player and opens [target] in its site's app when the phone has it, or the way the chat would have. */
+    /**
+     * Closes the player and opens [target] in its site's app when the phone has it, or the way the chat would have.
+     * Only a web address leaves the window, and only to screens that take links from a browser. Anything else a page
+     * asks for (intent:, javascript:, file:, content:, data: or an app's own scheme) is refused, and the video plays on.
+     */
     void handOff(Uri target) {
+        Uri opening = target == null ? link : target;
+        if (!LinkPlayer.web(opening)) {
+            String scheme = opening == null ? null : opening.getScheme();
+            if (scheme != null && scheme.length() > 20) scheme = scheme.substring(0, 20);
+            android.util.Log.w("HushMessenger", LinkPlayer.KEY + ": the page asked to open a " + scheme + " address, which stays shut");
+            return;
+        }
         close();
-        Intent open = new Intent(Intent.ACTION_VIEW, target == null ? link : target);
+        Intent open = new Intent(Intent.ACTION_VIEW, opening).addCategory(Intent.CATEGORY_BROWSABLE);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Intent inApp = LinkPlayer.inApp(context.getPackageManager(), open);
         if (inApp != null) {
@@ -823,18 +858,74 @@ final class LinkPlayerSheet {
             }
             frame = null;
         }
-        cookies.clear();
+        takeBackCookies();
         if (showing == this) showing = null;
     }
 
-    private static void clearBrowserState() {
+    /** Facebook's and Instagram's sites, where Messenger's own pages keep what they store, so it stays. */
+    static boolean metaSite(String site) {
+        String host = site == null ? "" : LinkPlayer.host(Uri.parse(site));
+        return host.equals("facebook.com") || host.equals("instagram.com");
+    }
+
+    /** Before the frame first loads from [site], the cookies it has, so closing takes back only those the frame adds. */
+    private void noteCookies(String site) {
+        if (site == null || cookiesBefore.containsKey(site)) return;
         try {
-            CookieManager jar = CookieManager.getInstance();
-            jar.removeAllCookies(null);
-            jar.flush();
-            WebStorage.getInstance().deleteAllData();
+            cookiesBefore.put(site, jar.cookieNames(site));
         } catch (RuntimeException | LinkageError noBrowser) {
-            Settings.hookFailedPrivately(LinkPlayer.KEY, "Can't empty the video frame's jar", noBrowser);
+            // Unread, the site is left as it is when the window closes.
+            Settings.hookFailedPrivately(LinkPlayer.KEY, "Can't read the video frame's cookies", noBrowser);
+        }
+    }
+
+    /**
+     * Ends the cookies the frame added on each noted site, and deletes the page storage of those that aren't Meta's.
+     * Nothing else changes.
+     */
+    private void takeBackCookies() {
+        Jar browser = jar;
+        for (java.util.Map.Entry<String, java.util.Set<String>> site : cookiesBefore.entrySet()) {
+            try {
+                for (String name : browser.cookieNames(site.getKey())) {
+                    if (!site.getValue().contains(name)) browser.expire(site.getKey(), name);
+                }
+                if (!metaSite(site.getKey())) browser.deleteStorage(site.getKey());
+            } catch (RuntimeException | LinkageError noBrowser) {
+                Settings.hookFailedPrivately(LinkPlayer.KEY, "Can't take back the video frame's cookies", noBrowser);
+            }
+        }
+        cookiesBefore.clear();
+    }
+
+    /** Android's own jar and page storage, which every web page in Messenger shares. */
+    static final class BrowserJar implements Jar {
+        /** An already expired cookie, which the browser takes as "delete the one with this name, domain and path". */
+        static final String GONE = "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/; Secure";
+
+        @Override public java.util.Set<String> cookieNames(String site) {
+            java.util.Set<String> names = new java.util.LinkedHashSet<>();
+            String cookies = CookieManager.getInstance().getCookie(site);
+            if (cookies == null) return names;
+            for (String pair : cookies.split(";")) {
+                int equals = pair.indexOf('=');
+                String name = equals < 0 ? "" : pair.substring(0, equals).trim();
+                if (!name.isEmpty()) names.add(name);
+            }
+            return names;
+        }
+
+        @Override public void expire(String site, String name) {
+            CookieManager browser = CookieManager.getInstance();
+            browser.setCookie(site, name + GONE);
+            // A cookie the site set for its whole domain is a different cookie to the browser, so it's ended too.
+            String domain = LinkPlayer.host(Uri.parse(site));
+            if (!domain.isEmpty()) browser.setCookie(site, name + GONE + "; Domain=" + domain);
+            browser.flush();
+        }
+
+        @Override public void deleteStorage(String site) {
+            WebStorage.getInstance().deleteOrigin(site);
         }
     }
 

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.media;
 
@@ -41,7 +37,7 @@ import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
- * Clean-Room Zalo Media Elite Tools:
+ * Zalo Media Elite Tools:
  * <ol>
  *   <li><b>Voice Skip-Silence &amp; On-Device Transcript Helper</b>: RMS energy-frame silence
  *       trimmer for 16-bit PCM voice audio + Voice-to-Text preference toggle.</li>

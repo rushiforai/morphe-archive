@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/facebook/src/main/java/app/zaxor/extension/facebook/FacebookHooks.java
 // Java / Android API 26+ / Clean bytecode hook entrypoints for Facebook 590.1.0.55.111
@@ -202,7 +198,7 @@ public final class FacebookHooks {
             return "https://127.0.0.1:9/x0r-blocked";
         }
         if (FacebookSettings.isActive(FacebookPatchFeature.SEARCH_SUGGEST_CLEANER)
-                && (lower.contains("recent_searches") || lower.contains("register_recent_search"))) {
+                && lower.contains("recent_searches") && !lower.contains("register_recent_search")) {
             return "https://127.0.0.1:9/x0r-blocked";
         }
         if (FacebookSettings.isActive(FacebookPatchFeature.TELEMETRY_SHIELD)

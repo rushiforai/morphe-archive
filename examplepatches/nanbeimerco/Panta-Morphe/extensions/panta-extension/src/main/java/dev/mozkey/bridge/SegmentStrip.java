@@ -40,6 +40,7 @@ public final class SegmentStrip {
     private static final Object ANALYZE_TOKEN = new Object();
     private static final Object COMPLETE_TOKEN = new Object();
     private static final long COMPLETE_DELAY_MS = 300;
+    private static final Object TYPO_TOKEN = new Object();
     /** The completion shown after the sentence: {start, tail, key, value, reading}, or null. */
     private static String[] completion;
     // Every completion found (the first is the one shown), for the list on a long press.
@@ -86,6 +87,8 @@ public final class SegmentStrip {
     private static boolean autoShowUserDict = true;
     /** Settings.STRIP_COMPLETION: the rest of a word shown at the strip's end. */
     private static boolean completionOn = true;
+    private static String typoChecked;  // the reading the last typo check was for
+    private static String typoAsked;  // the reading a check is running for
     private static final Object CALLBACK_TOKEN = new Object();
     private static final Object THREE_ZENZ_TOKEN = new Object();
     private static int headerHeight;   // Gboard's candidate row (0: not found)
@@ -735,6 +738,8 @@ public final class SegmentStrip {
             segments.clear();
             completion = null;
             main.removeCallbacksAndMessages(COMPLETE_TOKEN);
+            main.removeCallbacksAndMessages(TYPO_TOKEN);
+            typoChecked = null;
             analyzedReadings = null;
             chosen.clear();
             tempAscii = false;
@@ -760,6 +765,7 @@ public final class SegmentStrip {
         if (completion != null && !completion[4].equals(currentReading())) completion = null;
         render();
         scheduleComplete(gen);
+        scheduleTypo();
         scheduleCallback();
         scheduleThreeZenz();
         main.removeCallbacksAndMessages(ANALYZE_TOKEN);
@@ -827,6 +833,48 @@ public final class SegmentStrip {
                 });
             });
         }, THREE_ZENZ_TOKEN, due);
+    }
+
+    /**
+     * After a pause in typing, or a mark (Gboard's own auto-correction settings, StockEngine):
+     * a typo in the sentence is corrected by itself. Gboard's
+     * engine and the checks run on the worker thread; the engine takes the correction on the
+     * poke, if the sentence is still the one checked.
+     */
+    private static void scheduleTypo() {
+        main.removeCallbacksAndMessages(TYPO_TOKEN);
+        if (service == null || segments.isEmpty() || tempAscii || !StockEngine.on(service)) return;
+        for (String[] s : segments) if ("1".equals(s[2])) return;  // a segment is picked
+        final String reading = currentReading();
+        if (reading.equals(typoChecked) || reading.equals(typoAsked)) return;
+        main.postAtTime(() -> {
+            Context ctx = service;
+            if (ctx == null) return;
+            typoAsked = reading;
+            worker.execute(() -> {
+                String r = StockEngine.correct(ctx);
+                main.post(() -> {
+                    if (reading.equals(typoAsked)) typoAsked = null;
+                    if (!reading.equals(currentReading())) return;
+                    if ("\u0018".equals(r)) {  // a key or a move came meanwhile
+                        scheduleTypo();
+                        return;
+                    }
+                    typoChecked = reading;
+                    if (r.isEmpty()) return;
+                    MozkeyBridge.trace("strip typo correction " + r);
+                    MozkeyBridge.requestSegments("T\t" + r);
+                    // At the end, where the cursor is: a poke left over moves it nowhere.
+                    if (!SoftCommit.pokeEnd(service)) {
+                        MozkeyBridge.requestSegments("T");
+                        return;
+                    }
+                    main.postDelayed(SegmentStrip::refresh, 60);
+                    main.postDelayed(SegmentStrip::refresh, 250);
+                });
+            });
+        }, TYPO_TOKEN, SystemClock.uptimeMillis()
+            + (reading.matches(".*[、。，．！？!?]") ? 0 : StockEngine.delayMs(service)));
     }
 
     /** After a short pause in typing: the completion for the sentence's end (worker thread). */

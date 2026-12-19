@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import app.variablenine.archive.core.FeaturesTesting;
 import app.variablenine.archive.core.OwnTesting;
 import app.variablenine.archive.core.Viewer;
 import app.variablenine.archive.core.ViewerTesting;
@@ -97,6 +98,8 @@ final class MiniApp {
     int thrownAway;
 
     MiniApp() {
+        // An app that every patch built on this code was applied to.
+        FeaturesTesting.applied(true, true);
         // The app keeps the accounts that are signed in with Android.
         OwnTesting.signedIn(viewer);
         // What the patch adds to the constructor of the app's keeper of settings.

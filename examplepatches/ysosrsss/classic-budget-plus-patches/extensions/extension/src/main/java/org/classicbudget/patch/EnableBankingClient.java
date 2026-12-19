@@ -35,6 +35,16 @@ public final class EnableBankingClient {
     @SuppressWarnings("unchecked")
     public Map<String, Object> request(String method, String path, Map<String, String> query, Map<String, Object> body)
         throws Exception {
+        return request(method, path, query, body, null);
+    }
+
+    /**
+     * {@code psu}: the PSU headers of a person using the app right now (PsuHeaders), only for account data. A bank
+     * then treats the download as asked by its customer, not as a background access limited to a few per day.
+     */
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> request(String method, String path, Map<String, String> query, Map<String, Object> body,
+                                       Map<String, String> psu) throws Exception {
         if (!allowed(method, path)) throw new EnableBankingCore.BankException(tr("Operation not allowed for the read-only connector.", "Niedozwolona operacja konektora tylko do odczytu."));
         StringBuilder url = new StringBuilder(BASE).append(path);
         if (query != null && !query.isEmpty()) {
@@ -55,6 +65,9 @@ public final class EnableBankingClient {
             connection.setRequestProperty("Authorization", "Bearer "
                 + EnableBankingCore.jwt(appId, System.currentTimeMillis() / 1000, signer));
             connection.setRequestProperty("Accept", "application/json");
+            if (psu != null && path.startsWith("/accounts/")) {
+                for (Map.Entry<String, String> header : psu.entrySet()) connection.setRequestProperty(header.getKey(), header.getValue());
+            }
             if (body != null) {
                 byte[] data = EnableBankingCore.Json.write(body).getBytes(StandardCharsets.UTF_8);
                 connection.setRequestProperty("Content-Type", "application/json");
@@ -137,13 +150,22 @@ public final class EnableBankingClient {
     /** GET /accounts/{uid}/balances: the bank's balances (booked, available...) as it reports them. */
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> balances(String account) throws Exception {
-        Object list = request("GET", "/accounts/" + EnableBankingCore.uuid(account) + "/balances", null, null).get("balances");
+        return balances(account, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> balances(String account, Map<String, String> psu) throws Exception {
+        Object list = request("GET", "/accounts/" + EnableBankingCore.uuid(account) + "/balances", null, null, psu).get("balances");
         List<Map<String, Object>> out = new java.util.ArrayList<>();
         if (list instanceof List) for (Object item : (List<Object>) list) if (item instanceof Map) out.add((Map<String, Object>) item);
         return out;
     }
 
     public List<Map<String, Object>> transactions(String account, String from, String to) throws Exception {
+        return transactions(account, from, to, null);
+    }
+
+    public List<Map<String, Object>> transactions(String account, String from, String to, Map<String, String> psu) throws Exception {
         final String path = "/accounts/" + EnableBankingCore.uuid(account) + "/transactions";
         final Map<String, String> query = new LinkedHashMap<>();
         query.put("date_from", from);
@@ -153,7 +175,7 @@ public final class EnableBankingClient {
         query.put("strategy", "default");
         return EnableBankingCore.allPages(continuation -> {
             if (continuation != null) query.put("continuation_key", continuation);
-            return request("GET", path, query, null);
+            return request("GET", path, query, null, psu);
         });
     }
 }

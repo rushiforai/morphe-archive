@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/test/java/app/zaxor/extension/photos/PhotosWave30ProEnginesTest.java
 
@@ -13,7 +9,11 @@ package app.zaxor.extension.photos;
 import org.junit.Test;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -150,6 +150,10 @@ public class PhotosWave30ProEnginesTest {
     public void recoveryAndCloudBackupCounter_workCorrectly() {
         assertTrue(PhotosWindowController.isStockPhotosSettingsClass("com.google.android.apps.photos.settings.SettingsActivity"));
         assertTrue(PhotosWindowController.isStockPhotosSettingsClass("com.google.android.apps.photos.settings.SettingsActivityV2"));
+        assertFalse(PhotosWindowController.isStockPhotosSettingsClass("com.google.android.apps.photos.backup.settings.FolderBackupSettingsActivity"));
+        assertFalse(PhotosWindowController.isStockPhotosSettingsClass("com.google.android.apps.photos.backup.settings.BackupSettingsActivity"));
+        assertFalse(PhotosWindowController.isStockPhotosSettingsClass("com.google.android.apps.photos.settings.AutoBackupSettingsActivity"));
+        assertFalse(PhotosWindowController.isStockPhotosSettingsClass("com.google.android.apps.photos.settings.DeviceFoldersActivity"));
         assertFalse(PhotosWindowController.isStockPhotosSettingsClass("app.zaxor.extension.photos.PhotosSettingsActivity"));
         assertFalse(PhotosWindowController.isStockPhotosSettingsClass("com.google.android.apps.photos.home.HomeActivity"));
 
@@ -160,6 +164,8 @@ public class PhotosWave30ProEnginesTest {
         assertEquals("1325 đã sao lưu", c.formatShortBadge(true));
         assertEquals("\u2601\uFE0F Tổng 1325 (1240 ảnh · 85 video)", c.formatCompactCloudSummary(true));
         assertEquals("\u2601\uFE0F Total 1325 (1240 photos · 85 videos)", c.formatCompactCloudSummary(false));
+        assertEquals("\u2601\uFE0F 1240 ảnh · 85 video đã lưu", c.formatSavedCountsOnly(true));
+        assertEquals("\u2601\uFE0F 1240 photos · 85 videos saved", c.formatSavedCountsOnly(false));
         assertEquals(
                 "\u2601\uFE0F Tổng 1325 (1240 ảnh · 85 video) • 35 tính năng",
                 PhotosWindowController.buildSettingsEntrySubtitle(true, 35, false, c)
@@ -168,5 +174,91 @@ public class PhotosWave30ProEnginesTest {
                 "\u2601\uFE0F Total 1325 (1240 photos · 85 videos) • 35 active",
                 PhotosWindowController.buildSettingsEntrySubtitle(false, 35, false, c)
         );
+    }
+
+    @Test
+    public void walAwareDbSelection_exactLocalCloudDelta_andAnalyticsTotals() throws Exception {
+        // 1. WAL-aware active DB selection
+        File dir = Files.createTempDirectory("photos-wal-test").toFile();
+        try {
+            File db0 = new File(dir, "gphotos0.db");
+            File db1 = new File(dir, "gphotos1.db");
+            File wal1 = new File(dir, "gphotos1.db-wal");
+            assertTrue(db0.createNewFile());
+            assertTrue(db1.createNewFile());
+            assertTrue(wal1.createNewFile());
+            assertTrue(db0.setLastModified(2_000_000L));
+            assertTrue(db1.setLastModified(1_000_000L));
+            assertTrue(wal1.setLastModified(3_000_000L));
+
+            // Logical size (db + wal) selects the primary library so a small secondary account sync
+            // never hijacks the main library total.
+            Files.write(db0.toPath(), new byte[1024]);
+            Files.write(db1.toPath(), new byte[128]);
+            Files.write(wal1.toPath(), new byte[64]);
+            assertTrue(db0.setLastModified(2_000_000L));
+            assertTrue(db1.setLastModified(1_000_000L));
+            assertTrue(wal1.setLastModified(3_000_000L));
+            assertEquals(3_000_000L, PhotosBackupHealthMonitor.effectiveSqliteLastModified(db1));
+            assertEquals(192L, PhotosBackupHealthMonitor.effectiveSqliteLogicalSize(db1));
+            File chosen = PhotosBackupHealthMonitor.selectActiveGPhotosDb(
+                    new File[]{db0, db1},
+                    new String[]{"gphotos0.db", "gphotos1.db"}
+            );
+            assertEquals(db0.getAbsolutePath(), chosen.getAbsolutePath());
+
+            // Tie-break prefers gphotos0.db when logical size and mtime match
+            Files.write(db1.toPath(), new byte[1024]);
+            Files.write(wal1.toPath(), new byte[0]);
+            assertTrue(db0.setLastModified(2_000_000L));
+            assertTrue(db1.setLastModified(2_000_000L));
+            assertTrue(wal1.setLastModified(2_000_000L));
+            File tied = PhotosBackupHealthMonitor.selectActiveGPhotosDb(
+                    new File[]{db1, db0},
+                    new String[]{"gphotos1.db", "gphotos0.db"}
+            );
+            assertEquals(db0.getAbsolutePath(), tied.getAbsolutePath());
+        } finally {
+            File[] list = dir.listFiles();
+            if (list != null) {
+                for (File f : list) f.delete();
+            }
+            dir.delete();
+        }
+
+        // 2. Exact dedup-key LocalCloudDeltaReport vs fallback estimate
+        PhotosBackupHealthMonitor.LocalCloudDeltaReport exact =
+                new PhotosBackupHealthMonitor.LocalCloudDeltaReport(500, 2000, 400, true);
+        assertTrue(exact.exactMatch);
+        assertEquals(400, exact.matchedLocalKeys);
+        assertEquals(100, exact.estimatedUnbacked);
+        assertTrue(exact.formatDeltaLine(true).contains("100 chưa sao lưu"));
+        assertFalse(exact.formatDeltaLine(true).contains("~100"));
+
+        PhotosBackupHealthMonitor.LocalCloudDeltaReport fallback =
+                new PhotosBackupHealthMonitor.LocalCloudDeltaReport(500, 2000);
+        assertFalse(fallback.exactMatch);
+        assertEquals(0, fallback.estimatedUnbacked);
+        assertTrue(fallback.formatDeltaLine(true).contains("~0 chưa sao lưu"));
+
+        // 3. Analytics totalPhotoCount sums regular photos + screenshots + RAW
+        List<PhotosRawAndAnalyticsEngine.AnalyticsEntry> entries = Arrays.asList(
+                new PhotosRawAndAnalyticsEngine.AnalyticsEntry("Camera", "IMG_001.jpg", "image/jpeg", 1024L, 1700000000000L, false),
+                new PhotosRawAndAnalyticsEngine.AnalyticsEntry("Screenshots", "Screenshot_001.png", "image/png", 512L, 1700000000000L, false),
+                new PhotosRawAndAnalyticsEngine.AnalyticsEntry("Camera", "RAW_001.dng", "image/x-adobe-dng", 4096L, 1700000000000L, false),
+                new PhotosRawAndAnalyticsEngine.AnalyticsEntry("Camera", "VID_001.mp4", "video/mp4", 8192L, 1700000000000L, true)
+        );
+        PhotosRawAndAnalyticsEngine.GalleryAnalyticsReport report =
+                PhotosRawAndAnalyticsEngine.computeGalleryAnalytics(entries, Collections.<PhotosExifScrubber.CameraMetadata>emptyList());
+        assertEquals(4, report.totalItems);
+        assertEquals(1, report.photoCount);
+        assertEquals(1, report.screenshotCount);
+        assertEquals(1, report.rawCount);
+        assertEquals(3, report.totalPhotoCount());
+        assertEquals(1, report.videoCount);
+        String viSummary = PhotosRawAndAnalyticsEngine.formatAnalyticsReport(report, true);
+        assertTrue(viSummary.contains("4 tệp (3 ảnh · 1 video)"));
+        String enSummary = PhotosRawAndAnalyticsEngine.formatAnalyticsReport(report, false);
+        assertTrue(enSummary.contains("4 items (3 photos · 1 videos)"));
     }
 }

@@ -157,7 +157,7 @@ class BleacherReportSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "11.14.0.35",
+            version = "11.16.0.40",
             patchNames = setOf("Disable ads", "Disable telemetry", "Hide betting content"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -214,7 +214,8 @@ class BleacherReportSmokeTest {
 
         // 2. The feed ad inserter: ads = emptyList() into p2, alerted ad = null into p5.
         val inserter = classes.single("AdContentInserterImpl.insert") { c, m ->
-            c.sourceFile == "AdContentInserterImpl.kt" && m.returnType == "Ljava/util/ArrayList;" && m.parameterTypes.size == 6
+            c.sourceFile == "AdContentInserterImpl.kt" && m.returnType == "Ljava/util/ArrayList;" &&
+                (m.parameterTypes.size == 6 || (m.parameterTypes.size == 7 && m.parameterTypes[6].toString() == "Ljava/lang/String;"))
         }
         val inserterInsns = inserter.instructions()
         assertTrue(

@@ -6,16 +6,18 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,7 +36,10 @@ import me.toidicakhia.extension.locket.debug.LocketLogger;
 @SuppressWarnings("unused")
 public final class LocketFriendInfo {
     private static final String TAG = "LocketFriendInfo";
+    private static final int VIRTUAL_ID_LIMIT = 400;
     private static volatile String lastBadgeSignature = "";
+    private static volatile String lastStateSignature = "";
+    private static volatile String lastErrorSignature = "";
 
     public static final class UserRecord {
         public final String uid;
@@ -44,6 +49,7 @@ public final class LocketFriendInfo {
         public final String profilePictureUrl;
         public final String badge;
         public final String celebrity;
+        public String originalDisplayName;
 
         UserRecord(String uid, String firstName, String lastName, String username,
                    String profilePictureUrl, String badge, String celebrity) {
@@ -54,6 +60,7 @@ public final class LocketFriendInfo {
             this.profilePictureUrl = profilePictureUrl == null ? "" : profilePictureUrl;
             this.badge = badge == null ? "" : badge;
             this.celebrity = celebrity == null ? "" : celebrity;
+            this.originalDisplayName = displayName();
         }
 
         public String displayName() {
@@ -70,21 +77,73 @@ public final class LocketFriendInfo {
     private LocketFriendInfo() {
     }
 
-    /** Hooked on Lkc5;->c(Lgz3;)Ljava/lang/Object; (User deserializer). */
-    public static void recordUser(Object fb5) {
-        if (fb5 == null) return;
+    /** Hooked on Lkc5;->c(Lgz3;)Ljava/lang/Object; and Lvy3;->D(Ljava/lang/String;)Lul0;. */
+    public static void recordParsedUser(Object parsed) {
+        if (parsed == null) return;
         try {
-            String uid = readString(fb5, "a");
+            if ("sl0".equals(parsed.getClass().getName())) {
+                recordUser(readObject(parsed, "a"));
+            } else {
+                recordUser(parsed);
+            }
+        } catch (Throwable t) {
+            LocketLogger.d(TAG, "recordParsedUser skipped: " + t.getMessage());
+        }
+    }
+
+    public static void recordUser(Object user) {
+        if (user == null) return;
+        try {
+            String uid = readString(user, "a");
             if (uid == null || uid.isEmpty()) return;
-            String first = readString(fb5, "b");
-            String last = readString(fb5, "c");
-            String username = unwrapFogString(fb5, "e");
-            String picUrl = unwrapFogString(fb5, "f");
-            String badge = unwrapFogString(fb5, "h");
-            String celeb = unwrapFogString(fb5, "i");
-            BY_UID.put(uid, new UserRecord(uid, first, last, username, picUrl, badge, celeb));
+            String first = readString(user, "b");
+            String last = readString(user, "c");
+            String cls = user.getClass().getName();
+            String username;
+            String picUrl;
+            String badge;
+            String celeb;
+            if ("q11".equals(cls)) {
+                // AuthProfileProjection: a uid, b first, c last, d temp,
+                // e deleted, f username, g phone, h profile_picture_url, i birthday.
+                username = unwrapFogString(user, "f");
+                picUrl = unwrapFogString(user, "h");
+                badge = "";
+                celeb = "";
+            } else {
+                // mc5 (PublicProfile): e username, f imageUrl, h badge, i celebrity.
+                username = unwrapFogString(user, "e");
+                picUrl = unwrapFogString(user, "f");
+                badge = unwrapFogString(user, "h");
+                celeb = unwrapFogString(user, "i");
+            }
+            UserRecord baseRecord = new UserRecord(uid, first, last, username, picUrl, badge, celeb);
+            String originalName = baseRecord.displayName();
+            String nickname = LocketFriendExtras.resolveDisplayName(uid, originalName);
+            UserRecord record = baseRecord;
+            if (nickname != null && !nickname.equals(originalName)) {
+                applyDisplayNickname(user, nickname);
+                record = new UserRecord(uid, nickname, "", username, picUrl, badge, celeb);
+            }
+            record.originalDisplayName = originalName;
+            BY_UID.put(uid, record);
         } catch (Throwable t) {
             LocketLogger.d(TAG, "recordUser skipped: " + t.getMessage());
+        }
+    }
+
+    private static void applyDisplayNickname(Object user, String nickname) {
+        try {
+            Field first = user.getClass().getField("b");
+            Field last = user.getClass().getField("c");
+            if (first.getType() != String.class || last.getType() != String.class) {
+                return;
+            }
+            first.setAccessible(true);
+            last.setAccessible(true);
+            first.set(user, nickname);
+            last.set(user, "");
+        } catch (Throwable ignored) {
         }
     }
 
@@ -98,8 +157,10 @@ public final class LocketFriendInfo {
         synchronized (BY_UID) {
             for (UserRecord u : BY_UID.values()) {
                 if (u.displayName().toLowerCase(Locale.ROOT).equals(needle)
-                        || (!u.username.isEmpty() && u.username.toLowerCase(Locale.ROOT).equals(needle))
-                        || (!u.firstName.isEmpty() && u.firstName.toLowerCase(Locale.ROOT).equals(needle))) {
+                        || (u.originalDisplayName != null
+                        && u.originalDisplayName.toLowerCase(Locale.ROOT).equals(needle))
+                        || (!u.username.isEmpty()
+                        && u.username.toLowerCase(Locale.ROOT).equals(needle))) {
                     return u;
                 }
             }
@@ -123,6 +184,18 @@ public final class LocketFriendInfo {
         decor.post(() -> {
             decor.getViewTreeObserver().addOnGlobalLayoutListener(
                     () -> syncFriendListBadges(activity, decor));
+            final Runnable poll = new Runnable() {
+                @Override
+                public void run() {
+                    if (activity.isFinishing() || activity.isDestroyed()
+                            || !decor.isAttachedToWindow()) {
+                        return;
+                    }
+                    syncFriendListBadges(activity, decor);
+                    decor.postDelayed(this, 450L);
+                }
+            };
+            decor.postDelayed(poll, 450L);
         });
     }
 
@@ -131,27 +204,41 @@ public final class LocketFriendInfo {
             return;
         }
         try {
-            AccessibilityNodeInfo root = decor.createAccessibilityNodeInfo();
-            if (root == null) return;
+            View hostRoot = null;
             List<MatchedRow> matches = new ArrayList<>();
-            boolean inFriendsSheet = scanFriendsSheet(root, matches);
-            root.recycle();
-            FrameLayout badgeLayer = findOrCreateBadgeLayer(activity, decor);
-            if (!inFriendsSheet || matches.isEmpty()) {
-                if (badgeLayer.getChildCount() > 0) badgeLayer.removeAllViews();
-                if (badgeLayer.getVisibility() != View.GONE) badgeLayer.setVisibility(View.GONE);
-                lastBadgeSignature = "";
+            for (View root : collectRootViews(decor)) {
+                List<MatchedRow> local = new ArrayList<>();
+                if (scanViewTree(root, local)) {
+                    dedupeMatches(local);
+                    hostRoot = root;
+                    matches = local;
+                    break;
+                }
+            }
+            String state = BY_UID.size() + ":" + (hostRoot != null) + ":" + matches.size();
+            if (!state.equals(lastStateSignature)) {
+                lastStateSignature = state;
+                LocketLogger.d(TAG, "friends-ui users=" + BY_UID.size()
+                        + " header=" + (hostRoot != null) + " matches=" + matches.size());
+            }
+            if (hostRoot == null || matches.isEmpty() || !(hostRoot instanceof ViewGroup)) {
+                hideBadgeLayer();
                 return;
             }
-            String sig = buildLayoutSignature(matches);
-            if (sig.equals(lastBadgeSignature) && badgeLayer.getChildCount() == matches.size()) {
+            FrameLayout badgeLayer = findOrCreateBadgeLayer(activity, hostRoot);
+            if (badgeLayer == null) {
+                return;
+            }
+            String sig = hostRoot.hashCode() + "|" + buildLayoutSignature(matches);
+            if (sig.equals(lastBadgeSignature)
+                    && badgeLayer.getChildCount() == matches.size()) {
                 return;
             }
             lastBadgeSignature = sig;
             badgeLayer.removeAllViews();
             badgeLayer.setVisibility(View.VISIBLE);
             int[] loc = new int[2];
-            decor.getLocationInWindow(loc);
+            hostRoot.getLocationOnScreen(loc);
             float d = activity.getResources().getDisplayMetrics().density;
             for (MatchedRow row : matches) {
                 TextView chip = new TextView(activity);
@@ -160,7 +247,11 @@ public final class LocketFriendInfo {
                 chip.setText(label);
                 chip.setTextSize(10.5f);
                 chip.setTextColor(0xFFE8B84B);
-                chip.setBackgroundColor(0xCC161616);
+                chip.setSingleLine(true);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(0xCC161616);
+                bg.setCornerRadius(6 * d);
+                chip.setBackground(bg);
                 int padH = Math.round(6 * d);
                 int padV = Math.round(2 * d);
                 chip.setPadding(padH, padV, padH, padV);
@@ -174,7 +265,12 @@ public final class LocketFriendInfo {
                 lp.topMargin = Math.max(0, row.bounds.bottom - loc[1]);
                 badgeLayer.addView(chip, lp);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable error) {
+            String err = String.valueOf(error);
+            if (!err.equals(lastErrorSignature)) {
+                lastErrorSignature = err;
+                LocketLogger.w(TAG, "syncFriendListBadges failed", error);
+            }
         }
     }
 
@@ -190,20 +286,42 @@ public final class LocketFriendInfo {
         return sb.toString();
     }
 
-    private static final Object BADGE_LAYER_TAG = new Object();
+    private static WeakReference<FrameLayout> activeBadgeLayer = new WeakReference<>(null);
+    private static WeakReference<View> activeBadgeHost = new WeakReference<>(null);
 
-    private static FrameLayout findOrCreateBadgeLayer(Activity activity, FrameLayout decor) {
-        View existing = decor.findViewWithTag(BADGE_LAYER_TAG);
-        if (existing instanceof FrameLayout) {
-            return (FrameLayout) existing;
+    private static void hideBadgeLayer() {
+        FrameLayout layer = activeBadgeLayer.get();
+        if (layer != null) {
+            layer.removeAllViews();
+            layer.setVisibility(View.GONE);
+        }
+        lastBadgeSignature = "";
+    }
+
+    private static FrameLayout findOrCreateBadgeLayer(Activity activity, View hostRoot) {
+        FrameLayout existingLayer = activeBadgeLayer.get();
+        View existingHost = activeBadgeHost.get();
+        if (existingLayer != null && existingHost == hostRoot
+                && existingLayer.getParent() == hostRoot) {
+            return existingLayer;
+        }
+        if (existingLayer != null && existingLayer.getParent() instanceof ViewGroup) {
+            ((ViewGroup) existingLayer.getParent()).removeView(existingLayer);
         }
         FrameLayout layer = new FrameLayout(activity);
-        layer.setTag(BADGE_LAYER_TAG);
         layer.setClickable(false);
         layer.setFocusable(false);
-        decor.addView(layer, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        ViewGroup root = (ViewGroup) hostRoot;
+        ViewGroup.LayoutParams params = root instanceof FrameLayout
+                ? new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT)
+                : new ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT);
+        root.addView(layer, params);
+        activeBadgeLayer = new WeakReference<>(layer);
+        activeBadgeHost = new WeakReference<>(hostRoot);
         return layer;
     }
 
@@ -216,36 +334,95 @@ public final class LocketFriendInfo {
         }
     }
 
-    private static boolean scanFriendsSheet(AccessibilityNodeInfo node, List<MatchedRow> out) {
-        if (node == null) return false;
-        boolean foundHeader = false;
+    private static List<View> collectRootViews(View decor) {
+        List<View> roots = new ArrayList<>();
         try {
-            CharSequence text = node.getText();
-            if (text != null) {
-                String s = text.toString();
-                if (s.contains("Your Friends") || s.contains("Bạn bè")
-                        || (s.contains("Friends") && s.contains("20"))) {
-                    foundHeader = true;
-                }
-                UserRecord u = findByDisplayName(s);
-                if (u != null) {
-                    Rect r = new Rect();
-                    node.getBoundsInScreen(r);
-                    if (!r.isEmpty() && r.top > 200) {
-                        out.add(new MatchedRow(u, r));
+            Class<?> wmg = Class.forName("android.view.WindowManagerGlobal");
+            Object instance = wmg.getMethod("getInstance").invoke(null);
+            Field viewsField = wmg.getDeclaredField("mViews");
+            viewsField.setAccessible(true);
+            Object value = viewsField.get(instance);
+            if (value instanceof List) {
+                for (Object item : (List<?>) value) {
+                    if (item instanceof View && ((View) item).isAttachedToWindow()) {
+                        roots.add((View) item);
                     }
-                }
-            }
-            for (int i = 0; i < node.getChildCount(); i++) {
-                AccessibilityNodeInfo child = node.getChild(i);
-                if (child != null) {
-                    if (scanFriendsSheet(child, out)) {
-                        foundHeader = true;
-                    }
-                    child.recycle();
                 }
             }
         } catch (Throwable ignored) {
+        }
+        if (roots.isEmpty() && decor != null) {
+            roots.add(decor);
+        }
+        return roots;
+    }
+
+    private static void dedupeMatches(List<MatchedRow> matches) {
+        for (int i = matches.size() - 1; i >= 0; i--) {
+            MatchedRow a = matches.get(i);
+            for (int j = 0; j < i; j++) {
+                MatchedRow b = matches.get(j);
+                if (a.user.uid.equals(b.user.uid) && a.bounds.equals(b.bounds)) {
+                    matches.remove(i);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static boolean scanViewTree(View view, List<MatchedRow> out) {
+        if (view == null || view.getVisibility() != View.VISIBLE) return false;
+        boolean found = false;
+        try {
+            AccessibilityNodeProvider provider = view.getAccessibilityNodeProvider();
+            if (provider != null) {
+                // Compose assigns virtual view ids straight from its semantics node ids,
+                // which start at 1 and stay small. Querying them directly avoids the
+                // hidden-API child-id array and works without an accessibility service.
+                for (int id = 1; id <= VIRTUAL_ID_LIMIT; id++) {
+                    AccessibilityNodeInfo node = null;
+                    try {
+                        node = provider.createAccessibilityNodeInfo(id);
+                        if (node != null && processTextNode(node, out)) found = true;
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (node != null) node.recycle();
+                    }
+                }
+            } else {
+                AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+                if (info != null) {
+                    found |= processTextNode(info, out);
+                    info.recycle();
+                }
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    if (scanViewTree(group.getChildAt(i), out)) found = true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return found;
+    }
+
+    private static boolean processTextNode(AccessibilityNodeInfo node, List<MatchedRow> out) {
+        CharSequence text = node.getText();
+        if (text == null) return false;
+        String s = text.toString();
+        String lower = s.trim().toLowerCase(Locale.ROOT);
+        boolean foundHeader = lower.contains("your friends")
+                || lower.contains("bạn bè")
+                || lower.contains("friends added")
+                || (lower.contains("friends") && lower.contains("out of"));
+        UserRecord u = findByDisplayName(s);
+        if (u != null) {
+            Rect r = new Rect();
+            node.getBoundsInScreen(r);
+            if (!r.isEmpty() && r.top > 200) {
+                out.add(new MatchedRow(u, r));
+            }
         }
         return foundHeader;
     }
@@ -254,11 +431,12 @@ public final class LocketFriendInfo {
         if (activity == null || user == null || activity.isFinishing()) return;
         StringBuilder sb = new StringBuilder();
         sb.append("Name: ").append(user.displayName()).append("\n");
-        String nickname = LocketFriendExtras.resolveDisplayName(user.uid, user.displayName());
-        if (nickname != null && !nickname.equals(user.displayName())) {
-            sb.append("Nickname: ").append(nickname).append("\n");
+        if (user.originalDisplayName != null
+                && !user.originalDisplayName.equals(user.displayName())) {
+            sb.append("Original name: ").append(user.originalDisplayName).append("\n");
         }
-        sb.append("Username: ").append(user.username.isEmpty() ? "(none)" : "@" + user.username).append("\n");
+        sb.append("Username: ").append(user.username.isEmpty() ? "(none)" : "@" + user.username)
+                .append("\n");
         sb.append("UID: ").append(user.uid);
         if (!user.badge.isEmpty()) {
             sb.append("\nBadge: ").append(user.badge);
@@ -285,6 +463,15 @@ public final class LocketFriendInfo {
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText(label, value));
             Toast.makeText(context, "Copied " + label, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static Object readObject(Object obj, String field) {
+        try {
+            Field f = obj.getClass().getField(field);
+            return f.get(obj);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 

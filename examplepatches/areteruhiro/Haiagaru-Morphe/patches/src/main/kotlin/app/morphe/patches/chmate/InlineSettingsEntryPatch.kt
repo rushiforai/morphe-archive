@@ -25,6 +25,7 @@ internal fun BytecodePatchContext.patchInlineSettingsEntry(version: String) {
         else -> return
     }
     if (build != 242) {
+        patchNativePreferenceStars(build)
         val header = mutableClassDefBy(if (build == 191) "Lo/r8lambdayz2pCzvVmnexmCv6tMZH_Qkr75k;" else "Lo/RDhmc;")
         val populate = header.methods.single { it.name == (if (build == 191) "g" else "f") &&
             it.parameterTypes.isEmpty() && it.returnType == "V" }
@@ -126,6 +127,18 @@ internal fun BytecodePatchContext.patchInlineSettingsEntry(version: String) {
     val result = (code[screen + 1] as OneRegisterInstruction).registerA
     val fragment = if (build == 191) "p0" else "v1"
     load.addInstructions(screen + 2, "invoke-static {$fragment, v$result}, $PAGE->bind$build(Ljava/lang/Object;Ljava/lang/Object;)V")
+}
+
+private fun BytecodePatchContext.patchNativePreferenceStars(build: Int) {
+    val preference = mutableClassDefBy("Landroidx/preference/Preference;")
+    val expectedHolder = if (build == 191) "Lo/in;" else "Lo/v2ExternalSyntheticLambda2;"
+    val method = preference.methods.single {
+        it.name == (if (build == 191) "e" else "a") &&
+            it.parameterTypes == listOf(expectedHolder) && it.returnType == "V"
+    }
+    val helper = "Lapp/morphe/extension/chmate/NativeSettingsStars;"
+    val bind = if (build == 191) "bind191" else "bind226"
+    method.addInstructions(0, "invoke-static {p0, p1}, $helper->$bind(Ljava/lang/Object;Ljava/lang/Object;)V")
 }
 
 

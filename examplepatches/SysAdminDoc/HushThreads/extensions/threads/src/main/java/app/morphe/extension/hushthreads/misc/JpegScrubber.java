@@ -8,6 +8,7 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.PushbackInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
@@ -70,7 +71,9 @@ final class JpegScrubber {
      * @throws IOException when [in] or [out] fails. A file that ends early or doesn't add up isn't
      *         an exception: it's {@link Result#UNREADABLE}.
      */
-    static Result scrub(InputStream in, OutputStream out) throws IOException {
+    static Result scrub(InputStream source, OutputStream out) throws IOException {
+        // The scan copy reads ahead in chunks and hands back what follows the marker it stops at.
+        PushbackInputStream in = new PushbackInputStream(source, SCAN_CHUNK);
         int first = in.read();
         int second = first < 0 ? -1 : in.read();
         if (first != 0xFF || second != SOI) return Result.NOT_JPEG;
@@ -154,30 +157,50 @@ final class JpegScrubber {
         return marker != COM;
     }
 
+    /** How much of a scan is read at once. Also the most the scan copy hands back after a marker. */
+    static final int SCAN_CHUNK = 16 * 1024;
+
     /**
      * Copies a scan's compressed data, restart markers and stuffed bytes included, up to the next
-     * marker. Returns that marker, or -1 when the file ends first.
+     * marker. Returns that marker, or -1 when the file ends first. Fill bytes before a stuffed
+     * byte, a restart marker or the marker it stops at are dropped, as they are before any marker.
+     *
+     * <p>The scan is most of a photo's bytes, so it's read a chunk at a time and every run without
+     * a 0xFF is written in one call. A byte at a time, a 12 MP photo was millions of calls each
+     * way. What follows the marker in the last chunk goes back to [in] for the next segment, and a
+     * 0xFF at the end of a chunk is decided by the first byte of the next one.
      */
-    private static int copyScan(InputStream in, OutputStream out) throws IOException {
+    private static int copyScan(PushbackInputStream in, OutputStream out) throws IOException {
+        byte[] chunk = new byte[SCAN_CHUNK];
+        // A 0xFF (and any fill bytes after it) read but not yet written: the next byte says what it is.
+        boolean afterFF = false;
         while (true) {
-            int b = in.read();
-            if (b < 0) return -1;
-            if (b != 0xFF) {
-                out.write(b);
-                continue;
-            }
-            int next = in.read();
-            while (next == 0xFF) next = in.read();
-            if (next < 0) {
-                out.write(0xFF);
+            int count = in.read(chunk, 0, chunk.length);
+            if (count < 0) {
+                if (afterFF) out.write(0xFF);
                 return -1;
             }
-            if (next == 0x00 || (next >= 0xD0 && next <= 0xD7)) {
-                out.write(0xFF);
-                out.write(next);
-                continue;
+            int run = 0;
+            for (int at = 0; at < count; at++) {
+                int b = chunk[at] & 0xFF;
+                if (afterFF) {
+                    if (b == 0xFF) continue;
+                    afterFF = false;
+                    if (b == 0x00 || (b >= 0xD0 && b <= 0xD7)) {
+                        out.write(0xFF);
+                        out.write(b);
+                        run = at + 1;
+                        continue;
+                    }
+                    if (at + 1 < count) in.unread(chunk, at + 1, count - at - 1);
+                    return b;
+                }
+                if (b == 0xFF) {
+                    if (at > run) out.write(chunk, run, at - run);
+                    afterFF = true;
+                }
             }
-            return next;
+            if (!afterFF && count > run) out.write(chunk, run, count - run);
         }
     }
 

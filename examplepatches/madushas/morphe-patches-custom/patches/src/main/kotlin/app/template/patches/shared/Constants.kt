@@ -6,23 +6,14 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.SupportedAbi
 
-
-
 object Constants {
 
     val PDB_COMPATIBILITY = Compatibility(
         name = "Pdb",
         packageName = "pdb.app",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APK,
         appIconColor = 0x6C5CE7,
-        signatures = setOf("1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"),
-        targets = listOf(
-            AppTarget(
-                version = "2.135.1",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 2709),
-                minSdk = 32,
-            )
-        )
+        targets = listOf(AppTarget(version = "2.135.1", versionCode = 2709))
     )
 
     val SKILLSHARE_COMPATIBILITY = Compatibility(
@@ -48,11 +39,7 @@ object Constants {
         // Signer of the analyzed 2026.11.05 base APK (CN=Android, O=Google Inc.).
         signatures = setOf("8f7fc4fb327d54d6669dad0715f792fded4d353ffc6055b9750524b76ae31bcf"),
         targets = listOf(
-            AppTarget(
-                version = "2026.11.05",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 903935),
-                minSdk = 32,
-            )
+            AppTarget(version = "2026.11.05", versionCode = 903935, minSdk = 32)
         )
     )
 
@@ -65,31 +52,36 @@ object Constants {
         // Signer of the analyzed 1.2.0 base APK (CN=Android, O=Google Inc.).
         signatures = setOf("eb7eaf29abbe462c70dddc9e6ddead80a9ee53fbbbb32a0e02bd4c7c2836953a"),
         targets = listOf(
-            AppTarget(
-                version = "1.2.0",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 87),
-                minSdk = 24,
-            )
+            AppTarget(version = "1.2.0", versionCode = 87, minSdk = 24)
         )
     )
 
     val MYDIALOG_COMPATIBILITY = Compatibility(
         name = "MyDialog",
-        packageName = "net.omobio.dialogsc",
-        apkFileType = ApkFileType.APKS,
+        packageName = "test.omobio.dialogsc",
+        apkFileType = ApkFileType.APK,
         appIconColor = 0xF26522,
-        signatures = setOf("ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"),
+        // Same Dialog Selfcare cert across 18.6.5 and 18.7.0 (verified).
+        // 18.7.3: rebuilt-native layout unchanged from 18.7.2 (smali diff is a
+        // version bump only; RN bundle rehashed but anchors byte-identical).
         targets = listOf(
-            AppTarget(
-                version = "18.7.0",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1130100232),
-                minSdk = 24,
-            ),
-            AppTarget(
-                version = "18.6.5",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 1130100213),
-                minSdk = 24,
-            )
+            AppTarget(version = "18.7.3", versionCode = 1130100235),
+            AppTarget(version = "18.7.2", versionCode = 1130100233),
+            AppTarget(version = "18.7.0", versionCode = 1130100232),
+            AppTarget(version = "18.6.5", versionCode = 1130100213)
+        )
+    )
+
+    val MYDIALOG_COMPATIBILITY_PROD = Compatibility(
+        name = "MyDialog",
+        packageName = "net.omobio.dialogsc",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xF26522,
+        targets = listOf(
+            AppTarget(version = "18.7.3", versionCode = 1130100235),
+            AppTarget(version = "18.7.2", versionCode = 1130100233),
+            AppTarget(version = "18.7.0", versionCode = 1130100232),
+            AppTarget(version = "18.6.5", versionCode = 1130100213)
         )
     )
 
@@ -109,7 +101,7 @@ object Constants {
         name = "Material Capsule",
         packageName = "com.pryshedko.mtisland",
         // Split-APK XAPK: base + config.arm64_v8a/xxhdpi/en.
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0x6750A4,
         // Play-signing certificate of the base APK ("CN=Android, O=Google Inc.").
         signatures = setOf("63e05db5ac02a4147a134b5209edca396cce8c46a9edb09b3173d3d5c821341e"),
@@ -148,16 +140,8 @@ object Constants {
         signatures = setOf("b04f1f3ee9399ec2a19a4d5dfe2d9bfe708726d1a0ad20ab3dd8464d0d66fd5f"),
         targets = listOf(
             // Same Jooble cert across 1.47.0 and 1.49.0 (verified).
-            AppTarget(
-                version = "1.49.0",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 264064),
-                minSdk = 24,
-            ),
-            AppTarget(
-                version = "1.47.0",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 247611),
-                minSdk = 24,
-            )
+            AppTarget(version = "1.49.0", versionCode = 264064, minSdk = 24),
+            AppTarget(version = "1.47.0", versionCode = 247611, minSdk = 24)
         )
     )
 
@@ -170,16 +154,8 @@ object Constants {
         signatures = setOf("417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952"),
         targets = listOf(
             // Same Glassdoor cert across 13.15.1 and 13.16.0 (verified).
-            AppTarget(
-                version = "13.16.0",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 125340),
-                minSdk = 32,
-            ),
-            AppTarget(
-                version = "13.15.1",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 125125),
-                minSdk = 32,
-            )
+            AppTarget(version = "13.16.0", versionCode = 125340, minSdk = 32),
+            AppTarget(version = "13.15.1", versionCode = 125125, minSdk = 32)
         )
     )
 
@@ -203,31 +179,12 @@ object Constants {
     val STRAVA_COMPATIBILITY = Compatibility(
         name = "Strava",
         packageName = "com.strava",
-        // 486.x targets are XAPK; 490.15 is APKS. Leave the preferred type open.
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0xFC4C02,
-        signatures = setOf("fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9"),
         targets = listOf(
-            AppTarget(
-                version = "490.15",
-                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 12400619),
-                minSdk = 29,
-            ),
-            AppTarget(
-                version = "486.11",
-                versionCodes = mapOf(
-                    SupportedAbi.ARM64_V8A to 12400195,
-                    SupportedAbi.ARMEABI_V7A to 12400195,
-                ),
-                minSdk = 32,
-            ),
-            AppTarget(
-                version = "486.9",
-                versionCodes = mapOf(
-                    SupportedAbi.ARM64_V8A to 12400193,
-                    SupportedAbi.ARMEABI_V7A to 12400193,
-                ),
-                minSdk = 29,
-            ),
+            AppTarget(version = "486.9", versionCode = 12400193),
+            AppTarget(version = "486.11", versionCode = 12400195),
+            AppTarget(version = "490.15", versionCode = 12400619),
         )
     )
 }

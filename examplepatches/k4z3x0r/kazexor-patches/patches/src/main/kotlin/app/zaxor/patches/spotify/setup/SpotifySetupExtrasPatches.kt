@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/spotify/setup/SpotifySetupExtrasPatches.kt
-// Kotlin / Morphe Patcher 2.7 / Clean-room Third-Party/MIUI Launcher Widgets & Custom App Name
+// Kotlin / Morphe Patcher 2.7 / Third-Party/MIUI Launcher Widgets & Custom App Name
 
 package app.zaxor.patches.spotify.setup
 
@@ -24,9 +20,11 @@ import app.zaxor.patches.spotify.shared.hookRemoteConfigBooleanFlags
 import app.zaxor.patches.spotify.shared.markSpotifyFeatureApplied
 import org.w3c.dom.Element
 
+// Keep only standard media-provider widget access; forcing `is_miui_widget_enabled` switches
+// HyperOS/MIUI launchers onto Xiaomi's experimental App Vault card that hides Now Playing and
+// stalls on a green spinner after reboot (Issue #323).
 internal val WIDGET_ACCESS_FLAG_KEYS = listOf(
     "allow_widget_providers_media_provider_access",
-    "is_miui_widget_enabled",
 )
 
 private val customSpotifyAppNameOption = stringOption(

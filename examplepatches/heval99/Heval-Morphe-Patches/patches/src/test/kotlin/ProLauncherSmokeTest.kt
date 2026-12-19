@@ -1,3 +1,4 @@
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -45,8 +46,30 @@ class ProLauncherSmokeTest {
         }
     }
 
+    // Mirrors the Disable telemetry fingerprint: Crashlytics' arbiter getter, the synchronized instance
+    // ()Z with the "FirebaseCrashlytics" tag and a Log.isLoggable call (the log line is stripped).
+    private fun Method.isCrashlyticsArbiterGetter(): Boolean =
+        returnType == "Z" && parameterTypes.isEmpty() && implementation != null &&
+            AccessFlags.DECLARED_SYNCHRONIZED.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags) &&
+            instructions().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "FirebaseCrashlytics" } &&
+            instructions().any {
+                val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                call?.definingClass == "Landroid/util/Log;" && call.name == "isLoggable"
+            }
+
+    // Opcode and reference of every instruction: equal lists mean the stock code.
+    private fun Method.code(): List<String> = instructions().map { insn ->
+        "${insn.opcode} ${(insn as? ReferenceInstruction)?.reference}"
+    }
+
+    // The forced return is prepended; everything behind it is the stock body.
+    private fun assertStockBehind(method: Method, prepended: Int, label: String) {
+        val stock = StockMethods.find(method) ?: error("stock $label not found")
+        assertEquals(stock.code(), method.code().drop(prepended), "$label: the stock body behind the forced return changed")
+    }
+
     @Test
-    fun `Enable Premium forces the IS_PRO pref getter and SubscriberInfo isPro`() {
+    fun `Enable Premium forces the IS_PRO pref getter and SubscriberInfo isPro, Disable telemetry turns off Crashlytics and Sessions`() {
         val root = repoRoot()
         val apk = File(root, "apks/prolauncher/base.apk")
 
@@ -59,7 +82,7 @@ class ProLauncherSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "v2.4.5",
-            patchNames = setOf("Enable Premium"),
+            patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -78,5 +101,20 @@ class ProLauncherSmokeTest {
         val readers = subscriberInfo.methods.filter { it.readsIsPro() }
         assertEquals(setOf("isPro", "component1"), readers.map { it.name }.toSet(), "isPro readers")
         readers.forEach { assertForcedBoolean(it, expected = true, label = "$SUBSCRIBER_INFO.${it.name}()") }
+
+        // Disable telemetry: the Crashlytics arbiter getter answers false and the Sessions local
+        // override Boolean.FALSE; Analytics and Performance have no key in the dex.
+        val arbiters = classes.flatMap { cls -> cls.methods.filter { it.isCrashlyticsArbiterGetter() } }
+        assertEquals(1, arbiters.size, "Crashlytics arbiter getters: ${arbiters.map { "${it.definingClass}->${it.name}" }}")
+        val arbiter = arbiters.single()
+        assertFirebaseSwitchesForced(
+            classes, analytics = false, crashlytics = true, sessions = true, performance = false, crashlyticsGetter = arbiter,
+        )
+        assertStockBehind(arbiter, prepended = 2, label = "${arbiter.definingClass}->${arbiter.name}() (Crashlytics arbiter)")
+        val sessionsOverride = classes.flatMap { it.methods }.single { method ->
+            method.returnType == "Ljava/lang/Boolean;" && method.parameterTypes.isEmpty() &&
+                method.instructions().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "firebase_sessions_enabled" }
+        }
+        assertStockBehind(sessionsOverride, prepended = 2, label = "${sessionsOverride.definingClass}->${sessionsOverride.name}() (Sessions override)")
     }
 }

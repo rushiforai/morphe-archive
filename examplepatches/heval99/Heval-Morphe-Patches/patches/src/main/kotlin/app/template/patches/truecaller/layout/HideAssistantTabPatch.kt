@@ -19,8 +19,9 @@ val hideAssistantTabPatch = truecallerControls.featurePatch(
         description = "Turns off Call Assistant and hides its tab.",
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     CallAssistantFeatureFingerprint.method.hevalReturnEarly(FEATURE, false)
 

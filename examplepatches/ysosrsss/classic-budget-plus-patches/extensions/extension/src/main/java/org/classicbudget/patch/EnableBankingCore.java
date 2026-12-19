@@ -111,7 +111,7 @@ public final class EnableBankingCore {
         else if (status == 403 && path.startsWith("/aspsps")) hint = tr(" The application in the panel is inactive: link accounts via “Activate by linking accounts”.", " Aplikacja w panelu jest nieaktywna: połącz rachunki przez „Activate by linking accounts”.");
         else if (status == 403) hint = tr(" No access: the application is inactive or the account is not linked in the panel.", " Brak dostępu: aplikacja nieaktywna albo rachunek nie jest połączony w panelu.");
         else if (status == 422 && path.equals("/auth")) hint = tr(" The redirect URL is not added in the panel, or the bank rejected the consent parameters.", " Adres powrotu nie jest dodany w panelu albo bank odrzucił parametry zgody.");
-        else if (status == 429) hint = tr(" The bank or Enable Banking limited downloads. Try again later.", " Bank lub Enable Banking ograniczył liczbę pobrań. Spróbuj później.");
+        else if (status == 429) hint = tr(" The bank limited downloads (often about 4 background downloads a day). Try again in a few hours; background download once a day or only on demand leaves the limit for your own downloads.", " Bank ograniczył liczbę pobrań (często ok. 4 pobrania w tle na dobę). Spróbuj za kilka godzin; pobieranie w tle raz na dobę albo tylko na żądanie zostawia limit na Twoje pobrania.");
         return "Enable Banking: HTTP " + status + "." + hint + tr(" Not retried automatically.", " Nie ponawiano automatycznie.");
     }
 
@@ -243,6 +243,12 @@ public final class EnableBankingCore {
             BankRow row = new BankRow();
             row.date = booked;
             row.valueDate = tx.get("value_date") instanceof String ? (String) tx.get("value_date") : booked;
+            // The purchase day (card payments are booked a day or more later). Never after the booking day: a date
+            // after it would be a bank's error, and the booking day is then the safer choice.
+            Object made = tx.get("transaction_date");
+            if (made instanceof String && ((String) made).matches("\\d{4}-\\d{2}-\\d{2}") && ((String) made).compareTo(booked) <= 0) {
+                row.purchaseDate = (String) made;
+            }
             row.kind = "Enable Banking";
             row.pending = "PDNG".equals(status);
             row.reverted = !"BOOK".equals(status) && !"PDNG".equals(status);
@@ -320,6 +326,28 @@ public final class EnableBankingCore {
             b.amount = (String) amount;
             b.date = item.get("reference_date") instanceof String ? (String) item.get("reference_date") : "";
             out.add(b);
+        }
+        return out;
+    }
+
+    /**
+     * Two bank accounts that feed one YNAB account: their balances added up kind by kind. Only kinds both accounts
+     * give are kept (booked + available of one and booked only of the other gives booked); empty when nothing is common.
+     */
+    public static List<Balance> sumBalances(List<Balance> first, List<Balance> second) {
+        List<Balance> out = new ArrayList<>();
+        for (Balance a : first) {
+            for (Balance b : second) {
+                if (!a.label.equals(b.label)) continue;
+                Balance sum = new Balance();
+                sum.type = a.type;
+                sum.label = a.label;
+                sum.amount = new BigDecimal(a.amount).add(new BigDecimal(b.amount)).toPlainString();
+                // The older date: the sum is only as fresh as its older part.
+                sum.date = a.date.compareTo(b.date) <= 0 ? a.date : b.date;
+                out.add(sum);
+                break;
+            }
         }
         return out;
     }

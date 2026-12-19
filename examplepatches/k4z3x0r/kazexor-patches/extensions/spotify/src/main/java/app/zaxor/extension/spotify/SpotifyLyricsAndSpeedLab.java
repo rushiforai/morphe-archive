@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/spotify/src/main/java/app/zaxor/extension/spotify/SpotifyLyricsAndSpeedLab.java
 // Java / Android API 26+ / Spotify Lyrics Copy & Timed .LRC Exporter + Custom Music/Podcast Speed Studio
@@ -37,7 +33,7 @@ import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Clean-room Spotify X0R studio for:
+ * Spotify X0R studio for:
  * 1. Capturing/copying lyrics and exporting timed {@code .lrc} / {@code .txt} files cleanly via
  *    Android scoped storage ({@code Documents/SpotifyX0R}).
  * 2. Live Custom Music & Podcast Playback Speed presets ({@code 0.5x} – {@code 3.0x}).

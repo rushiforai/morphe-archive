@@ -1,0 +1,71 @@
+name: Release preparation (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a release (only after acceptance and license approval)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: widgetify-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      packages: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify public scope and tests
+        run: |
+          set -e
+          python3 tools/verify_public_scope.py
+          for suite in appearance scroll_collections secure_webview dialog_icons legacy_action_labels; do
+            bash "tools/test_${suite}.sh"
+          done
+      - name: Require explicit release prerequisites
+        if: inputs.publish
+        run: |
+          test -s LICENSE
+          test -s NOTICE
+          test -s docs/RELEASE-APPROVED.md
+          test "${{ github.event.repository.private }}" = "false"
+      - name: Install pinned Gradle and generate wrapper
+        run: |
+          set -euo pipefail
+          version=9.9.4
+          archive="$RUNNER_TEMP/gradle-$version-bin.zip"
+          checksum=b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b
+          curl -fL --retry 2 "https://services.gradle.org/distributions/gradle-$version-bin.zip" -o "$archive"
+          printf '%s  %s\n' "$checksum" "$archive" | sha256sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-$version/bin/gradle" wrapper --gradle-version "$version" --gradle-distribution-sha256-sum "$checksum"
+      - name: Install semantic-release dependencies
+        run: npm install --no-audit --no-fund
+      - name: Semantic release dry run
+        if: ${{ !inputs.publish }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: npx --no-install semantic-release --dry-run
+      - name: Semantic release
+        if: inputs.publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: npx --no-install semantic-release

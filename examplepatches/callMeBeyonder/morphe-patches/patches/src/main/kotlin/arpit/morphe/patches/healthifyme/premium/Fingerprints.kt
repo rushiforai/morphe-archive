@@ -8,9 +8,11 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 
 /**
@@ -83,6 +85,33 @@ private fun Method.readsObjectField(definingClass: String, fieldName: String): B
             reference.definingClass == definingClass &&
             reference.name == fieldName
     } == true
+
+/**
+ * `true` when [this] is a plain two-instruction getter (`.registers 2`) that reads one
+ * field of [classDef] with [getOpcode] and returns it with [returnOpcode].
+ *
+ * Used by the generated property getters of the obfuscated insight/snap models to pin
+ * their exact body shape without relying on obfuscated field names.
+ */
+private fun Method.isSingleFieldGetter(
+    classDef: ClassDef,
+    getOpcode: Opcode,
+    returnOpcode: Opcode,
+    fieldType: String,
+): Boolean {
+    val implementation = implementation ?: return false
+    if (implementation.registerCount != 2) return false
+    val instructions = implementation.instructions.toList()
+    if (instructions.size != 2) return false
+    val get = instructions[0]
+    val ret = instructions[1]
+    if (get.opcode != getOpcode || ret.opcode != returnOpcode) return false
+    val field = (get as? ReferenceInstruction)?.reference as? FieldReference ?: return false
+    return field.definingClass == classDef.type &&
+        field.type == fieldType &&
+        (ret as? OneRegisterInstruction)?.registerA ==
+            (get as? OneRegisterInstruction)?.registerA
+}
 
 /**
  * Matches `BaseProfile.isPaidUser()Z` (`Lcom/healthifyme/base/utils/a0;`, smali line 4403).
@@ -536,13 +565,13 @@ object RiaInsightShouldShowLockStateFingerprint : Fingerprint(
  *
  * `K()` is the only caller of that interactor method in this screen, and its only call
  * site is `AllNutrientsActivity.m51255l6()` (dashboard/insight "all nutrients" entry).
- * Getter shape (verified for both versions): `.registers 2`, `public final`,
+ * Getter shape (verified for all versions): `.registers 2`, `public final`,
  * `iget-object` the interactor field, `invoke-interface ->b()Z`, `move-result`, `return`.
  * The interactor's package changed in 31.6, so the call is matched by shape rather than
- * by its obfuscated type.
+ * by its obfuscated type. The getter name is not pinned: it is `K()` in 31.5/31.6 and
+ * `L()` in 32.0, and it is the only `()Z` method of the class in every version.
  */
 object AllNutrientsLockedStateFingerprint : Fingerprint(
-    name = "K",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",
     parameters = emptyList(),
@@ -688,4 +717,540 @@ object MicroNutrientsIsLockedFingerprint : Fingerprint(
     ),
     // `.registers 2` (one local + `p0`) — the plain boolean-getter shape.
     custom = { method, _ -> method.implementation?.registerCount == 2 },
+)
+
+/**
+ * Class locator for the insight banner card model `InsightBannerCard` (`Lcx0/j;` in
+ * 32.0, `Lqw0/j;` in 31.6, `Lyw0/j;` in 31.5, classes12).
+ *
+ * `RiaInsightFragment.z0()` dispatches on the card's `viewType` (`Lcx0/t;->f()I`):
+ * `0x2d` is the unlocked payable banner and `0x2e` is the locked PFCF banner
+ * ("Insights is now a paid feature." / "Upgrade Now"). The card carries only banner
+ * copy, colors and CTA — no feature data.
+ *
+ * Anchors (verified against `smali/classes12/cx0/j.smali`; same shape in 31.5/31.6):
+ * - `toString` literal `"InsightBannerCard(cardType="` (line 2151) — unique in the APK;
+ * - source file `UiModel.kt` (line 3).
+ *
+ * The obfuscated class name is deliberately not used as an anchor: its package moves
+ * between releases (`yw0` → `qw0` → `cx0`).
+ */
+object InsightBannerCardClassFingerprint : Fingerprint(
+    name = "toString",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("InsightBannerCard(cardType="),
+    ),
+    custom = { _, classDef -> classDef.sourceFile == "UiModel.kt" },
+)
+
+/**
+ * Matches `InsightBannerCard.getViewType()I` (`Lcx0/j;`, smali line 1126, method `f()I`;
+ * `Lqw0/j;->f()I` in 31.6, `Lyw0/j;->f()I` in 31.5).
+ *
+ * The single call site is `RiaInsightFragment.z0()` via the abstract
+ * `Lcx0/t;->f()I` dispatch (smali line 6499). `z0()`'s packed switch has cases for
+ * `0x2d` and `0x2e` but no `0` case, so returning `0` skips both banner holders while
+ * leaving every sibling insight card untouched.
+ *
+ * Getter shape (verified for all compatible versions): `.registers 2`, `public`, body
+ * is a single `iget v0, p0, ...->b:I` + `return v0`. The field name `b` is not pinned;
+ * the class is anchored on [InsightBannerCardClassFingerprint].
+ */
+object InsightBannerCardViewTypeFingerprint : Fingerprint(
+    classFingerprint = InsightBannerCardClassFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "I",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET, type = "I"),
+    ),
+    custom = { method, classDef ->
+        method.isSingleFieldGetter(classDef, Opcode.IGET, Opcode.RETURN, "I")
+    },
+)
+
+/**
+ * Class locator for the insight `UnlockCard` model (`Lcx0/w;` in 32.0, `Lqw0/w;` in
+ * 31.6, `Lyw0/w;` in 31.5, classes12).
+ *
+ * This is the "You're out of free Suggestions. Upgrade now for Unlimited access."
+ * expand header; [riaInsightUnlockCardCreationFingerprint] resolves the obfuscated
+ * card type from this fingerprint.
+ *
+ * Anchors (verified against `smali/classes12/cx0/w.smali`; same in 31.5/31.6):
+ * - `toString` literal `"UnlockCard(cardType="` — unique in the APK;
+ * - source file `UiModel.kt`.
+ */
+object RiaInsightUnlockCardClassFingerprint : Fingerprint(
+    name = "toString",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("UnlockCard(cardType="),
+    ),
+    custom = { _, classDef -> classDef.sourceFile == "UiModel.kt" },
+)
+
+/**
+ * Class locator for the `UnlockCardVH` view holder (`.source "UnlockCardVH.kt"`,
+ * `Llx0/p0;` in 32.0, `Lzw0/p0;` in 31.6, `Lhx0/p0;` in 31.5).
+ *
+ * Matched by its sole outer-class constructor
+ * `(Landroid/content/Context;Lcom/healthifyme/riainsights/mealtype/MealType;Ljava/util/Calendar;ZZL<card>;)V`
+ * (the last parameter is `"L"` because the card type is obfuscated) plus source file;
+ * used to resolve the obfuscated holder type for
+ * [riaInsightUnlockCardCreationFingerprint]. The `$` check excludes the anonymous inner
+ * classes generated in the same Kotlin source file, which also have source file
+ * `UnlockCardVH.kt`.
+ */
+object RiaInsightUnlockCardVhClassFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Lcom/healthifyme/riainsights/mealtype/MealType;",
+        "Ljava/util/Calendar;",
+        "Z",
+        "Z",
+        "L",
+    ),
+    custom = { _, classDef ->
+        classDef.sourceFile == "UnlockCardVH.kt" && !classDef.type.contains('$')
+    },
+)
+
+/**
+ * Matches `RiaInsightFragment.C0(ZZLjava/util/List;)V` (`RiaInsightFragment.kt`,
+ * smali line 889; same method in 31.5/31.6).
+ *
+ * `C0()` builds the insight view holders from the `Lcx0/t;` model list. The
+ * `UnlockCard` branch is gated only by `instance-of p1, v8, <unlockCard>` (smali line
+ * 1372), immediately followed by `if-eqz p1, :cond_ed` and `new-instance v0,
+ * <unlockCardVh>;` (`Llx0/p0;`, line 1380). There is no boolean getter gate — the
+ * `instance-of` is the gate — and `p1` is scratch, reused right after by the next
+ * sibling branch.
+ *
+ * [unlockCardType] and [unlockCardVhType] are resolved at patch time from
+ * [RiaInsightUnlockCardClassFingerprint] and [RiaInsightUnlockCardVhClassFingerprint]
+ * because both obfuscated packages move between releases.
+ */
+fun riaInsightUnlockCardCreationFingerprint(
+    unlockCardType: String,
+    unlockCardVhType: String,
+): Fingerprint = Fingerprint(
+    definingClass = "Lcom/healthifyme/riainsights/view/fragment/RiaInsightFragment;",
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Z", "Z", "Ljava/util/List;"),
+    custom = { method, classDef ->
+        val instructions = method.implementation?.instructions?.toList()
+        if (classDef.sourceFile != "RiaInsightFragment.kt" || instructions == null) {
+            false
+        } else {
+            val instanceOfIndices = instructions.indices.filter { index ->
+                val instruction = instructions[index]
+                instruction.opcode == Opcode.INSTANCE_OF &&
+                    ((instruction as? ReferenceInstruction)?.reference as? TypeReference)
+                        ?.type == unlockCardType
+            }
+            instanceOfIndices.size == 1 &&
+                instanceOfIndices.single().let { index ->
+                    index + 2 < instructions.size &&
+                        instructions[index + 1].opcode == Opcode.IF_EQZ &&
+                        (instructions[index + 1] as? OneRegisterInstruction)?.registerA ==
+                            (instructions[index] as? OneRegisterInstruction)?.registerA &&
+                        instructions[index + 2].opcode == Opcode.NEW_INSTANCE &&
+                        ((instructions[index + 2] as? ReferenceInstruction)?.reference as? TypeReference)
+                            ?.type == unlockCardVhType
+                }
+        }
+    },
+)
+
+/**
+ * Class locator for the SnapHome state model `SnapHomeUiData` (`Loz0/b;` in 32.0,
+ * `Lbz0/b;` in 31.6, `Ljz0/b;` in 31.5, classes12).
+ *
+ * Its bottom-banner getter returns `BottomBannerUiData` built from the server
+ * `bottom_banner` payload (`ly0/d` / `BottomBanner.kt`) and renders the "Your Free Trial
+ * has expired" + "View" banner after the trial ends.
+ *
+ * Anchors (verified against `smali/classes12/oz0/b.smali`; same in 31.5/31.6):
+ * - `toString` literal `"SnapHomeUiData(titleText="` (line 2480) — unique in the APK;
+ * - source file `SnapHomeUiState.kt` (line 3).
+ */
+object SnapHomeUiDataClassFingerprint : Fingerprint(
+    name = "toString",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("SnapHomeUiData(titleText="),
+    ),
+    custom = { _, classDef -> classDef.sourceFile == "SnapHomeUiState.kt" },
+)
+
+/**
+ * Class locator for the SnapHome bottom-banner model `BottomBannerUiData` (`Loz0/a;` in
+ * 32.0, `Lbz0/a;` in 31.6, `Ljz0/a;` in 31.5, classes12).
+ *
+ * Used only to resolve the obfuscated banner type for
+ * [snapHomeUiDataBottomBannerFingerprint]; the shared `ly0/d` (`BottomBanner`) model
+ * used by SnapReview is not touched.
+ *
+ * Anchors (verified against `smali/classes12/oz0/a.smali`; same in 31.5/31.6):
+ * - `toString` literal `"BottomBannerUiData(bgColor="` — unique in the APK;
+ * - source file `SnapHomeUiState.kt`.
+ */
+object SnapHomeBottomBannerUiDataClassFingerprint : Fingerprint(
+    name = "toString",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("BottomBannerUiData(bgColor="),
+    ),
+    custom = { _, classDef -> classDef.sourceFile == "SnapHomeUiState.kt" },
+)
+
+/**
+ * Matches `SnapHomeUiData.getBottomBanner()` (`Loz0/b;->b()Loz0/a;` in 32.0,
+ * `Lbz0/b;->b()Lbz0/a;` in 31.6, `Ljz0/b;->b()Ljz0/a;` in 31.5; smali line 1294 in
+ * 32.0).
+ *
+ * `SnapHomeScreenContentV2Kt` reads the getter at two places (smali lines 8093 and
+ * 8137), both null-guarded by `if-eqz` before composing the `InfoBanner`. Returning
+ * `null` therefore hides the expired-trial banner while leaving the rest of the snap
+ * home UI intact.
+ *
+ * Getter shape (verified for all compatible versions): `.registers 2`, `public final`,
+ * body is a single `iget-object v0, p0, ...->i:<bottomBannerType>;` +
+ * `return-object v0`. The field name `i` is not pinned; [bottomBannerType] is resolved
+ * from [SnapHomeBottomBannerUiDataClassFingerprint] because the obfuscated package moves
+ * between releases.
+ */
+fun snapHomeUiDataBottomBannerFingerprint(bottomBannerType: String): Fingerprint = Fingerprint(
+    classFingerprint = SnapHomeUiDataClassFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = bottomBannerType,
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = bottomBannerType),
+    ),
+    custom = { method, classDef ->
+        method.isSingleFieldGetter(
+            classDef = classDef,
+            getOpcode = Opcode.IGET_OBJECT,
+            returnOpcode = Opcode.RETURN_OBJECT,
+            fieldType = bottomBannerType,
+        )
+    },
+)
+
+/**
+ * Class locator for the meal editor payload `MealEditorResponse` (classes12, name kept
+ * in 31.5/31.6/32.0).
+ *
+ * `MealEditorUseCase` maps this response into `MealEditorUiModel`; the two lock fields
+ * (`should_show_lock_state` / `lock_state_info`) drive the meal editor lock state and the
+ * `"meal_editing"` upsell bottom sheet (`MealEditorActivity.s6()` opens `ok0/g$a`
+ * whenever `getLockStateInfo()` is non-null).
+ *
+ * Anchors (verified against `smali/classes12/com/healthifyme/mealtype/data/model/`
+ * `MealEditorResponse.smali`; same annotations in 31.5/31.6):
+ * - `toString` literal `"MealEditorResponse(toolbarTitle="` (line 2207) — unique in the APK;
+ * - source file `MealEditorResponse.kt` (line 3);
+ * - Gson (`@zh/c`) fields `should_show_lock_state` (boolean) and `lock_state_info`
+ *   (lines 64-69 and 96-100).
+ */
+object MealEditorResponseClassFingerprint : Fingerprint(
+    name = "toString",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("MealEditorResponse(toolbarTitle="),
+    ),
+    custom = { _, classDef ->
+        classDef.sourceFile == "MealEditorResponse.kt" &&
+            classDef.hasGsonField("should_show_lock_state", fieldType = "Z") &&
+            classDef.hasGsonField("lock_state_info")
+    },
+)
+
+/**
+ * Matches `MealEditorResponse.getShouldShowLockState()Z` (smali line 1952; same getter
+ * name and shape in 31.5/31.6).
+ *
+ * Read by `MealEditorUseCase` (smali line 682) and propagated into
+ * `MealsAndTimingsDataItem` / `MealEditorFragment` to gate the locked meal editor state.
+ * Forcing it `false` removes the lock branch while leaving the rest of the response
+ * (headings/options, required meal types) intact.
+ *
+ * Getter shape (verified): `.registers 2`, `public final`, body is a single
+ * `iget-boolean v0, p0, ...->shouldShowLockState:Z` + `return v0`. The name pin is
+ * required because the Kotlin data-class `component4()Z` method has the identical body;
+ * the field is resolved through its Gson serialized name `should_show_lock_state`.
+ */
+object MealEditorShouldShowLockStateFingerprint : Fingerprint(
+    classFingerprint = MealEditorResponseClassFingerprint,
+    name = "getShouldShowLockState",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, type = "Z"),
+    ),
+    custom = { method, classDef ->
+        val fieldName = classDef.gsonFieldName("should_show_lock_state", fieldType = "Z")
+        fieldName != null &&
+            method.implementation?.registerCount == 2 &&
+            method.readsBooleanField(classDef.type, fieldName)
+    },
+)
+
+/**
+ * Matches `MealEditorResponse.getLockStateInfo()` (smali line 1867; same getter name
+ * and shape in 31.5/31.6).
+ *
+ * `MealEditorUseCase` copies it into `MealEditorUiModel` (smali line 690), and
+ * `MealEditorActivity.s6()` opens `UpSellBottomSheetFragment` (`ok0/g$a`, `"meal_editing"`
+ * source) as soon as the returned `LockStateInfo` is non-null. Returning `null` drops
+ * the upsell. Runtime visibility of this upsell on the test account is unverified.
+ *
+ * Getter shape (verified): `.registers 2`, `public final`, body is a single
+ * `iget-object v0, p0, ...->lockStateInfo:...;` + `return-object v0`. The name pin is
+ * required because the Kotlin data-class `component5()` method has the identical body;
+ * the field is resolved through its Gson serialized name `lock_state_info`.
+ */
+object MealEditorLockStateInfoFingerprint : Fingerprint(
+    classFingerprint = MealEditorResponseClassFingerprint,
+    name = "getLockStateInfo",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Lcom/healthifyme/mealtype/data/model/LockStateInfo;",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            type = "Lcom/healthifyme/mealtype/data/model/LockStateInfo;",
+        ),
+    ),
+    custom = { method, classDef ->
+        val fieldName = classDef.gsonFieldName("lock_state_info")
+        fieldName != null &&
+            method.implementation?.registerCount == 2 &&
+            method.readsObjectField(classDef.type, fieldName)
+    },
+)
+
+/**
+ * Class locator for the calorie-budget editor payload `CalorieBudgetEditorResponse`
+ * (classes12, name kept in 31.5/31.6/32.0).
+ *
+ * `CalorieBudgetEditorUseCase` maps the response into `CalorieBudgetEditorUiModel`; the
+ * `should_show_lock_state` / `lock_state_info` fields drive the budget-editor lock and
+ * upsell, while the sibling boolean `edit_by_calories` (`shouldEditBudgetByCal`) is
+ * unrelated and left untouched.
+ *
+ * Anchors (verified against `smali/classes12/com/healthifyme/mealtype/data/model/`
+ * `CalorieBudgetEditorResponse.smali`; same annotations in 31.5/31.6):
+ * - `toString` literal `"CalorieBudgetEditorResponse(toolbarTitle="` (line 3966) —
+ *   unique in the APK;
+ * - source file `CalorieBudgetEditorResponse.kt` (line 3);
+ * - Gson (`@zh/c`) fields `should_show_lock_state` (boolean) and `lock_state_info`.
+ */
+object CalorieBudgetEditorResponseClassFingerprint : Fingerprint(
+    name = "toString",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("CalorieBudgetEditorResponse(toolbarTitle="),
+    ),
+    custom = { _, classDef ->
+        classDef.sourceFile == "CalorieBudgetEditorResponse.kt" &&
+            classDef.hasGsonField("should_show_lock_state", fieldType = "Z") &&
+            classDef.hasGsonField("lock_state_info")
+    },
+)
+
+/**
+ * Matches `CalorieBudgetEditorResponse.getShouldShowLockState()Z` (smali line 3427;
+ * same getter name and shape in 31.5/31.6).
+ *
+ * Read by `CalorieBudgetEditorUseCase` (smali line 301) and fed into the editor UI model
+ * to gate the locked budget screen. Forcing it `false` removes the lock branch while
+ * leaving the budget payload intact.
+ *
+ * Getter shape (verified): `.registers 2`, `public final`, body is a single
+ * `iget-boolean v0, p0, ...->shouldShowLockState:Z` + `return v0`. The name pin selects
+ * this getter over the identical data-class `component8()Z` method (and the sibling
+ * `getShouldEditBudgetByCal()` reads a different field); the field is resolved through
+ * its Gson serialized name `should_show_lock_state`.
+ */
+object CalorieBudgetEditorShouldShowLockStateFingerprint : Fingerprint(
+    classFingerprint = CalorieBudgetEditorResponseClassFingerprint,
+    name = "getShouldShowLockState",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, type = "Z"),
+    ),
+    custom = { method, classDef ->
+        val fieldName = classDef.gsonFieldName("should_show_lock_state", fieldType = "Z")
+        fieldName != null &&
+            method.implementation?.registerCount == 2 &&
+            method.readsBooleanField(classDef.type, fieldName)
+    },
+)
+
+/**
+ * Matches `CalorieBudgetEditorResponse.getLockStateInfo()` (smali line 3379; same getter
+ * name and shape in 31.5/31.6).
+ *
+ * `CalorieBudgetEditorUseCase` copies it into `CalorieBudgetEditorUiModel` (smali line
+ * 285); `CalorieBudgetEditActivity.O6(Lmk0/a;)` checks the lock flag and opens
+ * `pk0/b.f0(LockStateInfo)` when locked. Returning `null` drops that upsell path.
+ * Runtime visibility of this upsell on the test account is unverified.
+ *
+ * Getter shape (verified): `.registers 2`, `public final`, body is a single
+ * `iget-object v0, p0, ...->lockStateInfo:...;` + `return-object v0`. The name pin is
+ * required because the Kotlin data-class `component6()` method has the identical body;
+ * the field is resolved through its Gson serialized name `lock_state_info`.
+ */
+object CalorieBudgetEditorLockStateInfoFingerprint : Fingerprint(
+    classFingerprint = CalorieBudgetEditorResponseClassFingerprint,
+    name = "getLockStateInfo",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Lcom/healthifyme/mealtype/data/model/LockStateInfo;",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_OBJECT,
+            type = "Lcom/healthifyme/mealtype/data/model/LockStateInfo;",
+        ),
+    ),
+    custom = { method, classDef ->
+        val fieldName = classDef.gsonFieldName("lock_state_info")
+        fieldName != null &&
+            method.implementation?.registerCount == 2 &&
+            method.readsObjectField(classDef.type, fieldName)
+    },
+)
+
+/**
+ * Class locator for the budget response `UserBudgetResponse` (`Lrd0/k;` in 32.0,
+ * `Lod0/k;` in 31.6, `Lwd0/k;` in 31.5, classes12).
+ *
+ * Its `is_locked` flag toggles the budget edit lock UI in `EditBudgetActivity` (call
+ * sites at smali lines 1568 and 3859 in 32.0).
+ *
+ * Anchors (verified against `smali/classes12/rd0/k.smali`; same in 31.5/31.6):
+ * - `toString` literal `"UserBudgetResponse(calBudgetConfig="` (line 1156) — unique in
+ *   the APK;
+ * - source file `UserBudgetResponse.kt` (line 3);
+ * - Gson (`@zh/c`) field `is_locked` (boolean, lines 127-130).
+ *
+ * The obfuscated class name is deliberately not used as an anchor.
+ */
+object UserBudgetResponseClassFingerprint : Fingerprint(
+    name = "toString",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("UserBudgetResponse(calBudgetConfig="),
+    ),
+    custom = { _, classDef ->
+        classDef.sourceFile == "UserBudgetResponse.kt" &&
+            classDef.hasGsonField("is_locked", fieldType = "Z")
+    },
+)
+
+/**
+ * Matches `UserBudgetResponse.isLocked()Z` (`Lrd0/k;`, smali line 679, method `h()Z`;
+ * same getter shape in 31.5/31.6).
+ *
+ * `EditBudgetActivity` reads this flag at two sites to toggle its locked UI. Forcing it
+ * `false` removes the client-side lock; saving may still be server-validated and
+ * rejected for a non-entitled account.
+ *
+ * Getter shape (verified): `.registers 2`, `public final`, body is a single
+ * `iget-boolean v0, p0, ...->h:Z` + `return v0`. The field is resolved through its Gson
+ * serialized name `is_locked`, not the obfuscated `h`.
+ */
+object UserBudgetIsLockedFingerprint : Fingerprint(
+    classFingerprint = UserBudgetResponseClassFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, type = "Z"),
+    ),
+    custom = { method, classDef ->
+        val fieldName = classDef.gsonFieldName("is_locked", fieldType = "Z")
+        fieldName != null &&
+            method.implementation?.registerCount == 2 &&
+            method.readsBooleanField(classDef.type, fieldName)
+    },
+)
+
+/**
+ * Class locator for the food-log meal-suggestion model `MealSuggestionUiModel`
+ * (`Lbx0/s;`, classes12).
+ *
+ * Its `shouldShowLockState` flag drives the "Unlock Suggestions" upsell card in the
+ * food-log meal suggestions (`dk0/e0`, `MealSuggestionsAdapter`).
+ *
+ * Anchors (verified against `smali/classes12/bx0/s.smali`):
+ * - `toString` literal `"MealSuggestionUiModel(mealTypeChar="` (line 2028) — unique in
+ *   the APK;
+ * - source file `MealSuggestionResponse.kt` (line 3).
+ *
+ * The obfuscated class name `bx0/s` is deliberately not used as an anchor.
+ */
+object MealSuggestionUiModelClassFingerprint : Fingerprint(
+    name = "toString",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("MealSuggestionUiModel(mealTypeChar="),
+    ),
+    custom = { _, classDef -> classDef.sourceFile == "MealSuggestionResponse.kt" },
+)
+
+/**
+ * Matches the `MealSuggestionUiModel.shouldShowLockState` getter (`Lbx0/s;`, smali line
+ * 1507, method `f()Z`).
+ *
+ * `MealSuggestionsAdapter` (`dk0/e0`, smali line 2373) passes the flag into
+ * `K(Lwj0/w0;Lcom/healthifyme/food_track/model/FoodInfo;Z)` (smali line 939), which
+ * switches the suggestion card between the locked "Unlock Suggestions" overlay
+ * (`onLockClick` → `DiyFeaturesV5Activity` / HealthifySmart paywall) and the normal
+ * suggestion cards with their normal click handler. `FoodLogsActivity.x8` (smali line
+ * 32086) only uses the same flag for the `"locked"`/`"unlocked"` analytics label, not as
+ * a functional gate. Forcing it `false` therefore shows the normal suggestion cards.
+ *
+ * Getter shape (verified): `.registers 2`, `public final`, body is a single
+ * `iget-boolean v0, p0, Lbx0/s;->g:Z` + `return v0`. `f()Z` is the only zero-arg
+ * boolean getter on the class, and `isSingleFieldGetter` pins the exact body shape
+ * without relying on the obfuscated field name `g`.
+ */
+object MealSuggestionShouldShowLockFingerprint : Fingerprint(
+    classFingerprint = MealSuggestionUiModelClassFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_BOOLEAN, type = "Z"),
+    ),
+    custom = { method, classDef ->
+        method.isSingleFieldGetter(classDef, Opcode.IGET_BOOLEAN, Opcode.RETURN, "Z")
+    },
 )

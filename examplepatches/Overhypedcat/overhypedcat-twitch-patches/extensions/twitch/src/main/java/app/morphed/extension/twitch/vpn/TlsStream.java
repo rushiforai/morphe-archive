@@ -24,12 +24,23 @@ final class TlsStream {
     private final ByteBuffer netOut;
     private boolean closed;
 
-    TlsStream(String host, int port, InputStream rawIn, OutputStream rawOut) throws IOException {
+    /**
+     * A TLS context of its own (one per tunnel): its sessions are never offered to the app's own HTTPS, nor the
+     * app's to it. Shared, a session made outside the tunnel was resumed through it, and the other way round, and
+     * failed ("attempt to reuse session in different context").
+     */
+    static SSLContext newContext() throws IOException {
         try {
-            engine = SSLContext.getDefault().createSSLEngine(host, port);
-        } catch (java.security.NoSuchAlgorithmException e) {
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, null, null); // (the system's keys and trusted certificates)
+            return context;
+        } catch (java.security.GeneralSecurityException e) {
             throw new IOException("TLS isn't available", e);
         }
+    }
+
+    TlsStream(SSLContext context, String host, int port, InputStream rawIn, OutputStream rawOut) throws IOException {
+        engine = context.createSSLEngine(host, port);
         engine.setUseClientMode(true);
         SSLParameters parameters = engine.getSSLParameters();
         parameters.setEndpointIdentificationAlgorithm("HTTPS");

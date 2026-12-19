@@ -1,13 +1,10 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/ShindouAris/morphe-patches @c1c222e (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/maps/src/main/java/app/zaxor/extension/maps/MapsVietmapWidgetReader.java
-// Java / Android API 26+ / 100% Clean-Room KazeXor RemoteViews Speed & Alert Snapshot Extractor
+// Java / Android API 26+ / GPL-3.0-compatible KazeXor RemoteViews Speed & Alert Snapshot Extractor
 
 package app.zaxor.extension.maps;
 
@@ -19,7 +16,7 @@ import android.widget.TextView;
 import java.util.Locale;
 
 /**
- * 100% clean-room KazeXor extractor for VIETMAP LIVE's public Android home-screen widget view tree.
+ * 100% KazeXor extractor for VIETMAP LIVE's public Android home-screen widget view tree.
  *
  * <p>Resolves view IDs dynamically via {@link Resources#getIdentifier} (zero hardcoded numeric IDs,
  * zero root, zero third-party code reuse) and extracts current speed (km/h), posted speed limit

@@ -43,11 +43,11 @@ class SimpleRadioSmokeTest {
         )
     }
 
-    // One run with both patches: together they crashed every cold start on 6.2.4 (the ads
-    // manager's MobileAds.setAppVolume threw once initialize() was a no-op).
+    // One run with all patches: Enable Premium and Disable ads together crashed every cold start
+    // on 6.2.4 (the ads manager's MobileAds.setAppVolume threw once initialize() was a no-op).
     @Test
-    fun `Enable Premium and Disable ads patch their gates together`() {
-        val classes = loadClasses(setOf("Enable Premium", "Disable ads"))
+    fun `Enable Premium, Disable ads and Disable telemetry patch their targets together`() {
+        val classes = loadClasses(setOf("Enable Premium", "Disable ads", "Disable telemetry"))
         fun cls(type: String) = classes.firstOrNull { it.type == type }
             ?: error("$type not found in emitted dexes")
 
@@ -228,5 +228,15 @@ class SimpleRadioSmokeTest {
         getters.forEach { getter ->
             assertForcedBoolean(getter, expected = false, label = "AdsExperiment.${getter.name}() ($NATIVE_ADS_SHOW_KEY)")
         }
+
+        // Disable telemetry, step 1: the R8-shrunk Firebase readers found by key and shape.
+        // Analytics deactivated TRUE / ad id FALSE at every read (overwriting the read's own result
+        // register), the Crashlytics arbiter's synchronized getter false, the Sessions override and
+        // the Performance collection reader Boolean.FALSE.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
+
+        // Steps 2-3: Facebook flags false, install ping, core logEvent and enqueue return at once,
+        // each with its stock body intact behind the injected return.
+        assertFacebookAppEventsOff(classes)
     }
 }

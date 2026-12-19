@@ -659,6 +659,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(feed, context, build, PatchFamily.HIDE_SUGGESTED_TAGS, Settings.HIDE_SUGGESTED_TAGS,
                     L10n.t("Hide suggested tags"), L10n.t("Takes the tags Tumblr suggests you follow, and their "
                         + "headings, out of your dashboard and other feeds."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.HIDE_FOLLOWED_TAGS_ROW, Settings.HIDE_FOLLOWED_TAGS_ROW,
+                    L10n.t("Hide the followed tags row"), L10n.t("Takes the row of tag cards like Staff Picks and "
+                        + "Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, "
+                        + "like Have you seen these lately?"), SettingsIcons.BLOCK);
             patchToggle(feed, context, build, PatchFamily.HIDE_WATCH_IT_ROWS, Settings.HIDE_WATCH_IT_ROWS,
                     L10n.t("Hide Watch it rows"), L10n.t("Takes Tumblr TV's Watch it rows and video hub cards, and "
                         + "their headings, out of your dashboard and other feeds."), SettingsIcons.BLOCK);
@@ -841,6 +845,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             // The dashboard's tabs are read as it starts (DashboardTabs), so this shows after a restart.
             patchToggle(ui, context, build, PatchFamily.HIDE_FOR_YOU_TAB, Settings.HIDE_FOR_YOU_TAB,
                     L10n.t("Hide the For you tab"), L10n.t("Takes For you out of the tabs at the top of your dashboard."), SettingsIcons.BLOCK);
+            // The row is hidden as the dashboard's view is made (DashboardTabRow), so this shows after a restart.
+            patchToggle(ui, context, build, PatchFamily.HIDE_DASHBOARD_TAB_ROW, Settings.HIDE_DASHBOARD_TAB_ROW,
+                    L10n.t("Hide the dashboard tab row"), L10n.t("Takes the row of tabs off the top of your dashboard. "
+                        + "You can still swipe sideways from tab to tab."), SettingsIcons.BLOCK);
             // Flag-backed, and the menu's rows are built with the header, so both show after a restart.
             patchToggle(ui, context, build, PatchFamily.HIDE_SIDE_MENU, Settings.HIDE_SIDE_MENU,
                     L10n.t("Hide the side menu"), L10n.t("Keeps the dashboard's classic header in place of the new one "

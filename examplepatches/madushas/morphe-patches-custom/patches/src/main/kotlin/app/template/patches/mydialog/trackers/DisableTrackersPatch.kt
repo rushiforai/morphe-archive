@@ -2,6 +2,7 @@ package app.template.patches.mydialog.trackers
 
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
+import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -53,7 +54,7 @@ val myDialogDisableTrackersPatch = resourcePatch(
     default = true,
 ) {
     category("Privacy")
-    compatibleWith(MYDIALOG_COMPATIBILITY)
+    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
 
     execute {
         document(MANIFEST).use { doc ->

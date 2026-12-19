@@ -66,6 +66,7 @@ public final class TrackingControlHelper {
                 String action = intent.getAction();
                 if (ACTION_TOGGLE_PAUSE.equals(action)) {
                     paused = !paused;
+                    TrackingPersistenceHelper.onTrackingPaused(paused);
                     refreshNotification(c);
                 } else if (ACTION_FORCE_SUBMIT.equals(action)) {
                     forceSubmit(c);
@@ -225,6 +226,7 @@ public final class TrackingControlHelper {
                 emitSyntheticOk(reactContextObj, requestId, url);
                 return true;
             } else {
+                TrackingPersistenceHelper.onTrackingRequestStarted();
                 pushedCount++;
                 if (trackingActive && reactContextObj instanceof Context) {
                     refreshNotification((Context) reactContextObj);
@@ -369,6 +371,7 @@ public final class TrackingControlHelper {
 
                 int code = conn.getResponseCode();
                 if (code >= 200 && code < 300) {
+                    TrackingPersistenceHelper.onManualTrackingSubmit();
                     pushedCount++;
                     refreshNotification(ctx);
                 } else {

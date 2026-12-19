@@ -1,0 +1,6 @@
+#
+# Formatting rules the IDE and ktlint agree on.
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+ktlint_standard_no-wildcard-imports = disabled

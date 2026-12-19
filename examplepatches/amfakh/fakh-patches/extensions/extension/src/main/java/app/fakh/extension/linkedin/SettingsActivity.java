@@ -425,7 +425,7 @@ public final class SettingsActivity extends Activity {
                         "Don't send typing or seen status. Mark chats as read from the chat list.");
         // Acts only with ghost mode, so it is listed only with it.
         if (Features.has(Settings.GHOST_MODE)) {
-            chat.feature(Settings.MARK_READ_AFTER_REPLY, true, "Mark as read when you reply",
+            chat.feature(Settings.MARK_READ_AFTER_REPLY, false, "Mark as read when you reply",
                     "With ghost mode on, a chat you reply to is marked as read.");
         }
         chat.header("Links")
@@ -447,7 +447,7 @@ public final class SettingsActivity extends Activity {
                     "Stop the Microsoft device fingerprint. Turn off if LinkedIn keeps asking you to verify.");
         }
         if (Settings.isAnonymousProfileViewingIncluded()) {
-            chat.toggle(Settings.ANONYMOUS_PROFILE_VIEWING, true, "Anonymous profile viewing",
+            chat.toggle(Settings.ANONYMOUS_PROFILE_VIEWING, false, "Anonymous profile viewing",
                     "Visit profiles without being listed in Who viewed your profile.");
         }
         categories.add(chat);

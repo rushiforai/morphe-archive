@@ -309,7 +309,7 @@ public class DexDiff {
             Map.entry("matureContent", 12), Map.entry("rootPostMutes", 9), Map.entry("dashboardPage", 9), Map.entry("mutualMarkers", 13),
             Map.entry("reblogSources", 5), Map.entry("imageLimit", 4), Map.entry("blogViewer", 5), Map.entry("textScale", 4),
             Map.entry("readableText", 6), Map.entry("readableCounts", 7), Map.entry("darkControls", 5), Map.entry("longText", 12), Map.entry("sideMenuRows", 11),
-            Map.entry("blogHeaderImages", 1), Map.entry("forYouTab", 3), Map.entry("replyKeyboard", 2));
+            Map.entry("blogHeaderImages", 1), Map.entry("forYouTab", 3), Map.entry("dashboardTabRow", 4), Map.entry("replyKeyboard", 2));
 
     /**
      * A start-call, next-call, sole-call or once-call line: its method reference, the next-call's
@@ -1788,7 +1788,7 @@ public class DexDiff {
      * What keeps [merged] from carrying every classes*.dex at [base]'s root byte for byte, and no
      * other classes*.dex there: "lacks", "changes" and "adds" with the entry names, or nothing.
      *
-     * <p>The comparison reads a bundle's merge, which carries no signature, while Meta's signer is
+     * <p>The comparison reads a bundle's merge, which carries no signature, while Tumblr's signer is
      * checked on base.apk and the device half runs base.apk. The CLI's merger copies base.apk's
      * classes*.dex as they are; other dex a merge carries (the Facebook sibling's 580 in-app
      * browser's, from split_heliumcore.apk, twice) came from the splits under other names.
@@ -2964,6 +2964,7 @@ public class DexDiff {
         static final Tail RETURN_NOTHING = (body, from) -> body.get(from).getOpcode() == Opcode.RETURN_VOID;
         static final Set<String> OBJECT_METHODS = Set.of("hashCode", "equals", "toString", "getClass");
         static final String VIEW_IDS = "Lcom/tumblr/R$id;";
+        static final String TAB_LAYOUT = "Lcom/google/android/material/tabs/TabLayout;";
         static final String FOOTER_CONTROLS = "com.tumblr.ui.widget.splitnotescount.composable.";
         static final String COMMUNITY_FOOTER = "Lcom/tumblr/ui/widget/CommunityPostCardFooter;";
         static final String COMMENTS_NOTE = "com.tumblr.ui.widget.postcontrol.rememberFormattedComments (";
@@ -7954,6 +7955,84 @@ public class DexDiff {
         }
 
         /**
+         * Hide the dashboard tab row. The rule's class, the dashboard's host, asks once in its
+         * onViewCreated for its row of tabs, a call that takes nothing and answers a TabLayout, and
+         * [hook] gets the row from the register it lands in, right after. The host also keeps its
+         * edit tabs button there, the view the rule's id names, in a field of its own, and the one
+         * other method reading that field, an instance ()V, asks [question] first thing and returns
+         * at once on true. A clean target without both places has nothing to hook and its
+         * capability stays off.
+         */
+        void dashboardTabRow(Contract c) {
+            String hook = c.strings.get(0), question = c.strings.get(1), owner = c.strings.get(2), id = c.strings.get(3);
+            ClassDef host = clean.classes.get(owner);
+            List<Method> views = new ArrayList<>();
+            if (host != null) for (Method m : host.getMethods())
+                if (!isStatic(m) && m.getName().equals("onViewCreated") && m.getImplementation() != null
+                        && descriptor(m).equals("(Landroid/view/View;Landroid/os/Bundle;)V")) views.add(m);
+            Method made = views.size() == 1 ? views.get(0) : null;
+            int asked = -1, tabs = -1;
+            FieldReference button = null;
+            if (made != null) {
+                List<Instruction> body = instructions(made);
+                List<Integer> asks = new ArrayList<>();
+                for (int k = 0; k < body.size(); k++) {
+                    Instruction i = body.get(k);
+                    MethodReference r = called(i);
+                    if ((i.getOpcode() == Opcode.INVOKE_VIRTUAL || i.getOpcode() == Opcode.INVOKE_VIRTUAL_RANGE) && r != null
+                            && r.getParameterTypes().isEmpty() && r.getReturnType().equals(TAB_LAYOUT)) asks.add(k);
+                }
+                Instruction landed = asks.size() == 1 ? get(body, asks.get(0) + 1) : null;
+                if (landed != null && landed.getOpcode() == Opcode.MOVE_RESULT_OBJECT) {
+                    asked = asks.get(0);
+                    tabs = firstRegister(landed);
+                }
+                button = keptView(owner, body, id);
+            }
+            List<Method> showers = new ArrayList<>();
+            if (button != null) for (Method m : host.getMethods()) {
+                if (m.equals(made) || m.getImplementation() == null) continue;
+                for (Instruction i : instructions(m)) if (i.getOpcode() == Opcode.IGET_OBJECT && button.equals(field(i))) { showers.add(m); break; }
+            }
+            Method shower = showers.size() == 1 && !isStatic(showers.get(0)) && descriptor(showers.get(0)).equals("()V") ? showers.get(0) : null;
+            boolean found = false;
+            if (asked >= 0 && shower != null) {
+                found = hookAt(made, actual(made), asked + 2, hook, List.of(tabs), -1, List.of(tabs));
+                found &= guardFirst(shower, question, List.of(), 1, RETURN_NOTHING);
+            }
+            capability(c.callee, found);
+        }
+
+        /**
+         * The field of [owner] that [body] keeps the view [id] names in: looked up with findViewById
+         * right after the id is read, cast or not, and stored before its register holds anything
+         * else. Null when the body reads the id other than once or doesn't keep the view so.
+         */
+        static FieldReference keptView(String owner, List<Instruction> body, String id) {
+            int read = -1, reads = 0;
+            for (int k = 0; k < body.size(); k++) {
+                if (body.get(k).getOpcode() == Opcode.SGET && names(field(body.get(k)), VIEW_IDS + "->" + id)) {
+                    read = k;
+                    reads++;
+                }
+            }
+            if (reads != 1) return null;
+            MethodReference find = called(get(body, read + 1));
+            Instruction found = get(body, read + 2);
+            if (find == null || !find.getName().equals("findViewById") || found == null || found.getOpcode() != Opcode.MOVE_RESULT_OBJECT) return null;
+            int view = firstRegister(found);
+            for (int k = read + 3; k < body.size(); k++) {
+                Instruction i = body.get(k);
+                if (i.getOpcode() == Opcode.IPUT_OBJECT && firstRegister(i) == view) {
+                    FieldReference kept = field(i);
+                    return kept != null && kept.getDefiningClass().equals(owner) ? kept : null;
+                }
+                if (i.getOpcode() != Opcode.CHECK_CAST && writes(i, view)) return null;
+            }
+            return null;
+        }
+
+        /**
          * Open replies without the keyboard. The one class whose static initializer makes the name
          * ending in the rule's text keeps it in a field of its own, and the one place in that class
          * that reads the field, then one of the class's own booleans, and passes the two together
@@ -8484,6 +8563,7 @@ public class DexDiff {
                     case "darkBackground": darkBackground(c); break;
                     case "blogHeaderImages": blogHeaderImages(c); break;
                     case "forYouTab": forYouTab(c); break;
+                    case "dashboardTabRow": dashboardTabRow(c); break;
                     case "replyKeyboard": replyKeyboard(c); break;
                     case "storeButtons": storeButtons(c); break;
                     case "blazeButtons": blazeButtons(c); break;
@@ -9031,7 +9111,7 @@ public class DexDiff {
         for (Map.Entry<String, String> e : before.entrySet()) {
             if (prints(after.get(e.getKey())).size() < prints(e.getValue()).size()) removed.add(e.getKey());
         }
-        // The clean side is Meta's build, which carries none of the bundle's code. A merged bundle
+        // The clean side is Tumblr's own build, which carries none of the bundle's code. A merged bundle
         // carries no signature to prove that the way base.apk does, and a patched build on the clean
         // side would hide everything the bundle added.
         Set<String> cleanOwn = new TreeSet<>();
@@ -9064,7 +9144,7 @@ public class DexDiff {
         int problems = 0;
         if (!baseMismatch.isEmpty()) {
             System.out.println("[diff] FAIL: the clean APK " + clean.getName() + " doesn't carry " + signedBase.getName()
-                    + "'s code as it is: it " + String.join("; ", baseMismatch) + ". Meta's signer was checked on "
+                    + "'s code as it is: it " + String.join("; ", baseMismatch) + ". Tumblr's signer was checked on "
                     + signedBase.getName() + ", so this would compare against code nobody checked.");
             problems++;
         } else if (signedBase != null) {

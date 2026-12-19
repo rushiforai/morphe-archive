@@ -39,7 +39,8 @@ public final class CameraProvider extends ContentProvider {
 
     /** The one file a URI names, or null for anything that isn't a capture name in this provider's own folder. */
     static File fileFor(Context context, Uri uri) {
-        if (uri == null || !"content".equals(uri.getScheme()) || !(context.getPackageName() + AUTHORITY_SUFFIX).equals(uri.getAuthority())) return null;
+        if (context == null || uri == null || !"content".equals(uri.getScheme())
+            || !(context.getPackageName() + AUTHORITY_SUFFIX).equals(uri.getAuthority())) return null;
         List<String> path = uri.getPathSegments();
         if (path.size() != 1 || !NAME.matcher(path.get(0)).matches()) return null;
         return new File(directory(context), path.get(0));
@@ -47,7 +48,13 @@ public final class CameraProvider extends ContentProvider {
 
     @Override public boolean onCreate() { return true; }
 
+    /** The modes the camera app writes the capture in and Messenger reads it back in. Nothing appends. */
+    static boolean usedMode(String mode) {
+        return "r".equals(mode) || "w".equals(mode) || "wt".equals(mode) || "rw".equals(mode) || "rwt".equals(mode);
+    }
+
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
+        if (!usedMode(mode)) throw new FileNotFoundException("The camera's photo doesn't open that way");
         File photo = fileFor(getContext(), uri);
         if (photo == null) throw new FileNotFoundException("Not a HushMessenger camera photo");
         // Only the camera app writes, and only to a file the capture screen already created.

@@ -146,7 +146,7 @@ internal object MainFlutterActivityOnResumeFingerprint : Fingerprint(
 )
 
 /**
- * package_info_plus plugin, obfuscated to Lsg3; in 12.12.10. Its onMethodCall
+ * package_info_plus plugin, obfuscated to Lsg3; in 12.12.18. Its onMethodCall
  * "getAll" branch builds the result map Dart reads as PackageInfo: "version"
  * from PackageInfo.versionName and "buildNumber" from getLongVersionCode() /
  * versionCode, then hands the map to MethodChannel.Result.success. The string
@@ -170,7 +170,7 @@ internal object PackageInfoPluginOnMethodCallFingerprint : Fingerprint(
 )
 
 /**
- * The single producer of the signing-certificate SHA-1 digest in 12.12.10
+ * The single producer of the signing-certificate SHA-1 digest in 12.12.18
  * (GMS/Firebase common util, obfuscated to Lx25;). Every consumer (Firebase
  * Installations, Remote Config fetch, FCM, Firebase Auth) reads the digest
  * from this method and hex-encodes it into the X-Android-Cert header, so
@@ -200,7 +200,7 @@ internal object FirebaseCertDigestFingerprint : Fingerprint(
 
 /**
  * GoogleApiAvailability.isGooglePlayServicesAvailable(Context, int) in
- * 12.12.10 (GMS common, obfuscated to Lm42;). The google_sign_in_android
+ * 12.12.18 (GMS common, obfuscated to Lm42;). The google_sign_in_android
  * plugin and CredentialProviderPlayServicesImpl both gate on this result,
  * so returning SUCCESS (0) makes them talk to the MicroG vendor package
  * (after the package-string rewrite) instead of requiring real Google Play
@@ -218,7 +218,7 @@ internal object VtvgoGooglePlayServicesCheckFingerprint : Fingerprint(
 )
 
 /**
- * GoogleApiAvailability.ensureAllServicesAvailable equivalent in 12.12.10:
+ * GoogleApiAvailability.ensureAllServicesAvailable equivalent in 12.12.18:
  * Lm42;->d(Context) runs the check above against a minimum GMS version and
  * throws when it reports an error. The 1-parameter signature differs from
  * other apps' two-parameter variant because the minimum version is baked
@@ -232,7 +232,7 @@ internal object VtvgoServiceCheckFingerprint : Fingerprint(
 )
 
 /**
- * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 12.12.10
+ * AndroidX CredentialProviderFrameworkImpl.isAvailableOnDevice in 12.12.18
  * (credentials core, obfuscated to Lex0;). The credential factory prefers
  * this Android 14+ system Credential Manager provider when it reports
  * available; returning false forces the factory back to the Play Services

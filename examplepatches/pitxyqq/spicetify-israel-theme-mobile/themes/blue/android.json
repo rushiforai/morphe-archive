@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "Israel",
+  "emblem": {
+    "path": "M0 -80 L-69.3 40 H69.3 Z M0 80 L69.3 -40 H-69.3 Z",
+    "box": [-100, -100, 200, 200],
+    "style": "outline",
+    "width": 6,
+    "glow": true,
+    "orbits": true,
+    "size": 1,
+    "opacity": 0.5,
+    "motion": "spin",
+    "seconds": 54
+  },
+  "backdrop": {
+    "artwork": true,
+    "grain": true,
+    "vignette": true,
+    "lines": true
+  },
+  "effects": {
+    "hit": ["pulse", "lines"],
+    "big": ["flare", "nudge", "flash", "shockwave", "glow", "camera"],
+    "drop": ["bars", "sweep"],
+    "song": ["sweep", "shockwave"]
+  },
+  "intro": { "text": "ISRAEL" }
+}

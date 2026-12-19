@@ -25,14 +25,31 @@ public final class ReadingAuth {
     public static void loadChallenge(android.webkit.WebView web,String url){
         android.webkit.WebViewClient client=CLIENTS.remove(web);
         if(eligible(url)){
-            web.getSettings().setUserAgentString(android.webkit.WebSettings.getDefaultUserAgent(web.getContext()));
+            // ChMate sets the User-Agent from the challenge request before calling
+            // loadUrl. Keep that identity so Cloudflare evaluates the same client
+            // that made the blocked request; challengeFinished stores it for reads.
+            if(web.getSettings().getUserAgentString()==null||web.getSettings().getUserAgentString().isEmpty())
+                web.getSettings().setUserAgentString(android.webkit.WebSettings.getDefaultUserAgent(web.getContext()));
             web.getSettings().setJavaScriptEnabled(true);
             web.getSettings().setDomStorageEnabled(true);
-            CookieManager.getInstance().setAcceptCookie(true);
+            CookieManager cookies=CookieManager.getInstance();
+            cookies.setAcceptCookie(true);
+            // Cloudflare may complete its browser check in a challenges.cloudflare.com
+            // iframe. Keep this permission scoped to ChMate's Edge reading dialog.
+            if(android.os.Build.VERSION.SDK_INT>=21)cookies.setAcceptThirdPartyCookies(web,true);
             url=ReadingAuthRules.page(url);
-            if(client!=null)web.setWebViewClient(new ReadingChallengeClient(web,client));
+            if(client!=null)web.setWebViewClient(new ReadingChallengeClient(web,client,legacyChallengeNeedsVerification(web.getContext())));
         }
         web.loadUrl(url);
+    }
+    private static boolean legacyChallengeNeedsVerification(Context context){
+        try{
+            String version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;
+            return version!=null&&(version.startsWith("0.8.10.191")||version.startsWith("0.8.10.226"));
+        }catch(Exception unavailable){
+            String packageName=context.getPackageName();
+            return packageName.endsWith("191")||packageName.endsWith("226");
+        }
     }
     /** Save the browser identity before the native callback imports clearance and closes the dialog. */
     public static void challengeFinished(android.webkit.WebView web,String url){

@@ -31,21 +31,16 @@ param(
     # Only for running the rest of the checks with no network. Nothing in the repo
     # passes it; the pre-push escape hatch is HUSHTHREADS_SKIP_PRE_PUSH=1.
     [switch]$SkipUrlCheck,
-    # The published bundle description quotes a test count, which is a fact about the release it
-    # describes rather than about the working tree. The two agree at the moment the description
-    # is written and drift apart with the next test anyone adds, so a push that only touches
-    # README would fail on it for the rest of the release cycle. scripts/pre-push.ps1 passes this
-    # when patches-bundle.json is not among the changed files; a release, which rewrites that
-    # file, does not. With it, a checkout that has no test results at all (a fresh clone pushing
-    # a README edit, which runs no tests) is not held to a run it had no reason to make; any
-    # runtime results that are there are still checked for age, completeness, failures and skips.
-    # The patch test results are read only without it: their fixture tests skip on any machine
-    # with no HUSHTHREADS_FIXTURE_DIR, and a skip matters only to a count a description quotes. A
-    # release and a run by hand check everything.
+    # For a check with no release in it. A checkout that has no test results at all (a fresh
+    # clone pushing a README edit, which runs no tests) is then not held to a run it had no
+    # reason to make; any runtime results that are there are still checked for age,
+    # completeness, failures and skips. The patch test results are read only without it: their
+    # fixture tests skip on any machine with no HUSHTHREADS_FIXTURE_DIR. A release and a run by
+    # hand check everything. (The name is from when the bundle description quoted both counts.)
     [switch]$SkipDescriptionTestCount,
     # Leaves the test results unread. The pre-push hook passes it when it checks a pushed commit in
     # its gate worktree, whose build folders can hold another commit's results. Only with
-    # -SkipDescriptionTestCount, since a description's counts are read off those results.
+    # -SkipDescriptionTestCount, since a release check has to read those results.
     [switch]$SkipTestResults,
     # Release source changes have to reach GitHub before their tag and bundle can be published.
     # During that preparation, patches-bundle.json still describes the working release. This
@@ -355,7 +350,7 @@ if ($SkipUrlCheck) {
 
 $testRoot = Join-Path $rootPath 'extensions/threads/build/test-results/testDebugUnitTest'
 if ($SkipTestResults -and -not $SkipDescriptionTestCount) {
-    throw '-SkipTestResults leaves nothing to hold the description test counts to. Pass -SkipDescriptionTestCount with it.'
+    throw '-SkipTestResults leaves a release check no test run to read. Pass -SkipDescriptionTestCount with it.'
 }
 $testFiles = @(if (-not $SkipTestResults) {
     Get-ChildItem -LiteralPath $testRoot -Filter '*.xml' -File -ErrorAction SilentlyContinue
@@ -449,20 +444,12 @@ foreach ($file in $testFiles) {
     $testCount += @($results.testsuite.testcase).Count
 }
 $testFacts = if ($testFiles.Count -gt 0) { "$testCount runtime tests" } else { 'no runtime test results here' }
-if ($SkipDescriptionTestCount) {
-    $ranHere = if ($testFiles.Count -gt 0) { "; $testCount tests ran here" } else { '' }
-    Write-Host ("[release] patches-bundle.json did not change, so its description is left " +
-        "against the release it describes" + $ranHere)
-} else {
-    Require-Match -Text ([string]$bundle.description) -Pattern "\b$testCount runtime tests passed\b" -Description 'bundle description test count'
-}
 
-# The patch module's tests, which the description quotes as "All N patch tests passed". Until
-# 2026-09-21 nothing read that number; it was typed by hand. Their fixture tests skip when
-# HUSHTHREADS_FIXTURE_DIR is unset, and Gradle counts a skip as a pass, so a release could quote a
-# run that never opened a Threads APK. Only a check that holds the description to its counts reads
-# them: they are a fact about the release, and a push that rewrites no description has no count
-# to compare them with and no reason to have run them.
+# The patch module's tests. Their fixture tests skip when HUSHTHREADS_FIXTURE_DIR is unset, and
+# Gradle counts a skip as a pass, so a release has to show a run that opened the Threads fixtures.
+# The bundle description no longer quotes either count (Manager users read it before they
+# install), so nothing here holds the description to them; a push with no release in it has no
+# reason to have run them.
 if (-not $SkipDescriptionTestCount) {
     # :patches:test runs in two parts, fixtureTest for the tests that read the Threads fixtures
     # and test for the rest, each with its own results folder. Together they're one run, and
@@ -530,8 +517,6 @@ if (-not $SkipDescriptionTestCount) {
         }
         $patchTestCount += @($results.testsuite.testcase).Count
     }
-    Require-Match -Text ([string]$bundle.description) -Pattern "\b$patchTestCount patch tests passed\b" `
-        -Description 'bundle description patch test count'
     $testFacts += ", $patchTestCount patch tests"
 }
 

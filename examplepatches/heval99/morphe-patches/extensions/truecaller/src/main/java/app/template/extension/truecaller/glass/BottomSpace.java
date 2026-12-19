@@ -25,6 +25,10 @@
  * views that belonged to the old bar stay hidden, and while the floating bar is hidden the page
  * keeps the system navigation bar's space. Guarded: a failure here, or a failed glass bar, freezes
  * the space as it is and removes the listener (reported once). Lifted views are not padded inside.
+ * 2026-12-15: a lifted view whose bottom margin the app sets again (Truecaller resets the dial pad
+ * button's margin on a tab switch) takes that margin as its new base and is lifted again; a view
+ * the app resets on every layout pass is released (left as the app places it) instead of looping.
+ * 2026-12-18: each padded scrolling view is handed to the bar for Hide on scroll.
  */
 package app.template.extension.truecaller.glass;
 
@@ -32,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -53,6 +58,20 @@ final class BottomSpace implements ViewTreeObserver.OnGlobalLayoutListener {
     private final Map<View, Integer> basePadding = new WeakHashMap<>();
 
     private final Map<View, Integer> baseMargin = new WeakHashMap<>();
+
+    /** The bottom margin this class last gave each lifted view. */
+    private final Map<View, Integer> liftedMargin = new WeakHashMap<>();
+
+    /** Per lifted view: start of the current re-base window and the re-bases in it. */
+    private final Map<View, long[]> rebases = new WeakHashMap<>();
+
+    /** Lifted views the app keeps resetting; they are left as the app places them. */
+    private final Map<View, Boolean> released = new WeakHashMap<>();
+
+    /** More app resets than this within REBASE_WINDOW_MS means the app re-sets the margin on every pass. */
+    private static final int MAX_REBASES_PER_WINDOW = 5;
+
+    private static final long REBASE_WINDOW_MS = 1000;
 
     private int reserved;
 
@@ -108,20 +127,28 @@ final class BottomSpace implements ViewTreeObserver.OnGlobalLayoutListener {
     private void adjust() {
         final int reserved = GlassConfig.reservedSpace(this.glass.getVisibility() == View.VISIBLE,
                 this.glass.getHeight(), bottomMargin(this.glass), this.systemBarBottom);
-        if (reserved != this.reserved) {
-            this.reserved = reserved;
+        final boolean reservedChanged = reserved != this.reserved;
+        this.reserved = reserved;
+        // Lifted views first, so an app reset in the same pass as a new reservation is re-based
+        // before everything is lifted by the new amount.
+        for (int id : this.liftedIds) {
+            final View view = (id != 0) ? this.root.findViewById(id) : null;
+            if (view == null || !(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins)) {
+                continue;
+            }
+            final Integer lifted = this.liftedMargin.get(view);
+            final boolean isNew = !this.baseMargin.containsKey(view);
+            if (isNew || (lifted != null && margins.bottomMargin != lifted && mayRebase(view))) {
+                // New view, or the app set its own margin since the last lift: that is the new base.
+                this.baseMargin.put(view, margins.bottomMargin);
+                lift(view);
+            }
+        }
+        if (reservedChanged) {
             for (View view : new ArrayList<>(this.basePadding.keySet())) {
                 pad(view);
             }
             for (View view : new ArrayList<>(this.baseMargin.keySet())) {
-                lift(view);
-            }
-        }
-        for (int id : this.liftedIds) {
-            final View view = (id != 0) ? this.root.findViewById(id) : null;
-            if (view != null && !this.baseMargin.containsKey(view)
-                    && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins) {
-                this.baseMargin.put(view, margins.bottomMargin);
                 lift(view);
             }
         }
@@ -148,6 +175,9 @@ final class BottomSpace implements ViewTreeObserver.OnGlobalLayoutListener {
             this.basePadding.put(view, view.getPaddingBottom());
             group.setClipToPadding(false);
             pad(view);
+            if (this.glass instanceof FloatingNavigationView bar) {
+                bar.trackScroller(view);
+            }
             return;
         }
         for (int index = 0; index < group.getChildCount(); index++) {
@@ -166,12 +196,38 @@ final class BottomSpace implements ViewTreeObserver.OnGlobalLayoutListener {
         }
     }
 
+    /**
+     * Whether an app reset of [view]'s margin may be lifted again. A view reset more than
+     * MAX_REBASES_PER_WINDOW times within REBASE_WINDOW_MS is released for good, so the lift
+     * and an app that sets its margin on every layout pass never relayout each other forever.
+     */
+    private boolean mayRebase(View view) {
+        if (this.released.containsKey(view)) {
+            return false;
+        }
+        final long now = SystemClock.uptimeMillis();
+        long[] window = this.rebases.get(view);
+        if (window == null || now - window[0] > REBASE_WINDOW_MS) {
+            window = new long[] { now, 0 };
+            this.rebases.put(view, window);
+        }
+        if (++window[1] > MAX_REBASES_PER_WINDOW) {
+            this.released.put(view, Boolean.TRUE);
+            return false;
+        }
+        return true;
+    }
+
     private void lift(View view) {
+        if (this.released.containsKey(view)) {
+            return;
+        }
         final Integer base = this.baseMargin.get(view);
         if (base == null || !(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins)) {
             return;
         }
         final int bottom = base + this.reserved;
+        this.liftedMargin.put(view, bottom);
         if (margins.bottomMargin != bottom) {
             margins.bottomMargin = bottom;
             view.setLayoutParams(margins);

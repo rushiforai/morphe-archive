@@ -42,11 +42,13 @@ def spoken(items: list[str], last: str = "and") -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + f" {last} " + items[-1]
 
 
-def read_section(changelog: str, version: str) -> str:
+def read_section(changelog: str, version: str | None) -> str:
+    """The section of [version], or the Unreleased one for None."""
     text = changelog.replace("\r\n", "\n")
-    match = re.search(rf"^## {re.escape(version)} \([^)\n]*\)\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
+    heading = "Unreleased" if version is None else rf"{re.escape(version)} \([^)\n]*\)"
+    match = re.search(rf"^## {heading}\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
     if not match or not match.group(1).strip():
-        raise NotesError(f"CHANGELOG.md has no section for {version}")
+        raise NotesError(f"CHANGELOG.md has no section for {version or 'Unreleased'}")
     return match.group(1)
 
 
@@ -115,9 +117,10 @@ def read_floor(readme: str, app: str, pattern: str) -> str:
     return match.group(1)
 
 
-def read_patch_count(root: Path, version: str) -> int:
+def read_patch_count(root: Path, version: str | None) -> int:
+    """The catalog's patch count, held to [version] unless it's None (the catalog isn't cut yet)."""
     catalog = json.loads((root / "patches-list.json").read_text(encoding="utf-8"))
-    if catalog.get("version") != version:
+    if version is not None and catalog.get("version") != version:
         raise NotesError(f"patches-list.json is at {catalog.get('version')}, not {version}")
     return len(catalog["patches"])
 
@@ -130,8 +133,12 @@ def read_builds(root: Path) -> list[str]:
     return [record.stem for record in records]
 
 
-def build_notes(root: Path, version: str) -> str:
-    section = read_section((root / "CHANGELOG.md").read_text(encoding="utf-8"), version)
+def build_notes(root: Path, version: str, pending_summary: str | None = None) -> str:
+    """The notes for [version]. With [pending_summary] the release isn't cut yet (check_release.py
+    --metadata-only before prepare): they're written from the Unreleased section and that summary, so
+    whatever they'd refuse shows up before the gate."""
+    pending = pending_summary is not None
+    section = read_section((root / "CHANGELOG.md").read_text(encoding="utf-8"), None if pending else version)
     parts = read_groups(section)
     bullets = [bullet for part in PARTS for bullet in parts[part]]
     readme = (root / "README.md").read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -141,7 +148,7 @@ def build_notes(root: Path, version: str) -> str:
     codes = read_builds(root)
     builds = len(codes)
 
-    blocks = [read_summary(root, version)]
+    blocks = [" ".join(pending_summary.split()) if pending else read_summary(root, version)]
     for part in PARTS:
         if parts[part]:
             blocks.append(f"### {part}")
@@ -161,7 +168,7 @@ def build_notes(root: Path, version: str) -> str:
     blocks.append("\n".join([
         f"1. Update Messenger to {target} first. {get_it}",
         f"2. In Morphe Manager ({manager} or newer), open **Sources** and refresh HushMessenger. "
-        f"The card should say **{read_patch_count(root, version)} patches**.",
+        f"The card should say **{read_patch_count(root, None if pending else version)} patches**.",
         "3. Patch Messenger again and install it over your current one. Your settings carry over.",
     ]))
     blocks.append(f"Patching on a computer? `patches-{version}.mpp` below is the same bundle for Morphe Desktop {desktop} "

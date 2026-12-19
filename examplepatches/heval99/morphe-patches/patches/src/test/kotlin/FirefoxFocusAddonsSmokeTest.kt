@@ -34,37 +34,37 @@ private const val SYMBOLS = "Lapp/template/extension/firefoxfocus/FocusSymbols;"
 private const val FOCUS_MENU_ITEM = "Lorg/mozilla/focus/menu/ToolbarMenu\$FocusMenuItem;"
 private const val MENU_ITEM_TAPPED = "Lorg/mozilla/focus/menu/MenuItemTapped;"
 
-// Focus 162.0 (versionCode 403381903): R8 names of the Android Components classes, read by hand
-// from the baksmali of the Play split set (2026-12-12). The patch must resolve exactly these.
-private const val BROWSER_STATE_162 = "Ljg0;"
+// Focus 162.0.1 (versionCode 403481955): R8 names of the Android Components classes, read by hand
+// from the Play split set (2026-12-17, dexindex: toString labels, menuGroupsFor). The patch must resolve exactly these.
+private const val BROWSER_STATE_162 = "Lgg0;"
 private val EXPECTED_SYMBOLS_162 = linkedMapOf(
-    "browserState" to "jg0",
-    "selectedTab.owner" to "lv1",
-    "selectedTab.name" to "j",
-    "tab" to "gz7",
+    "browserState" to "gg0",
+    "selectedTab.owner" to "x77",
+    "selectedTab.name" to "h",
+    "tab" to "s08",
     "browserState.extensions" to "f",
     "tab.extensionState" to "f",
-    "extensionState" to "wx8",
+    "extensionState" to "ry8",
     "extensionState.id" to "a",
     "extensionState.name" to "c",
     "extensionState.enabled" to "d",
     "extensionState.isBuiltIn" to "f",
     "extensionState.browserAction" to "g",
-    "action" to "v5",
+    "action" to "w5",
     "action.title" to "a",
     "action.enabled" to "b",
     "action.onClick" to "g",
     "action.onClick.invoke" to "invoke",
-    "menu.group" to "m45",
+    "menu.group" to "z45",
     "menu.group.id" to "a",
-    "menu.row" to "m45\$b",
-    "menu.item" to "po7",
-    "menu.title" to "k45",
-    "menu.textString" to "t18\$b",
-    "menu.icon" to "jk3",
-    "menu.iconDrawable" to "h45",
-    "menu.event" to "n35",
-    "menu.state" to "j45",
+    "menu.row" to "z45\$b",
+    "menu.item" to "wp7",
+    "menu.title" to "x45",
+    "menu.textString" to "c38\$b",
+    "menu.icon" to "qj3",
+    "menu.iconDrawable" to "u45",
+    "menu.event" to "b45",
+    "menu.state" to "w45",
 )
 
 class FirefoxFocusAddonsSmokeTest {
@@ -108,8 +108,8 @@ class FirefoxFocusAddonsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "162.0",
-            versionCode = 403381903,
+            version = "162.0.1",
+            versionCode = 403481955,
             patchNames = setOf("Add-on support"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -209,7 +209,7 @@ class FirefoxFocusAddonsSmokeTest {
         val menuGroupsFor = classDef(BROWSER_MENU).methods.single {
             it.name == "menuGroupsFor" && it.params().size == 2 && it.params()[1] == "Landroid/graphics/drawable/Drawable;"
         }
-        // 162.0: private final ArrayList menuGroupsFor(Ljg0;Drawable), .locals 27, so p1 = v28.
+        // 162.0.1: private final ArrayList menuGroupsFor(Lgg0;Drawable), .locals 27, so p1 = v28.
         assertEquals(BROWSER_STATE_162, menuGroupsFor.params()[0], "menuGroupsFor parameter 0 (BrowserState)")
         assertEquals(30, menuGroupsFor.implementation!!.registerCount, "menuGroupsFor register count")
         val menuInsns = menuGroupsFor.instructions()
@@ -220,8 +220,8 @@ class FirefoxFocusAddonsSmokeTest {
         assertTrue(
             first.opcode == Opcode.INVOKE_STATIC_RANGE && (first as RegisterRangeInstruction).startRegister == stateRegister &&
                 first.registerCount == 1 && first.methodRef()?.let { "${it.definingClass}->${it.name}(${it.params().joinToString("")})${it.returnType}" } ==
-                "Llv1;->j(Ljg0;)Lgz7;",
-            "menuGroupsFor does not start with invoke-static/range {p1 .. p1} Llv1;->j(Ljg0;)Lgz7;: ${first.opcode} ${first.methodRef()}",
+                "Lx77;->h(Lgg0;)Ls08;",
+            "menuGroupsFor does not start with invoke-static/range {p1 .. p1} Lx77;->h(Lgg0;)Ls08;: ${first.opcode} ${first.methodRef()}",
         )
         val returns = menuInsns.indices.filter { menuInsns[it].opcode == Opcode.RETURN_OBJECT }
         assertTrue(returns.isNotEmpty(), "BrowserMenu.menuGroupsFor has no return-object")
@@ -348,10 +348,10 @@ class FirefoxFocusAddonsSmokeTest {
         }
         assertEquals(1, addTabGetters.size, "TabsUseCases ($tabsUseCases) AddNewTabUseCase getters: ${addTabGetters.map { it.name }}")
         assertEquals(
-            listOf("Lwz7\$a;", "Ljava/lang/String;", "Z", "Ljava/lang/String;", "Lsj2\$b;", "Ljava/lang/String;", "Lsj2;", "Lfc7\$a;",
+            listOf("Lh18\$a;", "Ljava/lang/String;", "Z", "Ljava/lang/String;", "Lvi2\$b;", "Ljava/lang/String;", "Lvi2;", "Lnd7\$a;",
                 "Ljava/lang/String;", "Z", "Ljava/lang/String;", "Ljava/lang/String;", "I"),
             addTabDefaults(addTabGetters.single().returnType).single().params(),
-            "162.0 AddNewTabUseCase.invoke\$default signature",
+            "162.0.1 AddNewTabUseCase.invoke\$default signature",
         )
         components.method("getAppStore", emptyList())
         val openTab = classDef("Lorg/mozilla/focus/state/AppAction\$OpenTab;")

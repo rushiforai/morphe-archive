@@ -11,11 +11,11 @@ Patches such as always on immersive mode (also the weird solid block at status b
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v1.0.1](https://github.com/ireetul/Bare-Patches/releases/tag/v1.0.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.1.0](https://github.com/ireetul/Bare-Patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Bare Browser**](PATCHES.md#bare-browser-orgbarebrowser) | 1 | 2.1.0 | [`org.barebrowser`](https://play.google.com/store/apps/details?id=org.barebrowser) |
+| 1 | [**Bare Browser**](PATCHES.md#bare-browser-orgbarebrowser) | 5 | — | [`org.barebrowser`](https://play.google.com/store/apps/details?id=org.barebrowser) |
 | 2 | [**Universal**](PATCHES.md#universal) | 2 | — | — |
 <!-- PATCHES_END -->
 

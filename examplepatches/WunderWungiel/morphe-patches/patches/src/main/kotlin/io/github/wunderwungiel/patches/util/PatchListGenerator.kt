@@ -1,0 +1,127 @@
+/*
+ * Copyright 2025 Morphe.
+ * https://github.com/MorpheApp/morphe-patches-template
+ */
+
+package io.github.wunderwungiel.patches.util
+
+import app.morphe.patcher.patch.Patch
+import app.morphe.patcher.patch.loadPatchesFromJar
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonObject
+import java.io.File
+
+fun main(args: Array<String>) {
+    require(args.size == 2) { "Supply a bundle file and output JSON path" }
+    val bundle = File(args[0])
+    val patches = loadPatchesFromJar(setOf(bundle))
+    val version = java.util.jar.JarFile(bundle).use {
+        requireNotNull(it.manifest.mainAttributes.getValue("Version"))
+    }
+    generatePatchList(version, patches, File(args[1]))
+}
+
+@Suppress("DEPRECATION")
+private fun generatePatchList(version: String, patches: Set<Patch<*>>, listJson: File) {
+    val patchesMap = patches.sortedBy { it.name }.map { patch ->
+        JsonPatch(
+            name = patch.name!!,
+            description = patch.description,
+            default = patch.default,
+            category = patch.category,
+            compatiblePackages = patch.compatibility?.map { compat ->
+                JsonCompatibility(
+                    packageName = compat.packageName!!,
+                    name = compat.name,
+                    description = compat.description,
+                    apkFileType = compat.apkFileType?.name,
+                    appIconColor = compat.appIconColor?.let { "#%06X".format(it) },
+                    signatures = compat.signatures,
+                    formFactor = compat.formFactor?.name,
+                    targets = compat.targets.map { target ->
+                        JsonCompatibility.Target(
+                            version = target.version,
+                            versionCodes = target.versionCodes?.mapKeys { it.key.name },
+                            isExperimental = target.isExperimental,
+                            minSdk = target.minSdk,
+                            description = target.description,
+                        )
+                    },
+                )
+            },
+            options = patch.options.values.map { option ->
+                JsonPatch.Option(
+                    key = option.key,
+                    title = option.title,
+                    description = option.description,
+                    required = option.required,
+                    type = option.type.toString(),
+                    default = option.default,
+                    values = option.values,
+                )
+            }
+        )
+    }
+
+    val gson = GsonBuilder()
+        .serializeNulls()
+        .disableHtmlEscaping()
+        .setPrettyPrinting()
+        .create()
+
+    val jsonObject = JsonObject()
+    jsonObject.addProperty(
+        "NOTE",
+        "Do NOT manually edit this file. This file is automatically updated when " +
+                "semantic release (release.yml) runs. Manually editing this file can break " +
+                "your releases and break third party tools that use this file."
+    )
+    jsonObject.addProperty("version", version)
+    jsonObject.add("patches", gson.toJsonTree(patchesMap))
+
+    listJson.writeText(gson.toJson(jsonObject))
+}
+
+/** JSON representation of a patch entry in patches-list.json. */
+@Suppress("unused")
+private class JsonPatch(
+    val name: String? = null,
+    val description: String? = null,
+    val default: Boolean = true,
+    /** Null when the patch declares no category and is left ungrouped. */
+    val category: String? = null,
+    /** Null means the patch is universal and applies to any app. */
+    val compatiblePackages: List<JsonCompatibility>? = null,
+    val options: List<Option>,
+) {
+    class Option(
+        val key: String,
+        val title: String?,
+        val description: String?,
+        val required: Boolean,
+        val type: String,
+        val default: Any?,
+        val values: Map<String, Any?>?,
+    )
+}
+
+/** JSON representation of a compatible app entry, including name and per-version metadata. */
+@Suppress("unused")
+private class JsonCompatibility(
+    val packageName: String,
+    val name: String?,
+    val description: String?,
+    val apkFileType: String?,
+    val appIconColor: String?,
+    val signatures: Set<String>?,
+    val formFactor: String?,
+    val targets: List<Target>,
+) {
+    class Target(
+        val version: String?,
+        val versionCodes: Map<String, Int>?,
+        val isExperimental: Boolean,
+        val minSdk: Int?,
+        val description: String?,
+    )
+}

@@ -1,13 +1,10 @@
 package app.template.patches.runna.shared
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
 import org.w3c.dom.Element
-
-
 
 /**
  * Renames the launcher label via the `runnaAppName` build-time option.
@@ -18,7 +15,7 @@ import org.w3c.dom.Element
  * nothing.
  */
 @Suppress("unused")
-val runnaBrandingPatch = patch(
+val runnaBrandingPatch = resourcePatch(
     name = "Custom app name",
     description = "Renames the Runna app on your home screen (Settings > Apps) to the " +
         "value of the runnaAppName option. Leave the option empty to keep the " +
@@ -26,7 +23,6 @@ val runnaBrandingPatch = patch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUNNA)
-    category("Tools")
 
     val appName by stringOption(
         key = "runnaAppName",

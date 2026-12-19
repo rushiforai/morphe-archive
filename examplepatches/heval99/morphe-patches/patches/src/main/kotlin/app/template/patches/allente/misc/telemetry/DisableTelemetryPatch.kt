@@ -3,6 +3,7 @@ package app.template.patches.allente.misc.telemetry
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_ALLENTE
 import app.template.patches.shared.addInstructionsChecked
 import org.w3c.dom.Element
@@ -51,26 +52,38 @@ private val disableTelemetryManifestPatch = resourcePatch {
 
 /**
  * Allente reports usage through @react-native-firebase/analytics (the stock manifest ships it
- * enabled). The patch forces the native module's setAnalyticsCollectionEnabled argument to
- * Boolean.FALSE so the JS consent flow cannot switch collection back on, and sets the manifest
- * switches for the automatic collection, Crashlytics, Sessions and the advertising ID. Firebase
- * Messaging (push), the TV player and the account session are untouched.
+ * enabled) and New Relic mobile monitoring (with session replay), which the JS bundle starts
+ * through New Relic's React Native bridge. The patch forces the native setAnalyticsCollectionEnabled
+ * and setPerformanceCollectionEnabled arguments to Boolean.FALSE so the JS consent flow cannot
+ * switch collection back on, sets the manifest switches for the automatic collection, Crashlytics,
+ * Sessions, Performance and the advertising ID, and never starts New Relic. Firebase Messaging
+ * (push), the TV player and the account session are untouched.
  */
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
-    description = "Disables analytics.",
+    description = "Disables analytics and app monitoring.",
 ) {
     compatibleWith(COMPATIBILITY_ALLENTE)
 
     dependsOn(disableTelemetryManifestPatch)
 
     execute {
-        val switch = AnalyticsCollectionSwitchFingerprint.method
-        val register = switch.implementation!!.registerCount - switch.parameterTypes.size
-        switch.addInstructionsChecked(
-            0,
-            "sget-object v$register, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;",
-        )
+        // 1. setAnalyticsCollectionEnabled and setPerformanceCollectionEnabled(Boolean, Promise)
+        // always receive Boolean.FALSE: their first parameter register is overwritten at entry.
+        for (switch in listOf(AnalyticsCollectionSwitchFingerprint.method, PerformanceCollectionSwitchFingerprint.method)) {
+            val register = switch.implementation!!.registerCount - switch.parameterTypes.size
+            switch.addInstructionsChecked(
+                0,
+                "sget-object v$register, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;",
+            )
+        }
+
+        // 2. New Relic: startAgent returns at once, so NewRelic.withApplicationToken(...).start()
+        // never runs and nothing (events, crashes, network traces, session replay) is collected or
+        // sent. The bridge's other methods call New Relic's static API, which works before start
+        // (isAgentStarted answers false, startInteraction falls back to null, the rest only record
+        // into the never-harvested controller).
+        NewRelicStartAgentFingerprint.method.returnEarly()
     }
 }

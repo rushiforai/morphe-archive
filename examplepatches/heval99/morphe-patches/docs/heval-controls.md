@@ -320,6 +320,7 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.hide_business_media` | Hide business media | no | toggle overrides, screen entry gate, media helper |
 | `truecaller.hide_messages_tab` | Hide Messages tab | yes | its tabs helper, default tab getter, selectTab, bar helper |
 | `truecaller.hide_premium_tab` | Hide Premium tab | yes | its tabs helper, Settings `isPremiumItemVisible` store (value helper) |
+| `truecaller.hide_you_tab` | Hide You tab | yes | the tab assembler's You tab switch (index 0, answers false), so the search bar avatar and the profile screen return |
 | `truecaller.restore_classic_call_log` | Restore classic call log | yes | toggle override, swipe guard (value helper) |
 | `truecaller.hide_call_log_filters` | Hide call log filters | yes | filter row composable and filter setter (index 0) |
 | `truecaller.hide_frequent_contacts` | Hide frequently called contacts | no | LazyColumn item skip |
@@ -332,12 +333,13 @@ with no saved choice for that switch; "Reset all to defaults" applies it, and a 
 | `truecaller.disable_call_button_haptics` | Disable call button haptics | no | haptic dispatch skips, drag progress (value helper) |
 | `truecaller.swap_call_buttons` | Swap call answer and decline buttons (off) | no | offsets and call style check (value helpers), notification layouts |
 | `truecaller.hide_profile_premium_banner` | Hide profile menu items (off) | no | row state renderers (Enabled -> Disabled helper) |
+| `truecaller.hide_profile_fraud_insurance` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_watch` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_invite` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_connect` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 | `truecaller.hide_profile_help` | Hide profile menu items (off) | no | MenuItemUiState isVisible store (row helper), empty-group drop |
 
-The five profile menu switches (#120) come from one opt-in patch, "Hide profile menu items", and
+The six profile menu switches (#120, Fraud insurance #252) come from one opt-in patch, "Hide profile menu items", and
 start off, so the menu (the screen the profile picture opens) is stock until the user hides a row.
 The menu builds its rows each time it opens, so a change shows the next time it opens. Each row
 switch makes the row's MenuItemUiState invisible, which the menu already filters out; while any of
@@ -443,8 +445,12 @@ switches: each switch is registered only when its anchor exists in the app. Swit
 | `sofascore.time_24_hour` | 24-hour time | off | no | every app call to `DateFormat.is24HourFormat(Context)` goes to `HourFormat.is24HourFormat`, which answers true while on (2026-12-01) |
 | `sofascore.start_sport_{football, basketball, tennis, ice_hockey, volleyball, handball, baseball, american_football, cricket, motorsport, rugby, mma, esports}` (13, one "Start sport" choice) | Start sport | off (Normal) | yes | `StartSport.take()` runs at the top of the home sport getter (the one static (Context)String holding `PREF_HOME_SPORT_V2`); the first answer per process goes into the getter's static String cache (the one the stock code reads first and the sport setter writes), so the main screen opens that sport on a cold start (seeded only while the cache is still null: a sport from a notification, deep link or restored state wins, and once the process is alive the cache holds the user's last sport) and later user changes work as stock. The sport chip row selection (`sport_order.isSelected`) is not runtime-checked. A choice hidden by Hide sports gets no answer. Static only, runtime NOT_RUN (2026-12-01) |
 | `sofascore.date_order_{day, month, year}` (3, one "Date order" choice) | Date order | off (Normal) | yes | the app's one date skeleton lookup (static (String, Locale)String around `DateFormat.getBestDateTimePattern`) gets `DateOrder.locale(locale)`: en-GB, en-US or sv-SE order while a choice is on, so skeleton dates ("MMMd", "yMMdd") change order. "Year first" (sv-SE) only changes numeric dates that include a year; text-month dates and dates without a year look like Day first (CLDR reasoning, not tested). Dates built from literal SimpleDateFormat patterns (80 call sites) are not covered; month and day names stay in the phone's language. Static only, runtime NOT_RUN (2026-12-01) |
+| `sofascore.competition_tab_{details, matches, standings, knockout, stats}` (5, one "Default competition tab" choice) | Default competition tab | off (Normal) | no | LeagueActivity.onCreate index 0 (`PageTabs.onCreate`: notes a page created without saved state) and the season observer (the onChanged holding "initialTab", "basketball", "football") where the initialTab extra turned out null: `PageTabs.competitionTab` answers the chosen tab once for a fresh page, and it is used only when the page's tab list has it (the adapter's own indexOf); otherwise the stock sport default (Details for football and basketball, Matches otherwise). Deep links with a tab and restored pages stay stock. Static only, runtime NOT_RUN (2026-12-18) |
+| `sofascore.team_tab_{matches, standings, squad, top_players, statistics, media}` (6, one "Default team tab" choice) | Default team tab | off (Normal) | no | TeamActivity.onCreate index 0 (`PageTabs.onCreate`) and right after it stores the INITIAL_TAB extra in its field: with no extra, `PageTabs.teamTab` writes the chosen tab into the field only (the register keeps the extra for the stock Player stats check); the page selects it when the head flags arrive if the team has the tab, else stays on its first tab as stock. Details is the stock first tab, so it is not offered. Static only, runtime NOT_RUN (2026-12-18) |
+| `sofascore.hide_card_{compare_teams, team_form, head_to_head, featured_players, community_corner, tennis_ranking, offer_banners}` (7) | Hide match cards | off | no | the Details module adder's list (`DetailModules.filterModules`, the same hook as Hide TV channels), by module enum name: COMPARE_TEAMS, COMPARE_TROPHIES, TENNIS_COMPARE, MMA_COMPARISON_INFO / TEAM_FORM, MMA_PREMATCH_FORM / PREMATCH_H2H / FEATURED_PLAYERS / EDITOR_COMMUNITY_CORNER / TENNIS_RANKING / NBA_BANNER, PROMOTION_BANNER, TORNEO_BANNER, OFFERS_BANNER; a renamed module is kept, a switch is registered only while the enum has one of its names; read when the page builds its modules. What each module shows is read from its name, not seen on screen. Static only, runtime NOT_RUN (2026-12-18) |
 | `sofascore.compact_match_lists` | Compact match lists | off | build-time only | `res/layout/list_event_row.xml` (read-only "Applied at patch time" row) |
 | `sofascore.glass_navigation_bar` | Glass navigation bar | on (Manager patch, default off) | no | the bottom pill's and round first-tab button's background colour (`tint`): a dark grey surface (dark theme or AMOLED black) gets 90% opacity, light and saturated colours stay stock (2026-11-29) |
+| `sofascore.glass_navigation_bar_blur` | Frosted glass | off (needs Glass navigation bar) | no | opt-in (2026-12-18; CLI apply without -f + whole-APK comparison PASS 2026-12-18 (frozen smoke bundle fa1777c2); emulator 2026-12-18 (bundle 75d844a3): light-theme blur visible (button-area std 19 vs 2.8 tint-only), aligned within 1 px, follows scrolling and day-page swipes, no failure report; dark theme one screenshot (aligned ~1 px), the emulator died on the theme toggle (emulator fault)): the pill's and button's shadow call goes through `FrostedGlass`; on Android 12L+ a 10 dp blur (saturation 1.5) of the ViewPager2 page is drawn under a clearly translucent grey surface (35% dark, 40% light; the first look, 62%/72% over 24 dp, was nearly flat on the emulator); until the blur is recorded the opaque stock colour is painted under the surface; below 12L, off or after a failure the tint-only look stays. Registered only when every anchor resolves exactly once |
 
 Comfort batch (2026-11-12, Sofascore 26.11.03, smoke test and CLI run only, not run on a device).
 Keep screen on adds `FLAG_KEEP_SCREEN_ON` to the match page's window in `onResume` while the switch is
@@ -488,7 +494,7 @@ and is refused together with "AMOLED black", because both set the dark surfaces.
 Sofascore row titles changed on 2026-11-11 (ids and Manager patch names unchanged): "Hidden countries" and
 "Hidden competitions" are "Hide countries" and "Hide competitions", "Turn off animations" is "No animations",
 "Hide goal alerts" is "Hide alerts for marked matches"; the sections are Scores and spoilers, Leagues and
-countries, Sports, Match page, Bottom tabs, Pop-ups and banners, Betting and promotions, Look and feel.
+countries, Sports, Match page, Competition and team pages (2026-12-18), Bottom tabs, Pop-ups and banners, Betting and promotions, Look and feel.
 
 Hidden countries (2026-11-03) keys are the categories' `alpha2` codes (Sofascore's own, e.g. EN
 England, SX Scotland, WA Wales, NX Northern Ireland, XK Kosovo); categories without one (World,
@@ -756,6 +762,9 @@ switch; "Reset all to defaults" applies it, and a choice saved earlier stays.
 | `flashscore.hide_match_polls` | Hide match polls | Match page | on (Manager patch, default off) | yes | remote-config MATCH_POLL_ENABLED (the MATCH_POLL zone of the match page) |
 | `flashscore.hide_news` | Hide news | News | on | yes | remote-config MATCH_LIST_FS_NEWS, FLASHSCORE_NEWS_ENABLED (news in league match lists), NEWS_ENABLED (NEWS tab on team pages), MATCH_REPORTS_ENABLED, MATCH_PREVIEWS_ENABLED and BREAKING_NEWS |
 | `flashscore.hide_tv_listings` | Hide TV listings | Match page | on (Manager patch, default off) | yes | remote-config DETAIL_BROADCASTING_ENABLE (the match page's broadcasting listings) |
+| `flashscore.hide_team_logos` | Hide team logos | Lists | on (Manager patch, default off) | yes | remote-config PARTICIPANT_LOGO_ENABLED, read by the ImageLoaderView participant image loader (2026-12-18) |
+| `flashscore.keep_screen_on` | Keep screen on | Display | off (Manager patch, default off) | no | `ScreenOn` at the start of EventListActivity.onResume (adds FLAG_KEEP_SCREEN_ON) and onPause (always clears it) (2026-12-18) |
+| `flashscore.clean_share_links` | Clean shared links | News | on (Manager patch, default off) | no | the news share's EXTRA_TEXT putExtra goes through `ShareLinks.putExtra`; the app link (OneLink, share experiment A/B) and its "get the app" line are removed and the article URL loses its utm_* parameters; unexpected text stays unchanged (2026-12-18) |
 | `flashscore.amoled_black` | AMOLED black | Display | off (Manager patch, default off) | n/a | build-time only: a read-only "Applied at patch time" row, no switch |
 | `flashscore.spoiler_free` | Spoiler-free mode | Scores and spoilers | on | no | master switch: the long-press dialog on match list rows |
 | `flashscore.spoiler_notifications` | Hide alerts for marked matches | Scores and spoilers | on | no | `isValid` of HandlerEventDuel/NoDuel/Report answers false for a marked event id |
@@ -1171,7 +1180,11 @@ The limits are stated in the UI, too. Safe mode cannot help when:
    has a search field (8+ features) a section starts collapsed unless one of its rows is on; a
    category whose name contains "spoiler" is listed first; core `Sections.java`). An enabled row has
    a 4 dp accent bar at its start and a bold accent "On"; descriptions are 14sp, cut at two lines
-   (the spoken description keeps the full text). A search field above the sections (shown from 8
+   (the spoken description keeps the full text). While a description is cut (2026-12-18, issue
+   #274), a circled "i" button beside the row's switch or action opens a dialog with the feature
+   name, the full description, what it needs and its restart or patch-time note; a tap elsewhere
+   on the row is unchanged, the button hides when the text fits, and rotation dismisses the dialog
+   (`ui/RowInfo.java`, `RowInfoTest`). A search field above the sections (shown from 8
    features on) filters rows by name, description or category. Each row has an icon (the
    feature's `icon` key, else its category's: `ui/Icons.java`, drawn in code, no resources), a
    name, a description, a state line and, for restart-required features, a "Restart" badge. A
@@ -1192,7 +1205,8 @@ dependency that is not in this APK), Failed, and Applied at patch time.
 
 - Each row is one focus stop, announced as a switch with its state (`setStateDescription` on
   API 30+). A list row is announced as a button with its "N hidden" state; picker rows as
-  checkboxes.
+  checkboxes. A row's info button (shown only while its description is cut) is a separate
+  button, "Full description of <name>".
 - Headings are marked on API 28+.
 - Touch targets are at least 48 dp.
 - Changes are announced.
@@ -1278,10 +1292,28 @@ Rules:
   any other value is a switch. The encoder writes it only for lists, so a registry of switches
   encodes byte-for-byte as before and stays version 1. A list record is always default off; one
   with buildTimeOnly `1` is skipped as malformed.
+- A page row (2026-12-17) has the kind `page` and a thirteenth field, the fully qualified class in
+  the app's extension that builds the page (fields ten to twelve are written as usual). A page
+  record without a valid class, or with buildTimeOnly `1`, is skipped.
+
+## Page rows
+
+A page row (`HevalPageFeature`, kind `PAGE`) opens a settings page that the app's own extension
+builds, for settings that are not on/off switches (for example the floating bar's "Navigation bar"
+page with sliders and a live preview, Truecaller and FotMob, #260). The class named by `page` must
+have `public static View create(Activity activity, Runnable close, Runnable restart)`. The settings
+screen loads it from the app's class loader (the name comes from the patch-time registry, never from
+an intent) and shows the view in place of the main screen; back or `close` returns, `restart`
+restarts the app. A page row is never on, is not saved, exported or imported, and is not part of
+profiles or Calm mode: the page keeps its own values (the Navigation bar page uses the app's
+`heval_navigation_bar` preferences) and shows its own restart note. Dependencies work as for any row:
+one missing from the APK makes the row Unsupported. The registering patch should `classDefBy` the
+page class so a missing class fails at patch time.
 
 The fixture `extensions/hevalcontrols/core/src/test/resources/registry-v1.txt` pins the format on
 both sides (switches only, unchanged since version 1), and `registry-v1-lists.txt` pins a registry
-with lists. The Kotlin encoder test and the Java decoder test both read them.
+with lists, `registry-v1-pages.txt` one with a page row. The Kotlin encoder test and the Java decoder
+test both read them.
 
 ## Testing
 

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosWindowController.java
 // Java / Android API 26+ / Lean AMOLED, Cached 120Hz Thermal Guard, Viewer Brightness, Keep Screen On, OLED Dimmer, Double-Back, Floating X0R Pill & Symlink-Safe Cache Cleaner
@@ -31,15 +27,21 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
+import android.view.ActionMode;
 import android.view.Display;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.MotionEvent;
+import android.view.SearchEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -1181,9 +1183,11 @@ public final class PhotosWindowController {
     static boolean isStockPhotosSettingsClass(String className) {
         if (className == null || className.isEmpty()) return false;
         if (className.endsWith("PhotosSettingsActivity")) return false;
-        return className.contains("SettingsActivity")
-                || className.contains("PreferenceActivity")
-                || className.contains(".settings.");
+        int lastDot = className.lastIndexOf('.');
+        String simpleName = lastDot >= 0 ? className.substring(lastDot + 1) : className;
+        return "SettingsActivity".equals(simpleName)
+                || "SettingsActivityV2".equals(simpleName)
+                || "PreferenceActivity".equals(simpleName);
     }
 
     static String buildSettingsEntrySubtitle(
@@ -1265,61 +1269,231 @@ public final class PhotosWindowController {
         }
     }
 
+    private static final long HOME_CLOUD_AUTO_HIDE_MS = 4_000L;
+
+    private static final class HomePullDownCloudCallback implements Window.Callback {
+        final Window.Callback delegate;
+        private final Activity activity;
+        private final TextView badge;
+        private final float topZonePx;
+        private final float triggerDeltaPx;
+        private final float slideOffsetPx;
+        private final Runnable autoHideRunnable;
+        private boolean tracking;
+        private boolean triggeredThisGesture;
+        private float startX;
+        private float startY;
+        private long lastTriggerMs;
+
+        HomePullDownCloudCallback(
+                Activity activity,
+                TextView badge,
+                Window.Callback delegate,
+                float topZonePx,
+                float triggerDeltaPx,
+                float slideOffsetPx
+        ) {
+            this.activity = activity;
+            this.badge = badge;
+            this.delegate = delegate;
+            this.topZonePx = topZonePx;
+            this.triggerDeltaPx = triggerDeltaPx;
+            this.slideOffsetPx = slideOffsetPx;
+            this.autoHideRunnable = () -> hideBadge();
+        }
+
+        private void showAndRefresh() {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastTriggerMs < 400L) return;
+            lastTriggerMs = now;
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            if (PhotosSettings.isMasterPaused() || !PhotosSettings.isHomeCloudCounterEnabled()) return;
+
+            final boolean vi = PhotosI18n.isVietnamese();
+            PhotosBackupHealthMonitor.CloudBackupCount cached = PhotosBackupHealthMonitor.getCachedCloudBackupCount();
+            String initial = (cached != null && (cached.dbFound || cached.totalBackedUp() > 0))
+                    ? cached.formatSavedCountsOnly(vi)
+                    : (vi ? "\u2601\uFE0F Đang kiểm tra ảnh & video đã lưu…" : "\u2601\uFE0F Checking saved photos & videos…");
+            displayBadge(initial);
+
+            final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
+            Thread t = new Thread(() -> {
+                try {
+                    final PhotosBackupHealthMonitor.CloudBackupCount fresh =
+                            PhotosBackupHealthMonitor.queryCloudBackedUpCounts(appCtx);
+                    if (fresh == null || (!fresh.dbFound && fresh.totalBackedUp() == 0)) return;
+                    final String text = fresh.formatSavedCountsOnly(vi);
+                    if (text.isEmpty()) return;
+                    activity.runOnUiThread(() -> {
+                        try {
+                            if (activity.isFinishing() || activity.isDestroyed()) return;
+                            if (!PhotosSettings.isHomeCloudCounterEnabled() || PhotosSettings.isMasterPaused()) return;
+                            displayBadge(text);
+                        } catch (Throwable ignored) {
+                        }
+                    });
+                } catch (Throwable ignored) {
+                }
+            }, "PhotosX0R-PullDownCloud");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        private void displayBadge(String text) {
+            badge.removeCallbacks(autoHideRunnable);
+            badge.setText(text);
+            badge.bringToFront();
+            if (badge.getVisibility() != View.VISIBLE) {
+                badge.setAlpha(0f);
+                badge.setTranslationY(-slideOffsetPx);
+                badge.setVisibility(View.VISIBLE);
+            }
+            badge.animate().cancel();
+            badge.animate().alpha(1f).translationY(0f).setDuration(200L).start();
+            badge.postDelayed(autoHideRunnable, HOME_CLOUD_AUTO_HIDE_MS);
+        }
+
+        void hideBadge() {
+            badge.removeCallbacks(autoHideRunnable);
+            if (badge.getVisibility() != View.VISIBLE) return;
+            badge.animate().cancel();
+            badge.animate()
+                    .alpha(0f)
+                    .translationY(-slideOffsetPx)
+                    .setDuration(200L)
+                    .withEndAction(() -> badge.setVisibility(View.GONE))
+                    .start();
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            if (ev != null && PhotosSettings.isHomeCloudCounterEnabled() && !PhotosSettings.isMasterPaused()) {
+                int action = ev.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    float y = ev.getRawY();
+                    tracking = y <= topZonePx;
+                    triggeredThisGesture = false;
+                    startX = ev.getRawX();
+                    startY = y;
+                } else if (action == MotionEvent.ACTION_MOVE && tracking && !triggeredThisGesture) {
+                    float dy = ev.getRawY() - startY;
+                    float dx = Math.abs(ev.getRawX() - startX);
+                    if (dy >= triggerDeltaPx && dy > dx * 1.15f) {
+                        triggeredThisGesture = true;
+                        showAndRefresh();
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    tracking = false;
+                    triggeredThisGesture = false;
+                }
+            }
+            return delegate.dispatchTouchEvent(ev);
+        }
+
+        @Override public boolean dispatchKeyEvent(KeyEvent event) { return delegate.dispatchKeyEvent(event); }
+        @Override public boolean dispatchKeyShortcutEvent(KeyEvent event) { return delegate.dispatchKeyShortcutEvent(event); }
+        @Override public boolean dispatchTrackballEvent(MotionEvent event) { return delegate.dispatchTrackballEvent(event); }
+        @Override public boolean dispatchGenericMotionEvent(MotionEvent event) { return delegate.dispatchGenericMotionEvent(event); }
+        @Override public boolean dispatchPopulateAccessibilityEvent(AccessibilityEvent event) { return delegate.dispatchPopulateAccessibilityEvent(event); }
+        @Override public View onCreatePanelView(int featureId) { return delegate.onCreatePanelView(featureId); }
+        @Override public boolean onCreatePanelMenu(int featureId, Menu menu) { return delegate.onCreatePanelMenu(featureId, menu); }
+        @Override public boolean onPreparePanel(int featureId, View view, Menu menu) { return delegate.onPreparePanel(featureId, view, menu); }
+        @Override public boolean onMenuOpened(int featureId, Menu menu) { return delegate.onMenuOpened(featureId, menu); }
+        @Override public boolean onMenuItemSelected(int featureId, MenuItem item) { return delegate.onMenuItemSelected(featureId, item); }
+        @Override public void onWindowAttributesChanged(WindowManager.LayoutParams attrs) { delegate.onWindowAttributesChanged(attrs); }
+        @Override public void onContentChanged() { delegate.onContentChanged(); }
+        @Override public void onWindowFocusChanged(boolean hasFocus) { delegate.onWindowFocusChanged(hasFocus); }
+        @Override public void onAttachedToWindow() { delegate.onAttachedToWindow(); }
+        @Override public void onDetachedFromWindow() { delegate.onDetachedFromWindow(); }
+        @Override public void onPanelClosed(int featureId, Menu menu) { delegate.onPanelClosed(featureId, menu); }
+        @Override public boolean onSearchRequested() { return delegate.onSearchRequested(); }
+        @Override public boolean onSearchRequested(SearchEvent searchEvent) { return delegate.onSearchRequested(searchEvent); }
+        @Override public ActionMode onWindowStartingActionMode(ActionMode.Callback callback) { return delegate.onWindowStartingActionMode(callback); }
+        @Override public ActionMode onWindowStartingActionMode(ActionMode.Callback callback, int type) { return delegate.onWindowStartingActionMode(callback, type); }
+        @Override public void onActionModeStarted(ActionMode mode) { delegate.onActionModeStarted(mode); }
+        @Override public void onActionModeFinished(ActionMode mode) { delegate.onActionModeFinished(mode); }
+        @Override public void onProvideKeyboardShortcuts(java.util.List<android.view.KeyboardShortcutGroup> data, Menu menu, int deviceId) {
+            delegate.onProvideKeyboardShortcuts(data, menu, deviceId);
+        }
+        @Override public void onPointerCaptureChanged(boolean hasCapture) {
+            if (Build.VERSION.SDK_INT >= 26) {
+                delegate.onPointerCaptureChanged(hasCapture);
+            }
+        }
+    }
+
+    private static void detachHomePullDownCallback(Activity activity) {
+        try {
+            Window w = activity.getWindow();
+            if (w == null) return;
+            Window.Callback cur = w.getCallback();
+            if (cur instanceof HomePullDownCloudCallback) {
+                ((HomePullDownCloudCallback) cur).hideBadge();
+                w.setCallback(((HomePullDownCloudCallback) cur).delegate);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void applyHomeCloudCounterPill(final Activity activity, final ViewGroup vg, boolean show) {
         try {
             View existing = vg.findViewWithTag(HOME_CLOUD_BADGE_TAG);
             if (!show || PhotosSettings.isMasterPaused() || !PhotosSettings.isHomeCloudCounterEnabled()) {
+                detachHomePullDownCallback(activity);
                 if (existing != null) vg.removeView(existing);
                 return;
             }
             final boolean vi = PhotosI18n.isVietnamese();
             final TextView badge;
+            DisplayMetrics dm = activity.getResources().getDisplayMetrics();
+            int statusBarH = 0;
+            int resId = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (resId > 0) statusBarH = activity.getResources().getDimensionPixelSize(resId);
+
             if (existing instanceof TextView) {
                 badge = (TextView) existing;
             } else {
                 if (existing != null) vg.removeView(existing);
-                DisplayMetrics dm = activity.getResources().getDisplayMetrics();
                 boolean dark = (activity.getResources().getConfiguration().uiMode
                         & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
                 badge = new TextView(activity);
                 badge.setTag(HOME_CLOUD_BADGE_TAG);
-                badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
                 badge.setTypeface(Typeface.DEFAULT_BOLD);
                 badge.setSingleLine(true);
                 badge.setGravity(Gravity.CENTER);
                 badge.setTextColor(dark ? Color.parseColor("#FFF1F5F9") : Color.parseColor("#FF0F172A"));
-                int padH = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 12f, dm));
-                int padV = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 5f, dm));
+                int padH = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 14f, dm));
+                int padV = Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6f, dm));
                 badge.setPadding(padH, padV, padH, padV);
 
                 GradientDrawable bg = new GradientDrawable();
                 bg.setShape(GradientDrawable.RECTANGLE);
                 bg.setCornerRadius(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 999f, dm));
-                bg.setColor(dark ? Color.parseColor("#DD111827") : Color.parseColor("#EBF8FAFC"));
+                bg.setColor(dark ? Color.parseColor("#E6111827") : Color.parseColor("#F0F8FAFC"));
                 bg.setStroke(
                         Math.max(1, Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, dm))),
-                        dark ? Color.parseColor("#8860A5FA") : Color.parseColor("#662563EB")
+                        dark ? Color.parseColor("#9960A5FA") : Color.parseColor("#772563EB")
                 );
                 badge.setBackground(bg);
-                badge.setElevation(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 3f, dm));
+                badge.setElevation(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6f, dm));
+                badge.setVisibility(View.GONE);
 
                 badge.setOnClickListener(v -> PhotosBackupHealthMonitor.openHealthDashboard(activity));
                 badge.setOnLongClickListener(v -> {
                     PhotosSettings.setHomeCloudCounterEnabled(false);
+                    detachHomePullDownCallback(activity);
                     vg.removeView(badge);
                     Toast.makeText(
                             activity,
-                            vi ? "Đã ẩn bộ đếm ảnh/video ngoài màn hình chính"
-                                    : "Hidden home cloud counter badge",
+                            vi ? "Đã tắt cử chỉ kéo xuống xem ảnh/video đã lưu"
+                                    : "Disabled pull-down saved photos/videos indicator",
                             Toast.LENGTH_SHORT
                     ).show();
                     return true;
                 });
 
-                int statusBarH = 0;
-                int resId = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
-                if (resId > 0) statusBarH = activity.getResources().getDimensionPixelSize(resId);
-                int topOffset = statusBarH + Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 56f, dm));
+                int topOffset = statusBarH + Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 54f, dm));
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1329,36 +1503,17 @@ public final class PhotosWindowController {
                 vg.addView(badge, lp);
             }
 
-            PhotosBackupHealthMonitor.CloudBackupCount cached = PhotosBackupHealthMonitor.getCachedCloudBackupCount();
-            if (cached != null && (cached.dbFound || cached.totalBackedUp() > 0)) {
-                badge.setText(cached.formatCompactCloudSummary(vi));
-                badge.setVisibility(View.VISIBLE);
-            } else {
-                badge.setVisibility(View.GONE);
-            }
-
-            final Context appCtx = activity.getApplicationContext() != null ? activity.getApplicationContext() : activity;
-            Thread t = new Thread(() -> {
-                try {
-                    final PhotosBackupHealthMonitor.CloudBackupCount fresh =
-                            PhotosBackupHealthMonitor.queryCloudBackedUpCounts(appCtx);
-                    if (fresh == null || (!fresh.dbFound && fresh.totalBackedUp() == 0)) return;
-                    final String text = fresh.formatCompactCloudSummary(vi);
-                    if (text.isEmpty()) return;
-                    activity.runOnUiThread(() -> {
-                        try {
-                            if (activity.isFinishing() || activity.isDestroyed()) return;
-                            if (!PhotosSettings.isHomeCloudCounterEnabled() || PhotosSettings.isMasterPaused()) return;
-                            badge.setText(text);
-                            badge.setVisibility(View.VISIBLE);
-                        } catch (Throwable ignored) {
-                        }
-                    });
-                } catch (Throwable ignored) {
+            Window w = activity.getWindow();
+            if (w != null) {
+                Window.Callback cur = w.getCallback();
+                if (cur != null && !(cur instanceof HomePullDownCloudCallback)) {
+                    float topZonePx = dm.heightPixels * 0.65f;
+                    float triggerDeltaPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 44f, dm);
+                    float slideOffsetPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 16f, dm);
+                    w.setCallback(new HomePullDownCloudCallback(
+                            activity, badge, cur, topZonePx, triggerDeltaPx, slideOffsetPx));
                 }
-            }, "PhotosX0R-HomeCloudBadge");
-            t.setDaemon(true);
-            t.start();
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -1379,6 +1534,7 @@ public final class PhotosWindowController {
             attachExclusiveSettingsEntry(activity);
             return;
         }
+        app.zaxor.aurora.AuroraExclusiveSettingsEntry.detachFromActivity(activity);
         applyHomeCloudCounterPill(activity, vg, isHome);
         boolean want = isHome && PhotosSettings.isFeatureActive(PhotosPatchFeature.FLOATING_SETTINGS_PILL);
         if (!want) {

@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerWave16Helpers.java
-// Java / Android API 26+ / Clean-Room Wave N (217 -> 224 Cross-Platform Flagship Finale)
+// Java / Android API 26+ / Wave N (217 -> 224 Cross-Platform Flagship Finale)
 package app.zaxor.extension.messenger;
 
 import android.app.Activity;
@@ -27,7 +23,7 @@ import android.widget.Toast;
 import java.lang.ref.WeakReference;
 
 /**
- * Clean-room runtime engine for KazeXor Messenger Wave N (217 -> 224):
+ * runtime engine for KazeXor Messenger Wave N (217 -> 224):
  * - Chrome Custom Tabs link launcher (no AndroidX browser dependency required)
  * - Shoulder-surf contact name masking
  * - One-tap Ghost Eye read-receipt quick toggle

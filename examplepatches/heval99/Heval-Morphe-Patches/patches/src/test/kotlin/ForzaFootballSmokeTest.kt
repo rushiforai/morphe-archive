@@ -115,7 +115,7 @@ class ForzaFootballSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "6.15.10",
+            version = "7.0.1",
             patchNames = setOf(
                 "Disable ads", "Disable telemetry", "Hide betting content", "Enable Premium", "Spoof signature",
             ),

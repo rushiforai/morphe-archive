@@ -1,1 +1,4 @@
-<manifest/>
+<manifest xmlns:tools="http://schemas.android.com/tools">
+    <!-- Shizuku is used only on Android 15+ (and its provider is inert below Android 7). -->
+    <uses-sdk tools:overrideLibrary="rikka.shizuku.api,rikka.shizuku.provider,rikka.shizuku.aidl,rikka.shizuku.shared" />
+</manifest>

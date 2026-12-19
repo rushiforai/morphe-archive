@@ -31,10 +31,21 @@ public final class UnlockFetcher {
     /** Something the user is told about: what went wrong and why. */
     public static final class Failed extends Exception {
         public final boolean login;
+        /** Twitch wasn't reached at all (the VPN or the network): asking again another way would fail the same. */
+        public final boolean unreachable;
 
         Failed(String message, boolean login) {
+            this(message, login, false);
+        }
+
+        private Failed(String message, boolean login, boolean unreachable) {
             super(message);
             this.login = login;
+            this.unreachable = unreachable;
+        }
+
+        static Failed unreachable(IOException e) {
+            return new Failed("Twitch couldn't be reached through the VPN: " + e.getMessage(), false, true);
         }
     }
 
@@ -63,7 +74,7 @@ public final class UnlockFetcher {
         try {
             response = web.send(Web.Request.get(url).header("Accept", "application/x-mpegURL").timeout(left(deadline)));
         } catch (IOException e) {
-            throw new Failed("Twitch couldn't be reached through the VPN: " + e.getMessage(), false);
+            throw Failed.unreachable(e);
         }
         if (response.status == 404) throw new Failed(channel + " isn't live (Twitch said so through the VPN)", false);
         if (response.status == 403) throw new Failed("Twitch refused " + channel + "'s stream through the VPN", false);
@@ -97,6 +108,7 @@ public final class UnlockFetcher {
             try {
                 return accessToken(web, channel, token, clientId, left(deadline));
             } catch (Failed failed) {
+                if (failed.unreachable) throw failed; // (the other client id would wait for the same dead end)
                 if (first == null) first = failed;
                 if (both.length() > 0) both.append("; ");
                 both.append(failed.getMessage());
@@ -129,7 +141,7 @@ public final class UnlockFetcher {
         try {
             response = web.send(request);
         } catch (IOException e) {
-            throw new Failed("Twitch couldn't be reached through the VPN: " + e.getMessage(), false);
+            throw Failed.unreachable(e);
         }
         String text = response.text();
         if (response.status == 401 || response.status == 403) {

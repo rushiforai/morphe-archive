@@ -168,7 +168,12 @@ internal fun assertGmsCoreSupport(
  * Checks the shared "Spoof signature" result: the extension returns [pkg] and a certificate with
  * SHA-1 [signatureSha1], and no PackageManager.getPackageInfo(String, ...) call is left outside it.
  */
-internal fun assertSpoofSignature(classes: List<ClassDef>, pkg: String, signatureSha1: String) {
+internal fun assertSpoofSignature(
+    classes: List<ClassDef>,
+    pkg: String,
+    signatureSha1: String,
+    applicationClass: String? = null,
+) {
     val byType = classes.associateBy { it.type }
     // The extension is merged with the original package name and certificate injected.
     val extension = byType[SIGNATURE_EXTENSION]
@@ -209,4 +214,15 @@ internal fun assertSpoofSignature(classes: List<ClassDef>, pkg: String, signatur
     }
     check(direct.isEmpty()) { "direct getPackageInfo calls left:\n${direct.joinToString("\n")}" }
     check(routed >= 5) { "only $routed getPackageInfo calls routed through the extension" }
+
+    if (applicationClass != null) {
+        val attach = (byType[applicationClass] ?: error("$applicationClass not found"))
+            .method("attachBaseContext", listOf("Landroid/content/Context;"))
+        val first = attach.instructions().firstOrNull()
+        val call = (first as? ReferenceInstruction)?.reference as? MethodReference
+        check(
+            first?.opcode == Opcode.INVOKE_STATIC && call?.definingClass == SIGNATURE_EXTENSION &&
+                call.name == "spoofPackageInfoCreator"
+        ) { "$applicationClass.attachBaseContext does not start with spoofPackageInfoCreator(); got ${first?.opcode} $call" }
+    }
 }

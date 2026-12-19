@@ -14,7 +14,7 @@ Each app has its own README with the full patch list.
 |---|---|---|---|---|
 | BARDI Smart Home | `com.bardi.smart.home` | `1.5.3` | XAPK from APKPure | [apps/smartlife](apps/smartlife/README.md) |
 | CNN Indonesia | `com.cnn.indonesia` | `2.50.7`, `2.50.8` | APK from APKMirror | [apps/cnn](apps/cnn/README.md) |
-| Confluence | `com.atlassian.android.confluence.core` | `5.26.1.1`, `5.27.0.26` | APKM from APKMirror | [apps/confluence](apps/confluence/README.md) |
+| Confluence | `com.atlassian.android.confluence.core` | `5.26.1.1`, `5.27.0.26`, `5.28.1.3` | APKM from APKMirror, APKS from APKCube | [apps/confluence](apps/confluence/README.md) |
 | CoverScreen OS | `apps.ijp.coverscreenos` | `CSOS_9.0.3_BETA` | APKM from APKMirror | [apps/coverscreen](apps/coverscreen/README.md) |
 | detikcom | `org.detikcom.rss` | `7.15.0`, `7.15.1` | APK from APKMirror | [apps/detik](apps/detik/README.md) |
 | DoDo Music | `com.dundunstudio.autoplay` | `2.0.14`, `2.0.17`, `2.0.18`, `2.0.20`, `2.0.24`, `2.0.27` | XAPK from APKPure | [apps/dodo](apps/dodo/README.md) |
@@ -31,16 +31,17 @@ Each app has its own README with the full patch list.
 | Jira | `com.atlassian.android.jira.core` | `2026.23.5`, `2026.23.6`, `2026.23.7` | APKM from APKMirror | [apps/jira](apps/jira/README.md) |
 | KOMPAS.com | `com.ertanto.kompas.official` | `9.8.7`, `9.8.9` | XAPK from APKPure | [apps/kompas](apps/kompas/README.md) |
 | LinkedIn | `com.linkedin.android` | `4.1.1264`, `4.1.1267`, `4.1.1269`, `4.1.1270`, `4.1.1272`, `4.1.1275`, `4.1.1276`, `4.1.1278`, `4.1.1280`, `4.1.1281`, `4.1.1282.1`, `4.1.1283`, `4.1.1284`, `4.1.1285`, `4.1.1287` | APKM from APKMirror | [apps/linkedin](apps/linkedin/README.md) |
-| Mazii: Japanese Dictionary | `com.mazii.dictionary` | `6.8.64` | XAPK from APKPure | [apps/mazii](apps/mazii/README.md) |
-| Muslim Pro | `com.bitsmedia.android.muslimpro` | `17.12.3` | XAPK from APKPure | [apps/muslimpro](apps/muslimpro/README.md) |
+| Mazii: Japanese Dictionary | `com.mazii.dictionary` | `6.8.64`, `6.8.68` | XAPK from APKPure, APKS from APKCube | [apps/mazii](apps/mazii/README.md) |
+| Moovit | `com.tranzmate` | `5.207.1.1819` | APKM from APKMirror | [apps/moovit](apps/moovit/README.md) |
+| Muslim Pro | `com.bitsmedia.android.muslimpro` | `17.12.3`, `17.12.4` | XAPK from APKPure | [apps/muslimpro](apps/muslimpro/README.md) |
 | Radio Indonesia | `com.appmind.radios.id` | `4.4.0` | APKS from APKCube | [apps/radio](apps/radio/README.md) |
 | RBTV+ | `com.rblive.app` | `3.0.324` | APK | [apps/rbtv](apps/rbtv/README.md) |
-| Smart Life | `com.tuya.smartlife` | `7.12.3-877`, `7.12.6-880`, `7.14.0-891` | XAPK from APKPure, APKM from APKMirror | [apps/smartlife](apps/smartlife/README.md) |
+| Smart Life | `com.tuya.smartlife` | `7.12.3-877`, `7.12.6-880`, `7.14.0-891`, `7.14.3-893` | XAPK from APKPure, APKM from APKMirror | [apps/smartlife](apps/smartlife/README.md) |
 | SYNC by Krisbow | `com.kawanlama.smartklic` | `3.1.2` | XAPK from APKPure | [apps/smartlife](apps/smartlife/README.md) |
 | Todaii Super | `com.eup.todaiisuper` | `1.1.6` | APKS from APKCube | [apps/todaiisuper](apps/todaiisuper/README.md) |
-| Todaii: Learn German A1-C1 | `mobi.eup.easygerman` | `2.8.2`, `2.8.3`, `2.8.4` | XAPK from APKPure | [apps/todaiigerman](apps/todaiigerman/README.md) |
-| Todaii: Learn Japanese N5-N1 | `mobi.eup.jpnews` | `5.6.1`, `5.6.2` | APKM from APKMirror | [apps/todaii](apps/todaii/README.md) |
-| Tuya Smart | `com.tuya.smart` | `7.12.3-870`, `7.12.6-872`, `7.13.0-875`, `7.13.3-877`, `7.14.0-881` | APKM from APKMirror | [apps/smartlife](apps/smartlife/README.md) |
+| Todaii: Learn German A1-C1 | `mobi.eup.easygerman` | `2.8.2`, `2.8.3`, `2.8.4`, `2.8.6` | XAPK from APKPure, APKS from APKCube | [apps/todaiigerman](apps/todaiigerman/README.md) |
+| Todaii: Learn Japanese N5-N1 | `mobi.eup.jpnews` | `5.6.1`, `5.6.2`, `5.6.4` | APKM from APKMirror, APKS from APKCube | [apps/todaii](apps/todaii/README.md) |
+| Tuya Smart | `com.tuya.smart` | `7.12.3-870`, `7.12.6-872`, `7.13.0-875`, `7.13.3-877`, `7.14.0-881`, `7.14.3-884` | APKM from APKMirror, XAPK from APKPure | [apps/smartlife](apps/smartlife/README.md) |
 | Warung Life Simulator | `com.neopawstudio.warunglife` | `1.3` | APKS from APKCube | [apps/warunglife](apps/warunglife/README.md) |
 | Windy | `com.windyty.android` | `51.3.2`, `51.4.4`, `51.5.0` | APKM from APKMirror | [apps/windy](apps/windy/README.md) |
 

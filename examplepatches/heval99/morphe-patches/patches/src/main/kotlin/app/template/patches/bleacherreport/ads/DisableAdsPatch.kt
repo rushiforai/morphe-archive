@@ -63,7 +63,7 @@ val disableAdsPatch = bytecodePatch(
         )
 
         // 2. The feed ad inserter gets no ad slots and no alerted ad, so it returns the content
-        // alone. p5 is above v15 (11.14.0.35: .locals 11, p2 = v13, p5 = v16), hence the 8-bit forms.
+        // alone. p5 is above v15 (11.16.0.40: .locals 17, p2 = v19, p5 = v22), hence the 8-bit forms.
         single(AdContentInserterFingerprint, "AdContentInserterFingerprint").method.addInstructionsChecked(
             0,
             """

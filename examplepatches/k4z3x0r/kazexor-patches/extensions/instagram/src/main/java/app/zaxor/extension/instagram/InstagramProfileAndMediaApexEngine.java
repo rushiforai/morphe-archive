@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramProfileAndMediaApexEngine.java
-// Java / Android API 26+ / Clean-Room Reels Sorter, Comment Search, VP9 Codec, Resume Store & Story Priority Engine
+// Java / Android API 26+ / Reels Sorter, Comment Search, VP9 Codec, Resume Store & Story Priority Engine
 
 package app.zaxor.extension.instagram;
 
@@ -21,7 +17,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Clean-room runtime engine backing Instagram Wave 4 Profile, Comment, VP9 Codec, Resume & Story Priority patches.
+ * runtime engine backing Instagram Wave 4 Profile, Comment, VP9 Codec, Resume & Story Priority patches.
  */
 public final class InstagramProfileAndMediaApexEngine {
 

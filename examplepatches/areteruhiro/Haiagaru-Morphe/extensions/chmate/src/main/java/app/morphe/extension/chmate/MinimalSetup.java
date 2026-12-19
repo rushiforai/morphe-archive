@@ -21,21 +21,24 @@ final class MinimalSetup {
     private static void show(Activity a,boolean adsOnly){
         if(a.isFinishing()||a.isDestroyed())return;
         LinearLayout panel=new LinearLayout(a);panel.setOrientation(1);
-        TextView info=new TextView(a);info.setText("最低限パッチとして以下を有効にし、他のHaiagaru追加機能を無効にします。\n\n"
+        TextView info=new TextView(a);info.setText("おすすめ構成の項目をONにし、下記のOFF項目を無効にします。記載のないHaiagaru追加機能のスイッチもOFFにします。数値・除外リストなどの設定値、認証情報、登録済みルール、履歴、ChMate標準設定は保持します。\n\n"
             +"・エッヂの記者ID表示＆NG\n・"+ReporterSearchUi.ACTION+"\n・エッヂ過去ログ検索のツールバー\n・設定リンクから設定を開く\n・Kyodemo／必死チェッカーの専用ビューア\n"
             +"・5ch.netのリンクを5ch.ioに変換\n・過去ログ自動取得\n・広告削除\n・ビューア\n・URLサムネイル取得\n・過去ログ検索\n・191の接続再利用抑止・代替IPへの切替高速化・進捗通知の集約\n\n"
-            +"ログ・認証情報・登録済みルールは削除しません。通信互換性の修正や安全対策は残ります。元のChMate標準機能は変更しません。"
-            +"ローカル自動バックアップの設定は維持します。ビューアなどは該当パッチの導入が必要です。あとから設定を個別に変更できます。");if(adsOnly)info.setText("広告削除、5ch.netから5ch.ioへのリンク変換、設定リンクから設定を開く機能を有効にします。保存済みログやNGルールは保持します。");panel.addView(info);
+            +"スレ一覧画像・通信量記録・ﾜｯﾁｮｲ長押しの追加項目・人気レス表示などはOFFにします。動画リンクの自動取得は「画像のみ」、動画サムネイル生成はONです（サムネイル生成時に元動画を取得する場合があります）。GIFはChMate標準に任せます。画像URLもChMate標準に任せます。Web／Xカード表示はOFFで、カード画像の自動取得設定はWi-Fi時のみです。スレ一覧画像機能自体はOFFです。\n"
+            +"エキスパート設定の最適化10項目と、NG判定の連鎖照合高速化はONにします。\n\n"
+            +"通信互換性の修正や安全対策は残ります。ビューアなどは該当パッチの導入が必要です。外部掲示板の利用設定とローカル自動バックアップも維持します。あとから個別に変更できます。");
+        if(adsOnly)info.setText("広告削除、5ch.netから5ch.ioへのリンク変換、設定リンクから設定を開く機能だけをONにします。その他のHaiagaru追加機能のスイッチはOFFにします。画像・動画/GIFの追加自動取得、スレ一覧画像、通信量記録、ﾜｯﾁｮｲ長押し追加項目、エキスパート最適化もOFFです。数値・除外リストなどの設定値、外部掲示板の利用設定、ログ・認証情報・NGルール、ローカル自動バックアップの設定、ChMate標準設定は保持します。後から個別に変更できます。");
+        panel.addView(info);
         Switch on=new Switch(a);on.setText(adsOnly?"広告削除だけの構成を有効にする":"最低限構成を有効にする");on.setChecked(false);panel.addView(on);
         new HaiagaruDialog.Builder(a).setTitle("Haiagaruの初期設定").setView(panel)
             .setNegativeButton("今は変更しない",(d,w)->SettingsProfiles.prefs(a).edit().putBoolean(PROMPT,true).apply())
             .setPositiveButton("決定",(d,w)->{
                 if(!on.isChecked()){SettingsProfiles.prefs(a).edit().putBoolean(PROMPT,true).apply();return;}
                 try{
+                    SettingsProfiles.catalog(a);
                     if(adsOnly){
                         LightweightSetup.apply(a);
                     }else{
-                        SettingsProfiles.catalog(a);
                         if(!SettingsProfiles.apply(a,SettingsProfiles.minimalValues(false)))throw new IllegalStateException("設定の保存に失敗しました");
                         for(String name:new String[]{PosterHighlight.PREFS,ProgrammableNgController.PREFS,
                                 "haiagaru.hidden-id-ng",StringReplacement.PREFS,RegisteredImageNg.PREFS}){
@@ -46,8 +49,10 @@ final class MinimalSetup {
                                 ||!a.getSharedPreferences("haiagaru_imgur_web",0).edit().putBoolean("enabled",false).commit()
                                 ||!a.getSharedPreferences("haiagaru_upload_hosts",0).edit().putString("imageHost","native").putString("videoHost","native").commit())
                             throw new IllegalStateException("同期・アップロード設定を保存できません");
+                        applyAuxiliaryOffState(a);
                         updateToolbars(a);
                     }
+                    SettingsProfiles.setBaselineProfile(a,adsOnly?"adsOnly":"recommended");
                     if(!SettingsProfiles.prefs(a).edit().putBoolean(ACTIVE,!adsOnly).putBoolean(PROMPT,true).commit())throw new IllegalStateException("初期設定を保存できません");
                     for(WacchoiBackgroundJob job:WacchoiSearchService.jobs().values())if(job.running)job.cancel();
                     Haiagaru.refreshBoardListAfterReadSortChange();
@@ -55,6 +60,19 @@ final class MinimalSetup {
                 }catch(Exception e){new HaiagaruDialog.Builder(a).setTitle("設定を完了できませんでした")
                     .setMessage("一部は保存されている可能性があります。\n"+e.getMessage()).setPositiveButton("閉じる",null).show();}
             }).show();
+    }
+    private static void applyAuxiliaryOffState(Context context){
+        android.content.SharedPreferences.Editor actions=context.getSharedPreferences("haiagaru_response_actions",0).edit();
+        for(String key:new String[]{"wacchoiLongPressSearch","wacchoiLongPressSuffixSearch","wacchoiLongPressPrefixSearch",
+                "wacchoiLongPressSuffixNg","wacchoiLongPressPrefixNg","wacchoiLongPressCopyPrefix","wacchoiLongPressCopySuffix",
+                WacchoiClipboard.STRIP_PARENTHESES})actions.putBoolean(key,false);
+        for(int id:ResponseMenuSettings.IDS){actions.putInt("visibility."+id,2);actions.putInt("responseVisibility."+id,2);}
+        if(!actions.commit())throw new IllegalStateException("レスメニュー設定を保存できません");
+        if(!context.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config",0).edit()
+                .putBoolean(AppTrafficUsage.ENABLED,false).putBoolean(RelatedThreads.KEY,false).commit())throw new IllegalStateException("通信量記録・関連候補を停止できません");
+        if(!context.getSharedPreferences(ThreadListThumbnailSettings.PREFS,0).edit()
+                .putBoolean(ThreadListThumbnailSettings.ENABLE,false).putBoolean(ThreadListThumbnailSettings.FAST_DISPLAY,false).commit())
+            throw new IllegalStateException("スレ一覧画像を停止できません");
     }
     private static void updateToolbars(Context c)throws Exception{
         File[] files=new File(c.getApplicationInfo().dataDir,"shared_prefs").listFiles();if(files==null)return;

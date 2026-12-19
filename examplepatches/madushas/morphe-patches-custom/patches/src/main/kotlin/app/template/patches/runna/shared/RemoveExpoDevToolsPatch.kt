@@ -1,12 +1,9 @@
 package app.template.patches.runna.shared
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
 import org.w3c.dom.Element
-
-
 
 private const val MANIFEST = "AndroidManifest.xml"
 
@@ -22,7 +19,7 @@ private const val MANIFEST = "AndroidManifest.xml"
  * out of that surface without touching the launcher intent filter.
  */
 @Suppress("unused")
-val removeExpoDevToolsPatch = patch(
+val removeExpoDevToolsPatch = resourcePatch(
     name = "Remove Expo dev tools",
     description = "Strips the leftover expo-development-client deep links (staging/dev/" +
         "prod schemes) from the production app, so it no longer advertises itself as " +
@@ -30,7 +27,6 @@ val removeExpoDevToolsPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_RUNNA)
-    category("Tools")
 
     execute {
         var removed = 0

@@ -44,8 +44,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import java.util.EnumSet
 
-
-
 /**
  * Finds free registers at a specific index in a method.
  * Allows allocating multiple free registers for a given index.

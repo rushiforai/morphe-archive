@@ -159,12 +159,37 @@ public class AdServerTest {
     @Test
     public void onlyTheAdServerHostCounts() {
         assertTrue(AdServer.isAdServer("https://EDGE.ads.twitch.tv:443/ads"));
+        assertTrue(AdServer.isAdServer("https://edge.ads.twitch.tv/2018-01-01/vod-ads?aid=1"));
         assertTrue(AdServer.isAdServer("https://user@edge.ads.twitch.tv"));
         assertTrue(AdServer.isAdServer("http://edge.ads.twitch.tv?x=1"));
+        assertTrue(AdServer.isAdServer("https://amazon-adsystem.com/api3/generate_did"));
+        assertTrue(AdServer.isAdServer("https://vaes.amazon-adsystem.com/2018-01-01/3p/ads"));
+        assertTrue(AdServer.isAdServer("https://s.amazon-adsystem.com./api3/update_dev_info"));
+        assertTrue(AdServer.isAdServer("https://aax-us-east.amazon-adsystem.com/x/getad"));
+        assertTrue(AdServer.isAdServer("https://VAES.AMAZON-ADSYSTEM.COM.:443/ads"));
+        assertFalse(AdServer.isAdServer("https://.../ads"));
+        assertFalse(AdServer.isAdServer("https://evil-amazon-adsystem.com/ads"));
+        assertFalse(AdServer.isAdServer("https://amazon-adsystem.com.example.com/ads"));
         assertFalse(AdServer.isAdServer("https://gql.twitch.tv/gql?next=https://edge.ads.twitch.tv/"));
         assertFalse(AdServer.isAdServer("https://edge.ads.twitch.tv.example.com/"));
         assertFalse(AdServer.isAdServer("https://notedge.ads.twitch.tv/"));
         assertFalse(AdServer.isAdServer("edge.ads.twitch.tv/ads"));
         assertFalse(AdServer.isAdServer(null));
+        // VOD & Amazon ad system requests are refused through both React Native fetch and Retrofit (and honor Support & switch off).
+        assertEquals(AdServer.REFUSED, sent("https://vaes.amazon-adsystem.com/ads"));
+        assertTrue(refused(described("https://s.amazon-adsystem.com/api3/generate_did")));
+        assertTrue(refused(described("https://edge.ads.twitch.tv/2018-01-01/vod-ads?aid=1")));
+        SupportTest.support("CohhCarnage");
+        assertFalse(refused(described("https://vaes.amazon-adsystem.com/ads?chan=cohhcarnage&vtype=live")));
+        assertTrue(refused(described("https://vaes.amazon-adsystem.com/ads?chan=cohhcarnage&vtype=archive")));
+        assertTrue(refused(described("https://vaes.amazon-adsystem.com/ads")));
+        try {
+            boolean[] off = Features.DEFAULT_ON.clone();
+            off[Features.ADS_AD_SERVER] = false;
+            switches(off);
+            assertEquals("https://vaes.amazon-adsystem.com/ads", sent("https://vaes.amazon-adsystem.com/ads"));
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }

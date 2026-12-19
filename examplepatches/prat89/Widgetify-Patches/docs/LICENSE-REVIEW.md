@@ -1,0 +1,3 @@
+# License and notices — GPL-3.0-only approved
+
+The maintainer approved GPL-3.0-only on 17 December 2026 for the original Widgetify Patches code. The finalized text is in the root LICENSE; third-party rights and asset provenance must still be respected. Audit dependency licenses and notices at the versions used. Morphe upstream projects may include additional Section 7 branding terms; consult the actual dependency/template NOTICE and LICENSE and retain required notices. See https://github.com/MorpheApp/morphe-patches-gradle-plugin/blob/main/LICENSE . This bundle uses the independent name Widgetify Patches. Credit BinarySmith and avoid implying official endorsement. Do not distribute the original or modified APK.

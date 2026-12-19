@@ -1508,6 +1508,58 @@ public class SettingsNavigationTest {
         assertFalse(contains("section_Feed"));
     }
 
+    /**
+     * A build with one feed switch gets a Feed line about that switch. Builds without Hide ads used
+     * to fall through to "Sponsored posts in For you and Following".
+     */
+    @Test
+    public void feedLineNamesTheOnlyFeedSwitchInTheBuild() {
+        Object[][] cases = {
+                {PatchFamily.HIDE_ADS, "Sponsored posts in For you and Following"},
+                {PatchFamily.HIDE_SUGGESTED_USERS, "Suggested accounts in your feed"},
+                {PatchFamily.RETURN_REFRESH, "Where you left off in your feed"},
+                {PatchFamily.VIDEO_AUTOPLAY, "Videos in your feed"},
+                {PatchFamily.VIDEO_LOOPING, "Videos in your feed"},
+                {PatchFamily.HIDE_INTEREST_PROMPTS, "Interest prompts in your feed"},
+                {PatchFamily.MAX_IMAGE_QUALITY, "Full size photos in your feed"},
+                {PatchFamily.SWIPE_TO_SEARCH, "Swiping from your feed into Search"},
+        };
+        for (Object[] each : cases) {
+            PatchFamily family = (PatchFamily) each[0];
+            PatchFamily.inBuildForTests = EnumSet.of(family);
+            assertEquals(family.name(), each[1], SettingsNavigation.feedDetail());
+            recreate();
+            assertTrue(family.name(), contains("section_Feed"));
+            Preference feed = (Preference) list().getItemAtPosition(position("section_Feed"));
+            assertEquals(family.name(), each[1], String.valueOf(feed.getSummary()));
+        }
+        PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
+        assertNull(SettingsNavigation.feedDetail());
+    }
+
+    /** Posts' line names Copy text, then the post times and the post buttons when the build has them. */
+    @Test
+    public void postsLineFollowsTheBuild() {
+        Object[][] cases = {
+                {EnumSet.noneOf(PatchFamily.class), "Copy text when you hold a post"},
+                {EnumSet.of(PatchFamily.EXACT_POST_TIMES), "Copy text and exact post times"},
+                {EnumSet.of(PatchFamily.HIDE_POST_BUTTONS), "Copy text and the buttons on posts"},
+                {EnumSet.of(PatchFamily.HOLD_TO_REPOST), "Copy text and the buttons on posts"},
+                {EnumSet.of(PatchFamily.EXACT_POST_TIMES, PatchFamily.HOLD_TO_REPOST),
+                        "Copy text, post times and post buttons"},
+                {EnumSet.of(PatchFamily.EXACT_POST_TIMES, PatchFamily.HIDE_POST_BUTTONS, PatchFamily.HOLD_TO_REPOST),
+                        "Copy text, post times and post buttons"},
+        };
+        for (Object[] each : cases) {
+            @SuppressWarnings("unchecked") EnumSet<PatchFamily> build = (EnumSet<PatchFamily>) each[0];
+            PatchFamily.inBuildForTests = build;
+            assertEquals(build.toString(), each[1], SettingsNavigation.postsDetail());
+            recreate();
+            Preference posts = (Preference) list().getItemAtPosition(position("section_Posts"));
+            assertEquals(build.toString(), each[1], String.valueOf(posts.getSummary()));
+        }
+    }
+
     /** Every page is rendered with the same viewport as the design reference. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void renderEveryPageAndSearchOffscreen() throws Exception {

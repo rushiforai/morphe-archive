@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.maps;
 
@@ -25,14 +21,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Centralized 100% clean-room runtime configuration, Master Pause, live diagnostics hit counters,
+ * Centralized runtime configuration, Master Pause, live diagnostics hit counters,
  * and typed JSON backup/restore (strictly excluding private keys, proxy creds, and location PII)
  * for KazeXor Maps X0R.
  */
 public final class ZaxorMapsPrefs {
     public static final String PREFS_NAME = "zaxor_maps_prefs";
 
-    // Active Clean-Room Maps X0R Preference Keys (Zero Dead Keys)
+    // Active Maps X0R Preference Keys (Zero Dead Keys)
     public static final String KEY_MASTER_PAUSE = "master_pause";
     public static final String KEY_FLOATING_PILL = "maps_floating_pill";
     public static final String KEY_HIGH_REFRESH = "maps_high_refresh_120hz";
@@ -86,7 +82,7 @@ public final class ZaxorMapsPrefs {
     public static final String KEY_OFFLINE_TRIP_NOTES = "maps_offline_trip_notes";
     public static final String KEY_HIGH_CONTRAST_TURN_CARDS = "maps_high_contrast_turn_cards";
 
-    // Distilled Clean-Room Essence Keys (Suites #17, #18, #19)
+    // Distilled Essence Keys (Suites #17, #18, #19)
     public static final String KEY_LOCAL_TIMELINE_ENABLED = "maps_local_timeline_enabled";
     public static final String KEY_SPEED_CAM_RADAR_ENABLED = "maps_speed_cam_radar_enabled";
     public static final String KEY_SPEED_CAM_RADIUS_M = "maps_speed_cam_radius_m";
@@ -106,7 +102,7 @@ public final class ZaxorMapsPrefs {
     public static final String KEY_GNSS_MONITOR_ENABLED = "maps_gnss_monitor_enabled";
     public static final String KEY_TUNNEL_DEAD_RECKONING = "maps_tunnel_dead_reckoning";
 
-    // KazeXor Clean-Room UI, Theme, Community Alerts, Car Host & Deep Privacy Keys
+    // KazeXor UI, Theme, Community Alerts, Car Host & Deep Privacy Keys
     public static final String KEY_NAV_ZOOM_CONTROLS = "maps_nav_zoom_controls";
     public static final String KEY_SPEED_AUTO_ZOOM_TILT = "maps_speed_auto_zoom_tilt";
     public static final String KEY_SPEED_AUTO_ZOOM_CITY_KMH = "maps_speed_auto_zoom_city_kmh";
@@ -1156,12 +1152,12 @@ public final class ZaxorMapsPrefs {
         sb.append("Offline Maps Guard: ").append(MapsCommunityAlertsAndOfflineEngine.offlineGuardSummary(false)).append('\n');
         sb.append("Master Pause: ").append(MASTER_PAUSED ? "ON (Paused)" : "OFF (Active)").append('\n');
         sb.append("UI Language: ").append(MapsI18n.getLanguageMode(ctx)).append('\n');
-        sb.append("\n[Active Clean-Room Patch Modules]\n");
+        sb.append("\n[Active Patch Modules]\n");
         appendFlag(sb, "Maps Aurora Aurora v5.1 Hub", auroraHubPatched(), true);
         appendFlag(sb, "Floating Hub Pill", floatingPillPatched(), FLOATING_PILL);
         appendFlag(sb, "120Hz High Refresh Rate", highRefreshPatched(), HIGH_REFRESH);
-        appendFlag(sb, "Clean-Room Clone Package", clonePackagePatched(), true);
-        appendFlag(sb, "Clean-Room MicroG Bridge", microgCleanRoomPatched(), true);
+        appendFlag(sb, "Clone Package", clonePackagePatched(), true);
+        appendFlag(sb, "MicroG Bridge", microgCleanRoomPatched(), true);
         appendFlag(sb, "Custom Branding & Vector Icons", customBrandingPatched(), true);
         appendFlag(sb, "Keep Screen Awake", keepAwakePatched(), KEEP_AWAKE);
         appendFlag(sb, "Disable Haptics", disableHapticsPatched(), DISABLE_HAPTICS);

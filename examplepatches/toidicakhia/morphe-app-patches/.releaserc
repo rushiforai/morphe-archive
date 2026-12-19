@@ -41,7 +41,8 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "./gradlew :patches:buildAndroid \
+        "prepareCmd": "./gradlew clean :patches:buildAndroid \
+          && test $(ls -1 patches/build/libs/patches-*.mpp | wc -l) -eq 1 \
           && ./gradlew generatePatchesList \
           && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json \
           && python3 .github/scripts/generate_patches_md.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json docs/PATCHES.md"

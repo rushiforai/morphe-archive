@@ -60,6 +60,36 @@ Do not create releases or edit generated files by hand. Do not force-push
 semantic-release commits: if a release is broken, create a new release instead of
 rewriting the old one.
 
+## Upstream version check
+
+The [app version check workflow](../.github/workflows/app-version-check.yml) runs daily. It
+compares the versions declared in `patches-list.json` with the latest published app versions
+from Play Store, APKCube, APKMirror, and APKPure (the newest reported version wins), and
+collects apps that published something newer in one issue per app labelled
+`app-version-report`. Each app issue is updated on every run and closed once that app is
+current again; the old single tracking issue is closed automatically. Optionally set a
+`DISCORD_WEBHOOK_URL` secret to also post versions that were not in the previous report.
+
+APKMirror is behind Cloudflare, so the workflow runs a FlareSolverr service container and the
+script talks to it at `FLARESOLVERR_URL` (default `http://localhost:8192/v1`). All APKMirror
+lookups share one FlareSolverr browser session so the Cloudflare cookies are solved once per run
+instead of once per app; direct fetches reuse those cookies and fall back to the session when they
+expire. The workflow also caches the cookie jar at `.cache/apkmirror-cookies.json` (set
+`APKMIRROR_COOKIE_CACHE` to use it locally). A source that cannot be reached is recorded in the
+report for that app and does not stop the other sources.
+
+Run the check locally without touching issues or webhooks (start FlareSolverr first if you
+want APKMirror results):
+
+```bash
+docker run -d --name flaresolverr -p 8192:8191 ghcr.io/flaresolverr/flaresolverr:latest
+python3 .github/scripts/check_app_versions.py --dry-run --json-out /tmp/app-version-report.json
+```
+
+Add `--packages com.locket.Locket` to check a single package, or `--jobs 4` to change how
+many apps are checked concurrently. The check only reports; supporting a newer version still
+needs the usual fingerprint work described under Tips.
+
 ## Project layout
 
 - `patches/src/main/kotlin/me/toidicakhia/patches/` — patch code, grouped by app.
@@ -71,7 +101,8 @@ rewriting the old one.
   and shared patch helpers.
 - `extensions/extension/` — Java code injected into patched apps, grouped by app
   (`locket/`, `netmonster/`, `vtvgo/`) with shared UI helpers in `patchesmenu/`.
-- `.github/scripts/` — helper script that regenerates `docs/PATCHES.md`.
+- `.github/scripts/` — helper scripts that regenerate `docs/PATCHES.md` and check
+  upstream app versions (tests under `.github/scripts/tests/`).
 - `.github/workflows/` — CI and release automation.
 - `patches-list.json`, `patches-bundle.json`, `docs/PATCHES.md`, `CHANGELOG.md` — generated
   metadata, patch details, and release history. Do not edit them by hand.

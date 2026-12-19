@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/tinder/shared/TinderConstants.kt
 
@@ -34,7 +30,7 @@ internal object TinderConstants {
     val COMPATIBILITY = Compatibility(
         name = "Tinder",
         packageName = PACKAGE_NAME,
-        description = "Tinder with KazeXor 14-patch clean-room Aurora suite: Ad SDK Interstitial Blocker, Upsell Card Declutter, Tracking Link Sanitizer, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "Tinder with KazeXor 14-patch Aurora suite: Ad SDK Interstitial Blocker, Upsell Card Declutter, Tracking Link Sanitizer, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
         appIconColor = 0xFE3C72,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(

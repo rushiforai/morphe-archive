@@ -1,5 +1,51 @@
 # Changelog
 
+## [3.0.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.1...v3.0.2) (2026-12-18)
+
+### ✨ New Features
+
+* **Gboard - UI Localization & Language Selector:** Added a full `settings-text/` XML localization layer covering all Rambler Enhancements screens, dialogs, stats, search entries, and Gboard's Voice Typing preference items, plus an in-app **UI language** picker (defaults to **System default**, applies immediately without restarting Gboard, and round-trips through JSON Backup & Restore). ([#17](https://github.com/abotmaker/gboard-rambler-enhancements/issues/17))
+* **Gboard - Russian & Ukrainian Translations (Thanks @MANCrimSon!):** Huge thanks to [@MANCrimSon](https://github.com/MANCrimSon) for proposing localization support and contributing complete Russian (`ru`) and Ukrainian (`uk`) translations (802 strings and 25 Slavic plural forms each), alongside a partial Traditional Chinese (`zh-Hant`) bundle with automatic per-key English fallback. ([#17](https://github.com/abotmaker/gboard-rambler-enhancements/issues/17), [#18](https://github.com/abotmaker/gboard-rambler-enhancements/pull/18))
+* **Gboard - How to enable:** Open **Rambler Enhancements -> Data & backup -> UI language** (or search **UI language** in the Settings Hub) to switch between **System default**, English, Russian, Ukrainian, and Traditional Chinese.
+
+### ✨ Improvements
+
+* **Gboard - Strict Name & Word Guard Now Opt-In:** Changed **Strict name & word guard** to off by default so fresh installs avoid extra experimental biasing instructions that can add latency or interfere with multilingual dictation (such as Hindi or Bangla).
+* **Gboard - Contributor Translation Guide & CI Validation:** Added `TRANSLATING.md` with instructions for adding new locale XML files without touching Java or Kotlin code, and updated GitHub Actions CI to run build, lint, and localization validation checks on both `main` and `dev`.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Persistent Auto-Sync Contact Names Toggle:** Added a persistent **Auto-sync contact names** switch under **Dictionary & Contacts** (off by default) so background startup contact syncing stays permanently disabled across keyboard restarts, app updates, and sync history resets until manually enabled. Resetting sync history no longer triggers automatic re-imports and preserves manually curated dictionary entries, and the setting round-trips through JSON Backup & Restore. ([#16](https://github.com/abotmaker/gboard-rambler-enhancements/issues/16))
+* **Gboard - Empty Text Box AI Rewrite Layout Fix:** Moved the saved-prompt quick chip bar inside Gboard's measured Writing Tools header container so tapping the AI Rewrite toolbar icon in an empty text box automatically reserves enough drawer height and no longer clips the "What do you want to write?" input box behind the keyboard toolbar.
+
+## [3.0.2-dev.3](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.2-dev.2...v3.0.2-dev.3) (2026-12-16)
+
+### ✨ New Features
+
+* **Gboard - UI Localization & Language Selector:** Added a full `settings-text/` XML localization layer covering all Rambler Enhancements screens, dialogs, stats, search entries, and Gboard's Voice Typing preference items, plus an in-app **UI language** picker (defaults to **System default**, applies immediately without restarting Gboard, and round-trips through JSON Backup & Restore). ([#17](https://github.com/abotmaker/gboard-rambler-enhancements/issues/17))
+* **Gboard - Russian & Ukrainian Translations (Thanks @MANCrimSon!):** Huge thanks to [@MANCrimSon](https://github.com/MANCrimSon) for proposing localization support and contributing complete Russian (`ru`) and Ukrainian (`uk`) translations (802 strings and 25 Slavic plural forms each), alongside a partial Traditional Chinese (`zh-Hant`) bundle with automatic per-key English fallback. ([#17](https://github.com/abotmaker/gboard-rambler-enhancements/issues/17), [#18](https://github.com/abotmaker/gboard-rambler-enhancements/pull/18))
+* **Gboard - How to enable:** Open **Rambler Enhancements -> Data & backup -> UI language** (or search **UI language** in the Settings Hub) to switch between **System default**, English, Russian, Ukrainian, and Traditional Chinese.
+
+### ✨ Improvements
+
+* **Gboard - Contributor Translation Guide & CI Validation:** Added `TRANSLATING.md` with instructions for adding new locale XML files without touching Java or Kotlin code, and updated GitHub Actions CI to run build, lint, and localization validation checks on both `main` and `dev`.
+
+## [3.0.2-dev.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.2-dev.1...v3.0.2-dev.2) (2026-12-15)
+
+### 🐛 Bug Fixes
+
+* **Gboard - Persistent Auto-Sync Contact Names Toggle:** Added a persistent **Auto-sync contact names** switch under **Dictionary & Contacts** (off by default) so background startup contact syncing stays permanently disabled across keyboard restarts, app updates, and sync history resets until manually enabled. Resetting sync history no longer triggers automatic re-imports and preserves manually curated dictionary entries, and the setting round-trips through JSON Backup & Restore. ([#16](https://github.com/abotmaker/gboard-rambler-enhancements/issues/16))
+
+### ✨ Improvements
+
+* **Gboard - Strict Name & Word Guard Now Opt-In:** Changed **Strict name & word guard** to off by default so fresh installs avoid extra experimental biasing instructions that can add latency or interfere with multilingual dictation (such as Hindi or Bangla).
+
+## [3.0.2-dev.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.1...v3.0.2-dev.1) (2026-12-13)
+
+### 🐛 Bug Fixes
+
+* **Gboard - Empty Text Box AI Rewrite Layout Fix:** Moved the saved-prompt quick chip bar inside Gboard's measured Writing Tools header container so tapping the AI Rewrite toolbar icon in an empty text box automatically reserves enough drawer height and no longer clips the "What do you want to write?" input box behind the keyboard toolbar.
+
 ## [3.0.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v3.0.0...v3.0.1) (2026-12-13)
 
 ### 🐛 Bug Fixes

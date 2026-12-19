@@ -1,0 +1,243 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (.gitlab-ci.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.3.0",
+  "patches": [
+    {
+      "name": "MicroG sign-in support",
+      "description": "Routes Google Play services and Credential Manager Google sign-in to MicroG RE (app.revanced.android.gms). Install MicroG RE 7.6.1+ and open it once before signing in. Keep the Clone app patch enabled if you want to keep the original app installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.abqappsource.childgrowthtracker",
+          "name": "Child Growth Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#C7D4ED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "A.2026.11.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip walls & prompts",
+      "description": "Skips the sign-in registration wall (goes straight to Home), disables TuneIn's in-app update prompts so this older version keeps working, never shows the rate-this-app prompt, removes the splash delay, and auto-plays the last station immediately in the background on launch with no continue-listening card (respects the Autoplay toggle in Settings).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Station home shortcuts",
+      "description": "Adds an \"Add to Home screen\" entry to the Now Playing overflow menu that pins a home-screen shortcut with the station's artwork icon; tapping it opens TuneIn already tuned to that station.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "True black OLED",
+      "description": "Uses pure black (#000000) for dark-theme backgrounds, surfaces, containers, top and bottom bars, and the dark splash screen instead of dark blue-grey.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.abqappsource.childgrowthtracker",
+          "name": "Child Growth Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#C7D4ED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "A.2026.11.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "True black OLED",
+      "description": "Uses pure black (#000000) for TuneIn's dark-theme background, toolbar, bottom navigation bar, surfaces and splash screen instead of dark navy.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks TuneIn Premium on 40.0 (ad-free listening and premium content/features the app gates with its subscription check) by making the app report an active subscription, hides premium upsell screens, the Home premium banner, the PREMIUM tab and premium-only browse sections, strips TuneIn's server-side pre-roll streams, and avoids broadcaster AdSwizz AIS / SSAI pre-rolls on Leanstream and related relays. Newer TuneIn versions (41+) are not supported: their native PairIP check prevents re-signed builds from starting. Premium streams verified by TuneIn's servers and live on-air commercial breaks remain controlled server-side.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tunein.player",
+          "name": "TuneIn Radio: Music & Sports",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#84BD00",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all puzzles",
+      "description": "Unlocks all 1,472 puzzles in Unolingo 1.9.8 (Series 1-9 and the bonus puzzles). The app already bundles every puzzle in its internal catalog but only copies a pack into the playable puzzle list after it is bought, so this marks every pack as purchased and makes every catalog puzzle playable. Existing puzzle progress is kept.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.equazi.unolingo",
+          "name": "Unolingo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0087E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock paid features",
+      "description": "Unlocks Ad-Free, Premium, Premium+ and Unlimited (all growth curves, PDF reports, cloud limits and no ads), marks every tier as owned, hides the Play Billing upgrade catalog, and bypasses the app's Play license check.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.abqappsource.childgrowthtracker",
+          "name": "Child Growth Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#C7D4ED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "A.2026.11.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "A.2026.11.07",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

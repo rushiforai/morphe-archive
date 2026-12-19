@@ -1,13 +1,14 @@
 package app.template.patches.sofascore.countries
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 
-internal const val NETWORK_COROUTINE_API = "Lcom/sofascore/network/api/NetworkCoroutineAPI;"
 internal const val SPORT_CATEGORIES_RESPONSE = "Lcom/sofascore/model/newNetwork/SportCategoriesResponse;"
 internal const val CATEGORIES_FOR_DATE_RESPONSE = "Lcom/sofascore/model/newNetwork/CategoriesForDateResponse;"
 internal const val SEARCH_RESPONSE = "Lcom/sofascore/model/network/response/SearchResponse;"
@@ -41,49 +42,47 @@ internal val SearchResultsGetterFingerprint = listGetter(SEARCH_RESPONSE, "getRe
  */
 internal val UniqueTournamentGroupGetterFingerprint = listGetter(UNIQUE_TOURNAMENT_GROUP_RESPONSE, "getUniqueTournaments")
 
+/** The string values of a method's annotations (a Retrofit service method's HTTP path among them). */
+internal fun Method.annotationStrings(): List<String> =
+    annotations.flatMap { annotation -> annotation.elements.mapNotNull { (it.value as? StringEncodedValue)?.value } }
+
 /**
- * The request lambda that calls the Retrofit method [api] of NetworkCoroutineAPI (kept interface
- * names). In 26.10.19 both are R8-merged invokeSuspend switches (sportLiveEvents in bnk,
- * getIndexedEventsPage in t93), one case per request; each request's case returns its result,
- * directly or after resuming, through one return-object.
+ * The Retrofit service method (an abstract interface method, suspend: Object return) whose HTTP
+ * annotation holds [path]. Until 26.11.30 the service was NetworkCoroutineAPI with kept method names
+ * (sportLiveEvents, getIndexedEventsPage, ...); 26.12.07 renames the interface (shg), its methods
+ * and Retrofit's own annotation types, but the endpoint path strings stay.
  */
-private fun apiCaller(api: String) = object : Fingerprint(
+private fun endpoint(path: String) = object : Fingerprint(
     returnType = "Ljava/lang/Object;",
-    filters = listOf(methodCall(definingClass = NETWORK_COROUTINE_API, name = api)),
+    custom = { method, classDef ->
+        method.implementation == null && AccessFlags.INTERFACE.isSet(classDef.accessFlags) &&
+            path in method.annotationStrings()
+    },
 ) {}
 
-/** The Live tab's events (`api/v1/sport/{sport}/events/live`, EventListResponse). */
-internal val SportLiveEventsCallFingerprint = apiCaller("sportLiveEvents")
+/** The Live tab's events (EventListResponse; 26.11.30 sportLiveEvents, 26.12.07 shg.K7). */
+internal const val SPORT_LIVE_EVENTS_PATH = "api/v1/sport/{sport}/events/live"
 
-/** The chronological view's pages (`api/v1/sport/{sport}/{date}/events/{page}`, EventListResponse). */
-internal val IndexedEventsPageCallFingerprint = apiCaller("getIndexedEventsPage")
+/** The chronological view's pages (EventListResponse; 26.11.30 getIndexedEventsPage, 26.12.07 shg.j8). */
+internal const val INDEXED_EVENTS_PAGE_PATH = "api/v1/sport/{sport}/{date}/events/{page}"
 
-/**
- * The matches of an expanded country in the date feed (`api/v1/category/{cid}/scheduled-events/{date}`,
- * EventListResponse). 26.10.19: case of the merged lambda ro3, returning through `move-object v0, v1`.
- */
-internal val CategoryScheduledEventsCallFingerprint = apiCaller("categoryScheduledEvents")
-
-/** NetworkCoroutineAPI.getPopularEvents(sport, countryCode, date, continuation), not the (continuation) overload. */
-internal fun MethodReference.isDatePopularEvents() =
-    definingClass == NETWORK_COROUTINE_API && name == "getPopularEvents" && parameterTypes.size == 4 &&
-        parameterTypes.take(3).all { it.toString() == "Ljava/lang/String;" }
+/** The matches of an expanded country in the date feed (EventListResponse; 26.11.30 categoryScheduledEvents, 26.12.07 shg.Q2). */
+internal const val CATEGORY_SCHEDULED_EVENTS_PATH = "api/v1/category/{cid}/scheduled-events/{date}"
 
 /**
- * The popular matches at the top of a date in the Matches tab (`api/v1/sport/{sport}/{countryCode}/
- * popular-events/{date}`, EventListResponse; 26.11.09: the default case of the merged lambda cil,
- * whose other case asks queryCategoriesForData). The (continuation) overload of getPopularEvents
- * is a head-to-head request (Head2HeadEventsResponse, lambda ow), so the overload is checked.
+ * The popular matches at the top of a date in the Matches tab (EventListResponse; 26.11.30
+ * getPopularEvents(sport, countryCode, date, continuation), 26.12.07 shg.G4). The other
+ * popular-events paths (sport/all, league, the head-to-head overload) are different requests.
  */
-internal object PopularEventsCallFingerprint : Fingerprint(
-    returnType = "Ljava/lang/Object;",
-    filters = listOf(methodCall(definingClass = NETWORK_COROUTINE_API, name = "getPopularEvents")),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any {
-            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.isDatePopularEvents() == true
-        } == true
-    },
-)
+internal const val DATE_POPULAR_EVENTS_PATH = "api/v1/sport/{sport}/{countryCode}/popular-events/{date}"
+
+/** A league's matches of a date (pinned leagues, a league's page): not filtered, checked by the smoke test. */
+internal const val UNIQUE_TOURNAMENT_SCHEDULED_EVENTS_PATH = "api/v1/unique-tournament/{uid}/scheduled-events/{date}"
+
+internal val SportLiveEventsEndpointFingerprint = endpoint(SPORT_LIVE_EVENTS_PATH)
+internal val IndexedEventsPageEndpointFingerprint = endpoint(INDEXED_EVENTS_PAGE_PATH)
+internal val CategoryScheduledEventsEndpointFingerprint = endpoint(CATEGORY_SCHEDULED_EVENTS_PATH)
+internal val DatePopularEventsEndpointFingerprint = endpoint(DATE_POPULAR_EVENTS_PATH)
 
 private fun ReferenceInstruction.isCountryInit() =
     (reference as? MethodReference)?.let { it.definingClass == COUNTRY && it.name == "<init>" } == true

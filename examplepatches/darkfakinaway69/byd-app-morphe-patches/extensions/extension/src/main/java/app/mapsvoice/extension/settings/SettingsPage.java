@@ -40,11 +40,15 @@ import java.util.List;
 public final class SettingsPage {
     /** What a row shows and does. */
     public static final class Row {
-        static final int OPEN = 0, SWITCH = 1, CHOICE = 2, INFO = 3, MOVE = 4;
+        static final int OPEN = 0, SWITCH = 1, CHOICE = 2, INFO = 3, MOVE = 4, HEADER = 5, SEGMENTED = 6, NOTE = 7;
         final int kind;
         final String title, summary;
         final boolean checked;
-        final Runnable action;
+        Runnable action;
+        /** A {@link #SEGMENTED} row's choices, the one chosen and what picks one. */
+        private String[] labels;
+        private int chosen;
+        private java.util.function.IntConsumer pick;
         final SwitchAction toggle;
         /** A {@link #MOVE} row's buttons, null when it can't go further. */
         private Runnable up, down;
@@ -79,6 +83,31 @@ public final class SettingsPage {
             row.up = up;
             row.down = down;
             return row;
+        }
+
+        /** The choices side by side, as buttons (like BYD Destroyer Assistant's settings), instead of a list on a page. */
+        public static Row segmented(String title, String summary, String[] labels, int chosen, java.util.function.IntConsumer pick) {
+            Row row = new Row(SEGMENTED, title, summary, false, null, null);
+            row.labels = labels;
+            row.chosen = chosen;
+            row.pick = pick;
+            return row;
+        }
+
+        /** A short explanation under the rows above it. */
+        public static Row note(String text) {
+            return new Row(NOTE, null, text, false, null, null);
+        }
+
+        /** A {@link #MOVE} row that also opens something when tapped. */
+        public Row opens(Runnable open) {
+            action = open;
+            return this;
+        }
+
+        /** A group's name above its rows (owner, 2026-12-18: one page in groups, easier to find things). */
+        public static Row header(String title) {
+            return new Row(HEADER, title, null, false, null, null);
         }
 
         /** Text only. */
@@ -141,7 +170,19 @@ public final class SettingsPage {
             dialog = new Dialog(host, dialogTheme(host));
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-            LinearLayout root = new LinearLayout(host);
+            // At most 90 % of the height Maps can use (1.1.12 cut the last row off: the window was shorter than
+            // the list's own limit), and the list scrolls within it.
+            android.graphics.Rect frame = new android.graphics.Rect();
+            host.getWindow().getDecorView().getWindowVisibleDisplayFrame(frame);
+            final int tallest = Math.round((frame.height() > 0 ? frame.height() : host.getResources().getDisplayMetrics().heightPixels) * 0.9f);
+            LinearLayout root = new LinearLayout(host) {
+                @Override
+                protected void onMeasure(int widthSpec, int heightSpec) {
+                    int size = MeasureSpec.getSize(heightSpec);
+                    int max = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED ? tallest : Math.min(size, tallest);
+                    super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(max, MeasureSpec.AT_MOST));
+                }
+            };
             root.setOrientation(LinearLayout.VERTICAL);
             android.graphics.drawable.GradientDrawable panel = new android.graphics.drawable.GradientDrawable();
             panel.setColor(style.background);
@@ -192,15 +233,6 @@ public final class SettingsPage {
                 int width = Math.min(Math.round(metrics.widthPixels * 0.9f), style.dp(720));
                 window.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT);
                 root.setMinimumWidth(width);
-                final int maxHeight = Math.round(metrics.heightPixels * 0.85f);
-                scroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-                    int room = maxHeight - style.headerHeight;
-                    if (b - t > room) {
-                        ViewGroup.LayoutParams lp = v.getLayoutParams();
-                        lp.height = room;
-                        v.setLayoutParams(lp);
-                    }
-                });
             }
         }
 
@@ -228,16 +260,57 @@ public final class SettingsPage {
                 built = new ArrayList<>();
                 built.add(Row.info("Couldn't show these settings", String.valueOf(t)));
             }
-            for (Row row : built) list.addView(rowView(row));
+            LinearLayout block = null;
+            for (Row row : built) {
+                if (row.kind == Row.HEADER) {
+                    list.addView(rowView(row));
+                    block = null;
+                    continue;
+                }
+                if (block == null) {
+                    block = new LinearLayout(host);
+                    block.setOrientation(LinearLayout.VERTICAL);
+                    android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+                    shape.setColor(style.block);
+                    shape.setCornerRadius(style.dp(24));
+                    block.setBackground(shape);
+                    block.setClipToOutline(true);
+                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+                    p.leftMargin = p.rightMargin = style.dp(16);
+                    p.topMargin = style.dp(8);
+                    list.addView(block, p);
+                }
+                block.addView(rowView(row));
+            }
         }
 
         private View rowView(Row row) {
             Context c = host;
+            if (row.kind == Row.HEADER) {
+                TextView name = new TextView(c);
+                name.setText(row.title);
+                name.setTextColor(style.accent);
+                name.setTextSize(TypedValue.COMPLEX_UNIT_PX, style.summarySize);
+                name.setTypeface(style.headerFont);
+                name.setPadding(style.margin + style.dp(8), list.getChildCount() == 0 ? style.dp(4) : style.dp(24), style.margin, style.dp(4));
+                return name;
+            }
+            if (row.kind == Row.NOTE) {
+                TextView note = new TextView(c);
+                note.setText(row.summary);
+                note.setTextColor(style.summaryColor);
+                note.setTextSize(TypedValue.COMPLEX_UNIT_PX, style.summarySize);
+                note.setTypeface(style.summaryFont);
+                note.setPadding(style.margin, style.dp(4), style.margin, style.dp(16));
+                return note;
+            }
+            if (row.kind == Row.SEGMENTED) return segmentedView(row);
             LinearLayout line = new LinearLayout(c);
             line.setOrientation(LinearLayout.HORIZONTAL);
             line.setGravity(Gravity.CENTER_VERTICAL);
             line.setMinimumHeight(style.rowHeight);
-            line.setPadding(style.margin, style.dp(10), style.margin, style.dp(10));
+            line.setPadding(style.margin, style.dp(12), style.margin, style.dp(12));
 
             LinearLayout texts = new LinearLayout(c);
             texts.setOrientation(LinearLayout.VERTICAL);
@@ -295,11 +368,72 @@ public final class SettingsPage {
             } else if (row.kind == Row.MOVE) {
                 line.addView(moveButton("Move " + row.title + " up", 90, row.up));
                 line.addView(moveButton("Move " + row.title + " down", -90, row.down));
+                if (row.action != null) {
+                    line.setOnClickListener(v -> row.action.run());
+                    line.setBackground(ripple(c, false));
+                }
             } else if (row.kind == Row.OPEN) {
                 line.setOnClickListener(v -> row.action.run());
             }
             if (row.kind != Row.INFO && row.kind != Row.MOVE) line.setBackground(ripple(c, false));
             return line;
+        }
+
+        /** A title, then the choices as connected buttons: the chosen one filled. */
+        private View segmentedView(Row row) {
+            Context c = host;
+            LinearLayout box = new LinearLayout(c);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(style.margin, style.dp(14), style.margin, style.dp(16));
+            TextView title = new TextView(c);
+            title.setText(row.title);
+            title.setTextColor(style.titleColor);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, style.titleSize);
+            title.setTypeface(style.font);
+            box.addView(title);
+            if (!TextUtils.isEmpty(row.summary)) {
+                TextView summary = new TextView(c);
+                summary.setText(row.summary);
+                summary.setTextColor(style.summaryColor);
+                summary.setTextSize(TypedValue.COMPLEX_UNIT_PX, style.summarySize);
+                summary.setTypeface(style.summaryFont);
+                box.addView(summary);
+            }
+            LinearLayout buttons = new LinearLayout(c);
+            buttons.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, style.dp(56));
+            bp.topMargin = style.dp(12);
+            box.addView(buttons, bp);
+            int n = row.labels.length;
+            float round = style.dp(28), small = style.dp(6);
+            for (int i = 0; i < n; i++) {
+                final int index = i;
+                boolean on = i == row.chosen;
+                TextView b = new TextView(c);
+                b.setText(row.labels[i]);
+                b.setGravity(Gravity.CENTER);
+                b.setSingleLine(true);
+                b.setEllipsize(TextUtils.TruncateAt.END);
+                b.setTextSize(TypedValue.COMPLEX_UNIT_PX, style.summarySize * 1.05f);
+                b.setTypeface(style.headerFont);
+                b.setTextColor(on ? style.background : style.titleColor);
+                android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+                float l = i == 0 ? round : small, r = i == n - 1 ? round : small;
+                shape.setCornerRadii(new float[]{l, l, r, r, r, r, l, l});
+                shape.setColor(on ? style.accent : (style.accent & 0x00FFFFFF) | 0x2A000000);
+                android.graphics.drawable.RippleDrawable ripple = new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf((style.titleColor & 0x00FFFFFF) | 0x33000000), shape, null);
+                b.setBackground(ripple);
+                b.setContentDescription(row.title + ": " + row.labels[i] + (on ? ", chosen" : ""));
+                b.setOnClickListener(v -> {
+                    if (index != row.chosen) row.pick.accept(index);
+                    refresh();
+                });
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+                if (i > 0) p.leftMargin = style.dp(3);
+                buttons.addView(b, p);
+            }
+            return box;
         }
 
         private View moveButton(String description, int angle, Runnable move) {
@@ -335,6 +469,8 @@ public final class SettingsPage {
     static final class Style {
         final float density;
         int background = 0xFF202124, titleColor = 0xFFE8EAED, summaryColor = 0xB3E8EAED, accent = 0xFF8AB4F8;
+        /** A group's rounded block: the panel, a little toward the text colour. */
+        int block = 0xFF2B2C30;
         float titleSize, summarySize, headerSize;
         Typeface font = Typeface.create("sans-serif", Typeface.NORMAL), summaryFont = font,
                 headerFont = Typeface.create("sans-serif-medium", Typeface.NORMAL);
@@ -349,6 +485,13 @@ public final class SettingsPage {
             headerHeight = dp(80);
             margin = dp(24);
             headerInset = dp(8);
+        }
+
+        private static int mix(int a, int b, float t) {
+            int r = Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t);
+            int g = Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t);
+            int bl = Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t);
+            return Color.rgb(r, g, bl);
         }
 
         int dp(float v) {
@@ -379,6 +522,7 @@ public final class SettingsPage {
                 theme.recycle();
             } catch (Throwable ignored) {
             }
+            s.block = mix(s.background, s.titleColor, 0.06f);
             return s;
         }
     }

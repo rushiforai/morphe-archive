@@ -1,9 +1,13 @@
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -11,6 +15,16 @@ import java.io.File
 
 private const val PKG = "dk.tv2.nyhedscenter"
 private const val VERSION = "2026.12.1-10191:RELEASE"
+private const val NO_ADS_LOADER = "Playing media without ads, as no AdsLoader was provided."
+private const val NO_ADS_PROVIDER =
+    "Playing media without ads. Configure ad support by calling setAdsLoaderProvider and setAdViewProvider."
+private const val ADOBE_NULL_STATUS_LOG = "setPrivacyStatus failed - privacyStatus is null."
+
+private val GEMIUS_EVENTS = listOf(
+    "Lcom/gemius/sdk/audience/BaseEvent;",
+    "Lcom/gemius/sdk/audience/NetpanelEvent;",
+    "Lcom/gemius/sdk/audience/AudienceEvent;",
+)
 
 private val GMA_HOOKS = mapOf(
     "Lcom/google/android/gms/ads/BaseAdView;" to listOf("loadAd"),
@@ -64,10 +78,47 @@ class Tv2NyhederSmokeTest {
             }
         }
         check(checked >= 8) { "only $checked GMA load methods checked" }
+
+        // 2. Video ads: media3's createMediaSource (found by its two "Playing media without ads" logs)
+        //    gains exactly one instruction, a null written into the register that holds the factory's
+        //    ads-loader provider right after it is read in the ads tail. Everything else is stock.
+        val creates = classes.flatMap { c -> c.methods.toList() }.filter { m ->
+            m.parameterTypes.size == 1 && m.instructions().any { it.string() == NO_ADS_LOADER } &&
+                m.instructions().any { it.string() == NO_ADS_PROVIDER }
+        }
+        check(creates.size == 1) { "expected one media3 createMediaSource, found ${creates.size}" }
+        val create = creates.single()
+        val stock = StockMethods.find(create) ?: error("stock createMediaSource not found")
+        val insns = create.instructions()
+        val stockInsns = stock.instructions()
+        check(insns.size == stockInsns.size + 1) { "createMediaSource gained ${insns.size - stockInsns.size} instructions" }
+        val at = insns.indices.first { i -> i >= stockInsns.size || insns[i].opcode != stockInsns[i].opcode }
+        check(insns.filterIndexed { i, _ -> i != at }.map { it.opcode } == stockInsns.map { it.opcode }) {
+            "createMediaSource changed beyond one inserted instruction"
+        }
+        check(create.implementation!!.registerCount == stock.implementation!!.registerCount) { "frame changed" }
+        val nulled = insns[at]
+        check(nulled.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) && (nulled as NarrowLiteralInstruction).narrowLiteral == 0) {
+            "inserted instruction is ${nulled.opcode}, not a null constant"
+        }
+        val register = (nulled as OneRegisterInstruction).registerA
+        val read = insns[at - 1]
+        val field = (read as ReferenceInstruction).reference as FieldReference
+        check(read.opcode == Opcode.IGET_OBJECT && field.definingClass == create.definingClass &&
+            (read as TwoRegisterInstruction).registerA == register) {
+            "the null does not overwrite a factory field read (${read.opcode} $field)"
+        }
+        val noLoader = insns.indexOfFirst { it.string() == NO_ADS_LOADER }
+        val contentReturn = (noLoader - 1 downTo 0).first { insns[it].opcode == Opcode.RETURN_OBJECT }
+        check(at - 1 in contentReturn + 1 until noLoader) { "the nulled read is not in the ads tail" }
+        // Stock: that field is the provider, the one the tail dereferences before the "no AdsLoader" log.
+        check((at + 1 until noLoader).any { j ->
+            insns[j].opcode == Opcode.IGET_OBJECT && (insns[j] as TwoRegisterInstruction).registerB == register
+        }) { "the nulled field is not dereferenced before the \"no AdsLoader\" log" }
     }
 
     @Test
-    fun `Disable telemetry stops Chartbeat and Bugsnag`() {
+    fun `Disable telemetry stops Chartbeat, Gemius, Adobe and Bugsnag`() {
         val root = repoRoot()
         val apk = File(root, "apks/tv2nyheder/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
@@ -123,5 +174,49 @@ class Tv2NyhederSmokeTest {
         check(insns.drop(2).map { it.opcode } == stock.instructions().map { it.opcode }) {
             "the stock Bugsnag deliver body changed behind the early return"
         }
+
+        // 3. Gemius audience: all three sendEvent overrides return at once.
+        for (type in GEMIUS_EVENTS) {
+            val send = classes.singleOrNull { it.type == type }?.methods?.single {
+                it.name == "sendEvent" && it.parameterTypes.isEmpty() && it.returnType == "V"
+            } ?: error("$type not found in the emitted dexes")
+            assertReturnsEarlyVoid(send, "$type.sendEvent")
+        }
+
+        // 4. Adobe: setPrivacyStatus (found by its null-argument log) first loads OPT_OUT of its own
+        //    parameter enum into p0, then runs the stock body unchanged in the stock frame.
+        val setters = classes.flatMap { c -> c.methods.toList() }.filter { m ->
+            m.parameterTypes.size == 1 && m.instructions().any { it.string() == ADOBE_NULL_STATUS_LOG }
+        }
+        check(setters.size == 1) { "expected one Adobe setPrivacyStatus, found ${setters.size}" }
+        val setter = setters.single()
+        val statusType = setter.parameterTypes.single().toString()
+        val stockSetter = StockMethods.find(setter) ?: error("stock setPrivacyStatus not found")
+        val setterInsns = setter.instructions()
+        val forced = (setterInsns[0] as? ReferenceInstruction)?.reference as? FieldReference
+        check(setterInsns[0].opcode == Opcode.SGET_OBJECT && forced?.name == "OPT_OUT" &&
+            forced.definingClass == statusType && forced.type == statusType) {
+            "setPrivacyStatus does not start with sget-object $statusType->OPT_OUT"
+        }
+        val p0 = setter.implementation!!.registerCount - 1
+        check((setterInsns[0] as OneRegisterInstruction).registerA == p0) { "OPT_OUT is not written into p0 (v$p0)" }
+        check(setter.implementation!!.registerCount == stockSetter.implementation!!.registerCount) { "setPrivacyStatus frame changed" }
+        check(setterInsns.drop(1).map { it.opcode } == stockSetter.instructions().map { it.opcode }) {
+            "the stock setPrivacyStatus body changed behind the forced status"
+        }
+        // Stock: OPT_OUT is the enum constant built with "optedout" (its name and value strings sit between the
+        // previous constant's sput-object and its own).
+        val statusInit = classes.single { it.type == statusType }.methods.single { it.name == "<clinit>" }.instructions()
+        val optOutPut = statusInit.indexOfFirst {
+            it.opcode == Opcode.SPUT_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).name == "OPT_OUT"
+        }
+        check(optOutPut > 0) { "$statusType has no OPT_OUT initialiser" }
+        val previousPut = (optOutPut - 1 downTo 0).firstOrNull { statusInit[it].opcode == Opcode.SPUT_OBJECT } ?: -1
+        val optOutStrings = statusInit.subList(previousPut + 1, optOutPut).mapNotNull { it.string() }
+        check("optedout" in optOutStrings && "OPT_OUT" in optOutStrings) {
+            "$statusType.OPT_OUT is not the \"optedout\" status (strings $optOutStrings)"
+        }
     }
 }
+
+private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string

@@ -67,6 +67,14 @@ jobs:
 
       # Semantic release runs its own Gradle build command.
       # Only the main branch will generate a release as specified by .releaserc
+      #
+      # prepareCmd starts with "clean" because the unit-test step above already
+      # runs :patches:jar while gradle.properties still holds the previous
+      # version. build/libs then keeps that stale patches-<old>.mpp next to the
+      # freshly built bundle, and @semantic-release/github uploads every match of
+      # patches/build/libs/patches-*.mpp. That is how v1.15.5 shipped with the
+      # v1.15.4 bundle attached. Clean before build, then assert exactly one
+      # bundle exists, so a stale file fails the release instead of leaking out.
       - name: Release
         uses: cycjimmy/semantic-release-action@v8
         id: release
@@ -79,7 +87,7 @@ jobs:
         uses: actions/attest-build-provenance@v4
         with:
           subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
-          subject-path: patches/build/libs/patches-*.mpp
+          subject-path: patches/build/libs/patches-${{ steps.release.outputs.new_release_version }}.mpp
 
       # Always verify compilation when semantic-release did not publish a release.
       # This covers non-main branches, chore commits, docs commits, etc.
@@ -88,4 +96,4 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+        run: ./gradlew clean :patches:buildAndroid --no-daemon

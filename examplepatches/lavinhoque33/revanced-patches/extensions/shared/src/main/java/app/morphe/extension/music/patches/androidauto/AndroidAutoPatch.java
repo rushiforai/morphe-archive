@@ -1794,13 +1794,21 @@ public final class AndroidAutoPatch {
 
         void add(String mediaId, String title, String subtitle, String artworkUrl, boolean playable, String groupTitle) {
             if (mediaId.length() > MAX_MEDIA_ID_LENGTH) return;
+            add(new MediaDescriptionCompat(mediaId, title, subtitle, null, null,
+                    artworkUrl.isEmpty() ? null : Uri.parse(artworkUrl), extras(playable, groupTitle), null), playable);
+        }
+
+        Bundle extras(boolean playable, String groupTitle) {
             Bundle extras = new Bundle();
             extras.putInt(CONTENT_STYLE_SINGLE_ITEM_HINT, playable ? playableStyle : CONTENT_STYLE_LIST);
             if (!groupTitle.isEmpty()) extras.putString(CONTENT_STYLE_GROUP_TITLE_HINT, groupTitle);
-            MediaDescriptionCompat description = new MediaDescriptionCompat(
-                    mediaId, title, subtitle, null, null, artworkUrl.isEmpty() ? null : Uri.parse(artworkUrl), extras, null);
-            add(new MediaBrowserCompat.MediaItem(description,
-                    playable ? MediaBrowserCompat.MediaItem.FLAG_PLAYABLE : MediaBrowserCompat.MediaItem.FLAG_BROWSABLE));
+            return extras;
+        }
+
+        void add(MediaDescriptionCompat description, boolean playable) {
+            int flags = playable ? MediaBrowserCompat.MediaItem.FLAG_PLAYABLE
+                    : MediaBrowserCompat.MediaItem.FLAG_BROWSABLE;
+            add(new MediaBrowserCompat.MediaItem(description, flags));
         }
     }
 

@@ -158,6 +158,74 @@ public class JpegScrubberTest {
         }
     }
 
+    /**
+     * The scan is copied a chunk at a time, so a 0xFF can be the last byte of one chunk and what it
+     * means the first of the next: a stuffed byte, a restart marker, fill bytes, or the marker the
+     * scan ends at. Each comes through as it would a byte at a time, and so does the segment after it.
+     */
+    @Test
+    public void aMarkerSplitAcrossTheScanChunksComesThrough() throws IOException {
+        int edge = JpegScrubber.SCAN_CHUNK - 1;
+        // After the 0xFF at the chunk's last byte, and what the copy writes for it.
+        int[][] across = {{0x00}, {0xD3}, {0xFF, 0x00}, {0xFF, 0xFF, 0xD5}};
+        int[][] copied = {{0xFF, 0x00}, {0xFF, 0xD3}, {0xFF, 0x00}, {0xFF, 0xD5}};
+        for (int i = 0; i < across.length; i++) {
+            byte[] photo = scan(jpeg().segment(APP1, JpegBytes.xmp()), edge).raw(0xFF).raw(across[i])
+                    .raw(0x22, 0xFF, 0x00, 0x33).raw(0xFF, 0xD9).bytes();
+            byte[] clean = scan(jpeg(), edge).raw(copied[i]).raw(0x22, 0xFF, 0x00, 0x33).raw(0xFF, 0xD9).bytes();
+            assertEquals(JpegScrubber.Result.STRIPPED, scrub(photo));
+            assertArrayEquals("case " + i, clean, written);
+        }
+
+        // The scan's end marker as the next chunk's first byte, with a table and a second scan after it.
+        byte[] huffman = new byte[18];
+        huffman[2] = 1;
+        byte[] twoScans = scan(scan(jpeg().segment(APP1, JpegBytes.xmp()), edge).raw(0xFF).segment(0xC4, huffman), 3)
+                .raw(0xFF, 0xD9).bytes();
+        // segment() writes its own 0xFF, so the first scan ends 0xFF 0xFF 0xC4: a fill byte, dropped.
+        byte[] twoClean = scan(scan(jpeg(), edge).segment(0xC4, huffman), 3).raw(0xFF, 0xD9).bytes();
+        assertEquals(JpegScrubber.Result.STRIPPED, scrub(twoScans));
+        assertArrayEquals(twoClean, written);
+
+        // A file that ends on that 0xFF keeps it, as one that ends inside a scan always has.
+        byte[] cut = scan(jpeg().segment(APP1, JpegBytes.xmp()), edge).raw(0xFF).bytes();
+        assertEquals(JpegScrubber.Result.STRIPPED, scrub(cut));
+        assertArrayEquals(scan(jpeg(), edge).raw(0xFF).bytes(), written);
+    }
+
+    /** A scan several chunks long, stuffed bytes and restart markers all through it, comes through byte for byte. */
+    @Test
+    public void aLongScanIsCopiedWhole() throws IOException {
+        java.io.ByteArrayOutputStream data = new java.io.ByteArrayOutputStream();
+        java.util.Random random = new java.util.Random(20261218L);
+        int restart = 0;
+        while (data.size() < 4 * JpegScrubber.SCAN_CHUNK + 777) {
+            int b = random.nextInt(256);
+            if (b != 0xFF) {
+                data.write(b);
+            } else if (random.nextBoolean()) {
+                data.write(0xFF);
+                data.write(0x00);
+            } else {
+                data.write(0xFF);
+                data.write(0xD0 + (restart++ & 7));
+            }
+        }
+        byte[] scanData = data.toByteArray();
+        byte[] photo = jpeg().segment(APP1, JpegBytes.xmp()).segment(0xDA, new byte[]{1, 1, 0, 0, 63, 0})
+                .raw(scanData).raw(0xFF, 0xD9).bytes();
+        byte[] clean = jpeg().segment(0xDA, new byte[]{1, 1, 0, 0, 63, 0}).raw(scanData).raw(0xFF, 0xD9).bytes();
+        assertEquals(JpegScrubber.Result.STRIPPED, scrub(photo));
+        assertArrayEquals(clean, written);
+    }
+
+    /** [head], a start of scan, then [length] bytes of scan data with no 0xFF in them. */
+    private static JpegBytes scan(JpegBytes head, int length) {
+        byte[] data = new byte[length];
+        Arrays.fill(data, (byte) 0x11);
+        return head.segment(0xDA, new byte[]{1, 1, 0, 0, 63, 0}).raw(data);
+    }
+
     /** Fill bytes before a marker are allowed and dropped; the marker itself goes across. */
     @Test
     public void fillBytesBeforeAMarkerAreSkipped() throws IOException {

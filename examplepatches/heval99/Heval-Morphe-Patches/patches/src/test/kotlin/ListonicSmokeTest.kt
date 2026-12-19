@@ -32,8 +32,8 @@ class ListonicSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "9.27.0",
-            versionCode = 240092700,
+            version = "9.27.1",
+            versionCode = 240092701,
             patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

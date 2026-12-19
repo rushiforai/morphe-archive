@@ -38,7 +38,8 @@ public final class SettingsTransfer {
     public static String export(Registry registry) {
         StringBuilder out = new StringBuilder(HEADER).append(VERSION).append('\n');
         for (Feature feature : registry.features()) {
-            if (feature.buildTimeOnly) continue;
+            // A page keeps its own values; it has no choice to export.
+            if (feature.buildTimeOnly || feature.isPage()) continue;
             if (feature.isList()) {
                 for (String key : new TreeSet<>(HevalSettings.pickedHidden(feature.id))) {
                     out.append("l\t").append(feature.id).append('\t').append(key).append('\n');
@@ -97,7 +98,7 @@ public final class SettingsTransfer {
                 Feature feature = registry.feature(fields[1]);
                 if (feature == null || feature.buildTimeOnly) {
                     skipped++;
-                } else if ("f".equals(fields[0]) && !feature.isList() && ("1".equals(fields[2]) || "0".equals(fields[2]))) {
+                } else if ("f".equals(fields[0]) && feature.isSwitch() && ("1".equals(fields[2]) || "0".equals(fields[2]))) {
                     switches.put(feature.id, "1".equals(fields[2]));
                 } else if ("l".equals(fields[0]) && feature.isList() && HevalSettings.isValidKey(fields[2])) {
                     Set<String> keys = lists.get(feature.id);

@@ -129,7 +129,7 @@ public final class SyncSwitchActivity extends Activity {
         if (pending.isEmpty()) s.append(tr("✓ Nothing is waiting to be sent.", "✓ Nic nie czeka na wysłanie."));
         else { s.append(tr("Not possible yet — first sync (open the budget with a connection):", "Jeszcze niemożliwe — najpierw zsynchronizuj (otwórz budżet przy połączeniu):")); for (String p : pending) s.append("\n• ").append(p); }
         status.setText(s); l.addView(status);
-        Button go = new Button(this);
+        Button go = PlusUi.style(new Button(this), true);
         go.setText(changeFolder ? (staged == null ? tr("Change folder", "Zmień folder") : tr("Resume folder change", "Dokończ zmianę folderu"))
             : tr("Change sync method", "Zmień synchronizację"));
         go.setContentDescription("switch-go"); go.setEnabled(pending.isEmpty());

@@ -1,0 +1,8 @@
+/* Israel Mobile: Desert Ivory
+ * Spicetify for Android uses only the image below; color.ini has the colours. */
+body {
+  background-image: url("./background.jpg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}

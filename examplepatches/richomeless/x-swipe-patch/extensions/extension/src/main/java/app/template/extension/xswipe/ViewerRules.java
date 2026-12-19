@@ -43,7 +43,10 @@ final class ViewerRules {
         if (dw <= 0 || dh <= 0 || !v.isShown()) return false;
         int w = v.getWidth(), h = v.getHeight();
         if (w <= 0 || h <= 0) return false;
-        if (!(w >= dw * FULL_WIDTH || h >= dh * FULL_HEIGHT)) return false;
+        // Full height alone also matches a tall inline video on the post page
+        // (device log 2026-12-19: 1163x2513 inset in a 1220x2712 window), where
+        // the swipe must not run at all. Height only counts in landscape.
+        if (!(w >= dw * FULL_WIDTH || (dh < dw && h >= dh * FULL_HEIGHT))) return false;
 
         int[] loc = new int[2];
         v.getLocationInWindow(loc);
@@ -52,7 +55,11 @@ final class ViewerRules {
         float cy = loc[1] + h * v.getScaleY() / 2f - v.getTranslationY();
         float tolY = (dh > dw && w >= dw * FULL_WIDTH && h < dh * FULL_HEIGHT)
                 ? CENTER_TOL_Y_WIDE : CENTER_TOL;
-        return Math.abs(cx - dw / 2f) <= dw * CENTER_TOL && Math.abs(cy - dh / 2f) <= dh * tolY;
+        // A zoomed video is wider than the window and its centre sits off-axis
+        // (device log 2026-12-18: 1399 wide in a 1220 window, centre 89px off,
+        // just past the 7% tolerance), which made swipe-down dismiss dead after zoom.
+        float tolX = w > dw ? CENTER_TOL_Y_WIDE : CENTER_TOL;
+        return Math.abs(cx - dw / 2f) <= dw * tolX && Math.abs(cy - dh / 2f) <= dh * tolY;
     }
 
     /** Debug: one log line per surface of the window, to see why none was accepted. */

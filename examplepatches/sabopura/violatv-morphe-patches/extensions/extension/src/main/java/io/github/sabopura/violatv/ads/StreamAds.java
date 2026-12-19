@@ -23,6 +23,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
@@ -199,10 +200,52 @@ public final class StreamAds {
     public static boolean cue(Object player, JSONObject cue) {
         try {
             if (on()) heard(player, cue);
+            if (StitchedAds.on()) syncAdCue(player, cue, true);
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
         return false;
+    }
+
+    private static void syncAdCue(Object player, JSONObject cue, boolean normalize) {
+        try {
+            String kind = cue.optString("CLASS");
+            if (STITCHED.equals(kind)) {
+                String channel = Support.channelOfPlayer(media(player));
+                if (!Support.watches(channel)) {
+                    StitchedAds.notePlayerAdCue(channel);
+                    if (normalize) singleAdPod(cue);
+                }
+            } else if (SOURCE.equals(kind) && "live".equals(cue.optString("X-TV-TWITCH-STREAM-SOURCE"))) {
+                StitchedAds.notePlayerLiveCue(Support.channelOfPlayer(media(player)));
+            }
+        } catch (Throwable error) {
+            Guard.failed(Features.ADS_STITCHED, error);
+        }
+    }
+
+    /**
+     * Marks a multi-ad stitched cue as a single-ad pod (position 0, length 1) while stitched-ad avoidance is active.
+     * Twitch's native player only leaves its interruptive-ad state (which disables player overlay taps and menus) on a
+     * live-source cue when the active ad's position equals length minus one; when a backup rescues mid-pod before the
+     * last ad arrives, keeping position 0 / length 1 lets the live-source cue unlock controls immediately while trimming
+     * filled duration on later ads keeps an unrescued countdown accurate.
+     */
+    static void singleAdPod(JSONObject cue) throws JSONException {
+        if (!STITCHED.equals(cue.optString("CLASS"))) return;
+        int length = cue.optInt("X-TV-TWITCH-AD-POD-LENGTH", 1);
+        int position = cue.optInt("X-TV-TWITCH-AD-POD-POSITION", 0);
+        if (length <= 1 && position == 0) return;
+        if (position > 0) {
+            double each = cue.optDouble("DURATION", 0);
+            double filled = cue.optDouble("X-TV-TWITCH-AD-POD-FILLED-DURATION", 0);
+            if (each > 0 && filled > 0) {
+                double remaining = Math.min(filled, Math.max(each, (length - position) * each));
+                cue.put("X-TV-TWITCH-AD-POD-FILLED-DURATION", String.format(Locale.US, "%.3f", remaining));
+            }
+        }
+        cue.put("X-TV-TWITCH-AD-POD-LENGTH", "1");
+        cue.put("X-TV-TWITCH-AD-POD-POSITION", "0");
     }
 
     static void heard(Object player, JSONObject cue) {
@@ -235,7 +278,11 @@ public final class StreamAds {
      */
     public static boolean rnCue(Object slot, String cue) {
         try {
-            if (on() && cue != null && cue.contains("\"CLASS\"")) heard(slot, new JSONObject(cue));
+            if ((on() || StitchedAds.on()) && cue != null && cue.contains("\"CLASS\"")) {
+                JSONObject parsed = new JSONObject(cue);
+                if (on()) heard(slot, parsed);
+                if (StitchedAds.on()) syncAdCue(slot, parsed, false);
+            }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
@@ -247,6 +294,13 @@ public final class StreamAds {
         try {
             ASIDE.remove(player);
             post(() -> end(player));
+            if (!StitchedAds.PLAYER_AD_EPOCH.isEmpty()) {
+                try {
+                    StitchedAds.notePlayerLiveCue(Support.channelOfPlayer(media(player)));
+                } catch (Throwable error) {
+                    Guard.failed(Features.ADS_STITCHED, error);
+                }
+            }
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
         }
@@ -297,12 +351,13 @@ public final class StreamAds {
     /** On the main thread: [player]'s break is over; its sound comes back as it was. */
     static void end(Object player) {
         Break over = BREAKS.remove(player);
-        if (over == null) return;
-        main().removeCallbacks(over.timeout);
-        Object media = media(player);
-        if (!over.wasMuted && media != null) setMuted(media, false);
-        View video = rnVideo(player);
-        if (video != null) video.setForeground(null);
+        if (over != null) {
+            main().removeCallbacks(over.timeout);
+            Object media = media(player);
+            if (!over.wasMuted && media != null) setMuted(media, false);
+            View video = rnVideo(player);
+            if (video != null) video.setForeground(null);
+        }
         if (BREAKS.isEmpty()) clearVideoShields();
     }
 

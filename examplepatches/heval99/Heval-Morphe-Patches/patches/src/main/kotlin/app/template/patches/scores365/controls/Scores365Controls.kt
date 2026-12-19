@@ -8,6 +8,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_365SCORES
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
+import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.hevalcontrols.hevalControlsPatch
 import app.template.patches.shared.requireNoBranchTargetAt
@@ -21,8 +22,13 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
+private val shortcutLogger = java.util.logging.Logger.getLogger("Scores365Controls")
+
 internal const val SCORES365_EXTENSION = "extensions/scores365.mpe"
 internal const val SCORES365_SETTINGS_ENTRY = "Lapp/template/extension/scores365/SettingsEntry;"
+
+/** The top bar long press (#264) in extensions/scores365. */
+internal const val SCORES365_SHORTCUT = "Lapp/template/extension/scores365/PatchSettingsShortcut;"
 
 /** Categories of the 365Scores features. */
 internal object Scores365ControlsCategory {
@@ -59,6 +65,18 @@ internal object SettingsRowClickFingerprint : Fingerprint(
     parameters = listOf("I"),
 )
 
+/**
+ * The dashboard's top bar (#264): DashboardTopBarBrandView (kept name, used from layouts) inflates
+ * the profile picture (iv_top_profile_avatar) and the logo (iv_app_logo) in its constructor and
+ * binds them in onAttachedToWindow, after super.
+ */
+internal object TopBarBrandAttachedFingerprint : Fingerprint(
+    definingClass = "Lcom/scores365/dashboard/topbar/DashboardTopBarBrandView;",
+    name = "onAttachedToWindow",
+    returnType = "V",
+    parameters = listOf(),
+)
+
 private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
 private val MethodReference.smali get() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
@@ -70,8 +88,9 @@ private val CONST_OPCODES = setOf(Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16,
  * click hook that opens the screen when that row is tapped (SettingsEntry in extensions/scores365).
  * The row is an instance of the page's own row class, built like the dev-only "Change Server" row
  * (same constructor and icon attribute), with an id no stock row uses; the click handler asks the
- * extension first and skips the stock code for that id. It is part of the "Patch settings" patch,
- * so the screen can always be reached. Every site is found before the first edit.
+ * extension first and skips the stock code for that id. A long press on the top bar's profile
+ * picture or logo opens the screen too (#264, PatchSettingsShortcut). They are part of the "Patch
+ * settings" patch, so the screen can always be reached. Every site is found before the first edit.
  */
 private val scores365ControlsEntryPatch = bytecodePatch(
     description = "Adds a \"Patch settings\" row to 365Scores' Settings screen.",
@@ -82,6 +101,7 @@ private val scores365ControlsEntryPatch = bytecodePatch(
 
     execute {
         classDefBy(SCORES365_SETTINGS_ENTRY)
+        classDefBy(SCORES365_SHORTCUT)
 
         val builder = SettingsListBuilderFingerprint.method
         val click = SettingsRowClickFingerprint.method
@@ -145,6 +165,24 @@ private val scores365ControlsEntryPatch = bytecodePatch(
         }
         click.requireNoBranchTargetAt(valuesAt, "Patch settings click")
 
+        // --- The top bar long press (#264). --------------------------------------------------------
+        // Right after super.onAttachedToWindow: p0 is the brand view, both images exist (inflated in
+        // the constructor), and the stock code only sets a click listener on the picture.
+        // Optional: if the site moves, the Settings row still opens Patch settings, so this logs and
+        // skips the shortcut instead of failing the patch (and every feature that depends on it).
+        val shortcut = try {
+            val attached = TopBarBrandAttachedFingerprint.method
+            val superAttach = attached.instructions.withIndex().filter { (_, insn) ->
+                val call = insn.methodRef()
+                insn.opcode == Opcode.INVOKE_SUPER && call?.name == "onAttachedToWindow" && call.parameterTypes.isEmpty()
+            }.singleOrNull()?.index ?: throw PatchException("DashboardTopBarBrandView.onAttachedToWindow does not call super.onAttachedToWindow once")
+            attached.requireNoBranchTargetAt(superAttach + 1, "profile picture shortcut")
+            attached to superAttach
+        } catch (skipped: Exception) {
+            shortcutLogger.warning("Profile picture shortcut skipped: ${skipped.message}")
+            null
+        }
+
         // Edit: the click hook first (indexes of the builder are untouched by it: another method).
         click.addInstructionsWithLabelsChecked(
             valuesAt,
@@ -158,6 +196,13 @@ private val scores365ControlsEntryPatch = bytecodePatch(
             """,
             ExternalLabel("patch_settings_stock", click.getInstruction(valuesAt)),
         )
+
+        shortcut?.let { (attached, superAttach) ->
+            attached.addInstructionsChecked(
+                superAttach + 1,
+                "invoke-static/range { p0 .. p0 }, $SCORES365_SHORTCUT->addToTopBar(Landroid/view/View;)V",
+            )
+        }
 
         builder.addInstructionsAtControlFlowLabelChecked(
             returnAt,

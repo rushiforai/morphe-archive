@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ *
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -14,8 +16,9 @@ import android.view.WindowInsets;
 
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
-import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.patches.player.MiniplayerPatch;
+import app.morphe.extension.youtube.shared.EngagementPanel;
+import app.morphe.extension.youtube.shared.PlayerType;
 
 @SuppressWarnings("unused")
 public final class FixPagePaddingPatch {
@@ -34,13 +37,17 @@ public final class FixPagePaddingPatch {
      * With edge-to-edge / translucent navigation bar flags enabled, the app calculates the keyboard
      * height and sets it as the bottom margin of the watch while coordinator layout. This shrinks
      * the layout and moves the bottom navigation bar up on top of the soft keyboard.
-     * Replacing the keyboard height with no margin (0) keeps the navigation bar at the bottom
-     * behind the keyboard, except while the legacy miniplayer is shown.
+     * Replacing the keyboard height with no margin keeps the navigation bar behind the keyboard.
+     * Engagement panels need the original margin to keep their text fields above the keyboard,
+     * and the legacy miniplayer needs the margin to stay above it.
      *
      * @param original The keyboard height the app computed for the margin.
-     * @return 0 to keep the layout at the bottom, or the keyboard height if legacy miniplayer is active.
      */
     public static int getKeyboardMargin(int original) {
+        if (EngagementPanel.isOpen()) {
+            return original;
+        }
+
         try {
             if (PlayerType.getCurrent() == PlayerType.WATCH_WHILE_MINIMIZED
                     && !MiniplayerPatch.getCurrentMiniplayerType().isModern()

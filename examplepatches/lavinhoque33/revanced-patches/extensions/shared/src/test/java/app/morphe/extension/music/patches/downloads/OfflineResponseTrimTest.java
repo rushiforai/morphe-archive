@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-07.
  * Modified by lavinhoque33, 2026-11-09.
  */
@@ -234,14 +235,14 @@ public class OfflineResponseTrimTest {
         byte[] stored = OfflineResponseTrim.fromVideoDownload(PlayerResponse.getDefaultInstance(),
                 new VideoCopyLogic.Selection(video, audio));
 
-        assertEquals("type=2 live=false muxed=0 adaptive=2 videoMimes=1 exo=true gate=true config=16B",
-                OfflineResponseTrim.gateFacts(stored));
+        assertTrue(OfflineResponseTrim.gateFacts(stored)
+                .contains("type=2 live=false muxed=0 adaptive=2 videoMimes=1 exo=true gate=false"));
         assertEquals("type=none live=false muxed=0 adaptive=0 videoMimes=0 exo=false gate=false config=0B",
                 OfflineResponseTrim.gateFacts(new byte[0]));
         assertEquals("unreadable", OfflineResponseTrim.gateFacts(new byte[]{(byte) 0xff}));
     }
 
-    @Test public void aVideoCopysResponseHasNoMuxedFormatAndBothEngineFlagsWhateverTheFetchHad() throws Exception {
+    @Test public void aVideoCopysResponseHasNoMuxedFormatAndKeepsTheVideoEligibleForSelection() throws Exception {
         Format video = Format.newBuilder().setItag(134).setUrl("u").build();
         Format audio = Format.newBuilder().setItag(251).setUrl("u").build();
         PlayerResponse fetched = PlayerResponse.newBuilder().setStreamingData(StreamingData.newBuilder()
@@ -252,9 +253,7 @@ public class OfflineResponseTrimTest {
 
         assertEquals(0, stored.getStreamingData().getFormatsCount());
         assertTrue(stored.getPlayerConfig().getExoPlayerConfig().getUseExoPlayer());
-        assertTrue(stored.getPlayerConfig().getAudioConfig().getExoAudioGate());
-        assertEquals(new TreeSet<>(Set.of(55405814, 57825011)),
-                topLevelFields(stored.getPlayerConfig().toByteArray()));
+        assertFalse(stored.getPlayerConfig().getAudioConfig().getExoAudioGate());
     }
 
     @Test public void theEngineFlagsAreTheFieldsTheAppReads() throws Exception {

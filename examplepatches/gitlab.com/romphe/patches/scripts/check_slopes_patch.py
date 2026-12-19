@@ -5,11 +5,11 @@ from zipfile import ZipFile
 
 INJECTED_EXPIRATION = (
     "invoke-static { }, Ljava/time/Instant;->now()Ljava/time/Instant;",
-    "move-result-object v0",
-    "const-wide/32 v1, 0x77359400",
-    "invoke-virtual { v0, v1, v2 }, Ljava/time/Instant;->plusSeconds(J)Ljava/time/Instant;",
-    "move-result-object v0",
-    "return-object v0",
+    "move-result-object p0",
+    "const-wide/32 v0, 0x77359400",
+    "invoke-virtual { p0, v0, v1 }, Ljava/time/Instant;->plusSeconds(J)Ljava/time/Instant;",
+    "move-result-object p0",
+    "return-object p0",
 )
 INJECTED_TRUE = ("const/4 v0, 0x1", "return v0")
 

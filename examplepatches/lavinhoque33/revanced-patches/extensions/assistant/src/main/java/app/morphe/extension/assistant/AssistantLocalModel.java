@@ -265,10 +265,17 @@ final class AssistantLocalModel {
         if (deleting || !hasInstalledModelSetting()) {
             return false;
         }
+        if (!installedFilesPresent(context)) {
+            invalidateInstall();
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean installedFilesPresent(Context context) {
         for (DownloadFile file : DOWNLOAD_FILES) {
             if (isFileMissing(context, file)) {
                 Logger.printInfo(() -> "Downloaded file is missing: " + file.fileName);
-                invalidateInstall();
                 return false;
             }
         }
@@ -741,22 +748,14 @@ final class AssistantLocalModel {
     static void prepareSearch(Context context, List<SearchDocument> documents,
                               PrepareListener listener) {
         String abi = AiSearchAvailability.getSupportedAbi();
-        if (abi == null || !SettingsAssistant.usesLocalModel() || !isModelInstalled(context)) {
+        if (abi == null || !SettingsAssistant.usesLocalModel() || !hasInstalledModelSetting()) {
             listener.onFailed();
             return;
         }
         searchPreparing = true;
         final int generation = ++searchGeneration;
         final int installed = installGeneration;
-        File model = getOutputFile(context, MODEL);
-        File library = getOutputFile(context, LITERT_LM_LIBRARY);
-        AssistantModelFiles.Pin nativePin = switch (abi) {
-            case "arm64-v8a" -> ARM64_NATIVE;
-            case "x86_64" -> X86_64_NATIVE;
-            default -> throw new IllegalStateException("Unsupported LiteRT runtime ABI");
-        };
-        String cacheDir = context.getCacheDir().getPath();
-        File indexFile = getIndexFile(context);
+        Context appContext = context.getApplicationContext();
         ENGINE_EXECUTOR.execute(() -> {
             boolean ready;
             try {
@@ -765,22 +764,31 @@ final class AssistantLocalModel {
                 if (generation != searchGeneration) {
                     return;
                 }
-                if (verifiedInstallGeneration != installed) {
-                    if (!verifyInstall(library, nativePin, model, generation)) {
-                        Utils.runOnMainThread(() -> {
-                            if (generation == searchGeneration) {
-                                invalidateInstall();
-                                listener.onFailed();
-                            }
-                        });
-                        return;
-                    }
-                    verifiedInstallGeneration = installed;
+                File model = getOutputFile(appContext, MODEL);
+                File library = getOutputFile(appContext, LITERT_LM_LIBRARY);
+                AssistantModelFiles.Pin nativePin = switch (abi) {
+                    case "arm64-v8a" -> ARM64_NATIVE;
+                    case "x86_64" -> X86_64_NATIVE;
+                    default -> throw new IllegalStateException("Unsupported LiteRT runtime ABI");
+                };
+
+                if (!installedFilesPresent(appContext) || (verifiedInstallGeneration != installed
+                        && !verifyInstall(library, nativePin, model, generation))) {
+                    Utils.runOnMainThread(() -> {
+                        if (generation == searchGeneration) {
+                            invalidateInstall();
+                            listener.onFailed();
+                        }
+                    });
+                    return;
                 }
+                verifiedInstallGeneration = installed;
                 if (generation != searchGeneration) {
                     return;
                 }
                 loadRuntime(library);
+                String cacheDir = appContext.getCacheDir().getPath();
+                File indexFile = getIndexFile(appContext);
                 buildIndex(model.getPath(), cacheDir, indexFile, documents, generation, percent ->
                         Utils.runOnMainThread(() -> {
                             if (generation == searchGeneration) {

@@ -63,6 +63,9 @@ public class StitchedAdsTest {
         StitchedAds.RENDITIONS.clear();
         StitchedAds.avoidedAt = 0;
         StitchedAds.AVOIDED_ON.clear();
+        StitchedAds.lastWinnerType = null;
+        StitchedAds.lastWinnerAt = 0;
+        StitchedAds.PLAYER_AD_EPOCH.clear();
     }
 
     private static void switches(boolean on) throws ReflectiveOperationException {
@@ -88,7 +91,9 @@ public class StitchedAdsTest {
         } else {
             key = "gql:unknown";
             for (String type : StitchedAds.BACKUP_TYPES) {
-                if (post.contains(type)) {
+                String playerType = StitchedAds.playerTypeOf(type);
+                String platform = StitchedAds.platformFor(type);
+                if (post.contains("playerType: \\\"" + playerType + "\\\"") && post.contains("platform: \\\"" + platform + "\\\"")) {
                     key = "gql:" + type;
                     break;
                 }
@@ -117,6 +122,8 @@ public class StitchedAdsTest {
             ads.when(() -> StitchedAds.cancelled(any())).thenAnswer(call -> ((Request) call.getArgument(0)).cancelled);
             ads.when(() -> StitchedAds.fetchText(anyString(), any())).thenAnswer(call -> answer(call.getArgument(0), call.getArgument(1)));
             ads.when(() -> StitchedAds.fetchText(anyString(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyLong()))
+                    .thenAnswer(call -> answer(call.getArgument(0), call.getArgument(1)));
+            ads.when(() -> StitchedAds.fetchText(anyString(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyBoolean()))
                     .thenAnswer(call -> answer(call.getArgument(0), call.getArgument(1)));
             boolean taken = StitchedAds.consume(ByteBufferConsumer.of(request, ByteBufferConsumer.provider(body, 7000, null)), request.callback());
             return taken ? request : null;
@@ -223,6 +230,7 @@ public class StitchedAdsTest {
         answers.put(PBYP_360, PlaylistTest.media(1001, 1001, "live", "live", "live", "live"));
         // The player had up to 1001: the smaller picture starts at 1002 on the very first ad poll, marked, with zero ad cues.
         String small = played(MAIN_1080, PlaylistTest.media(1001, 1001, "live", "Amazon|1", "Amazon|2"));
+        assertTrue("ad-bearing mobile_feed moves on to the next full-picture type on the same poll", asked.contains("gql:popout"));
         assertFalse(small.contains("twitch-stitched-ad"));
         assertFalse(small.contains("Amazon"));
         assertTrue(small.contains("#EXT-X-DISCONTINUITY\n#EXT-X-PROGRAM-DATE-TIME:2026-11-26T15:01:12"));
@@ -302,10 +310,11 @@ public class StitchedAdsTest {
         played(USHER, MAIN_MASTER);
         String ads = PlaylistTest.media(1000, 1000, "live", "Amazon|1");
         assertEquals(ads, played(MAIN_1080, ads));
-        assertEquals(Arrays.asList("gql:mobile_feed", "gql:popout", "gql:frontpage", "gql:autoplay"), asked);
+        assertEquals(Arrays.asList("gql:mobile_feed", "gql:site-ios", "gql:site-ps5", "gql:popout", "gql:frontpage", "gql:embed",
+                "gql:thunderdome", "gql:picture-by-picture", "gql:autoplay"), asked);
         ads = PlaylistTest.media(1001, 1001, "Amazon|1", "Amazon|2");
         assertEquals(ads, played(MAIN_1080, ads));
-        assertEquals(4, asked.size());
+        assertEquals(StitchedAds.BACKUP_TYPES.length, asked.size());
 
         // Once the rest period expires, refused types clear and all candidates are tried again (audio-only / empty masters skipped).
         StitchedAds.Stream stream = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
@@ -647,6 +656,63 @@ public class StitchedAdsTest {
             reader.join(5000);
         }
         assertTrue(headers.stream().anyMatch(h -> h.equalsIgnoreCase("X-Device-Id: " + StitchedAds.DEVICE_ID)));
+        assertTrue(headers.stream().anyMatch(h -> h.equalsIgnoreCase("Client-ID: " + StitchedAds.CLIENT_ID)));
+
+        // Web / iOS / PS5 player profiles send their matching platform with Twitch's web Client-ID and no X-Device-Id.
+        assertEquals("android", StitchedAds.platformFor("mobile_feed"));
+        assertEquals("android", StitchedAds.platformFor("autoplay"));
+        assertEquals("ios", StitchedAds.platformFor("site-ios"));
+        assertEquals("ps5", StitchedAds.platformFor("site-ps5"));
+        assertEquals("site", StitchedAds.playerTypeOf("site-ios"));
+        assertEquals("site", StitchedAds.playerTypeOf("site-ps5"));
+        assertEquals("picture-by-picture", StitchedAds.playerTypeOf("picture-by-picture"));
+        assertEquals("web", StitchedAds.platformFor("popout"));
+        assertEquals("web", StitchedAds.platformFor("frontpage"));
+        assertEquals("web", StitchedAds.platformFor("embed"));
+        assertEquals("web", StitchedAds.platformFor("thunderdome"));
+        assertEquals("web", StitchedAds.platformFor("picture-by-picture"));
+        List<String> webHeaders = new ArrayList<>();
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Thread reader = new Thread(() -> {
+                try (Socket client = server.accept()) {
+                    BufferedReader request = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
+                    int length = 0;
+                    for (String line; (line = request.readLine()) != null && !line.isEmpty(); ) {
+                        webHeaders.add(line);
+                        if (line.toLowerCase(java.util.Locale.ROOT).startsWith("content-length:")) length = Integer.parseInt(line.substring(15).trim());
+                    }
+                    for (int i = 0; i < length; i++) request.read();
+                    client.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok".getBytes(StandardCharsets.UTF_8));
+                } catch (IOException closed) {
+                    // Closed.
+                }
+            });
+            reader.setDaemon(true);
+            reader.start();
+            assertEquals("ok", StitchedAds.fetchText("http://127.0.0.1:" + server.getLocalPort() + "/gql", "{}", StitchedAds.MOST, StitchedAds.now() + 5000, true));
+            reader.join(5000);
+        }
+        assertTrue(webHeaders.stream().anyMatch(h -> h.equalsIgnoreCase("Client-ID: " + StitchedAds.WEB_CLIENT_ID)));
+        assertFalse(webHeaders.stream().anyMatch(h -> h.toLowerCase(java.util.Locale.ROOT).startsWith("x-device-id:")));
+        try (MockedStatic<StitchedAds> ads = mockStatic(StitchedAds.class, CALLS_REAL_METHODS)) {
+            List<Boolean> webFlags = new ArrayList<>();
+            List<String> bodies = new ArrayList<>();
+            ads.when(() -> StitchedAds.fetchText(anyString(), any(), org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyBoolean()))
+                    .thenAnswer(call -> {
+                        bodies.add(call.getArgument(1));
+                        webFlags.add(call.getArgument(4));
+                        return token("T");
+                    });
+            StitchedAds.token("cohhcarnage", "frontpage", StitchedAds.now() + 5000);
+            StitchedAds.token("cohhcarnage", "mobile_feed", StitchedAds.now() + 5000);
+            StitchedAds.token("cohhcarnage", "site-ios", StitchedAds.now() + 5000);
+            StitchedAds.token("cohhcarnage", "site-ps5", StitchedAds.now() + 5000);
+            assertEquals(Arrays.asList(Boolean.TRUE, Boolean.FALSE, Boolean.TRUE, Boolean.TRUE), webFlags);
+            assertTrue(bodies.get(0).contains("platform: \\\"web\\\""));
+            assertTrue(bodies.get(1).contains("platform: \\\"android\\\""));
+            assertTrue(bodies.get(2).contains("platform: \\\"ios\\\"") && bodies.get(2).contains("playerType: \\\"site\\\""));
+            assertTrue(bodies.get(3).contains("platform: \\\"ps5\\\"") && bodies.get(3).contains("playerType: \\\"site\\\""));
+        }
 
         String perfMaster = "https://lb-as.cdn-perfprod.com/live/cohhcarnage" + PlaylistProxy.QUERY;
         String lumAsMaster = "https://as.luminous.dev/live/cohhcarnage" + PlaylistProxy.QUERY;
@@ -674,14 +740,16 @@ public class StitchedAdsTest {
             answers.put(lumAs1080, PlaylistTest.media(500, 1001, "live", "live"));
             String rescued = played(MAIN_1080, PlaylistTest.media(1001, 1001, "Amazon|1", "Amazon|2"));
             assertFalse(rescued.contains("Amazon"));
-            assertTrue("mid-break rescue marks discontinuity and live source cue", rescued.contains("#EXT-X-DISCONTINUITY\n"));
-            assertTrue(rescued.contains("ID=\"source-live-1001\""));
+            assertTrue("mid-break rescue marks discontinuity and live source cue at served+1 (1002), not already-played 1001",
+                    rescued.contains("#EXT-X-DISCONTINUITY\n"));
+            assertTrue(rescued.contains("ID=\"source-live-1002\""));
+            assertFalse(rescued.contains("ID=\"source-live-1001\""));
             assertEquals(StitchedAds.PROXY_TYPE, stream.backup.type);
-            // Reloading while segment 1001 is STILL in the sliding HLS window preserves ID="source-live-1001" (RFC 8216)!
+            // Reloading while segment 1002 is STILL in the sliding HLS window preserves ID="source-live-1002" (RFC 8216)!
             answers.put(lumAs1080, PlaylistTest.media(500, 1001, "live", "live", "live"));
             String reloaded = played(MAIN_1080, PlaylistTest.media(1001, 1001, "Amazon|1", "Amazon|2", "Amazon|3"));
-            assertTrue("boundary cue stays attached while segment 1001 remains in the window", reloaded.contains("ID=\"source-live-1001\""));
-            assertFalse(reloaded.contains("ID=\"source-live-1002\""));
+            assertTrue("boundary cue stays attached while segment 1002 remains in the window", reloaded.contains("ID=\"source-live-1002\""));
+            assertFalse(reloaded.contains("ID=\"source-live-1003\""));
 
             // Turning the proxy off mid-break drops the proxy backup immediately.
             io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, false);
@@ -701,7 +769,7 @@ public class StitchedAdsTest {
             answers.put(lumAs1080, PlaylistTest.media(510, 1008, "Amazon|1", "Amazon|2"));
             answers.put(lumEuMaster, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\nhttps://untrusted.example/only.m3u8\n");
             assertTrue(played(MAIN_1080, PlaylistTest.media(1008, 1008, "Amazon|1", "Amazon|2")).contains("Amazon"));
-            assertTrue(stream.warming != null && StitchedAds.PROXY_TYPE.equals(stream.warming.type));
+            assertTrue(!stream.warming.isEmpty() && StitchedAds.PROXY_TYPE.equals(stream.warming.get(0).type));
             // Poll 2 (still inside restUntil!): warming session's preroll ends and numbered live segments follow its old ads!
             answers.put(lumAs1080, PlaylistTest.media(510, 1008, "Amazon|1", "Amazon|2", "live", "live"));
             String promoted = played(MAIN_1080, PlaylistTest.media(1008, 1008, "Amazon|1", "Amazon|2", "Amazon|3", "Amazon|4"));
@@ -709,7 +777,7 @@ public class StitchedAdsTest {
             assertTrue(promoted.contains("segment/live1010.ts"));
             assertTrue(promoted.contains("#EXT-X-DISCONTINUITY"));
             assertTrue(promoted.contains("X-TV-TWITCH-STREAM-SOURCE=\"live\""));
-            assertNull(stream.warming);
+            assertTrue(stream.warming.isEmpty());
             assertEquals(StitchedAds.PROXY_TYPE, stream.backup.type);
             // Poll 3: subsequent live polls on the rescued stream do NOT re-inject the transition live cue or discontinuity!
             answers.put(lumAs1080, PlaylistTest.media(513, 1011, "live"));
@@ -731,20 +799,20 @@ public class StitchedAdsTest {
             answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
             answers.put(FEED_1080, PlaylistTest.media(600, 1014, "Amazon|1", "Amazon|2"));
             assertTrue(played(MAIN_1080, PlaylistTest.media(1014, 1014, "Amazon|1", "Amazon|2")).contains("Amazon"));
-            assertEquals("mobile_feed", stream.warming.type);
+            assertEquals("mobile_feed", stream.warming.get(0).type);
             answers.remove(FEED_1080);
             assertTrue("broken warming playlist is dropped cleanly", played(MAIN_1080, PlaylistTest.media(1015, 1015, "Amazon|2", "Amazon|3")).contains("Amazon"));
-            assertNull(stream.warming);
+            assertTrue(stream.warming.isEmpty());
 
-            stream.warming = new StitchedAds.Backup("mobile_feed", Master.read("#EXT-X-STREAM-INF:BANDWIDTH=160000,VIDEO=\"audio_only\"\nhttps://a/audio.m3u8\n"));
+            stream.warming.add(new StitchedAds.Backup("mobile_feed", Master.read("#EXT-X-STREAM-INF:BANDWIDTH=160000,VIDEO=\"audio_only\"\nhttps://a/audio.m3u8\n")));
             assertTrue(played(MAIN_1080, PlaylistTest.media(1016, 1016, "Amazon|3", "Amazon|4")).contains("Amazon"));
-            assertNull(stream.warming);
+            assertTrue(stream.warming.isEmpty());
 
-            stream.warming = new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://as.luminous.dev",
-                    Master.read("#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + lumAs1080 + "\n"));
+            stream.warming.add(new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://as.luminous.dev",
+                    Master.read("#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + lumAs1080 + "\n")));
             assertTrue("turning proxy off drops a warming proxy session too",
                     played(MAIN_1080, PlaylistTest.media(1017, 1017, "Amazon|4", "Amazon|5")).contains("Amazon"));
-            assertNull(stream.warming);
+            assertTrue(stream.warming.isEmpty());
 
             // 404 from a proxy (channel offline) does NOT mark the proxy host down, whereas 403/500 DOES mark it down.
             io.github.sabopura.violatv.Fields.proxyUnchecked();
@@ -783,6 +851,388 @@ public class StitchedAdsTest {
             String alwaysRescued = played(alwaysMain, PlaylistTest.media(2001, 2001, "Amazon|1", "Amazon|2"));
             assertFalse("always-mode stream fails over to healthy preset when initial proxy gets ads", alwaysRescued.contains("Amazon"));
             io.github.sabopura.violatv.Fields.proxyUnchecked();
+        }
+    }
+
+    @Test
+    public void winnerMemoryCustomProxyPriorityPresetOverLowResAndCodecDiscontinuityWorkTogether() throws Exception {
+        // 1. Session winner memory promotes a clean full-picture type (embed) to #1 on subsequent breaks until WINNER_MILLIS expires.
+        played(USHER, MAIN_MASTER);
+        answers.put("gql:embed", token("EMB"));
+        answers.put(backupUsher("EMB"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,CODECS=\"avc1.64002a\",VIDEO=\"chunked\"\n" + FRONT_1080 + "\n");
+        answers.put(FRONT_1080, PlaylistTest.media(50, 1001, "live", "live"));
+        assertFalse(played(MAIN_1080, PlaylistTest.media(1001, 1001, "Amazon|1", "Amazon|2")).contains("Amazon"));
+        assertEquals("embed", StitchedAds.lastWinnerType);
+        // End break and open a fresh stream: embed is tried FIRST (1 GQL ask instead of 4)!
+        played(MAIN_1080, PlaylistTest.media(1003, 1003, "live", "live"));
+        StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup = null;
+        asked.clear();
+        answers.put(FRONT_1080, PlaylistTest.media(52, 1005, "live", "live"));
+        assertFalse(played(MAIN_1080, PlaylistTest.media(1005, 1005, "Amazon|1", "Amazon|2")).contains("Amazon"));
+        assertEquals("gql:embed", asked.get(0));
+        // Expired winner or non-matching range returns default order; low-res types are not full-picture.
+        assertFalse(StitchedAds.isFullPictureType("autoplay"));
+        assertEquals("thunderdome", StitchedAds.orderedTypes(StitchedAds.FULL_PICTURE_TYPES, StitchedAds.BACKUP_TYPES.length).get(0));
+        StitchedAds.lastWinnerAt = StitchedAds.now() - StitchedAds.WINNER_MILLIS;
+        assertEquals("mobile_feed", StitchedAds.orderedTypes(0, StitchedAds.FULL_PICTURE_TYPES).get(0));
+
+        // 2. Custom proxy with $channel in ads_only mode is tried FIRST (before any direct GQL asks), and falls back to direct if custom fails.
+        reset();
+        asked.clear();
+        answers.clear();
+        played(USHER, MAIN_MASTER);
+        io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, "ads_only");
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "custom");
+        Field listsField = Settings.class.getDeclaredField("lists");
+        listsField.setAccessible(true);
+        String[][] lists = ((String[][]) listsField.get(null)).clone();
+        lists[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS] = new String[] {
+                "https://eu2.luminous.dev/live/$channel?allow_source=true&allow_audio_only=true&fast_bread=true"
+        };
+        listsField.set(null, lists);
+        String eu2Master = "https://eu2.luminous.dev/live/cohhcarnage?allow_source=true&allow_audio_only=true&fast_bread=true";
+        String eu2_1080 = "https://euc12.playlist.ttvnw.net/v1/playlist/eu2_1080.m3u8";
+        answers.put(eu2Master, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,CODECS=\"avc1.64002a\",VIDEO=\"chunked\"\n" + eu2_1080 + "\n");
+        answers.put(eu2_1080, PlaylistTest.media(80, 2001, "live", "live"));
+        assertFalse(played(MAIN_1080, PlaylistTest.media(2001, 2001, "Amazon|1", "Amazon|2")).contains("Amazon"));
+        assertEquals("custom proxy was tried first with zero GQL token asks", Arrays.asList(eu2Master, eu2_1080), asked);
+
+        // If custom proxy fails, falls back to direct types seamlessly.
+        played(MAIN_1080, PlaylistTest.media(2003, 2003, "live", "live"));
+        answers.remove(eu2Master);
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, PlaylistTest.media(82, 2005, "live", "live"));
+        assertFalse(played(MAIN_1080, PlaylistTest.media(2005, 2005, "Amazon|1", "Amazon|2")).contains("Amazon"));
+        assertEquals("mobile_feed", StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup.type);
+
+        // 3. Built-in preset proxy rescues at 1080p BEFORE downgrading to 360p autoplay when full-picture direct types fail.
+        reset();
+        asked.clear();
+        answers.clear();
+        played(USHER, MAIN_MASTER);
+        io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, "ads_only");
+        io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
+        String lumMaster = "https://as.luminous.dev/live/cohhcarnage" + PlaylistProxy.QUERY;
+        String lum1080 = "https://eun13.playlist.ttvnw.net/v1/playlist/lum1080.m3u8";
+        answers.put(lumMaster, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + lum1080 + "\n");
+        answers.put(lum1080, PlaylistTest.media(90, 3001, "live", "live"));
+        answers.put("gql:autoplay", token("PBYP"));
+        answers.put(backupUsher("PBYP"), "#EXT-X-STREAM-INF:BANDWIDTH=630000,RESOLUTION=640x360,VIDEO=\"360p30\"\n" + PBYP_360 + "\n");
+        answers.put(PBYP_360, PlaylistTest.media(90, 3001, "live", "live"));
+        assertFalse(played(MAIN_1080, PlaylistTest.media(3001, 3001, "Amazon|1", "Amazon|2")).contains("Amazon"));
+        assertEquals("preset 1080p proxy beats 360p autoplay fallback", StitchedAds.PROXY_TYPE, StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup.type);
+
+        // 4. Same-height codec switch (1080p HEVC -> 1080p H.264) inserts #EXT-X-DISCONTINUITY even at served == 0 boundary.
+        reset();
+        asked.clear();
+        answers.clear();
+        String hevcMaster = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,CODECS=\"hvc1.1.6.L120.90,mp4a.40.2\",VIDEO=\"chunked\"\n" + MAIN_1080 + "\n";
+        played(USHER, hevcMaster);
+        played(MAIN_1080, PlaylistTest.media(0, 0, "live"));
+        assertEquals(0L, StitchedAds.RENDITIONS.get(MAIN_1080).served);
+        answers.put("gql:mobile_feed", token("FEED"));
+        answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,CODECS=\"avc1.64002a,mp4a.40.2\",VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+        answers.put(FEED_1080, PlaylistTest.media(0, 0, "live", "live", "live"));
+        String codecSwitched = played(MAIN_1080, PlaylistTest.media(0, 0, "live", "Amazon|1", "Amazon|2"));
+        assertTrue("switching HEVC to AVC at identical 1080p from served == 0 inserts discontinuity",
+                codecSwitched.contains("#EXT-X-DISCONTINUITY\n"));
+        // Return leg: ad break ends and main 1080p HEVC resumes after 1080p AVC backup -> discontinuity before segment 3!
+        String codecReturned = played(MAIN_1080, PlaylistTest.media(2, 2, "live", "live", "live"));
+        assertTrue("returning from AVC backup to HEVC main at identical 1080p inserts discontinuity",
+                codecReturned.contains("#EXT-X-DISCONTINUITY\n#EXT-X-PROGRAM-DATE-TIME:2026-11-26T15:01:12"));
+
+        // 5. A slow custom proxy exhausting openMillis does NOT trigger a 10s restUntil lockout (and skips 2nd custom URL past deadline).
+        long savedOpen = StitchedAds.openMillis;
+        try {
+            reset();
+            asked.clear();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+            io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, "ads_only");
+            io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "custom");
+            String[][] twoCustom = lists.clone();
+            twoCustom[Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS] = new String[] {
+                    "https://eu2.luminous.dev/live/$channel?allow_source=true&allow_audio_only=true&fast_bread=true",
+                    "https://backup2.example/live/$channel"
+            };
+            listsField.set(null, twoCustom);
+            StitchedAds.openMillis = 20;
+            slow = 40;
+            answers.put("gql:mobile_feed", token("FEED"));
+            answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            answers.put(FEED_1080, PlaylistTest.media(10, 4006, "live", "live"));
+            // Poll 1: custom proxy #1 fails slowly and consumes openMillis; #2 breaks at deadline; restUntil stays 0.
+            assertTrue(played(MAIN_1080, PlaylistTest.media(4004, 4004, "Amazon|3", "Amazon|4")).contains("Amazon"));
+            assertFalse("second custom proxy skipped once proxyUntil elapsed", asked.contains("https://backup2.example/live/cohhcarnage"));
+            assertEquals("no 10s lockout after slow custom proxy exhausted deadline", 0L, StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil);
+            // Poll 2: immediate fallback to direct mobile_feed!
+            slow = 0;
+            StitchedAds.openMillis = savedOpen;
+            assertFalse("next poll rescues via direct mobile_feed without waiting 10s",
+                    played(MAIN_1080, PlaylistTest.media(4006, 4006, "Amazon|5", "Amazon|6")).contains("Amazon"));
+            assertEquals("mobile_feed", StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup.type);
+
+            // 6. Similarly, a preset proxy exhausting openMillis does NOT lock out thunderdome/autoplay low-res fallback.
+            reset();
+            asked.clear();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            io.github.sabopura.violatv.core.Switches.set(Features.ADS_PLAYLIST_PROXY, true);
+            io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, "ads_only");
+            io.github.sabopura.violatv.core.Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
+            StitchedAds.openMillis = 20;
+            slow = 15;
+            answers.put("gql:thunderdome", token("PBYP"));
+            answers.put(backupUsher("PBYP"), "#EXT-X-STREAM-INF:BANDWIDTH=1200000,RESOLUTION=852x480,VIDEO=\"480p30\"\n" + PBYP_360 + "\n");
+            answers.put(PBYP_360, PlaylistTest.media(10, 5003, "live", "live"));
+            // Poll 1: directFull fails slowly -> preset proxy tries and fails past until -> restUntil stays 0.
+            assertTrue(played(MAIN_1080, PlaylistTest.media(5001, 5001, "Amazon|1", "Amazon|2")).contains("Amazon"));
+            assertEquals(0L, StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil);
+            // Poll 2: falls back to thunderdome immediately!
+            slow = 0;
+            StitchedAds.openMillis = savedOpen;
+            assertFalse(played(MAIN_1080, PlaylistTest.media(5003, 5003, "Amazon|3", "Amazon|4")).contains("Amazon"));
+            assertEquals("thunderdome", StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup.type);
+
+            // 7. Dec 2026 platform profiles (site-ios / site-ps5 / picture-by-picture) & multi-lane FIFO warming pool promotion.
+            StitchedAds.openMillis = savedOpen;
+            reset();
+            asked.clear();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            // Poll 1: mobile_feed and site-ios both start with cold prerolls; BOTH are kept in warming pool.
+            answers.put("gql:mobile_feed", token("FEED"));
+            answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            answers.put(FEED_1080, PlaylistTest.media(700, 6001, "Amazon|1", "Amazon|2"));
+            answers.put("gql:site-ios", token("IOS"));
+            answers.put(backupUsher("IOS"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FRONT_1080 + "\n");
+            answers.put(FRONT_1080, PlaylistTest.media(710, 6001, "Amazon|1", "Amazon|2"));
+            assertTrue(played(MAIN_1080, PlaylistTest.media(6001, 6001, "Amazon|1", "Amazon|2")).contains("Amazon"));
+            StitchedAds.Stream multi = StitchedAds.RENDITIONS.get(MAIN_1080).stream;
+            assertEquals("both mobile_feed and site-ios are tracked in the warming pool", 2, multi.warming.size());
+            // Dedup, MAX_WARMING cap, and FIFO proxy priority (proxy1 stays #0 even when proxy2..proxy4 arrive).
+            Master dummy = Master.read("#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            StitchedAds.rememberWarming(multi, new StitchedAds.Backup("mobile_feed", dummy));
+            assertEquals(2, multi.warming.size());
+            StitchedAds.rememberWarming(multi, new StitchedAds.Backup("site-ps5", dummy));
+            StitchedAds.rememberWarming(multi, new StitchedAds.Backup("popout", dummy));
+            assertEquals(StitchedAds.MAX_WARMING, multi.warming.size());
+            StitchedAds.rememberWarming(multi, new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://p1.example", dummy));
+            StitchedAds.rememberWarming(multi, new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://p2.example", dummy));
+            assertEquals(Arrays.asList("proxy:https://p1.example", "proxy:https://p2.example", "mobile_feed"),
+                    Arrays.asList(multi.warming.get(0).key, multi.warming.get(1).key, multi.warming.get(2).key));
+            StitchedAds.rememberWarming(multi, new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://p3.example", dummy));
+            StitchedAds.rememberWarming(multi, new StitchedAds.Backup(StitchedAds.PROXY_TYPE, "proxy:https://p4.example", dummy));
+            assertEquals("4th proxy does not evict #1 proxy; FIFO order preserved",
+                    Arrays.asList("proxy:https://p1.example", "proxy:https://p2.example", "proxy:https://p3.example"),
+                    Arrays.asList(multi.warming.get(0).key, multi.warming.get(1).key, multi.warming.get(2).key));
+
+            // Replace warming with [mobile_feed, site-ios]; if promoteWarming hits openMillis right when restUntil expired,
+            // refused is NOT cleared and warming is NOT discarded!
+            multi.warming.clear();
+            multi.warming.add(new StitchedAds.Backup("mobile_feed", Master.read("#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + FEED_1080 + "\n")));
+            multi.warming.add(new StitchedAds.Backup("site-ios", Master.read("#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080\n" + FRONT_1080 + "\n")));
+            multi.restUntil = StitchedAds.now() - 1;
+            StitchedAds.openMillis = 0;
+            assertTrue(played(MAIN_1080, PlaylistTest.media(6002, 6002, "Amazon|2", "Amazon|3")).contains("Amazon"));
+            assertFalse("warming pool survives an expired-deadline poll", multi.warming.isEmpty());
+            assertFalse("refused is not wiped when promoteWarming exhausted deadline", multi.refused.isEmpty());
+
+            // Poll next with full budget & active restUntil: site-ios finishes preroll first -> promoted, restUntil cleared, winner recorded!
+            StitchedAds.openMillis = savedOpen;
+            multi.restUntil = StitchedAds.now() + StitchedAds.REST_MILLIS;
+            answers.put(FRONT_1080, PlaylistTest.media(710, 6001, "Amazon|1", "Amazon|2", "Amazon|3", "live", "live"));
+            String iosRescued = played(MAIN_1080, PlaylistTest.media(6003, 6003, "Amazon|3", "Amazon|4", "Amazon|5"));
+            assertFalse("faster-clearing site-ios warming session rescues stream immediately", iosRescued.contains("Amazon"));
+            assertEquals("site-ios", multi.backup.type);
+            assertEquals("site-ios", StitchedAds.lastWinnerType);
+            assertEquals("promoting a warming session clears stale restUntil so immediate failover stays unblocked", 0L, multi.restUntil);
+            assertTrue(multi.warming.isEmpty());
+            // Verify immediate failover works right after warming promotion if the promoted backup suddenly fails!
+            answers.remove(FRONT_1080);
+            answers.put("gql:site-ps5", token("PS5"));
+            answers.put(backupUsher("PS5"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            answers.put(FEED_1080, PlaylistTest.media(720, 6006, "live", "live"));
+            assertFalse("immediate failover to site-ps5 succeeds because restUntil was reset on promotion",
+                    played(MAIN_1080, PlaylistTest.media(6006, 6006, "Amazon|6", "Amazon|7")).contains("Amazon"));
+            assertEquals("site-ps5", multi.backup.type);
+
+            // Full-picture direct candidates returning ads and exhausting openMillis make refused progress -> no 10s lockout,
+            // so Poll 2 reaches picture-by-picture low-res fallback (and promoting low-res does not overwrite lastWinnerType).
+            reset();
+            asked.clear();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            StitchedAds.lastWinnerType = "site-ios";
+            StitchedAds.lastWinnerAt = StitchedAds.now();
+            answers.put("gql:site-ios", token("IOS"));
+            answers.put(backupUsher("IOS"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FRONT_1080 + "\n");
+            answers.put(FRONT_1080, PlaylistTest.media(10, 7001, "Amazon|1", "Amazon|2"));
+            answers.put("gql:picture-by-picture", token("PBP"));
+            answers.put(backupUsher("PBP"), "#EXT-X-STREAM-INF:BANDWIDTH=630000,RESOLUTION=640x360,VIDEO=\"360p30\"\n" + PBYP_360 + "\n");
+            answers.put(PBYP_360, PlaylistTest.media(10, 7003, "live", "live"));
+            StitchedAds.openMillis = 25;
+            slow = 15;
+            assertTrue(played(MAIN_1080, PlaylistTest.media(7001, 7001, "Amazon|1", "Amazon|2")).contains("Amazon"));
+            assertEquals("refused progress during openMillis avoids 10s lockout before trying low-res", 0L, StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil);
+            slow = 0;
+            StitchedAds.openMillis = savedOpen;
+            assertFalse(played(MAIN_1080, PlaylistTest.media(7003, 7003, "Amazon|3", "Amazon|4")).contains("Amazon"));
+            assertEquals("picture-by-picture", StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup.type);
+            assertEquals("low-res backup does not overwrite full-picture lastWinnerType", "site-ios", StitchedAds.lastWinnerType);
+
+            // 8. Fold7 kato_junichi0817 regression: unnumbered 30s preroll -> warming promotes at live seq 9405 ->
+            //    (a) main exits preroll 1-2 segments behind backup (9407 < served 9409) -> stays on backup, never drops it;
+            //    (b) backup later hiccups while main is still unnumbered preroll (0..14 < first 9406) -> re-serves lastServed, NEVER a 0-segment M3U8;
+            //    (c) once main catches up (>= served), resumes cleanly; genuine #EXT-X-ENDLIST still passes through.
+            reset();
+            asked.clear();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            String unnumberedPreroll = StitchedAdsTest.captured(0, "site");
+            answers.put("gql:mobile_feed", token("FEED"));
+            answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            answers.put(FEED_1080, PlaylistTest.media(10, 9400, "Amazon|1", "Amazon|2"));
+            // Poll 1: main is unnumbered preroll, mobile_feed warming.
+            assertTrue(played(MAIN_1080, unnumberedPreroll).contains("Amazon"));
+            // Poll 2: warming promotes with numbered live 9405..9409!
+            answers.put(FEED_1080, PlaylistTest.media(10, 9403, "Amazon|1", "Amazon|2", "live", "live", "live", "live", "live"));
+            String rescued = played(MAIN_1080, unnumberedPreroll);
+            assertFalse(rescued.contains("Amazon"));
+            assertTrue(rescued.contains("segment/live9405.ts"));
+            // Poll 3: main exits preroll with ads 9404..9406 + live 9407 (behind backup's served 9409) -> stays on backup!
+            answers.put(FEED_1080, PlaylistTest.media(12, 9406, "live", "live", "live", "live", "live"));
+            String stayedOnBackup = played(MAIN_1080, PlaylistTest.media(0, 9404, "Amazon|1", "Amazon|2", "Amazon|3", "live"));
+            assertTrue("keeps playing backup until main's live edge reaches served", stayedOnBackup.contains("segment/live9410.ts"));
+            assertEquals("mobile_feed", StitchedAds.RENDITIONS.get(MAIN_1080).stream.backup.type);
+            // Poll 4: backup suddenly fails while main is unnumbered preroll (0..14 < first 9406) -> NEVER serves 0-segment M3U8!
+            answers.remove(FEED_1080);
+            answers.remove("gql:mobile_feed");
+            String heldWindow = played(MAIN_1080, unnumberedPreroll);
+            assertEquals("re-serves last valid live playlist instead of a 0-segment playlist that ends IVS playback", stayedOnBackup, heldWindow);
+            assertTrue(heldWindow.contains("#EXTINF:"));
+            // Poll 5: main catches up with live 9408..9412 -> resumes main cleanly!
+            String backToMain = played(MAIN_1080, PlaylistTest.media(9408, 9408, "live", "live", "live", "live", "live"));
+            assertTrue(backToMain.contains("segment/live9412.ts"));
+            // Poll 6: genuine #EXT-X-ENDLIST (even behind first) passes through so real stream end still works.
+            String realEnd = played(MAIN_1080, PlaylistTest.media(9400, 9400, "live") + "#EXT-X-ENDLIST\n");
+            assertTrue(realEnd.contains("#EXT-X-ENDLIST"));
+
+            // 9. Emulator dakillzor + fresh-audit regressions:
+            //    (a) IVS delivers twitch-stitched-ad via StreamAds.cue BEFORE backup takes over on poll 1 (adServed=false)
+            //        -> per-channel PLAYER_AD_EPOCH stamps DISCONTINUITY followed by source-live-<seq> ONCE (not repeated on same epoch);
+            //    (b) Backup drops mid-break so MAIN plays ads (adServed=true), then MAIN exits ads on a renumbered rendition
+            //        -> adServed is NOT cleared before rendition.serve(), so source-live-<seq> is stamped at served+1;
+            //    (c) Multi-segment live sliding window mid-roll rescue stamps served+1 (NOT the oldest segment in the 30s window!),
+            //        and waits if backup hasn't reached served+1 yet;
+            //    (d) Unnumbered preroll -> numbered live jump also stamps live edge so IVS live-edge seek still receives source-live;
+            //    (e) Per-channel PLAYER_AD_EPOCH isolates concurrent players (channel B's ad cue never injects discontinuities into live channel A)
+            //        and bounds map size at 32 entries.
+            reset();
+            asked.clear();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            StitchedAds.notePlayerAdCue("cohhcarnage");
+            answers.put("gql:mobile_feed", token("FEED"));
+            answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            answers.put(FEED_1080, PlaylistTest.media(10, 49825, "live", "live"));
+            String firstClean = played(MAIN_1080, PlaylistTest.media(49824, 49824, "Amazon|1", "Amazon|2"));
+            int cueAt = firstClean.indexOf("ID=\"source-live-49825\",CLASS=\"twitch-stream-source\"");
+            int discAt = firstClean.indexOf("#EXT-X-DISCONTINUITY\n");
+            assertTrue("stamps live-source cue when IVS already entered ad before backup took over", cueAt > 0);
+            assertTrue("stamped live-source cue precedes DISCONTINUITY matching Twitch's own HLS boundary format",
+                    discAt > cueAt);
+            // Same ad cue epoch on next poll does not stamp a duplicate live cue on 49827 while player is still settling.
+            answers.put(FEED_1080, PlaylistTest.media(12, 49827, "live", "live"));
+            String secondClean = played(MAIN_1080, PlaylistTest.media(49826, 49826, "Amazon|3", "Amazon|4"));
+            assertFalse("same ad epoch does not stamp a second live cue", secondClean.contains("source-live-49827"));
+            // Another channel's ad cue or an unknown-channel (null/empty) ad cue does NOT inject a discontinuity into cohhcarnage!
+            StitchedAds.notePlayerAdCue("other_channel");
+            StitchedAds.notePlayerAdCue(null);
+            StitchedAds.notePlayerAdCue("");
+            StitchedAds.notePlayerLiveCue(null);
+            StitchedAds.notePlayerLiveCue("");
+            assertEquals(0, StitchedAds.playerAdEpoch(""));
+            answers.put(FEED_1080, PlaylistTest.media(14, 49828, "live", "live"));
+            String isolated = played(MAIN_1080, PlaylistTest.media(49828, 49828, "Amazon|5", "Amazon|6"));
+            assertFalse("another or unknown channel's ad cue never injects a live cue or discontinuity into cohhcarnage",
+                    isolated.contains("source-live-49829") || isolated.contains("#EXT-X-DISCONTINUITY\n"));
+            StitchedAds.notePlayerLiveCue("cohhcarnage");
+            assertEquals(0, StitchedAds.playerAdEpoch("cohhcarnage"));
+            assertEquals(0, StitchedAds.playerAdEpoch(null));
+            assertTrue("other_channel remains tracked independently", StitchedAds.playerAdEpoch("other_channel") > 0);
+            // A backup playlist carrying #EXT-X-ENDLIST is rejected so it can never terminate live playback;
+            // meanwhile, dropping back from an active 1080p backup mid-break inserts DISCONTINUITY at served+1
+            // and carries the mid-roll stitched-ad cue even though backup already advanced first past the ad's start!
+            answers.put(FEED_1080, PlaylistTest.media(16, 49829, "live", "live") + "#EXT-X-ENDLIST\n");
+            answers.remove("gql:mobile_feed");
+            String midAdMain = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:49826\n#EXT-X-TWITCH-LIVE-SEQUENCE:49826\n"
+                    + "#EXT-X-PROGRAM-DATE-TIME:2026-12-17T23:07:58.000Z\n#EXTINF:2.000,live\nhttps://m/49826.ts\n"
+                    + "#EXT-X-DATERANGE:ID=\"stitched-ad-mid\",CLASS=\"twitch-stitched-ad\",START-DATE=\"2026-12-17T23:08:00.000Z\",DURATION=30.000\n"
+                    + "#EXT-X-DISCONTINUITY\n"
+                    + "#EXT-X-PROGRAM-DATE-TIME:2026-12-17T23:08:00.000Z\n#EXTINF:2.000,Amazon|5\nhttps://m/49827.ts\n"
+                    + "#EXT-X-PROGRAM-DATE-TIME:2026-12-17T23:08:02.000Z\n#EXTINF:2.000,Amazon|6\nhttps://m/49828.ts\n"
+                    + "#EXT-X-PROGRAM-DATE-TIME:2026-12-17T23:08:04.000Z\n#EXTINF:2.000,Amazon|7\nhttps://m/49829.ts\n"
+                    + "#EXT-X-PROGRAM-DATE-TIME:2026-12-17T23:08:06.000Z\n#EXTINF:2.000,Amazon|8\nhttps://m/49830.ts\n";
+            String backupLost = played(MAIN_1080, midAdMain);
+            assertFalse("backup #EXT-X-ENDLIST never leaks to IVS", backupLost.contains("#EXT-X-ENDLIST"));
+            assertTrue("backup lost mid-break falls back to main ad segments", backupLost.contains("Amazon"));
+            assertTrue("backup lost mid-break still delivers stitched-ad cue so A2 covers the ad",
+                    backupLost.contains("ID=\"stitched-ad-mid\""));
+            assertTrue("backup lost mid-break inserts DISCONTINUITY before returning to main ad segments",
+                    backupLost.contains("#EXT-X-DISCONTINUITY\n"));
+            for (int ch = 0; ch < 33; ch++) StitchedAds.notePlayerAdCue("ch" + ch);
+            assertTrue("PLAYER_AD_EPOCH stays bounded", StitchedAds.PLAYER_AD_EPOCH.size() <= 32);
+            StitchedAds.PLAYER_AD_EPOCH.clear();
+            String mainResumed = played(MAIN_1080, PlaylistTest.media(49831, 49831, "live", "live"));
+            assertTrue("returning to live on a renumbered rendition after main played ads stamps source-live cue at 49831",
+                    mainResumed.contains("ID=\"source-live-49831\",CLASS=\"twitch-stream-source\""));
+
+            // Real multi-segment sliding window mid-roll rescue: live 1000..1005 -> ad at 1006 -> backup 1001..1006 (lagging, waits!)
+            // -> next poll backup 1002..1007 -> stamps source-live-1007 & DISCONTINUITY at 1007 (NOT at oldest 1002!).
+            reset();
+            asked.clear();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            played(MAIN_1080, PlaylistTest.media(1000, 1000, "live", "live", "live", "live", "live", "live"));
+            // Mid-roll starts at 1006; no backup ready yet -> adServed=true, served=1006, first=1001.
+            assertTrue(played(MAIN_1080, PlaylistTest.media(1001, 1001, "live", "live", "live", "live", "live", "Amazon|1")).contains("Amazon"));
+            StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil = 0;
+            StitchedAds.RENDITIONS.get(MAIN_1080).stream.refused.clear();
+            // Backup opens at 1001..1006 (still at served=1006, no segment >= 1007 yet): does NOT burn adServed on old segment 1001!
+            answers.put("gql:mobile_feed", token("FEED"));
+            answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            answers.put(FEED_1080, PlaylistTest.media(20, 1001, "live", "live", "live", "live", "live", "live"));
+            String laggingRescue = played(MAIN_1080, PlaylistTest.media(1001, 1001, "live", "live", "live", "live", "live", "Amazon|1"));
+            assertFalse("lagging backup does not prematurely burn live cue on stale segment 1001", laggingRescue.contains("source-live-1001"));
+            // Next poll: backup advances to 1002..1007 -> stamps source-live-1007 right at the live transition!
+            answers.put(FEED_1080, PlaylistTest.media(21, 1002, "live", "live", "live", "live", "live", "live"));
+            String midrollRescued = played(MAIN_1080, PlaylistTest.media(1002, 1002, "live", "live", "live", "live", "Amazon|1", "Amazon|2"));
+            assertTrue("mid-roll rescue stamps live cue at served+1 (1007)", midrollRescued.contains("ID=\"source-live-1007\""));
+            assertFalse("mid-roll rescue never stamps live cue on oldest window segment 1002", midrollRescued.contains("ID=\"source-live-1002\""));
+
+            // Unnumbered preroll (0..5) -> numbered live jump (5000..5005) stamps both 5000 and live edge 5005.
+            reset();
+            asked.clear();
+            answers.clear();
+            played(USHER, MAIN_MASTER);
+            String preroll = StitchedAdsTest.captured(0, "site");
+            assertTrue(played(MAIN_1080, preroll).contains("Amazon"));
+            StitchedAds.RENDITIONS.get(MAIN_1080).stream.restUntil = 0;
+            StitchedAds.RENDITIONS.get(MAIN_1080).stream.refused.clear();
+            answers.put("gql:mobile_feed", token("FEED"));
+            answers.put(backupUsher("FEED"), "#EXT-X-STREAM-INF:BANDWIDTH=6995582,RESOLUTION=1920x1080,VIDEO=\"chunked\"\n" + FEED_1080 + "\n");
+            answers.put(FEED_1080, PlaylistTest.media(10, 5000, "live", "live", "live", "live", "live", "live"));
+            String jumped = played(MAIN_1080, preroll);
+            assertTrue(jumped.contains("ID=\"source-live-5000\""));
+            assertTrue("sequence jump also stamps live edge 5005 for IVS live-edge seek", jumped.contains("ID=\"source-live-5005\""));
+        } finally {
+            StitchedAds.openMillis = savedOpen;
+            slow = 0;
         }
     }
 

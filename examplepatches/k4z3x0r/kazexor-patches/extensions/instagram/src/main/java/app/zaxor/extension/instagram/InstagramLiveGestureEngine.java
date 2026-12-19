@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramLiveGestureEngine.java
 // Java / Android API 26+ / Real Window.Callback Pinch-Zoom, Gesture Guards, Reels Quota, External Browser & Shake-to-Hub
@@ -49,7 +45,7 @@ import java.lang.ref.WeakReference;
 import java.util.Locale;
 
 /**
- * Clean-room live runtime engine operating purely on public Android API 26+ primitives
+ * live runtime engine operating purely on public Android API 26+ primitives
  * (Window.Callback, ScaleGestureDetector, SensorManager, PackageManager, Resource Entry Names):
  * - Real Pinch-to-Zoom on media views
  * - Real Double-Tap Like & Swipe-to-Camera gesture blockers

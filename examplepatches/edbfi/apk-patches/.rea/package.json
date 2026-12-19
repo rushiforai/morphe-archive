@@ -2,7 +2,7 @@
   "private": true,
   "description": "rea, pinned and bumped by hand: just setup-rea installs it and restores its locked skill.",
   "dependencies": {
-    "node": "26.14.0",
+    "node": "26.15.1",
     "rea-agents": "7.0.0"
   },
   "allowScripts": {

@@ -67,6 +67,8 @@ public final class BankImportCore {
         /** Set only for entries of other accounts (a purchase typed into the wrong account). */
         public long accountId;
         public String accountName = "";
+        /** Entered by a schedule (dateEnteredFromSchedule set): YNAB enters it in the morning, the bank charges later. */
+        public boolean scheduled;
     }
 
     /**
@@ -256,6 +258,87 @@ public final class BankImportCore {
         for (Object[] s : scored) if (out.size() < limit) out.add((Decision) s[0]);
         return out;
     }
+
+    /** At most this many bank lines are offered as one YNAB entry (two tickets, three parts of one payment). */
+    public static final int GROUP_MAX = 3;
+
+    /**
+     * Bank lines that together are one YNAB entry typed as their sum (two monthly fees 100 + 100 entered as 200, two
+     * 4,40 tickets as 8,80): 2..GROUP_MAX booked lines of the same direction within MATCH_DAYS of the entry whose
+     * amounts add up exactly. The set with the nearest dates wins, then the smaller one; two different best sets
+     * (an equal score) give null, so a guess is never offered. Only offered in the review, never saved on its own.
+     */
+    public static List<Decision> sumGroup(Existing entry, List<Decision> free) {
+        List<Decision> pool = new ArrayList<>();
+        for (Decision d : free) {
+            if (d.row.pending || d.amount == 0 || (d.amount < 0) != (entry.amount < 0)) continue;
+            if (Math.abs(d.amount) >= Math.abs(entry.amount)) continue;
+            if (dayDistance(d.row.date, entry.date) > MATCH_DAYS) continue;
+            pool.add(d);
+        }
+        List<Decision> best = null;
+        int bestScore = Integer.MAX_VALUE;
+        boolean tie = false;
+        int n = pool.size();
+        for (int i = 0; i < n; i++) {
+            for (int j = i + 1; j < n; j++) {
+                long two = pool.get(i).amount + pool.get(j).amount;
+                if (two == entry.amount) {
+                    List<Decision> set = java.util.Arrays.asList(pool.get(i), pool.get(j));
+                    int score = groupScore(entry, set);
+                    if (score < bestScore) {
+                        best = set;
+                        bestScore = score;
+                        tie = false;
+                    } else if (score == bestScore) {
+                        tie = !sameAmounts(best, set) || tie;
+                    }
+                }
+                if (GROUP_MAX < 3) continue;
+                for (int k = j + 1; k < n; k++) {
+                    if (two + pool.get(k).amount != entry.amount) continue;
+                    List<Decision> set = java.util.Arrays.asList(pool.get(i), pool.get(j), pool.get(k));
+                    int score = groupScore(entry, set);
+                    if (score < bestScore) {
+                        best = set;
+                        bestScore = score;
+                        tie = false;
+                    } else if (score == bestScore) {
+                        tie = !sameAmounts(best, set) || tie;
+                    }
+                }
+            }
+        }
+        return tie || best == null ? null : new ArrayList<>(best);
+    }
+
+    /** The furthest date first (×10), then the number of lines: lower is better. */
+    private static int groupScore(Existing entry, List<Decision> set) {
+        int far = 0;
+        for (Decision d : set) far = Math.max(far, dayDistance(d.row.date, entry.date));
+        return far * 10 + set.size();
+    }
+
+    /**
+     * Two equally good sets of the same amounts (three 4,40 tickets for one 8,80 entry) differ only in which equal
+     * lines are taken: any of them is right, so it is not a tie.
+     */
+    private static boolean sameAmounts(List<Decision> a, List<Decision> b) {
+        if (a == null || a.size() != b.size()) return false;
+        List<Long> x = new ArrayList<>();
+        List<Long> y = new ArrayList<>();
+        for (Decision d : a) x.add(d.amount);
+        for (Decision d : b) y.add(d.amount);
+        java.util.Collections.sort(x);
+        java.util.Collections.sort(y);
+        return x.equals(y);
+    }
+
+    /**
+     * Two bank accounts mapped to the same YNAB account: a move between them ("Między Twoimi kontami") is +X on one
+     * and −X on the other, within INTERNAL_DAYS. In one YNAB account it changes nothing, so neither side is entered.
+     */
+    public static final int INTERNAL_DAYS = 2;
 
     /** A short, stable marker kept in the memo: it travels with the budget to every device. */
     public static String marker(BankRow row) throws Exception {

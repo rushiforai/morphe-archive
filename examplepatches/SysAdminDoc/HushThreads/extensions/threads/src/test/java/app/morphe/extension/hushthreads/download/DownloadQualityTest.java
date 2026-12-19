@@ -13,6 +13,7 @@
 package app.morphe.extension.hushthreads.download;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
@@ -334,6 +335,51 @@ public class DownloadQualityTest {
         assertEquals("xpv 360 ", RenditionPicker.tagTextOf("{\"vencode_tag\":\"xpv 360\",\"n\":1485,\"other\":\"999\"}"));
     }
 
+    /**
+     * An escaped quote inside a tag's string is part of the tag. Read as its end, the tag lost the
+     * 720 after it, and every quote after that was off by one.
+     */
+    @Test
+    public void escapesInsideTheEfgsStringsAreRead() {
+        String quoted = "{\"vencode_tag\":\"note \\\"x\\\" C3.720.dash\",\"duration_s\":1485}";
+        assertEquals("note \"x\" C3.720.dash ", RenditionPicker.tagTextOf(quoted));
+        assertEquals(720, RenditionPicker.qualityOf(withEfg(quoted)));
+        // A string that ends in an escaped backslash ends at the quote after it, so the next
+        // field's number never joins the tag.
+        assertEquals("path\\ ", RenditionPicker.tagTextOf("{\"a_tag\":\"path\\\\\",\"b\":\"1440\"}"));
+        assertEquals(0, RenditionPicker.qualityOf(withEfg("{\"a_tag\":\"path\\\\\",\"b\":\"1440\"}")));
+        // A quote escaped in a field that isn't a tag keeps the next tag's number its own.
+        assertEquals("C3.360.sve_sd ", RenditionPicker.tagTextOf(
+                "{\"title\":\"say \\\"q_tag\\\":\\\"1080\\\"\",\"vencode_tag\":\"C3.360.sve_sd\"}"));
+        // A four digit code point and a slash are read as what they stand for.
+        assertEquals("C3/1080 ", RenditionPicker.tagTextOf("{\"vencode_tag\":\"C3\\/\\u0031080\"}"));
+        // A string left open reads nothing more.
+        assertEquals("", RenditionPicker.tagTextOf("{\"vencode_tag\":\"C3.720 \\\"}"));
+    }
+
+    /** An array of numbers or bytes holds no address, so the walk skips it without boxing each element. */
+    @Test
+    public void arraysOfPrimitivesAreNeverWalked() {
+        for (Class<?> type : new Class<?>[]{byte[].class, int[].class, long[].class, char[].class, boolean[].class}) {
+            assertFalse(type.getSimpleName(), RenditionPicker.mayHoldText(type));
+        }
+        assertTrue(RenditionPicker.mayHoldText(String[].class));
+        assertTrue(RenditionPicker.mayHoldText(Object[].class));
+        assertTrue(RenditionPicker.mayHoldText(CharSequence[].class));
+        assertFalse("not an array", RenditionPicker.mayHoldText(String.class));
+
+        // A model with a decoded picture beside its addresses still gives up its addresses.
+        WithPixels model = new WithPixels();
+        assertEquals(Collections.singletonList(model.urls[0]), RenditionPicker.harvest(model, 3));
+    }
+
+    /** A media model holding a decoded picture and its address. */
+    static final class WithPixels {
+        final byte[] pixels = new byte[4 * 1024 * 1024];
+        final int[] samples = new int[1024];
+        final String[] urls = {IG + "frame.mp4?oh=1&oe=2"};
+    }
+
     /** A single file still beats an address that only might be one, whatever quality it states. */
     @Test
     public void aSingleFileBeatsAPlausibleAddressFirst() {
@@ -434,6 +480,44 @@ public class DownloadQualityTest {
         assertEquals("Rendition(720x1280, 2400kbps)",
                 new MediaSave.Rendition(IG + "z.mp4?oh=1&oe=2", 720, 1280, 2_400_000).toString());
         assertEquals("Rendition(size unknown)", MediaSave.Rendition.of(IG + "z.mp4").toString());
+    }
+
+    /**
+     * An address with no size marker used to rank as full size whatever the app said about it, so
+     * a 640 px copy beat a 750 px one only because the bigger one's address named its size.
+     */
+    @Test
+    public void aStatedSmallPictureNoLongerOutranksABiggerMarkedOne() {
+        String base = "https://scontent-lga3-1.cdninstagram.com/v/t51.2885-15/";
+        MediaSave.Rendition unmarked640 = new MediaSave.Rendition(base + "u_n.jpg?oh=1&oe=2", 640, 640, 0);
+        MediaSave.Rendition marked750 = new MediaSave.Rendition(base + "m_n.jpg?stp=dst-jpg_e35_s750x750_tt6&oh=2", 750, 750, 0);
+        assertSame(marked750, RenditionPicker.pickImage(Arrays.asList(unmarked640, marked750)));
+        assertSame(marked750, RenditionPicker.pickImage(Arrays.asList(marked750, unmarked640)));
+        assertEquals(RenditionPicker.TIER_PLAUSIBLE, RenditionPicker.imageTier(unmarked640));
+
+        // An unmarked copy that states nothing is still taken as full size, and one stated at full
+        // size still outranks every reduced copy.
+        MediaSave.Rendition unstated = MediaSave.Rendition.of(base + "f_n.jpg?oh=3&oe=4");
+        assertSame(unstated, RenditionPicker.pickImage(Arrays.asList(marked750, unstated)));
+        MediaSave.Rendition stated1440 = new MediaSave.Rendition(base + "g_n.jpg?oh=5&oe=6", 1440, 1440, 0);
+        assertSame(stated1440, RenditionPicker.pickImage(Arrays.asList(marked750, stated1440, unmarked640)));
+
+        // The marker is what the CDN serves: a copy stated at 1440x1800 behind s750x750 is a 750.
+        MediaSave.Rendition behind = new MediaSave.Rendition(base + "b_n.jpg?stp=dst-jpg_e35_s750x750_tt6&oh=7", 1440, 1800, 0);
+        assertEquals(750, RenditionPicker.imageSideOf(behind));
+        assertEquals(RenditionPicker.TIER_PLAUSIBLE, RenditionPicker.imageTier(behind));
+        MediaSave.Rendition stated1080 = new MediaSave.Rendition(base + "h_n.jpg?oh=8&oe=9", 1080, 1350, 0);
+        assertSame(stated1080, RenditionPicker.pickImage(Arrays.asList(behind, stated1080)));
+
+        // Sizes read as the long side everywhere: a p1080x1350 marker and a 1080x1350 stated size
+        // are both 1350, and a 750x1000 is under full size by its long side too.
+        assertEquals(1350, RenditionPicker.imageSideOf(base + "p1080x1350/x_n.jpg?oh=1"));
+        assertEquals(1350, RenditionPicker.imageSideOf(stated1080));
+        MediaSave.Rendition portrait = new MediaSave.Rendition(base + "p_n.jpg?oh=10", 750, 1000, 0);
+        assertEquals(RenditionPicker.TIER_PLAUSIBLE, RenditionPicker.imageTier(portrait));
+        assertSame(portrait, RenditionPicker.pickImage(Arrays.asList(unmarked640, portrait)));
+        assertEquals(base + "p1080x1350/x_n.jpg?oh=1", RenditionPicker.bestOf(Arrays.asList(
+                base + "s1080x1080/y_n.jpg?oh=1", base + "p1080x1350/x_n.jpg?oh=1"), false));
     }
 
     // ---- Reading an object whose field names aren't known ------------------------------------------

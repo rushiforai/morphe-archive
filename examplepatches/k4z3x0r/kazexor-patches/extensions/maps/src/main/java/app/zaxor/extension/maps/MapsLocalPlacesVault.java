@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/maps/src/main/java/app/zaxor/extension/maps/MapsLocalPlacesVault.java
-// Java / Android API 26+ / 100% Clean-Room Offline Saved Places, Home/Work 1-Tap, Vietnamese Diacritic Search & Local Visit Timeline
+// Java / Android API 26+ / Offline Saved Places, Home/Work 1-Tap, Vietnamese Diacritic Search & Local Visit Timeline
 
 package app.zaxor.extension.maps;
 
@@ -46,7 +42,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 100% clean-room KazeXor on-device Saved Places Vault, Home/Work 1-tap routing shortcuts,
+ * KazeXor on-device Saved Places Vault, Home/Work 1-tap routing shortcuts,
  * Vietnamese diacritic-insensitive instant search, and opt-in Local Visit Timeline.
  *
  * <p>Zero Google account dependency, zero cloud upload, zero external storage permission.

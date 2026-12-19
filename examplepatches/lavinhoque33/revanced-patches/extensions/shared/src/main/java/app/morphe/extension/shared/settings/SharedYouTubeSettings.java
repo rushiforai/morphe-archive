@@ -36,8 +36,8 @@ public class SharedYouTubeSettings extends BaseSettings {
     public static final StringSetting PATCHES_UPDATE_NOTICE = new StringSetting(
             "revanced_patches_update_notice",
             app.morphe.extension.shared.patches.PatchesUpdateData.defaultChannel(PatchStatus.PatchVersion()));
-    public static final LongSetting PATCHES_UPDATE_LAST_CHECK = new LongSetting(
-            "revanced_patches_update_last_check", 0L, false, false);
+    public static final StringSetting PATCHES_UPDATE_LAST_AUTOMATIC_CHECK = new StringSetting(
+            "revanced_patches_update_last_automatic_check", "", false, false);
     public static final StringSetting PATCHES_UPDATE_SKIPPED_VERSIONS = new StringSetting(
             "revanced_patches_update_skipped_versions", "", false, false);
 

@@ -68,6 +68,12 @@ final class PlusTheme {
             super(context, alertTheme(context));
         }
 
+        /** [material]: the Material dialog look of "To review" and Enable Banking also in a Holo screen (light mode). */
+        Alert(Context context, boolean material) {
+            super(context, material ? (isNight(context) ? android.R.style.Theme_Material_Dialog_Alert
+                : android.R.style.Theme_Material_Light_Dialog_Alert) : alertTheme(context));
+        }
+
         @Override public AlertDialog create() {
             AlertDialog dialog = super.create();
             prepareDialog(dialog.getWindow(), getContext());

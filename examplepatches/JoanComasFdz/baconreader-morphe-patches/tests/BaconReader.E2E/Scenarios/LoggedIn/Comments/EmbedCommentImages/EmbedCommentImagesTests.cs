@@ -14,16 +14,17 @@ namespace BaconReader.E2E.Scenarios.LoggedIn.Comments;
 
 /// <summary>
 /// "Embed comment images": BaconReader shows the images, GIFs and videos of comments and post texts under the text, and
-/// plays the videos in place. A tap switches an image between full width and 200×200, a double tap opens it in full
-/// screen, a long press saves it to Downloads/BaconReader, and a pinch there, even one whose first finger rests, saves
-/// nothing. In a Reddit gallery or an Imgur album, a long press asks "Download this media file?", unless "Long press to
-/// download" is off. An Imgur album shows one image at a time, swiped sideways, with
-/// its place in the album over it. A bare YouTube link shows its video's channel and title, from YouTube's oEmbed, and,
-/// with "Show YouTube thumbnails" on, the video's thumbnail drawn in the text under it. Left out: a playlist, whose
-/// thumbnail the patch takes from oEmbed's answer only at an https address, which the fake's plain HTTP isn't. A bare X
-/// or Bluesky link shows the post in its place: its author, @handle and date, its text, and its first photo or video
-/// still, drawn in the text. An emote is drawn in the text too, whatever "Show images" says: Reddit sends one placeholder
-/// for every emote, so a Snoomoji's GIF comes from its name and a subreddit's emote shows the placeholder.
+/// plays the videos in place. A downloaded image that can't be read is deleted and loaded from Reddit again. A tap
+/// switches an image between full width and 200×200, a double tap opens it in full screen, a long press saves it to
+/// Downloads/BaconReader, and a pinch there, even one whose first finger rests, saves nothing. In a Reddit gallery or
+/// an Imgur album, a long press asks "Download this media file?", unless "Long press to download" is off. An Imgur
+/// album shows one image at a time, swiped sideways, with its place in the album over it. A bare YouTube link shows its
+/// video's channel and title, from YouTube's oEmbed, and, with "Show YouTube thumbnails" on, the video's thumbnail
+/// drawn in the text under it. Left out: a playlist, whose thumbnail the patch takes from oEmbed's answer only at an
+/// https address, which the fake's plain HTTP isn't. A bare X or Bluesky link shows the post in its place: its author,
+/// @handle and date, its text, and its first photo or video still, drawn in the text. An emote is drawn in the text
+/// too, whatever "Show images" says: Reddit sends one placeholder for every emote, so a Snoomoji's GIF comes from its
+/// name and a subreddit's emote shows the placeholder.
 /// </summary>
 public sealed class EmbedCommentImagesTests : BaseE2E
 {
@@ -46,6 +47,8 @@ public sealed class EmbedCommentImagesTests : BaseE2E
           And the post "Media thread" has a comment by u/e2e_gifster with only a GIF
           And the post "Media thread" has a comment "Two pictures" with 2 different images
           And the post "Media thread" has a comment "Mine and a link" with an image and a link to another image
+          And the post "Media thread" has a comment "Damaged download" with an image
+          And Reddit answers the image of the comment "Damaged download" with a damaged file the first time
           And the post "Media thread" has a comment "Here is a video" with a video
           And the post "Media thread" has a comment "Here is a video link" with a link to a video
           And the post "Media thread" has a comment "Just text"
@@ -170,6 +173,11 @@ public sealed class EmbedCommentImagesTests : BaseE2E
           # Both show, once each: the image uploaded in the comment and the image the link points to.
           Then the comment "Mine and a link" shows 2 images
           And the comment "Mine and a link" shows no picture twice
+          When I scroll to the comment "Damaged download"
+          # The patch downloads the image, can't read the file, deletes it and loads the image from Reddit again.
+          Then the comment "Damaged download" shows 1 image
+          # On the setup page: the fake Reddit records what BaconReader asked for.
+          And Reddit served the image of the comment "Damaged download" twice
           When I scroll to the comment "Here is a video"
           Then the comment "Here is a video" shows a video
           # "Full width by default" is off: the video's preview starts at up to 200×200.
@@ -419,6 +427,8 @@ public sealed class EmbedCommentImagesTests : BaseE2E
         Reddit.ThePost("Media thread").HasACommentByWithOnlyAGif("e2e_gifster");
         Reddit.ThePost("Media thread").HasACommentWithDifferentImages("Two pictures", 2);
         Reddit.ThePost("Media thread").HasACommentWithAnImageAndALinkToAnotherImage("Mine and a link");
+        Reddit.ThePost("Media thread").HasACommentWithAnImage("Damaged download");
+        Reddit.AnswersTheImageOfTheCommentWithADamagedFileTheFirstTime("Damaged download");
         Reddit.ThePost("Media thread").HasACommentWithAVideo("Here is a video");
         Reddit.ThePost("Media thread").HasACommentWithALinkToAVideo("Here is a video link");
         Reddit.ThePost("Media thread").HasAComment("Just text");
@@ -680,6 +690,19 @@ public sealed class EmbedCommentImagesTests : BaseE2E
         var mineAndALinkPictures = await Phone.BaconReader.Detail.Comments.ReadPicturesAsync("Mine and a link");
         Asserting.That(mineAndALink).ShowsImages(2);
         Asserting.That(mineAndALinkPictures).ShowsNoPictureTwice();
+
+        // When
+        await Phone.BaconReader.Detail.Comments.ScrollToCommentAsync("Damaged download");
+        await Phone.BaconReader.Detail.Comments.WaitUntilMediaShownAsync("Damaged download");
+        await Reddit.WaitUntilTheImageOfTheCommentIsServedTwiceAsync("Damaged download");
+
+        // Then
+        // The patch downloads the image, can't read the file, deletes it and loads the image from Reddit again.
+        var damagedDownload = await Phone.BaconReader.Detail.Comments.ReadAsync("Damaged download");
+        // On the setup page: the fake Reddit records what BaconReader asked for.
+        var damagedDownloadImage = Reddit.ReadRequestsForTheImageOfTheComment("Damaged download");
+        Asserting.That(damagedDownload).ShowsImages(1);
+        Asserting.That(damagedDownloadImage).ServedTwice();
 
         // When
         await Phone.BaconReader.Detail.Comments.ScrollToCommentAsync("Here is a video");

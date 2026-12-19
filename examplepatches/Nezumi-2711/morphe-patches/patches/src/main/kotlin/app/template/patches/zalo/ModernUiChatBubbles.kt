@@ -12,6 +12,8 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val CHAT_ROW = "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;"
@@ -36,16 +38,19 @@ internal fun hookBubbles(row: List<MutableMethod>): List<MutableMethod> {
     edited += hookSizeGetter(row.one("getDefaultBubblePaddingTop", emptyList(), "I"), "paddingTop")
     edited += hookSizeGetter(row.one("getDefaultBubblePaddingBottom", emptyList(), "I"), "paddingBottom")
     edited += hookMaxWidth(row.one("getBubbleMaxWidth", emptyList(), "I"))
+    edited += hookMinWidth(row.one("getBubbleMinWidth", emptyList(), "I"))
     edited += hookMarginTop(row.one("getBubbleMarginTop", emptyList(), "I"))
     edited += hookMarginBottom(row.one("getBubbleMarginBottom", emptyList(), "I"))
 
     val caption = mutableClassDefBy(CHAT_ROW_HAS_CAPTION).methods.toList()
+    edited += hookTextWidth(caption.one("i2", listOf(MESSAGE, GROUPING, "I"), "V"))
     edited += hookSentTextPaint(caption.one("y2", listOf(MESSAGE, STRING, "I", "Z"), "Lhl4;"))
 
     // Phase 2: runs.
     edited += hookAvatarRule(row.one("y", listOf(MESSAGE, GROUPING), "Z"))
     edited += hookAvatarRebindCheck(row.one("L", listOf(MESSAGE, GROUPING), "Z"))
     edited += hookAvatarPosition(row.one("l1", listOf("I", "Z"), "V"))
+    edited += hookChipPosition(row.one("l1", listOf("I", "Z"), "V"))
     edited += hookSenderName(row.one("e0", listOf(CANVAS, "Z"), "V"))
     edited += hookReplyCard(row.one("Q", listOf(CANVAS), "V"))
     return edited
@@ -131,6 +136,59 @@ private fun hookMaxWidth(method: MutableMethod): MutableMethod {
         invoke-virtual {p0}, $CHAT_ROW->getWidthMeasurement()I
         move-result v1
         invoke-static {p0, v0, v1}, $MODERN_CHAT->maxWidth(${VIEW}II)I
+        move-result v0
+        if-ltz v0, :stock
+        return v0
+        """,
+    )
+    return method
+}
+
+/**
+ * `ChatRowHasCaption.i2`: the `iput` of the text width (`C7`) goes through the extension, which drops
+ * Zalo's 60dp floor under a plain text row. The value register is reused for the call.
+ */
+private fun hookTextWidth(method: MutableMethod): MutableMethod {
+    val instructions = method.implementation!!.instructions.toList()
+    val stores = instructions.withIndex().filter { (_, instruction) ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        instruction.opcode == Opcode.IPUT && reference?.name == "C7" && reference.definingClass == CHAT_ROW_HAS_CAPTION
+    }
+    check(stores.size == 1) { "ChatRowHasCaption.i2: C7 store not found once" }
+    val (index, store) = stores.single()
+    val value = (store as TwoRegisterInstruction).registerA
+    check(value < 16) { "ChatRowHasCaption.i2: C7 value register too high" }
+    method.addInstructions(
+        index,
+        """
+        invoke-static {p0, v$value}, $MODERN_CHAT->textWidth(${VIEW}I)I
+        move-result v$value
+        """,
+    )
+    return method
+}
+
+/**
+ * `getBubbleMinWidth()`: Zalo's special minimums (`W1`, `J5`, `K5`, `p2`) keep the stock value, so the
+ * extension is only asked when none of them is set.
+ */
+private fun hookMinWidth(method: MutableMethod): MutableMethod {
+    check(method.implementation!!.registerCount >= 2) { "ChatRow.getBubbleMinWidth: no free register" }
+    method.prologue(
+        """
+        iget-boolean v0, p0, $CHAT_ROW->W1:Z
+        if-nez v0, :stock
+        iget-boolean v0, p0, $CHAT_ROW->J5:Z
+        if-nez v0, :stock
+        iget-boolean v0, p0, $CHAT_ROW->K5:Z
+        if-nez v0, :stock
+        iget-boolean v0, p0, $CHAT_ROW->p2:Z
+        if-nez v0, :stock
+        invoke-virtual {p0}, $CHAT_ROW->getBubbleStyle()I
+        move-result v0
+        if-nez v0, :stock
+        ${chatMode("v0")}
+        invoke-static {p0, v0}, $MODERN_CHAT->minWidth(${VIEW}I)I
         move-result v0
         if-ltz v0, :stock
         return v0
@@ -287,6 +345,34 @@ private fun hookAvatarRebindCheck(method: MutableMethod): MutableMethod {
     // p0, p1, p2 are this, the message and the grouping state.
     method.replaceInstruction(index, "invoke-virtual {p0, p1, p2}, $CHAT_ROW->y($MESSAGE$GROUPING)Z")
     method.addInstruction(index + 1, "move-result v$target")
+    return method
+}
+
+/**
+ * `ChatRow.l1(int, boolean)` stores the reaction control's left edge (`ff4.a`). Right after that `iput`
+ * the extension may replace the value (received rows anchor it to the bubble's left edge); the value
+ * register is dead there, so it carries the call.
+ */
+private fun hookChipPosition(method: MutableMethod): MutableMethod {
+    val instructions = method.implementation!!.instructions.toList()
+    val stores = instructions.withIndex().filter { (_, instruction) ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        instruction.opcode == Opcode.IPUT && reference?.name == "a" && reference.definingClass == "Lff4;" &&
+            reference.type == "I"
+    }
+    check(stores.size == 1) { "ChatRow.l1: ff4.a store not found once" }
+    val (index, store) = stores.single()
+    val value = (store as TwoRegisterInstruction).registerA
+    val chip = store.registerB
+    check(value < 16 && chip < 16) { "ChatRow.l1: ff4.a registers too high" }
+    method.addInstructions(
+        index + 1,
+        """
+        invoke-static {p0, v$value}, $MODERN_FOOTER->chipLeft(${VIEW}I)I
+        move-result v$value
+        iput v$value, v$chip, Lff4;->a:I
+        """,
+    )
     return method
 }
 

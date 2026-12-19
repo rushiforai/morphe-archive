@@ -50,7 +50,9 @@ public class BaseSettings {
 
     public static final BooleanSetting SETTINGS_SEARCH_HISTORY = new BooleanSetting("revanced_settings_search_history", TRUE, true);
     public static final BooleanSetting SHOW_SLIDER_SUMMARIES = new BooleanSetting("revanced_settings_show_slider_summaries", TRUE);
-    public static final StringSetting SETTINGS_SEARCH_ENTRIES = new StringSetting("revanced_settings_search_entries", "", true);
+    // Recent queries are local to the app and are not part of a settings export.
+    public static final StringSetting SETTINGS_SEARCH_ENTRIES =
+            new StringSetting("revanced_settings_search_entries", "", true, false);
 
     // Shared by all color preferences, without a preference row or import/export entry.
     public static final StringSetting SETTINGS_COLOR_HISTORY =

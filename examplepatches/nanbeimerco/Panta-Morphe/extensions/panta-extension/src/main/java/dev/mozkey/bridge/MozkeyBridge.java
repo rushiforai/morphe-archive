@@ -85,6 +85,8 @@ public final class MozkeyBridge {
                 Log.w(TAG, "nativeBindMeltype unavailable in libmozkey.so", e);
             }
             prepareZenz(context, dir);
+            StockEngine.storeDefaults(context);
+            StockEngine.probeIfAsked(context);
         }
     }
 

@@ -94,10 +94,12 @@ if (INAPP) {
   ext.snapCat = snapCat;
   ext.availLive = k => (ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
   override("classicParentsOk", k => (ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
-  window.morpheAvailability = map => {
-    const shown = k => [ext.availLive(k), classicParentsOk(k)].join();
+  // (why: what holds each locked row locked now, list-needs.js liveNeeds; a lock whose reason changed is drawn again)
+  window.morpheAvailability = (map, why) => {
+    const shown = k => [ext.availLive(k), classicParentsOk(k), JSON.stringify(ext.liveWhy[k])].join();
     const before = {}; for (const mk in map) { const k = ext.editorKey(mk); if (k in ext.liveAvail) before[k] = shown(k); }
     for (const mk in map) { const k = ext.editorKey(mk); if (k in ext.liveAvail) ext.liveAvail[k] = map[mk]; }
+    if (why) { ext.liveWhy = {}; for (const mk in why) ext.liveWhy[ext.editorKey(mk)] = why[mk]; }
     snapCat();
     const changed = Object.keys(before).some(k => before[k] !== shown(k));
     if (changed) afterGlides(commitAnswer); // (arrives a moment after the change: the control's glide lands first, and a running animation of the preview carries on, list.js)

@@ -136,7 +136,8 @@ public final class AppTrafficUsage {
     }
     static void addSettings(LinearLayout root,Activity a){
         Switch toggle=new Switch(a);toggle.setText("アプリの通信量を記録する");toggle.setChecked(enabled(a));root.addView(toggle);
-        toggle.setOnCheckedChangeListener((v,on)->{Context app=a.getApplicationContext();app.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config",0).edit().putBoolean(ENABLED,on).apply();if(on)start(app);else stopSampler();IO.execute(()->{flushFeatureBytes(app);data(app).edit().remove("rx").remove("tx").remove("baselineRx").remove("baselineTx").apply();if(on)sample(app);});});
+        SettingsProfiles.markExternalSetting(toggle,"row.appTraffic.record",toggle.isChecked(),false,false,false);
+        toggle.setOnCheckedChangeListener((v,on)->{Context app=a.getApplicationContext();app.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config",0).edit().putBoolean(ENABLED,on).apply();SettingsProfiles.observeRowValue("row.appTraffic.record",on);if(on)start(app);else stopSampler();IO.execute(()->{flushFeatureBytes(app);data(app).edit().remove("rx").remove("tx").remove("baselineRx").remove("baselineTx").apply();if(on)sample(app);});});
         Button button=new Button(a);button.setText("通信量の記録を見る");button.setOnClickListener(v->show(a));root.addView(button);
         TextView help=new TextView(a);help.setText("初期OFF。ONにすると、アプリ全体の受信・送信を日別に最大93日記録します。URLや本文は保存しません。Wi-Fiとモバイルの合算です。記録開始時には、前回の再起動以降にアプリUIDが使った累計を参考値として表示します。別途、一覧画像・リンクカード・動画／GIFサムネイルなどHaiagaru側で取得した本文量を機能別に目安表示します。通信ヘッダーやChMate標準機能の通信は機能別内訳に含まれません。通常は約1分ごとに計測し、画面再開時の追加計測も60秒に1回までに制限します。機能別データはまとめて保存します。日付をまたぐ分は計測日に計上します。再起動やカウンターのリセットをまたぐ通信は分割できません。VPN・共有UIDなどによりAndroid設定値と差が出る場合があります。保存容量とは別です。");root.addView(help);
     }

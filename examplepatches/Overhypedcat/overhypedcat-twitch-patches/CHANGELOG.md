@@ -1,3 +1,69 @@
+## [4.10.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2...v4.10.3) (2026-12-18)
+
+### Bug Fixes
+
+* switching the quality unlock off brings the stream back to Twitch's own qualities ([1e20fdc](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/1e20fdce4c75dd063a8d47bb4c75394142a4c052))
+
+## [4.10.3-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2...v4.10.3-dev.1) (2026-12-18)
+
+### Bug Fixes
+
+* switching the quality unlock off brings the stream back to Twitch's own qualities ([1e20fdc](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/1e20fdce4c75dd063a8d47bb4c75394142a4c052))
+
+## [4.10.2](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.1...v4.10.2) (2026-12-18)
+
+### Bug Fixes
+
+* switching the quality unlock on asks for the stream through the VPN while it plays, and reloads it only when that offers more ([4f99fd7](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/4f99fd731771c655e2d404f3f36a589a3b38ba89))
+* switching the quality unlock on no longer fails with a TLS error through the VPN ([e9764e2](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/e9764e236bfefd16eaa7614739680caefe94659e))
+* the debug log shows where the quality unlock's connections through the VPN fail ([0bed431](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/0bed43146e92925178d4990811af0d1ec4595d80))
+* the quality unlock looks Twitch's servers up as seen from the VPN and tries every address ([ed4517d](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/ed4517d8a8556fec73106a6169a723c5c485f496))
+* the quality unlock looks up Twitch's host names with the phone's own DNS ([06b02ea](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/06b02ead438b1068d231dc0d12bad9fff7da414a))
+* the quality unlock no longer times out when the VPN's own DNS server stops answering ([77da3d4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/77da3d4f0adb4487f1f88a2e46bc2cc5144cdc16))
+* the quality unlock's TLS through the VPN uses the system's own TLS library ([a8874af](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/a8874af20204d6d43efa58383ea838f03e07b8bf))
+
+## [4.10.2-dev.7](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2-dev.6...v4.10.2-dev.7) (2026-12-18)
+
+### Bug Fixes
+
+* the quality unlock looks Twitch's servers up as seen from the VPN and tries every address ([ed4517d](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/ed4517d8a8556fec73106a6169a723c5c485f496))
+
+## [4.10.2-dev.6](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2-dev.5...v4.10.2-dev.6) (2026-12-18)
+
+### Bug Fixes
+
+* the quality unlock's TLS through the VPN uses the system's own TLS library ([a8874af](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/a8874af20204d6d43efa58383ea838f03e07b8bf))
+
+## [4.10.2-dev.5](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2-dev.4...v4.10.2-dev.5) (2026-12-18)
+
+### Bug Fixes
+
+* the debug log shows where the quality unlock's connections through the VPN fail ([0bed431](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/0bed43146e92925178d4990811af0d1ec4595d80))
+
+## [4.10.2-dev.4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2-dev.3...v4.10.2-dev.4) (2026-12-18)
+
+### Bug Fixes
+
+* the quality unlock looks up Twitch's host names with the phone's own DNS ([06b02ea](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/06b02ead438b1068d231dc0d12bad9fff7da414a))
+
+## [4.10.2-dev.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2-dev.2...v4.10.2-dev.3) (2026-12-18)
+
+### Bug Fixes
+
+* switching the quality unlock on no longer fails with a TLS error through the VPN ([e9764e2](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/e9764e236bfefd16eaa7614739680caefe94659e))
+
+## [4.10.2-dev.2](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.2-dev.1...v4.10.2-dev.2) (2026-12-18)
+
+### Bug Fixes
+
+* the quality unlock no longer times out when the VPN's own DNS server stops answering ([77da3d4](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/77da3d4f0adb4487f1f88a2e46bc2cc5144cdc16))
+
+## [4.10.2-dev.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.1...v4.10.2-dev.1) (2026-12-18)
+
+### Bug Fixes
+
+* switching the quality unlock on asks for the stream through the VPN while it plays, and reloads it only when that offers more ([4f99fd7](https://github.com/Overhypedcat/overhypedcat-twitch-patches/commit/4f99fd731771c655e2d404f3f36a589a3b38ba89))
+
 ## [4.10.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/compare/v4.10.0...v4.10.1) (2026-12-17)
 
 ### Bug Fixes

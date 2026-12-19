@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.0.0-dev.5",
+  "version": "2.0.0-dev.6",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -1087,7 +1087,7 @@
     },
     {
       "name": "Modern UI",
-      "description": "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. Each part can be turned off.",
+      "description": "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden. Each part can be turned off.",
       "default": false,
       "category": null,
       "compatiblePackages": [

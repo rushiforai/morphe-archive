@@ -136,6 +136,12 @@ final class BankImportStore {
         return tilde > 0 ? last.substring(0, tilde) : last.replace(".ynab4", "");
     }
 
+    /** The visible account with exactly this name (case ignored), or null. */
+    Account accountNamed(String name) {
+        for (Account a : accounts()) if (a.name != null && a.name.trim().equalsIgnoreCase(name.trim())) return a;
+        return null;
+    }
+
     List<Account> accounts() {
         List<Account> out = new ArrayList<>();
         try (Cursor c = db.rawQuery("SELECT _id, guid, name, onBudget FROM accountTable WHERE deleted=0 AND hidden=0 ORDER BY sequence, name", null)) {
@@ -203,6 +209,35 @@ final class BankImportStore {
         try (Cursor c = db.rawQuery("SELECT name FROM categoryTable WHERE _id = ?", new String[] {Long.toString(id)})) {
             return c.moveToFirst() ? c.getString(0) : "?";
         }
+    }
+
+    /**
+     * What a payee rule ("Remember the rule" in the form) fills in for this payee: {category, account}, each null when
+     * the rule does not set it; null when no rule matches. Shown under the bank-name rule so the chain is visible.
+     */
+    String[] payeeRule(String payee) {
+        if (payee == null || payee.trim().isEmpty()) return null;
+        String category = null, account = null;
+        try (Cursor c = db.rawQuery(categoryQuery(), new String[] {payee})) {
+            int rule = c.getColumnIndex("cb_remember");
+            if (rule >= 0 && c.moveToFirst() && c.getInt(rule) == 1) category = categoryName(c.getLong(0));
+        } catch (RuntimeException ignored) {
+            // No rule support in this build: nothing to show.
+        }
+        try {
+            String sql = (String) Class.forName("org.classicbudget.patch.AccountSuggest").getMethod("payeeSql").invoke(null);
+            try (Cursor c = db.rawQuery(sql, new String[] {payee})) {
+                int rule = c.getColumnIndex("cb_remember");
+                if (rule >= 0 && c.moveToFirst() && c.getInt(rule) == 1) {
+                    try (Cursor a = db.rawQuery("SELECT name FROM accountTable WHERE _id = ?", new String[] {Long.toString(c.getLong(0))})) {
+                        if (a.moveToFirst()) account = a.getString(0);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+            // Account part is optional.
+        }
+        return category == null && account == null ? null : new String[] {category, account};
     }
 
     /** Payee rule first, then the category last used with this payee (the Plus/original suggestion). */
@@ -380,7 +415,8 @@ final class BankImportStore {
     private void readExisting(List<BankImportCore.Existing> out, String filter, String[] args) {
         String sql = "SELECT t._id, t.date, t.amount, t.memo, t.deleted, t.cleared, p.name,"
             + " (t.targAccountId>0 OR COALESCE(t.transferGuid,'')!=''),"
-            + " EXISTS (SELECT 1 FROM txnTable ch WHERE ch.parentId=t._id AND ch.deleted=0), a.name, t.categoryId"
+            + " EXISTS (SELECT 1 FROM txnTable ch WHERE ch.parentId=t._id AND ch.deleted=0), a.name, t.categoryId,"
+            + " t.dateEnteredFromSchedule IS NOT NULL"
             + " FROM txnTable t LEFT JOIN payeeTable p ON p._id=t.payeeId"
             + " LEFT JOIN accountTable a ON a._id=t.targAccountId"
             + " WHERE t.accountId=? AND t.parentId IS NULL" + filter;
@@ -398,6 +434,7 @@ final class BankImportStore {
                 if (e.transfer && !c.isNull(9)) e.payee = "Transfer : " + c.getString(9);
                 e.split = c.getInt(8) != 0;
                 e.categoryId = c.getLong(10);
+                e.scheduled = c.getInt(11) != 0;
                 e.adjustment = BankImportCore.isAdjustmentPayee(e.payee);
                 // The original stores signed amounts; dates are YYYY-MM-DD.
                 if (e.date != null && e.date.length() >= 10) {
@@ -484,6 +521,17 @@ final class BankImportStore {
         long categoryId;
         /** != null: the same purchase typed into another account; removed there once this line is saved here. */
         BankImportCore.Existing moveFrom;
+        /**
+         * Other bank lines of the same YNAB entry (matchId), typed there as their sum: their markers go into that
+         * entry in this one write; its amount must equal the sum of all lines and stays unchanged.
+         */
+        final List<BankImportCore.Decision> together = new ArrayList<>();
+
+        long total() {
+            long sum = decision.amount;
+            for (BankImportCore.Decision d : together) sum += d.amount;
+            return sum;
+        }
     }
 
     static final class Result {
@@ -510,7 +558,17 @@ final class BankImportStore {
                 || (decision.action != BankImportCore.Action.STALE && units(decision.row.amount, decision.row.currency) != decision.amount)) {
                 throw new EnableBankingCore.BankException(tr("Refresh the review and check the transaction currency and amount.", "Odśwież przegląd i sprawdź walutę oraz kwotę operacji."));
             }
-            if ((w.matchId > 0 && !matches.add(w.matchId)) || (w.schedule != null && !schedules.add(w.schedule.id))
+            boolean repeated = false;
+            for (BankImportCore.Decision other : w.together) {
+                if (other.action != BankImportCore.Action.NEW || units(other.row.amount, other.row.currency) != other.amount) {
+                    throw new EnableBankingCore.BankException(tr("Refresh the review and check the transaction currency and amount.", "Odśwież przegląd i sprawdź walutę oraz kwotę operacji."));
+                }
+                repeated |= other.marker.isEmpty() || !markers.add(other.marker);
+            }
+            if (!w.together.isEmpty() && (w.matchId <= 0 || w.schedule != null || w.transferAccount != null || w.fixFrom != null)) {
+                throw new EnableBankingCore.BankException(tr("Choose the grouped transactions again.", "Wybierz ponownie operacje połączone razem."));
+            }
+            if (repeated || (w.matchId > 0 && !matches.add(w.matchId)) || (w.schedule != null && !schedules.add(w.schedule.id))
                 || (!w.decision.marker.isEmpty() && !markers.add(w.decision.marker))) {
                 throw new EnableBankingCore.BankException(tr("Several selected transactions point to the same entry or schedule. Choose one match.", "Kilka wybranych operacji wskazuje ten sam wpis lub zlecenie. Wybierz jedno połączenie."));
             }
@@ -544,6 +602,7 @@ final class BankImportStore {
                 try {
                     Set<?> touched = saveOne(w);
                     result.saved.add(w.decision);
+                    result.saved.addAll(w.together);
                     if (touched != null) categories.addAll(touched);
                     if (w.decision.action == BankImportCore.Action.STALE) result.removed++;
                     else if (w.decision.updatesHold(w.matchId)) result.updated++;
@@ -653,11 +712,17 @@ final class BankImportStore {
         // The review may remain open across several saves. Recheck the bank ID before every creation or link.
         if (w.decision.action != BankImportCore.Action.UPDATE && w.decision.action != BankImportCore.Action.STALE
             && !w.decision.updatesHold(w.matchId)) {
-            String booked = w.decision.marker;
-            String pending = booked.substring(0, booked.length() - 1) + "~]";
-            try (Cursor c = db.rawQuery("SELECT 1 FROM txnTable WHERE accountId=? AND (instr(memo,?)>0 OR instr(memo,?)>0) LIMIT 1",
-                new String[]{Long.toString(w.accountId), booked, pending})) {
-                if (c.moveToFirst()) throw new EnableBankingCore.BankException(tr("This transaction is already in the register. Refresh the download.", "Ta operacja jest już w rejestrze. Odśwież pobranie."));
+            List<String> written = new ArrayList<>();
+            written.add(w.decision.marker);
+            for (BankImportCore.Decision other : w.together) written.add(other.marker);
+            for (String booked : written) {
+                String pending = booked.substring(0, booked.length() - 1) + "~]";
+                // A deleted entry is not a duplicate: "Add again" for a transaction deleted in YNAB writes it anew (the
+                // review only offers that after the person chose it; until then the plan keeps it out).
+                try (Cursor c = db.rawQuery("SELECT 1 FROM txnTable WHERE accountId=? AND deleted=0 AND (instr(memo,?)>0 OR instr(memo,?)>0) LIMIT 1",
+                    new String[]{Long.toString(w.accountId), booked, pending})) {
+                    if (c.moveToFirst()) throw new EnableBankingCore.BankException(tr("This transaction is already in the register. Refresh the download.", "Ta operacja jest już w rejestrze. Odśwież pobranie."));
+                }
             }
         }
         if (w.matchId > 0) {
@@ -686,7 +751,8 @@ final class BankImportStore {
             if (((Integer) no(state, "d")) != 0) throw new EnableBankingCore.BankException(tr("The entry is already reconciled; not deleting it.", "Wpis jest już uzgodniony; nie usuwam."));
             mode = DELETE;
         } else if (w.decision.updatesHold(w.matchId)) {
-            // The pending line is booked now: bank amount and date, cleared; exactly one current marker.
+            // The pending line is booked now: bank amount, cleared; exactly one current marker. The date stays: it is
+            // the purchase day the user wants to see, not the later booking day (decision 14.12).
             state = load(w.matchId > 0 ? w.matchId : w.decision.candidates.get(0).id);
             String currentMemo = (String) no(state, "A");
             BankImportCore.Existing target = w.decision.existing(w.matchId);
@@ -700,18 +766,20 @@ final class BankImportStore {
             }
             call(state, "d", new Class<?>[] {String.class}, memo);
             call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
-            date(state, row.date);
             call(state, "a", new Class<?>[] {int.class}, 1);
         } else if (w.matchId > 0) {
             state = load(w.matchId);
-            long expected = w.fixFrom != null ? w.fixFrom : w.decision.amount;
+            // A group: the entry holds the sum of all its bank lines.
+            long expected = w.fixFrom != null ? w.fixFrom : w.total();
             if (((Long) no(state, "u")) != w.accountId || ((Long) no(state, "y")) != expected) {
                 throw new EnableBankingCore.BankException(tr("The selected entry changed amount or account. Download again.", "Wybrany wpis zmienił kwotę lub konto. Pobierz ponownie."));
             }
             // A typo found by the user: the bank's amount wins, the rest of the entry (date, payee, category) stays.
             if (w.fixFrom != null) call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
-            call(state, "d", new Class<?>[] {String.class}, BankImportCore.memo((String) no(state, "A"), row,
-                BankImportCore.writtenMarker(row, w.decision.marker)));
+            String memo = BankImportCore.memo((String) no(state, "A"), row, BankImportCore.writtenMarker(row, w.decision.marker));
+            // A group: the other lines' markers follow (they are booked: sumGroup takes no pending lines).
+            for (BankImportCore.Decision other : w.together) memo = BankImportCore.memo(memo, other.row, other.marker);
+            call(state, "d", new Class<?>[] {String.class}, memo);
             if (!row.pending) {
                 // The user's date stays (Actual's default, "update dates" off): with a 7-day window the bank's
                 // booking date could move an entry into another month of the budget.
@@ -732,7 +800,7 @@ final class BankImportStore {
             call(state, "e", new Class<?>[] {long.class}, w.decision.amount);
             call(state, "d", new Class<?>[] {String.class}, BankImportCore.memo("", row, BankImportCore.writtenMarker(row, w.decision.marker)));
             // "accepted" stays as the phone form leaves it (false): YNAB 4 on Windows then shows it for acceptance.
-            date(state, row.date);
+            date(state, row.writeDate());
             // Pending lines stay uncleared until the bank books them.
             call(state, "a", new Class<?>[] {int.class}, row.pending ? 0 : 1);
         }
@@ -756,7 +824,7 @@ final class BankImportStore {
     private Set<?> enterScheduled(Write w) throws Exception {
         BankRow row = w.decision.row;
         String marker = BankImportCore.writtenMarker(row, w.decision.marker);
-        return enterOccurrence(w.schedule, w.accountId, row.date, w.decision.amount, row.pending || w.schedule.reverse ? 0 : 1,
+        return enterOccurrence(w.schedule, w.accountId, row.writeDate(), w.decision.amount, row.pending || w.schedule.reverse ? 0 : 1,
             memo -> BankImportCore.memo(memo, row, marker), !row.pending);
     }
 
@@ -792,6 +860,61 @@ final class BankImportStore {
         no(adapter, "d");
         queueSync();
         return touched;
+    }
+
+    /**
+     * "That's it" in To review: puts the notification marker into the memo of the entry the notification turned out to
+     * be ([add]), or takes it out again ("Unlink"). Saved through the original saver like any edit, so the other phone and
+     * YNAB on Windows see the link too; before 18.12 the link lived only in this phone's preferences, and the same
+     * notification opened as a new expense elsewhere. Returns false when the entry is no longer in the budget.
+     */
+    boolean alertMarker(String guid, String marker, boolean add) throws Exception {
+        long id;
+        try (Cursor c = db.rawQuery("SELECT _id FROM txnTable WHERE guid=? AND deleted=0", new String[] {guid})) {
+            if (!c.moveToFirst()) return false;
+            id = c.getLong(0);
+        }
+        Set<?> touched;
+        db.beginTransaction();
+        try {
+            Object state = load(id);
+            String memo = (String) no(state, "A");
+            String changed = add ? withMarker(memo, marker) : withoutMarker(memo, marker);
+            if (changed.equals(memo == null ? "" : memo)) return true;
+            call(state, "d", new Class<?>[] {String.class}, changed);
+            List<Object> one = new ArrayList<>();
+            one.add(state);
+            Object saver = Class.forName(C + "backend.r").getConstructor(Context.class, List.class, int.class,
+                android.location.Location.class, Class.forName(C + "backend.j")).newInstance(context, one, SAVE, null, budget);
+            touched = (Set<?>) no(saver, "a");
+            if (touched == null) throw new EnableBankingCore.BankException(tr("The original save returned no result.", "Oryginalny zapis nie zwrócił wyniku."));
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        // Same follow-up as enterScheduledFromAlert: budget months, observers, sync.
+        Object months = Class.forName(C + "c.m").getMethod("d").invoke(null);
+        call(months, "a", new Class<?>[] {Class.forName(C + "c.f"), Iterable.class}, adapter, touched);
+        no(adapter, "d");
+        queueSync();
+        return true;
+    }
+
+    static String withMarker(String memo, String marker) {
+        String base = memo == null ? "" : memo.trim();
+        if (base.contains(marker)) return base;
+        return base.isEmpty() ? marker : base + " " + marker;
+    }
+
+    static String withoutMarker(String memo, String marker) {
+        String base = memo == null ? "" : memo;
+        int at = base.indexOf(marker);
+        if (at < 0) return base;
+        String before = base.substring(0, at).trim();
+        String after = base.substring(at + marker.length()).trim();
+        if (before.isEmpty()) return after;
+        if (after.isEmpty()) return before;
+        return before + " " + after;
     }
 
     private Set<?> enterOccurrence(BankImportCore.Scheduled s, long accountId, String entryDate, long amount, int cleared,

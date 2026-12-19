@@ -253,6 +253,44 @@ public final class DiagnosticRedactor {
      */
     private static final String HOST =
             "(?i)" + EDGE + "(?:[a-z0-9-]+\\.)*" + HOST_SUFFIXES + EDGE + "(?:[:/][^" + SPACE + "\"'<>]*)?";
+    /**
+     * Where a path starts: a file URL, a drive letter, a UNC share, an escaped backslash pair, a
+     * backslash, or a slash (also escaped or percent-encoded) with an optional . .. or ~ before it.
+     */
+    private static final String PATH_START = "(?:file(?::|%3a)(?:/+|\\\\+|%2f|%5c)"
+            + "|[a-z](?::|%3a)(?:/(?!/)|\\\\+|%2f|%5c)"
+            + "|\\\\{2,}[^\\\\/ \\t\\r\\n\"'<>]+[/\\\\]"
+            + "|(?:\\\\+u005c){2}"
+            + "|\\\\+(?!u[0-9a-f]{4})(?=[^\\\\\"'\\r\\n])"
+            + "|(?:\\.\\.?|~)?(?:\\\\*/(?!/)(?=[^\\r\\n])|\\\\+u002f|%2f))";
+
+    /*
+     * The rules above compiled once, in the order withoutPrivateValues applies them. Every report
+     * export and every buffered log line runs all fifteen, and String.replaceAll compiled each
+     * pattern again on every call.
+     */
+    private static final Pattern ISOLATED_NAME_RULE = Pattern.compile(ISOLATED_NAME);
+    private static final Pattern HANDLE_RULE = Pattern.compile(HANDLE);
+    // Quotes delimit the complete value, including embedded escaped quotes and spaces. An
+    // unquoted path takes the rest of its line. Guessing a word boundary leaks filenames.
+    private static final Pattern PATH_RULE = Pattern.compile("(?i)(?:(?=" + QUOTE_MARK + PATH_START + ")" + QUOTED
+            + "|(?<![A-Za-z0-9_./\\\\%])" + PATH_START + "[^\\r\\n]*)");
+    private static final Pattern URL_RULE = Pattern.compile("(?i)" + EDGE + "[a-z][a-z0-9+.-]*://[^" + SPACE + "\"'<>]+");
+    private static final Pattern HOST_RULE = Pattern.compile(HOST);
+    private static final Pattern NAME_VALUE_PAIR_RULE = Pattern.compile(NAME_VALUE_PAIR);
+    private static final Pattern HEADER_RULE = Pattern.compile(HEADER);
+    private static final Pattern BARE_SCHEME_RULE = Pattern.compile(BARE_SCHEME);
+    private static final Pattern PASSWORD_RULE = Pattern.compile("(?i)" + EDGE + "(" + PASSWORD_NAMES + ")" + SEPARATOR
+            + "(?:" + QUOTED + "|[^\\r\\n]*)");
+    private static final Pattern CREDENTIAL_RULE = Pattern.compile("(?i)" + EDGE + "(" + CREDENTIAL_NAMES + ")" + SEPARATOR
+            + "(?:" + QUOTED + "|[^" + SPACE + ",&\"'<>]+)");
+    private static final Pattern USER_ID_RULE = Pattern.compile("(?i)" + EDGE + "(" + USER_ID_NAMES + ")" + SEPARATOR
+            + "(?:" + QUOTED + "|" + USER_ID_VALUE + ")");
+    private static final Pattern CONTENT_ID_RULE = Pattern.compile("(?i)" + EDGE + "(" + CONTENT_ID_NAMES + ")" + SEPARATOR
+            + "(?:" + QUOTED + "|" + CONTENT_ID_VALUE + ")");
+    private static final Pattern BARE_CONTENT_ID_RULE = Pattern.compile(BARE_CONTENT_ID);
+    private static final Pattern NAMED_HANDLE_RULE = Pattern.compile(NAMED_HANDLE);
+    private static final Pattern GLUED_HANDLE_RULE = Pattern.compile(GLUED_HANDLE);
 
     private DiagnosticRedactor() {
     }
@@ -266,36 +304,23 @@ public final class DiagnosticRedactor {
 
     /** Every rule, in order. */
     private static String withoutPrivateValues(String text) {
-        String pathStart = "(?:file(?::|%3a)(?:/+|\\\\+|%2f|%5c)"
-                + "|[a-z](?::|%3a)(?:/(?!/)|\\\\+|%2f|%5c)"
-                + "|\\\\{2,}[^\\\\/ \\t\\r\\n\"'<>]+[/\\\\]"
-                + "|(?:\\\\+u005c){2}"
-                + "|\\\\+(?!u[0-9a-f]{4})(?=[^\\\\\"'\\r\\n])"
-                + "|(?:\\.\\.?|~)?(?:\\\\*/(?!/)(?=[^\\r\\n])|\\\\+u002f|%2f))";
-        String passed = text
-                .replaceAll(ISOLATED_NAME, "[name omitted]")
-                .replaceAll(HANDLE, "[handle omitted]")
-                // Quotes delimit the complete value, including embedded escaped quotes and spaces.
-                // An unquoted path takes the rest of its line. Guessing a word boundary leaks filenames.
-                .replaceAll("(?i)(?:(?=" + QUOTE_MARK + pathStart + ")" + QUOTED
-                        + "|(?<![A-Za-z0-9_./\\\\%])" + pathStart + "[^\\r\\n]*)", "[path omitted]")
-                .replaceAll("(?i)" + EDGE + "[a-z][a-z0-9+.-]*://[^" + SPACE + "\"'<>]+", "[url omitted]")
-                .replaceAll(HOST, "[host omitted]")
-                .replaceAll(NAME_VALUE_PAIR, "$1[omitted]")
-                .replaceAll(HEADER, "$1=[omitted]")
-                .replaceAll(BARE_SCHEME, "$1 [omitted]")
-                .replaceAll("(?i)" + EDGE + "(" + PASSWORD_NAMES + ")" + SEPARATOR + "(?:" + QUOTED + "|[^\\r\\n]*)",
-                        "$1=[omitted]");
-        return withoutCredentialBlocks(passed)
-                .replaceAll("(?i)" + EDGE + "(" + CREDENTIAL_NAMES + ")" + SEPARATOR
-                        + "(?:" + QUOTED + "|[^" + SPACE + ",&\"'<>]+)", "$1=[omitted]")
-                .replaceAll("(?i)" + EDGE + "(" + USER_ID_NAMES + ")" + SEPARATOR
-                        + "(?:" + QUOTED + "|" + USER_ID_VALUE + ")", "$1=[omitted]")
-                .replaceAll("(?i)" + EDGE + "(" + CONTENT_ID_NAMES + ")" + SEPARATOR
-                        + "(?:" + QUOTED + "|" + CONTENT_ID_VALUE + ")", "$1=[omitted]")
-                .replaceAll(BARE_CONTENT_ID, "[id omitted]")
-                .replaceAll(NAMED_HANDLE, "[handle omitted]")
-                .replaceAll(GLUED_HANDLE, "[handle omitted]");
+        String passed = text;
+        passed = ISOLATED_NAME_RULE.matcher(passed).replaceAll("[name omitted]");
+        passed = HANDLE_RULE.matcher(passed).replaceAll("[handle omitted]");
+        passed = PATH_RULE.matcher(passed).replaceAll("[path omitted]");
+        passed = URL_RULE.matcher(passed).replaceAll("[url omitted]");
+        passed = HOST_RULE.matcher(passed).replaceAll("[host omitted]");
+        passed = NAME_VALUE_PAIR_RULE.matcher(passed).replaceAll("$1[omitted]");
+        passed = HEADER_RULE.matcher(passed).replaceAll("$1=[omitted]");
+        passed = BARE_SCHEME_RULE.matcher(passed).replaceAll("$1 [omitted]");
+        passed = PASSWORD_RULE.matcher(passed).replaceAll("$1=[omitted]");
+        String out = withoutCredentialBlocks(passed);
+        out = CREDENTIAL_RULE.matcher(out).replaceAll("$1=[omitted]");
+        out = USER_ID_RULE.matcher(out).replaceAll("$1=[omitted]");
+        out = CONTENT_ID_RULE.matcher(out).replaceAll("$1=[omitted]");
+        out = BARE_CONTENT_ID_RULE.matcher(out).replaceAll("[id omitted]");
+        out = NAMED_HANDLE_RULE.matcher(out).replaceAll("[handle omitted]");
+        return GLUED_HANDLE_RULE.matcher(out).replaceAll("[handle omitted]");
     }
 
     /**

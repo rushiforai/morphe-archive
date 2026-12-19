@@ -26,7 +26,7 @@ private const val MODULE_ASSET = "assets/mapsvoice/livecards.bin"
 val liveCardCarInfoPatch = patch(
     name = "Live card: Car info",
     description = "Adds the car's battery, fuel, fuel use, distance and more to the Live card on the map. " +
-        "Needs the BYD Destroyer Services app. Turn it on in Morphe BYD Settings, Live cards.",
+        "Needs the BYD Destroyer Services app. Turn it on in BYD Settings, Live cards.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     dependsOn(liveCardNowPlayingPatch)

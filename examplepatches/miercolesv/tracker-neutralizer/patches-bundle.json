@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-08T12:15:43",
+  "description": "## [1.3.1](https://github.com/miercolesv/tracker-neutralizer/compare/v1.3.0...v1.3.1) (2026-12-08)\n\n### Bug fixes\n\n* sign the patches bundle with this repository's own key ([d7ba868](https://github.com/miercolesv/tracker-neutralizer/commit/d7ba8686fee1c3b7452d25b744f70efce79a2d4c))",
+  "download_url": "https://github.com/miercolesv/tracker-neutralizer/releases/download/v1.3.1/patches-1.3.1.mpp",
+  "signature_download_url": "",
+  "version": "1.3.1",
+  "public_key": "IXjXuacAdz9KogPdfM9HuG80O5w+Ql9Ib5/x0jfknTY="
+}

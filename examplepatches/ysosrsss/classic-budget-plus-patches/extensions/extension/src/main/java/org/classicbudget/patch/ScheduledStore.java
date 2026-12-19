@@ -38,6 +38,8 @@ public final class ScheduledStore {
         String upper=folder==null?"":folder.toUpperCase(Locale.ROOT);
         if(PlusEdition.TEST_ONLY && !upper.contains("TEST") && !upper.contains("COPY"))throw new Exception(PlusLang.tr("Scheduled editor is limited to TEST and COPY budgets for now.",
             "Edytor zleceń działa na razie tylko w budżetach TEST i COPY."));
+        // From now on every version of a definition is kept: the common base when two devices change it at once.
+        ScheduleConflict.ensure(db);
     }
     public List<Entry> entries() {
         List<Entry> out=new ArrayList<Entry>();
@@ -97,7 +99,14 @@ public final class ScheduledStore {
      */
     /** Before the original scheduler posts (SyncGate): same rules, for the budget being synced. */
     public static List<String> beforeScheduler(android.content.Context context, Object budget) throws Exception {
-        return new ScheduledStore(context, budget).applyEndDates();
+        ScheduledStore store = new ScheduledStore(context, budget);
+        // First what another device changed at the same time: its end date must count below.
+        ScheduleConflict.settle(store);
+        return store.applyEndDates();
+    }
+    /** Only the merge of schedules changed on two devices at once (backends where the phone posts nothing). */
+    public static int mergeConflicts(android.content.Context context, Object budget) throws Exception {
+        return ScheduleConflict.settle(new ScheduledStore(context, budget));
     }
     public List<String> applyEndDates() {
         List<String> report=new ArrayList<String>();
@@ -197,6 +206,9 @@ public final class ScheduledStore {
         try { call(adapter,"a",new Class<?>[]{Runnable.class},operation); }
         catch(Exception failed){throw error[0]!=null?error[0]:failed;}
         no(adapter,"d"); // same notifier used by original TxnEntryTask, after commit
+        requestSync();
+    }
+    void requestSync() {
         // This screen is not the original OverviewActivity: its observer can be paused.
         // Queue the original sync explicitly, so staying on this screen does not leave edits unsent.
         try {

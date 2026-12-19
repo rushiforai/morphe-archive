@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerWave12Helpers.java
-// Java / Android API 26+ / Clean-Room Wave F 3 Practical Flagship Features (127 -> 129)
+// Java / Android API 26+ / Wave F 3 Practical Flagship Features (127 -> 129)
 package app.zaxor.extension.messenger;
 
 import android.annotation.TargetApi;
@@ -59,7 +55,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Clean-room runtime engine for KazeXor Messenger Wave F (3 Real-World Practical Features):
+ * runtime engine for KazeXor Messenger Wave F (3 Real-World Practical Features):
  * <ol>
  *   <li><b>Pre-Send Photo Anti-Fraud Watermark</b> ({@code X0R_PHOTO_WATERMARK}): stamps a crisp
  *       diagonal anti-theft / CCCD-verification watermark directly onto outgoing photos before send.</li>

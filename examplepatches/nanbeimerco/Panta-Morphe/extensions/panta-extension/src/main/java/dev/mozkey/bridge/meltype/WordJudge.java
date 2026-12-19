@@ -188,6 +188,32 @@ public final class WordJudge {
         return isPediaEnglishWord(lower);
     }
 
+    // Short words the English dictionary leaves out; its common-word list has them, but also
+    // what typos leave over (ms, mas, rim).
+    private static final Set<String> SHORT_WORDS = new HashSet<>(Arrays.asList(
+        "ad", "apk", "arm", "bar", "bed", "cup", "fan", "fax", "fly", "gas", "gym", "hat", "hub", "ice",
+        "jal", "jpg", "jr", "kg", "km", "nhk", "ntt", "pen", "pet", "pin", "pot", "sea", "sky", "sun", "tab",
+        "tea", "usj", "war", "zip"));
+
+    /** Panta: how many of the first letters are an English word a typo correction leaves alone. */
+    public int typoWordEnd(LanguageMemory.View learning, String raw, boolean english) {
+        String lower = Chars.toLowerAscii(raw);
+        if (english && (!lower.equals(raw) || !Chars.allAsciiLower(lower) || isTypoSafeWord(learning, lower))) {
+            return raw.length();
+        }
+        for (int i = 2; i <= 10 && i + 1 < lower.length(); i++) {
+            if (!lower.startsWith("wo", i)) continue;
+            String word = lower.substring(0, i);
+            if (english ? isTypoSafeWord(learning, word) : isListedEnglishWord(learning, word)) return i;
+        }
+        return 0;
+    }
+
+    private boolean isTypoSafeWord(LanguageMemory.View learning, String lower) {
+        return isListedEnglishWord(learning, lower) || isKnownEnglishWord(learning, lower)
+            || SHORT_WORDS.contains(lower);
+    }
+
     private static boolean isPediaEnglishWord(String lower) {
         int stem = lower.endsWith("pedias") ? 6 : (lower.endsWith("pedia") ? 5 : 0);
         if (stem == 0 || lower.length() < stem) return false;

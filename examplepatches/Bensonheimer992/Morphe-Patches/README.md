@@ -4,12 +4,14 @@ Eine Sammlung inoffizieller [Morphe](https://morphe.software)-Patches für Andro
 Dieses Repo enthält keine Teile der Apps: Die Patches ändern die APK erst beim Patchen auf deinem Gerät.
 
 <!-- PATCHES_START -->
-> **[v1.1.1](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.1.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.1](https://github.com/Bensonheimer992/Morphe-Patches/releases/tag/v1.3.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**17 patches** across **4 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**360° online 2.0**](PATCHES.md#360-online-20-dedegenerclicklearnforms) | 4 | `25.2.9` | [`de.degener.clicklearn.forms`](https://play.google.com/store/apps/details?id=de.degener.clicklearn.forms) |
-| 2 | [**3CX**](PATCHES.md#3cx-comtcxsipphone14) | 1 | `20.8.0` | [`com.tcx.sipphone14`](https://play.google.com/store/apps/details?id=com.tcx.sipphone14) |
+| 2 | [**3CX**](PATCHES.md#3cx-comtcxsipphone14) | 2 | `20.8.0` | [`com.tcx.sipphone14`](https://play.google.com/store/apps/details?id=com.tcx.sipphone14) |
+| 3 | [**Fully Kiosk Browser**](PATCHES.md#fully-kiosk-browser-deozerovfully) | 5 | `62` | [`de.ozerov.fully`](https://play.google.com/store/apps/details?id=de.ozerov.fully) |
+| 4 | [**School Planner**](PATCHES.md#school-planner-daldevandroidgradehelper) | 6 | `9.1.0` | [`daldev.android.gradehelper`](https://play.google.com/store/apps/details?id=daldev.android.gradehelper) |
 <!-- PATCHES_END -->
 
 ## Apps
@@ -29,15 +31,32 @@ Sie ändern ausschließlich Bildschirmausrichtung und Anzeige-Layout, nichts an 
 Jeder Patch lässt sich in Morphe Manager einzeln an- und abschalten. Die drei Layout-Patches wirken nur
 zusammen mit „Allow portrait orientation“, sonst kommt die App nie ins Hochformat.
 
-### 3CX (eigenes Firebase-Projekt)
+### 3CX
 
 Package `com.tcx.sipphone14`, Version **20.8.0**. Andere Versionen sind experimentell. Google Play liefert 3CX nur als
-Split-APKs aus, Morphe nimmt sie als `.xapk`, `.apkm` oder `.apks` und fügt sie zusammen. Der Patch ändert nur die
-Firebase-Konfiguration, nichts an Lizenz, Login oder Anrufen.
+Split-APKs aus, Morphe nimmt sie als `.xapk`, `.apkm` oder `.apks` und fügt sie zusammen. Die Patches ändern nur Farben
+bzw. die Firebase-Konfiguration. Lizenz, Login und Anrufe bleiben unverändert. Du kannst beide Patches einzeln oder
+zusammen verwenden.
 
 | Patch | Was er tut |
 |---|---|
+| **AMOLED black theme** | Setzt im Dunkelmodus den Hintergrund der Hauptansicht, der Chats, der Titelleiste, der unteren Tab-Leiste und des Seitenmenüs auf echtes Schwarz (`#000000`). AMOLED-Displays schalten diese Pixel aus. Der Patch ist standardmäßig an. |
 | **Custom Firebase configuration** | Ersetzt das Firebase-Projekt der App (`cx-firebase-push` von 3CX) durch das einer `google-services.json`: die acht Strings, die das google-services-Plugin daraus erzeugt (`google_app_id`, `gcm_defaultSenderId`, `google_api_key`, `project_id`, …). Standardmäßig aus. Option **google-services.json** (Pflicht): die Datei deines Firebase-Projekts, mit einer Android-App für `com.tcx.sipphone14`. |
+
+#### AMOLED black theme
+
+- Wähle in 3CX unter Einstellungen → „Application Theme“ die Option „Dark“ oder bei dunklem Android-Design
+  „System Default“. Das helle Theme bleibt unverändert.
+- Dialoge, Panels, die Chat-Eingabe und der aktive Anruf sind standardmäßig dunkelgrau (`#121212`). Mit der Option
+  **Black surfaces** werden auch diese Flächen schwarz. Die Option ist standardmäßig aus und in Morphe Manager
+  nur im Expert-Modus sichtbar.
+- Texte, Icons, Akzent- und Statusfarben, Chat-Blasen, Knöpfe, Bilder und Videos bleiben unverändert. Das gilt auch
+  für den Startbildschirm, die Farbverläufe bei eingehenden Anrufen, im Einrichtungsassistenten und im
+  QR-Fehlerdialog, die Aufnahme- und Emoji-Leiste im Chat, den Bildzuschnitt und „Credits“.
+- Der Patch wurde mit Unit-Tests und gepatchten APKs geprüft, auch zusammen mit „Custom Firebase configuration“.
+  Ein Test auf einem Gerät steht noch aus.
+
+#### Custom Firebase configuration
 
 - **Danach kommen keine Pushes der 3CX-Anlage mehr an.** Die App meldet der Anlage nur ihr FCM-Token. Ein Token
   deines Projekts kann nur mit den Zugangsdaten deines Projekts beliefert werden, 3CX sendet aber immer mit seinen
@@ -52,6 +71,46 @@ Firebase-Konfiguration, nichts an Lizenz, Login oder Anrufen.
 - Auf einem Gerät getestet: Der Patch lässt sich anwenden und funktioniert. Nicht getestet: Push-Zustellung über ein
   eigenes Firebase-Projekt (siehe oben). Außerdem geprüft: Unit-Tests und eine gepatchte APK, in der sich nur die acht
   Firebase-Strings vom Original unterscheiden.
+
+### Fully Kiosk Browser
+
+Für `de.ozerov.fully`, Version **62** (Build 101551). Verwende die
+[Standard-APK des Herstellers](https://www.fully-kiosk.com/files/2026/12/Fully-Kiosk-Browser-v62.apk).
+Die EMM-Variante und andere Versionen sind nicht getestet.
+
+| Patch | Standard | Wirkung |
+|---|---|---|
+| **Local PLUS** | An | Blendet das Wasserzeichen, Testhinweise und den Hinweis auf die aktuelle PIN aus. Geräteinfo, JavaScript, Remote Admin und MQTT melden PLUS. |
+| **Disable crash reporting** | Aus | Überspringt die Einrichtung des Sentry-Absturzberichts in Fully. |
+| **Block third-party cookies** | Aus | Sperrt Drittanbieter-Cookies in WebViews. Eingebettete Anmeldungen können dadurch scheitern. |
+| **Require tap for media** | Aus | Medien starten erst nach einer Nutzeraktion. Für automatisch abspielende Displays ausgeschaltet lassen. |
+| **Restrict local file pages** | Aus | Schränkt den Zugriff lokaler Webseiten auf andere Dateien und fremde Quellen ein. Das kann Offline-Dashboards beeinträchtigen. |
+
+Die gewünschten PLUS-Funktionen schaltest du in Fully selbst ein. Die Lizenzprüfung und der Zugriff auf
+Fully Cloud bleiben unverändert. **Vor der Installation die Einstellungen exportieren und die Kiosk-PIN
+sicher aufbewahren.** Der PIN-Hinweis entfällt mit Local PLUS.
+
+Beide Varianten (Standardeinstellungen und alle fünf Patches) wurden anhand der APK-Signaturen und des
+erzeugten Bytecodes geprüft. Ein Test auf einem Android-Gerät steht noch aus.
+
+### School Planner
+
+Für `daldev.android.gradehelper`, Version **9.1.0** (Build 720). Verwende das vollständige
+[XAPK von APKPure](https://apkpure.net/school-planner/daldev.android.gradehelper/download/9.1.0).
+Morphe fügt die Basis-APK mit den Sprach-, Bildschirm- und Prozessorvarianten zusammen.
+
+| Patch | Standard | Wirkung |
+|---|---|---|
+| **Prevent Play Store redirect** | An | Deaktiviert die Installationsprüfung beim Start, die bei einer gepatchten App zum Play Store weiterleiten kann. |
+| **Remove ads and Premium prompts** | An | Stoppt das Laden und Anzeigen von Vollbildwerbung und überspringt die Abfrage zur Werbeeinwilligung. Blendet die Premium-Angebote auf der Startseite, im Seitenmenü, im Konto und bei Cloud Sync aus. |
+| **Hide rating prompt** | An | Unterdrückt die Aufforderung, die App bei Google Play zu bewerten. |
+| **Hide iOS and Mac promotion** | An | Entfernt den Hinweis auf die iOS- und Mac-Version aus dem Seitenmenü. |
+| **Disable Firebase Analytics** | Aus | Deaktiviert die Datenerfassung durch Firebase Analytics. |
+| **Disable automatic crash reports** | Aus | Schaltet das automatische Hochladen von Absturzberichten über Firebase Crashlytics aus. Berichte können lokal gespeichert bleiben. |
+
+Die Anmeldung und die Verwaltung bestehender Käufe bleiben zugänglich. Kostenpflichtige Funktionen erfordern
+weiterhin Premium. **Sichere deine Daten vor der Deinstallation des Originals.** Durch die geänderte Signatur
+kann die Google-Anmeldung in der gepatchten App scheitern.
 
 ## Patch-Quelle in Morphe Manager hinzufügen
 
@@ -72,8 +131,8 @@ Firebase-Konfiguration, nichts an Lizenz, Login oder Anrufen.
    (lokale App-Daten gehen dabei verloren). Es gibt danach keine Play-Updates mehr: Eine neue App-Version muss
    neu gepatcht werden.
 
-Andere App-Versionen sind als „experimentell“ markiert. Jeder Patch sucht genau die Stellen, die er ändert, und
-bricht mit einer Fehlermeldung ab, wenn er sie nicht eindeutig findet. Er ändert dann nichts falsch.
+Bei 360° online 2.0 und 3CX sind andere App-Versionen als „experimentell“ markiert. Die Patches für
+Fully Kiosk Browser sind auf die Standard-APK der Version 62 beschränkt, die für School Planner auf 9.1.0 (Build 720).
 
 ## Fehlersuche
 
@@ -127,12 +186,30 @@ Ein GitHub-Token ist nicht nötig.
 ```sh
 ./scripts/bootstrap-deps.sh     # klont Morphe Patcher v2.8.2 und das Gradle-Plugin v2.1.2 nach deps/
 ./gradlew buildAndroid          # → patches/build/libs/patches-<version>.mpp
-./gradlew :patches:test         # Tests von LZ4, Assembly-Store, IL-Edit und google-services.json
+./gradlew :patches:test         # Tests von LZ4, Assembly-Store, IL-Edit, google-services.json und AMOLED-Theme
 ```
 
 Anwenden am PC mit [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop):
 `java -jar morphe-desktop-<version>-all.jar patch -p patches/build/libs/patches-1.0.0.mpp 360online.apk`
 (Option z. B. mit `-e "Portrait question layout" -O pictureHeight=300`).
+
+Optional kannst du beide Fully-Varianten mit der Original-APK und Morphe Desktop prüfen.
+Das Skript prüft die Prüfsumme der Eingabe, die APK-Signaturen und die betroffenen DEX-Anweisungen.
+Es löscht die beiden Test-APKs anschließend wieder.
+
+```sh
+version=$(awk '$1 == "version" {print $NF}' gradle.properties)
+./scripts/fully/verify.sh morphe-desktop-2.7.0-all.jar "patches/build/libs/patches-$version.mpp" Fully-Kiosk-Browser-v62.apk
+```
+
+Für School Planner prüft das folgende Skript die Standardeinstellung, den Startpatch allein, zwei Kombinationen
+ohne Startpatch und alle sechs Patches zusammen. Es vergleicht den Bytecode mit der Original-APK und prüft
+Signaturen, Startkomponenten und Firebase-Einstellungen. Ein Test des Startpatches auf einem Android-Gerät steht noch aus.
+
+```sh
+version=$(awk '$1 == "version" {print $NF}' gradle.properties)
+./scripts/schoolplanner/verify.sh morphe-desktop-2.7.0-all.jar "patches/build/libs/patches-$version.mpp" School-Planner-9.1.0.xapk
+```
 
 **Warum aus den Quellen statt aus GitHub Packages?** Das Morphe-Template lädt Gradle-Plugin und Patcher aus der
 GitHub-Packages-Registry von MorpheApp. Die verlangt auch zum Lesen ein Token, lokal ein persönliches, in Actions

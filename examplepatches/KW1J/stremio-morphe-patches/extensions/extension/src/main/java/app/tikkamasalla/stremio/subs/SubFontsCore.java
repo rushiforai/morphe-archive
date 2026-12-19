@@ -142,4 +142,40 @@ public final class SubFontsCore {
         }
         return s;
     }
+
+    /** Compose Color.Unspecified (packed value). */
+    public static final long COLOR_UNSPECIFIED = 16L;
+    /** Compose Text defaults mask: every parameter defaulted except text (bit 0), color (bit 2), fontSize (bit 3). */
+    public static final int TEXT_DEFAULTS = 0x1FFFF & ~(1 | 4 | 8);
+
+    /** Packed Compose TextUnit in sp. */
+    public static long sp(float value) {
+        return 0x100000000L | (Float.floatToRawIntBits(value) & 0xFFFFFFFFL);
+    }
+
+    /** "Color(r, g, b, a, " as Compose's Color.toString prints an sRGB colour (8-bit channels). */
+    public static String colorPrefix(long v) {
+        if ((v & 0x3FL) != 0) return null; // not an sRGB colour (colour-space id in the low bits)
+        float r = ((v >>> 48) & 0xFF) / 255f;
+        float g = ((v >>> 40) & 0xFF) / 255f;
+        float b = ((v >>> 32) & 0xFF) / 255f;
+        float a = ((v >>> 56) & 0xFF) / 255f;
+        return "Color(" + r + ", " + g + ", " + b + ", " + a + ", ";
+    }
+
+    /**
+     * Finds the candidate colour printed right after [key] in a theme data class's toString (for example
+     * "foregroundColorSecondary=Color(0.6, 0.6, 0.6, 1.0, sRGB IEC61966-2.1)"). COLOR_UNSPECIFIED when none matches.
+     */
+    public static long themeColor(String dump, String key, long[] candidates) {
+        if (dump == null || key == null || candidates == null) return COLOR_UNSPECIFIED;
+        int i = dump.indexOf(key);
+        if (i < 0) return COLOR_UNSPECIFIED;
+        String rest = dump.substring(i + key.length());
+        for (long c : candidates) {
+            String prefix = colorPrefix(c);
+            if (prefix != null && rest.startsWith(prefix)) return c;
+        }
+        return COLOR_UNSPECIFIED;
+    }
 }

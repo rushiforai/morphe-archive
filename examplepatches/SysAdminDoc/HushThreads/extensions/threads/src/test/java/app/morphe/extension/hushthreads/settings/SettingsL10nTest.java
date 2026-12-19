@@ -231,6 +231,45 @@ public class SettingsL10nTest {
     }
 
     /**
+     * The Feed and Posts lines a partial build shows are translated too. The every-patch screen
+     * above only ever shows one of each, so the others would stay English unnoticed.
+     */
+    @Test
+    public void everyFeedAndPostsLineIsTranslated() {
+        List<EnumSet<PatchFamily>> builds = new ArrayList<>();
+        for (PatchFamily family : PatchFamily.values()) builds.add(EnumSet.of(family));
+        builds.add(EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.HIDE_SUGGESTED_USERS));
+        builds.add(EnumSet.of(PatchFamily.EXACT_POST_TIMES, PatchFamily.HOLD_TO_REPOST));
+        builds.add(EnumSet.noneOf(PatchFamily.class));
+        String[][] languages = {{"ar", "ar"}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"it", "it"}, {"ko", "ko"},
+                {"pt-rBR", "pt-rbr"}, {"ru", "ru"}, {"tr", "tr"}, {"zh-rTW", "zh-rtw"}};
+        Set<String> englishLines = new LinkedHashSet<>();
+        for (EnumSet<PatchFamily> build : builds) {
+            PatchFamily.inBuildForTests = build;
+            String feed = SettingsNavigation.feedDetail();
+            if (feed != null) englishLines.add(feed);
+            englishLines.add(SettingsNavigation.postsDetail());
+        }
+        // Eight Feed lines and four Posts lines.
+        assertEquals(englishLines.toString(), 12, englishLines.size());
+        for (String[] language : languages) {
+            RuntimeEnvironment.setQualifiers("+" + language[0]);
+            Map<String, String> table = TranslationsForTests.of(language[1]);
+            for (String english : englishLines) {
+                String translated = table.get(english);
+                assertNotNull(language[0] + " has no row for " + english, translated);
+                assertFalse(language[0] + " leaves " + english + " in English", translated.equals(english));
+            }
+            for (EnumSet<PatchFamily> build : builds) {
+                PatchFamily.inBuildForTests = build;
+                String feed = SettingsNavigation.feedDetail();
+                if (feed != null) assertFalse(language[0] + " shows " + feed, englishLines.contains(feed));
+                assertFalse(language[0], englishLines.contains(SettingsNavigation.postsDetail()));
+            }
+        }
+    }
+
+    /**
      * Threads can set its own language on the application, and its activities can carry another.
      * The screen, its dialogs and their buttons all follow the application: with it in German
      * and the activity in English nothing the table translates is left English, and the other

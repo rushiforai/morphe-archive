@@ -85,7 +85,15 @@ val generateUpdateHistory = tasks.register("generateUpdateHistory") {
         target.writeText(rendered + "\n", Charsets.UTF_8)
     }
 }
-tasks.named("preBuild") { dependsOn(generateUpdateHistory) }
+val supportGuideAssets = layout.buildDirectory.dir("generated/support-guide/assets")
+extensions.getByType<ApplicationExtension>().sourceSets.getByName("main").assets
+    .srcDir(supportGuideAssets.get().asFile)
+val generateSupportGuide = tasks.register<Copy>("generateSupportGuide") {
+    from(rootProject.layout.projectDirectory.file("docs/yome.md"))
+    into(supportGuideAssets)
+    rename { "haiagaru-support-guide.md" }
+}
+tasks.named("preBuild") { dependsOn(generateUpdateHistory, generateSupportGuide) }
 
 // The upstream plugin renames every DEX to chmate.mpe. Preserve all R8 shards
 // with distinct names instead of dropping classes when the extension grows.

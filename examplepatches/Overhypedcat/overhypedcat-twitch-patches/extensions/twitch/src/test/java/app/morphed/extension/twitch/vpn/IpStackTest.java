@@ -230,18 +230,108 @@ public class IpStackTest {
         answer.write(query, 12, query.length - 12);
         answer.write(new byte[]{(byte) 0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 1, 0x2c, 0, 4, 18, (byte) 239, 1, 2}, 0, 16);
         IpStack.Dns.Answer parsed = IpStack.Dns.parse(answer.toByteArray());
-        assertArrayEquals(new byte[]{18, (byte) 239, 1, 2}, parsed.address);
+        assertEquals(1, parsed.addresses.size());
+        assertArrayEquals(new byte[]{18, (byte) 239, 1, 2}, parsed.addresses.get(0));
         assertEquals(300, parsed.ttl);
 
         byte[] notFound = answer.toByteArray();
         notFound[3] = (byte) 0x83; // NXDOMAIN
-        assertNull(IpStack.Dns.parse(notFound).address);
+        assertTrue(IpStack.Dns.parse(notFound).addresses.isEmpty());
+    }
+
+    /** gql.twitch.tv as a public DNS server answered it: an alias, then its four addresses (held 219 s). */
+    static final String ALIAS_AND_FOUR = "000081800001000500000000" + "0367716c0674776974636802747600" + "00010001"
+            + "c00c00050001" + "00000c93" + "001a" + "02683206747769746368036d617006666173746c79036e657400"
+            + "c02b00010001" + "000000db" + "0004" + "976542d6" + "c02b00010001" + "000000db" + "0004" + "976582d6"
+            + "c02b00010001" + "000000db" + "0004" + "9765c2d6" + "c02b00010001" + "000000db" + "0004" + "976502d6";
+
+    static byte[] hex(String text) {
+        byte[] out = new byte[text.length() / 2];
+        for (int i = 0; i < out.length; i++) out[i] = (byte) Integer.parseInt(text.substring(2 * i, 2 * i + 2), 16);
+        return out;
     }
 
     @Test
-    public void ipLiteralsNeedNoDns() throws IOException {
-        IpStack stack = new IpStack(LOCAL, null, 1420, new FakeLink());
-        assertArrayEquals(new byte[]{1, 1, 1, 1}, stack.resolve("1.1.1.1"));
+    public void everyAddressOfAnAnswerIsReadPastItsAlias() throws IOException {
+        IpStack.Dns.Answer parsed = IpStack.Dns.parse(hex(ALIAS_AND_FOUR));
+        assertEquals(4, parsed.addresses.size());
+        assertArrayEquals(new byte[]{(byte) 151, 101, 66, (byte) 214}, parsed.addresses.get(0));
+        assertArrayEquals(new byte[]{(byte) 151, 101, 2, (byte) 214}, parsed.addresses.get(3));
+        assertEquals("as long as its addresses hold, not the alias", 219, parsed.ttl);
+    }
+
+    /** The answer to a DNS query the stack sent (an IP packet), as an IP packet from the server it was sent to. */
+    static byte[] dnsReply(byte[] asked, byte[]... addresses) {
+        int localPort = ((asked[20] & 0xff) << 8) | (asked[21] & 0xff);
+        byte[] query = java.util.Arrays.copyOfRange(asked, 28, asked.length);
+        ByteArrayOutputStream dns = new ByteArrayOutputStream();
+        dns.write(query, 0, 2);
+        dns.write(new byte[]{(byte) 0x81, (byte) 0x80, 0, 1, 0, (byte) addresses.length, 0, 0, 0, 0}, 0, 10);
+        dns.write(query, 12, query.length - 12);
+        for (byte[] address : addresses) {
+            dns.write(new byte[]{(byte) 0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 1, 0x2c, 0, 4}, 0, 12);
+            dns.write(address, 0, 4);
+        }
+        byte[] payload = dns.toByteArray();
+        byte[] reply = new byte[28 + payload.length];
+        reply[0] = 0x45;
+        reply[2] = (byte) (reply.length >>> 8);
+        reply[3] = (byte) reply.length;
+        reply[8] = 64;
+        reply[9] = (byte) IpStack.PROTO_UDP;
+        System.arraycopy(asked, 16, reply, 12, 4); // from the server asked
+        System.arraycopy(LOCAL, 0, reply, 16, 4);
+        reply[20] = 0;
+        reply[21] = 53;
+        reply[22] = (byte) (localPort >>> 8);
+        reply[23] = (byte) localPort;
+        reply[24] = (byte) ((8 + payload.length) >>> 8);
+        reply[25] = (byte) (8 + payload.length);
+        System.arraycopy(payload, 0, reply, 28, payload.length);
+        return reply;
+    }
+
+    @Test
+    public void aNameIsAskedOfTheConfigsDnsServerThroughTheTunnel() throws Exception {
+        FakeLink link = new FakeLink();
+        IpStack stack = new IpStack(LOCAL, new byte[]{10, 2, 0, 1}, 1420, link);
+        IpStack.Dns.Answer[] answer = new IpStack.Dns.Answer[1];
+        Thread asking = new Thread(() -> {
+            try {
+                answer[0] = stack.ask("gql.twitch.tv", 5000);
+            } catch (IOException ignored) {
+                // (told by the assertion below)
+            }
+        });
+        asking.start();
+        byte[] packet = link.sent.poll(2, TimeUnit.SECONDS);
+        assertTrue("a DNS query", packet != null && packet[9] == IpStack.PROTO_UDP);
+        assertArrayEquals("to the config's server", new byte[]{10, 2, 0, 1}, java.util.Arrays.copyOfRange(packet, 16, 20));
+        assertEquals(53, ((packet[22] & 0xff) << 8) | (packet[23] & 0xff));
+        byte[] reply = dnsReply(packet, new byte[]{(byte) 151, 101, 2, (byte) 167}, new byte[]{(byte) 151, 101, 66, (byte) 167});
+        stack.receive(reply, 0, reply.length);
+        asking.join(3000);
+        assertTrue("answered", answer[0] != null);
+        assertEquals(2, answer[0].addresses.size());
+        assertArrayEquals(new byte[]{(byte) 151, 101, 66, (byte) 167}, answer[0].addresses.get(1));
+        assertNull("asked once", link.sent.poll());
+        stack.close();
+    }
+
+    @Test
+    public void aSilentDnsServerIsWaitedForOnlyAsLongAsAsked() {
+        FakeLink link = new FakeLink();
+        IpStack stack = new IpStack(LOCAL, null, 1420, link);
+        long started = System.currentTimeMillis();
+        try {
+            stack.ask("gql.twitch.tv", 300);
+            fail("no answer came");
+        } catch (IOException expected) {
+            assertEquals("No DNS answer in time", expected.getMessage());
+        }
+        long took = System.currentTimeMillis() - started;
+        assertTrue("took " + took + " ms", took >= 250 && took < 1500);
+        assertEquals("no time for a second try", 1, link.sent.size());
         stack.close();
     }
 

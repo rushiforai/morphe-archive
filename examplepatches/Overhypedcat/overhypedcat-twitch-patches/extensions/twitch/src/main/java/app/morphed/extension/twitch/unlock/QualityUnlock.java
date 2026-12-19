@@ -15,6 +15,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,6 +48,10 @@ import app.morphed.extension.twitch.vpn.WgConfig;
 public final class QualityUnlock {
     static final int TUNNEL_TIMEOUT_MS = 5_000;
     static final int WAIT_MS = 8_000; // the longest a stream's start waits for the unlock, everything included
+    /** The longest a stream that plays on is decided for (before it's loaded again): nobody waits on it. */
+    static final int AHEAD_WAIT_MS = 15_000;
+    /** A playlist decided ahead is given to the load that follows it this long after. */
+    static final long AHEAD_KEPT_MS = 30_000;
     static final long FAILED_SERVERS_REST_MS = 3 * 60_000; // no server answered: streams start direct this long
     static final long IDLE_CLOSE_MS = 5 * 60_000; // a tunnel nothing went through this long is closed
     private static final Pattern CHANNEL = Pattern.compile("/api/v2/channel/hls/([^/.?]+)\\.m3u8|/api/channel/hls/([^/.?]+)\\.m3u8");
@@ -103,7 +108,19 @@ public final class QualityUnlock {
     private static final CopyOnWriteArrayList<StatusListener> LISTENERS = new CopyOnWriteArrayList<>();
     private static final UnlockFetcher FETCHER = new UnlockFetcher();
     private static final Object TUNNEL_LOCK = new Object(); // only swaps the reference: no I/O under it
-    private static final Object MASTER_LOCK = new Object(); // one stream decided at a time
+    private static final ReentrantLock MASTER_LOCK = new ReentrantLock(); // one stream decided at a time
+    /** A stream's start waits for another stream's decision at most so long that this much is left for its own. */
+    static final int OWN_DECISION_MS = 3_000;
+    static final String BUSY = "The unlock was still deciding another stream, this one is asked for next";
+
+    /** A decision ahead made void (switched off, or its tunnel dropped, meanwhile): asked again if still on. */
+    static final class Voided extends java.io.IOException {
+        Voided() {
+            super("the VPN server changed while the stream was asked for");
+        }
+    }
+    /** Counts up when the switch goes off or the tunnel is dropped: a decision ahead made across it is void. */
+    private static volatile int generation;
     private static final ScheduledExecutorService BACKGROUND = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "TwitchMorphed-unlock");
         thread.setDaemon(true);
@@ -112,6 +129,8 @@ public final class QualityUnlock {
     private static volatile VpnTunnel tunnel;
     private static volatile String lastChannel;
     private static int decisions; // streams decided so far (under MASTER_LOCK)
+    /** The playlist decided ahead for the stream about to be loaded again (under MASTER_LOCK). */
+    private static final UnlockMemo.Ahead AHEAD = new UnlockMemo.Ahead(AHEAD_KEPT_MS);
     private static volatile long lastUsedAt;
     private static volatile long serversFailedAt;
     private static volatile String serversFailure;
@@ -122,9 +141,13 @@ public final class QualityUnlock {
         PatchSettings.addListener((key, on) -> {
             if (!PatchSettings.QUALITY_UNLOCK.equals(key)) return;
             if (!on) {
+                generation++;
+                String unlockedOnScreen = QualityUnlock.servedThroughVpn; // (kept until its player gets Twitch's own playlist)
                 DECIDED.clear();
+                AHEAD.clear();
                 forgetAddresses();
-                StreamReload.switchedOff();
+                // (an unlocked stream keeps the VPN's playlist until loaded again: it goes back to Twitch's own)
+                StreamReload.switchedOff(BACKGROUND, unlockedOnScreen);
                 BACKGROUND.execute(QualityUnlock::closeTunnel); // (closing sends packets: never on the main thread)
                 publish(new Status(null, false));
             } else {
@@ -153,7 +176,25 @@ public final class QualityUnlock {
     /** A problem the reload of the stream ran into, on the unlock's line (cleared by the next stream's decision). */
     static void reloadFailed(String why) {
         publish(new Status(why, true));
+        if (!PatchSettings.qualityUnlock()) { // (switched off, Options shows no unlock line: said on screen)
+            App.onMain(() -> {
+                Context context = App.application();
+                if (context != null) android.widget.Toast.makeText(context, "Quality unlock: " + why, android.widget.Toast.LENGTH_LONG).show();
+            });
+        }
     }
+
+    /**
+     * The channel whose stream was last given the VPN's playlist, until it is given Twitch's own again: switched
+     * off, it is loaded again (its player keeps the VPN's qualities till then).
+     */
+    private static volatile String servedThroughVpn;
+
+    /** channel's stream was loaded again with Twitch's own playlist, the unlock off (it no longer has the VPN's). */
+    static void servedDirect(String channel) {
+        servedThroughVpn = UnlockMemo.servedAfter(servedThroughVpn, channel, false);
+    }
+
 
     public static Status status() {
         return status;
@@ -446,16 +487,37 @@ public final class QualityUnlock {
      * through the VPN when it offers more), or the same one. Never throws: the stream must play either way.
      */
     public static String master(String usherUrl, String direct, boolean preview) {
+        String chosen = chosenMaster(usherUrl, direct, preview);
+        String channel = preview ? null : channelOf(usherUrl);
+        if (channel != null) servedThroughVpn = UnlockMemo.servedAfter(servedThroughVpn, channel, !chosen.equals(direct));
+        return chosen;
+    }
+
+    private static String chosenMaster(String usherUrl, String direct, boolean preview) {
         String channel = channelOf(usherUrl);
         if (channel == null || preview || !Included.qualityUnlock() || !PatchSettings.qualityUnlock()) return direct;
-        synchronized (MASTER_LOCK) {
-            try {
-                return decide(channel, direct);
-            } catch (Throwable t) {
-                DebugLog.log("Quality unlock: error: " + android.util.Log.getStackTraceString(t));
-                publish(new Status("The quality unlock ran into an error: " + Messages.of(t), true));
+        long asked = System.currentTimeMillis();
+        try {
+            // (a stream decided ahead may hold it long: this one's player gives up on its playlist after 10 s)
+            if (!MASTER_LOCK.tryLock(WAIT_MS - OWN_DECISION_MS, TimeUnit.MILLISECONDS)) {
+                DebugLog.log("Quality unlock: " + channel + " starts with Twitch's own qualities, another stream was being decided");
+                publish(new Status(BUSY, true));
+                // Asked for once the other decision is done (it runs there): loaded again only if it gains.
+                StreamReload.again(BACKGROUND, StreamReload.TO_UNLOCK);
                 return direct;
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return direct;
+        }
+        try {
+            return decide(channel, direct, (int) (WAIT_MS - (System.currentTimeMillis() - asked)));
+        } catch (Throwable t) {
+            DebugLog.log("Quality unlock: error: " + android.util.Log.getStackTraceString(t));
+            publish(new Status("The quality unlock ran into an error: " + Messages.of(t), true));
+            return direct;
+        } finally {
+            MASTER_LOCK.unlock();
         }
     }
 
@@ -470,14 +532,22 @@ public final class QualityUnlock {
         String decidedBefore = lastChannel;
         BACKGROUND.execute(() -> {
             int decision;
-            synchronized (MASTER_LOCK) {
+            MASTER_LOCK.lock();
+            try {
                 // (another stream opened meanwhile: deciding this one would forget that one's addresses)
                 if (!stillTheOne(url, Watching.watchedUrl(), decidedBefore, lastChannel)) {
                     App.onMain(skipped);
                     return;
                 }
-                if (master(url, list, false).equals(list)) return; // (nothing gained, or the status line says why)
+                try {
+                    if (!decideAhead(url, list)) return; // (nothing gained, or the status line says why)
+                } catch (Voided voided) {
+                    App.onMain(() -> StreamReload.again(BACKGROUND, StreamReload.TO_UNLOCK)); // (asked afresh)
+                    return;
+                }
                 decision = decisions;
+            } finally {
+                MASTER_LOCK.unlock();
             }
             App.onMain(() -> { // (the app uses its players there)
                 if (url.equals(Watching.watchedUrl()) && PlayerRefresher.shownPlayer() != null) {
@@ -492,12 +562,57 @@ public final class QualityUnlock {
         });
     }
 
+    /**
+     * The stream at url plays on and is to be loaded again through the unlock: decided now, with more time than a
+     * stream's start can wait (nobody waits on it). True when the VPN's playlist offers more: the load that follows
+     * gets that playlist at once. False when nothing is gained or it failed (the status line says which): loading it
+     * again would bring back the same list. direct: the playlist the stream has over the normal connection.
+     */
+    static boolean decideAhead(String url, String direct) throws Voided {
+        String channel = channelOf(url);
+        if (channel == null || !Included.qualityUnlock() || !PatchSettings.qualityUnlock()) return false;
+        MASTER_LOCK.lock();
+        try {
+            long now = System.currentTimeMillis();
+            if (AHEAD.has(channel, now) && Boolean.TRUE.equals(DECIDED.get(channel, now)) && tunnelUp()) return true; // (its load is to come)
+            int before = generation;
+            String master = decide(channel, direct, AHEAD_WAIT_MS);
+            boolean on = PatchSettings.qualityUnlock();
+            if (before != generation || !on) { // switched off, or its tunnel dropped, while it was decided: void
+                DECIDED.clear();
+                AHEAD.clear();
+                forgetAddresses();
+                publish(on ? idle() : new Status(null, false));
+                if (on) throw new Voided();
+                return false;
+            }
+            return !master.equals(direct);
+        } catch (Voided voided) {
+            throw voided;
+        } catch (Throwable t) {
+            DebugLog.log("Quality unlock: error: " + android.util.Log.getStackTraceString(t));
+            publish(new Status("The quality unlock ran into an error: " + Messages.of(t), true));
+            return false;
+        } finally {
+            MASTER_LOCK.unlock();
+        }
+    }
+
+    private static boolean tunnelUp() {
+        VpnTunnel current = tunnel;
+        return current != null && current.isUp();
+    }
+
     /** The stream decided as unlocked still plays directly: nothing goes through the VPN, and the line says so. */
     private static void notLoaded(int decision) {
-        synchronized (MASTER_LOCK) {
+        MASTER_LOCK.lock();
+        try {
             if (decision != decisions || !PatchSettings.qualityUnlock()) return; // (decided anew since: that one stands)
+            AHEAD.clear();
             forgetAddresses();
             publish(idle());
+        } finally {
+            MASTER_LOCK.unlock();
         }
     }
 
@@ -506,7 +621,7 @@ public final class QualityUnlock {
         return url.equals(watchedUrl) && java.util.Objects.equals(decidedBefore, decidedNow);
     }
 
-    private static String decide(String channel, String direct) {
+    private static String decide(String channel, String direct, int waitMs) {
         decisions++;
         if (!channel.equals(lastChannel)) { // a new stream: the previous one's routing is done with
             lastChannel = channel;
@@ -517,6 +632,12 @@ public final class QualityUnlock {
         long now = System.currentTimeMillis();
         Boolean decision = DECIDED.get(channel, now);
         if (decision != null && !decision) return direct;
+        UnlockMemo.Ahead.Kept ahead = decision != null ? AHEAD.take(channel, now) : null;
+        if (ahead != null && !tunnelUp()) ahead = null; // (its tunnel is gone: asked afresh)
+        if (ahead != null) { // decided a moment ago, while it played on: given at once
+            DebugLog.log("Quality unlock: " + channel + " gets the playlist decided before it was loaded again");
+            return unlocked(channel, ahead.extra, ahead.master);
+        }
         if (decision == null && now - serversFailedAt < FAILED_SERVERS_REST_MS) {
             DECIDED.directFor(channel, FAILED_SERVERS_REST_MS - (now - serversFailedAt), now);
             publish(new Status(serversFailure + ". Trying again in a few minutes", true));
@@ -543,7 +664,7 @@ public final class QualityUnlock {
             BACKGROUND.schedule(() -> tryAgain(channel, told), rest + 1_000, TimeUnit.MILLISECONDS);
             return direct;
         }
-        long deadline = now + WAIT_MS;
+        long deadline = now + waitMs;
         UnlockFetcher.Result result = null;
         String failure = null;
         boolean anyAnswered = false;
@@ -551,6 +672,7 @@ public final class QualityUnlock {
             int left = (int) (deadline - System.currentTimeMillis());
             if (left < 1500) break;
             VpnTunnel up;
+            long started = System.currentTimeMillis();
             try {
                 up = ensureTunnel(config, Math.min(TUNNEL_TIMEOUT_MS, left));
             } catch (Exception e) { // the server's own reason (keys refused, name not found, no answer)
@@ -558,10 +680,15 @@ public final class QualityUnlock {
                 continue;
             }
             anyAnswered = true;
+            long fetching = System.currentTimeMillis();
             try {
-                result = FETCHER.fetch(up.web(), channel, token, (int) Math.max(500, deadline - System.currentTimeMillis()));
+                result = FETCHER.fetch(up.web(), channel, token, (int) Math.max(500, deadline - fetching));
+                DebugLog.log("Quality unlock: " + channel + "'s playlist through " + config.name + " in "
+                        + (System.currentTimeMillis() - fetching) + " ms (the tunnel took " + (fetching - started) + " ms)");
                 break;
             } catch (UnlockFetcher.Failed failed) {
+                DebugLog.log("Quality unlock: " + config.name + " failed after " + (System.currentTimeMillis() - started)
+                        + " ms (the tunnel took " + (fetching - started) + " ms): " + failed.getMessage());
                 if (failed.login) { // the login, not the server: no point trying the others
                     DebugLog.log("Quality unlock: Twitch refused the login: " + failed.getMessage());
                     failure = "Twitch didn't accept your login, log out and in again";
@@ -587,15 +714,21 @@ public final class QualityUnlock {
             publish(new Status(channel + "'s stream has no higher quality to unlock", false));
             return direct;
         }
+        if (waitMs > WAIT_MS) AHEAD.put(channel, extra, result.master, System.currentTimeMillis()); // (for the load to come)
+        return unlocked(channel, extra, result.master);
+    }
+
+    /** The stream goes through the VPN with master, which offers extra over its own. */
+    private static String unlocked(String channel, List<String> extra, String master) {
         VpnTunnel current = tunnel;
         DECIDED.unlocked(channel);
         TUNNEL_FAILURE_TOLD.set(false); // a new unlocked stream: its failure is told again
         unlockedExtra = extra;
-        learnAddresses(result.master);
+        learnAddresses(master);
         StarveTicker.start(); // (its speed is watched while it goes through the tunnel)
         publish(new Status("Unlocked " + String.join(", ", extra)
                 + (current != null ? " through " + current.config.name : ""), false));
-        return result.master;
+        return master;
     }
 
     /** The server that's up first (no reconnect), then the rest in name order. */
@@ -640,8 +773,10 @@ public final class QualityUnlock {
             }
         }
         if (closing == null) return;
+        generation++;
         forgetAddresses();
         DECIDED.clear();
+        AHEAD.clear();
         tunnelClosed(name); // (the stream plays direct until decided afresh)
         VpnTunnel old = closing;
         BACKGROUND.execute(old::close);
@@ -676,7 +811,9 @@ public final class QualityUnlock {
                 closeTunnel();
                 forgetAddresses();
                 // Only the streams that went through it are decided again; "nothing locked" stays decided.
+                generation++;
                 DECIDED.forgetUnlocked();
+                AHEAD.clear();
                 tunnelClosed(current.config.name);
             } else {
                 current.tidy();

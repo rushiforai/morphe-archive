@@ -1,5 +1,8 @@
 package io.github.sabopura.violatv.ads;
 
+import android.view.View;
+import android.widget.TextView;
+
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.HttpURLConnection;
@@ -11,9 +14,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -44,6 +49,10 @@ public final class PlaylistProxy {
     static final int FALLBACK_PRESETS = 3;
     private static final int KEPT_HOSTS = 32;
     private static final int KEPT_ORIGINS = 32;
+    /** Channel placeholders accepted in custom proxy URLs (ViolaTV, Xtra, PurpleTV, TTV LOL conventions; longer tokens first). */
+    static final String[] CHANNEL_TOKENS = {"${channel}", "{channel}", "$channel", "[channel]", "%s"};
+    /** Full-URL placeholders accepted in custom proxy URLs (longer tokens first). */
+    static final String[] URL_TOKENS = {"${url}", "{url}", "$url"};
     /** What the presets ask for besides the channel, as Sabopura's stream proxy does. */
     static final String QUERY = "?allow_source=true&allow_audio_only=true&fast_bread=true&type=any&player=twitchweb";
     /** Each preset's option value and address, healthy ad-free regions first. Their hosts are the feature's destinations in the registry. */
@@ -112,7 +121,7 @@ public final class PlaylistProxy {
     /**
      * Ordered healthy proxied master playlist addresses to try during an ad break on [masterUrl], starting with the
      * viewer's picked preset and failing over across the other healthy leading presets (skipping [openedUrl] if the
-     * stream already opened through that proxy in "always" mode). For a custom URL, only that custom URL is ever used.
+     * stream already opened through that proxy in "always" mode). For custom URLs, only those custom URLs are ever used.
      */
     static List<String> forBreakCandidates(String masterUrl, String openedUrl) {
         try {
@@ -142,46 +151,152 @@ public final class PlaylistProxy {
             if (!"https".equalsIgnoreCase(uri.getScheme()) || host == null || uri.getRawUserInfo() != null) return null;
             String lower = host.toLowerCase(Locale.ROOT);
             if ((lower.equals(TWITCH_PLAYLIST_HOST) || lower.endsWith("." + TWITCH_PLAYLIST_HOST)) && uri.getPort() == -1) return url;
-            return CUSTOM.equals(Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER))
-                    && masterUrl != null && hostOf(url).equalsIgnoreCase(hostOf(masterUrl)) ? url : null;
+            return customPicked() && masterUrl != null && hostOf(url).equalsIgnoreCase(hostOf(masterUrl)) ? url : null;
         } catch (URISyntaxException invalid) {
             return null;
         }
     }
 
-    /** The address of the proxy the viewer picked (for their own, its first https line), or null. */
+    /** Whether the viewer chose "Custom URL" rather than a built-in preset. */
+    static boolean customPicked() {
+        return CUSTOM.equals(Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER));
+    }
+
+    /** Valid normalized custom proxy addresses entered by the viewer, in line order without duplicates. */
+    static List<String> customAddresses() {
+        List<String> list = new ArrayList<>();
+        for (String line : Settings.words(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS)) {
+            String normalized = normalizeCustom(line);
+            if (normalized != null && !list.contains(normalized)) list.add(normalized);
+        }
+        return list;
+    }
+
+    /** Normalizes one custom proxy line (accepting bare host/path as https://), or null when invalid or non-https. */
+    static String normalizeCustom(String raw) {
+        String trimmed = Settings.trim(raw);
+        if (trimmed.isEmpty() || Settings.SPACES.matcher(trimmed).find()) return null;
+        String rest;
+        int schemeEnd = trimmed.indexOf("://");
+        if (schemeEnd >= 0) {
+            if (!"https".equalsIgnoreCase(trimmed.substring(0, schemeEnd))) return null;
+            rest = trimmed.substring(schemeEnd + 3);
+        } else {
+            rest = trimmed;
+        }
+        int authorityEnd = rest.length();
+        for (int i = 0; i < rest.length(); i++) {
+            if ("/?#".indexOf(rest.charAt(i)) >= 0) {
+                authorityEnd = i;
+                break;
+            }
+        }
+        String authority = rest.substring(0, authorityEnd);
+        if (schemeEnd < 0 && !authority.contains(".")) return null;
+        String candidate = "https://" + authority.toLowerCase(Locale.ROOT) + rest.substring(authorityEnd);
+        boolean hasToken = hasPlaceholder(candidate, CHANNEL_TOKENS) || hasPlaceholder(candidate, URL_TOKENS);
+        if (!hasToken && (candidate.indexOf('?') >= 0 || candidate.indexOf('#') >= 0)) return null;
+        String probe = replacePlaceholders(replacePlaceholders(candidate, CHANNEL_TOKENS, "channel"), URL_TOKENS, "url");
+        try {
+            URI uri = new URI(probe);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getRawUserInfo() != null || uri.getPort() > 65535) return null;
+            return candidate;
+        } catch (URISyntaxException invalid) {
+            return null;
+        }
+    }
+
+    /** Live validation hint shown under the Custom URL field in SettingsActivity (hidden when a preset is picked). */
+    public static void status(boolean japanese, TextView out) {
+        if (!customPicked()) {
+            out.setVisibility(View.GONE);
+            return;
+        }
+        out.setVisibility(View.VISIBLE);
+        out.setText(customStatus(japanese));
+    }
+
+    static String customStatus(boolean japanese) {
+        String[] lines = Settings.words(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS);
+        if (lines.length == 0) {
+            return japanese
+                    ? "1 行に 1 つ https:// の URL を入れてください（{channel}・$channel・{url} に対応）。"
+                    : "Enter one https:// URL per line (supports {channel}, $channel, or {url}).";
+        }
+        Set<String> valid = new LinkedHashSet<>();
+        int ignored = 0;
+        for (String line : lines) {
+            String normalized = normalizeCustom(line);
+            if (normalized != null) valid.add(normalized);
+            else ignored++;
+        }
+        if (valid.isEmpty()) {
+            return japanese
+                    ? "有効な URL がありません。https:// のアドレス（? がある場合は {channel} か $channel 付き）を入れてください。"
+                    : "No valid URL yet. Use an https:// address (include {channel} or $channel when adding query parameters).";
+        }
+        if (ignored > 0) {
+            return japanese
+                    ? "有効なカスタム URL: " + valid.size() + " 件（無効な " + ignored + " 行は無視されます）"
+                    : valid.size() + " custom URL(s) ready (" + ignored + " invalid line(s) ignored).";
+        }
+        return japanese
+                ? "有効なカスタム URL: " + valid.size() + " 件（上から順に試します）"
+                : valid.size() + " custom URL(s) ready (tried in order).";
+    }
+
+    /** The address of the proxy the viewer picked (for their own, its first valid https line), or null. */
     static String address() {
         String picked = Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER);
         for (String[] preset : PRESETS) if (preset[0].equals(picked)) return preset[1];
-        for (String line : Settings.words(Features.LIST_ADS_PLAYLIST_PROXY_ADDRESS)) {
-            String trimmed = line.trim();
-            if (trimmed.startsWith("https://")) return trimmed;
-        }
-        return null;
+        List<String> custom = customAddresses();
+        return custom.isEmpty() ? null : custom.get(0);
     }
 
-    /** Ordered proxy templates to try: the viewer's choice first, plus healthy leading preset fallbacks (never for custom). */
+    /** Ordered proxy templates to try: the viewer's choice first, plus healthy leading preset fallbacks (or all custom URLs in order). */
     static List<String> addresses() {
         String first = address();
         if (first == null) return Collections.emptyList();
         List<String> list = new ArrayList<>(FALLBACK_PRESETS + 1);
         list.add(first);
-        if (!CUSTOM.equals(Settings.choice(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER))) {
+        if (!customPicked()) {
             for (int i = 0; i < FALLBACK_PRESETS; i++) {
                 String preset = PRESETS[i][1];
                 if (!list.contains(preset)) list.add(preset);
+            }
+        } else {
+            for (String extra : customAddresses()) {
+                if (!list.contains(extra)) list.add(extra);
             }
         }
         return list;
     }
 
-    /** [url] through the proxy at [address], or null for anything but a live stream's master playlist. */
+    static boolean hasPlaceholder(String address, String[] tokens) {
+        for (String token : tokens) if (address.contains(token)) return true;
+        return false;
+    }
+
+    static String replacePlaceholders(String address, String[] tokens, String value) {
+        String out = address;
+        for (String token : tokens) out = out.replace(token, value);
+        return out;
+    }
+
+    /** [url] through the proxy at [address], or null for anything but a live stream's master playlist (or a broken query template). */
     static String proxied(String url, String address) throws UnsupportedEncodingException {
         if (url == null || address == null) return null;
         Matcher usher = USHER.matcher(url);
         if (!usher.matches()) return null;
-        if (address.contains("{channel}")) return address.replace("{channel}", URLEncoder.encode(usher.group(2), "UTF-8"));
-        if (address.contains("{url}")) return address.replace("{url}", URLEncoder.encode(url, "UTF-8"));
+        boolean hasChannel = hasPlaceholder(address, CHANNEL_TOKENS);
+        boolean hasUrl = hasPlaceholder(address, URL_TOKENS);
+        if (hasChannel || hasUrl) {
+            String out = address;
+            if (hasChannel) out = replacePlaceholders(out, CHANNEL_TOKENS, URLEncoder.encode(usher.group(2), "UTF-8"));
+            if (hasUrl) out = replacePlaceholders(out, URL_TOKENS, URLEncoder.encode(url, "UTF-8"));
+            return out;
+        }
+        if (address.indexOf('?') >= 0 || address.indexOf('#') >= 0) return null;
         String base = address.endsWith("/") ? address.substring(0, address.length() - 1) : address;
         return base + usher.group(1);
     }
@@ -227,7 +342,7 @@ public final class PlaylistProxy {
         int start = url.indexOf("://") + 3;
         int end = start;
         while (end < url.length() && "/?#".indexOf(url.charAt(end)) < 0) end++;
-        return url.substring(0, end);
+        return url.substring(0, end).toLowerCase(Locale.ROOT);
     }
 
     /**

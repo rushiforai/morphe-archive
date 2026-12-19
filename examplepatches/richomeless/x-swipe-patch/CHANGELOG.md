@@ -1,3 +1,33 @@
+## [1.7.20](https://github.com/richomeless/x-swipe-patch/compare/v1.7.19...v1.7.20) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** swipe only while the video viewer is open ([5fa2898](https://github.com/richomeless/x-swipe-patch/commit/5fa289841abb375a6fb16f8b5555a7f2df39592b))
+
+## [1.7.19](https://github.com/richomeless/x-swipe-patch/compare/v1.7.18...v1.7.19) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** leave landscape scrolling to X when not fullscreen ([49f33df](https://github.com/richomeless/x-swipe-patch/commit/49f33df56c080f02c3a3f5e793a9265048dd1ef0))
+
+## [1.7.18](https://github.com/richomeless/x-swipe-patch/compare/v1.7.17...v1.7.18) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** accept zoomed viewer surface wider than the window ([2cc98e6](https://github.com/richomeless/x-swipe-patch/commit/2cc98e614354cdf9fdbdbaf60602e541b46e43f0))
+
+## [1.7.17](https://github.com/richomeless/x-swipe-patch/compare/v1.7.16...v1.7.17) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** zoom guard blocks enter swipe only, dismiss keeps working ([5d34dd1](https://github.com/richomeless/x-swipe-patch/commit/5d34dd1fde30aa9eb35dcf037f9df6f32809f77f))
+
+## [1.7.16](https://github.com/richomeless/x-swipe-patch/compare/v1.7.15...v1.7.16) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** leave pinch and double-tap zoom gestures to X ([30cafc6](https://github.com/richomeless/x-swipe-patch/commit/30cafc610cef550e8e43b2ea3d4754a342cce044))
+
 ## [1.7.15](https://github.com/richomeless/x-swipe-patch/compare/v1.7.14...v1.7.15) (2026-12-17)
 
 ### 🐛 Bug Fixes

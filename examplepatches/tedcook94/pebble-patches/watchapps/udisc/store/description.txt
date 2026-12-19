@@ -1,0 +1,13 @@
+Keep score for your UDisc disc golf rounds from your wrist.
+
+Start a round in UDisc and this app opens on your Pebble with the current hole, par and distance, and everyone on your card. Scores sync both ways, so you can switch between watch and phone at any time.
+
+• Up sets par and Down one under par, then +1/−1
+• Select: next player; after the last player, the next hole
+• Hold Up/Down: previous/next hole
+• Hold Select: go to hole, round summary, finish on phone
+• Hold Back: exit
+
+Requirements: this app talks to a patched UDisc app on your Android phone, made with the "Pebble support" patch from the source link above and Morphe Manager. It doesn't work with the standard UDisc app, and isn't available on iPhone. Scoring from the watch needs UDisc Pro, the same as UDisc's other watch apps.
+
+Unofficial: this app is not made by, affiliated with, or endorsed by UDisc. UDisc is a trademark of its owner.

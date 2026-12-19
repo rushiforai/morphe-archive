@@ -13,7 +13,7 @@ import java.util.logging.Logger
 // Display size (Maps). Based on fangkampanat's "UI density" (github.com/fangkampanat/google-maps-automotive-patches,
 // GPL-3.0); thanks to him for it.
 //
-// Maps' own density (dpi), for Maps only, chosen in Morphe BYD Settings → Display size (DisplaySize in the extension).
+// Maps' own density (dpi), for Maps only, chosen in BYD Settings → Display size (DisplaySize in the extension).
 // Maps' Application (the manifest's) and its launcher activity: walking up from each, the first class of Maps' code
 // that has attachBaseContext(Context) passes its context through DisplaySize first (wrap / wrapActivity), so Maps'
 // resources use the chosen density. For the activities that is AppCompatActivity, shared by Maps' activities.
@@ -24,7 +24,7 @@ private val logger = Logger.getLogger("app.mapsvoice.patches.maps.display.Displa
 @Suppress("unused")
 val displaySizePatch = patch(
     name = "Display size",
-    description = "Lets you choose Maps' display density (dpi) for Maps only, in Settings → Morphe BYD Settings → " +
+    description = "Lets you choose Maps' display density (dpi) for Maps only, in Settings → BYD Settings → " +
         "Display size: smaller text and buttons and more map, or the system's size. Based on fangkampanat's UI density.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)

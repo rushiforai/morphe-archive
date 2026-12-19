@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSmartExportEngine.java
 // Java / Android API 26+ / Target-KB Binary Search Compressor, No-Crop Aspect Padding & Seamless Vertical Screenshot Stitcher
@@ -29,7 +25,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Clean-room offline image export &amp; layout studio:
+ * offline image export &amp; layout studio:
  * <ul>
  *   <li><b>Target-KB Binary Search Compressor:</b> Guarantees output {@code <= targetBytes}
  *       (200 KB / 500 KB / 1 MB / 2 MB / 5 MB) via bounded binary search over JPEG quality with

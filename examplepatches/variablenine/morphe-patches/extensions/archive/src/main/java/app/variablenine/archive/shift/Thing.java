@@ -32,6 +32,28 @@ public final class Thing implements Merger.Archived {
     public final String linkId;
     /** Comments: title of that post. Null where the archive has none. */
     public final String linkTitle;
+    /**
+     * Comments: what the comment answers, in Reddit's long form: t1_ and the id of a
+     * comment, or t3_ and the id of the post. Null where the record does not say.
+     */
+    public final String parentId;
+
+    /** The author's own id, t2_ in front. Null where the record has none, as for an account that is gone. */
+    public final String authorId;
+    /** The words the community shows next to the author's name. Null: none, or not stored. */
+    public final String authorFlair;
+    /** "moderator" or "admin" where the author wrote it as one. Otherwise null. */
+    public final String distinguished;
+    /**
+     * When its author last changed the text, in seconds since 1970 UTC, by Reddit's word
+     * at the archive's look. 0: it was not changed by then, or the record does not say.
+     */
+    public final long edited;
+    /**
+     * The archive found the text changed when it looked again. The text it keeps is the
+     * one of its first look.
+     */
+    public final boolean changed;
 
     /** Posts. */
     public final String title;
@@ -109,6 +131,12 @@ public final class Thing implements Merger.Archived {
         body = text(o, "body");
         linkId = bare(text(o, "link_id"), "t3_");
         linkTitle = text(o, "link_title");
+        parentId = text(o, "parent_id");
+        authorId = fullId(text(o, "author_fullname"), "t2_");
+        authorFlair = text(o, "author_flair_text");
+        distinguished = text(o, "distinguished");
+        // Reddit writes false where nothing was changed, and the time where something was.
+        edited = Math.max(0, number(o, "edited", 0));
 
         title = text(o, "title");
         selftext = text(o, "selftext");
@@ -134,6 +162,7 @@ public final class Thing implements Merger.Archived {
         deletedInitially = meta != null && meta.optBoolean("was_initially_deleted", false);
         retrieved = Math.max(0, number(o, "retrieved_on", 0));
         lookedAgain = meta != null && number(meta, "retrieved_2nd_on", 0) > 0;
+        changed = meta != null && meta.optBoolean("is_edited", false);
     }
 
     /**
@@ -276,6 +305,26 @@ public final class Thing implements Merger.Archived {
     private static String bare(String id, String prefix) {
         return id != null && id.startsWith(prefix) ? id.substring(prefix.length()) : id;
     }
+
+    /** An id in Reddit's long form, if it is one of the kind that is wanted. Otherwise null. */
+    private static String fullId(String id, String prefix) {
+        return id != null && id.startsWith(prefix) && isId(id.substring(prefix.length())) ? id : null;
+    }
+
+    /**
+     * Whether an id is one the archive takes: a number of at most 64 bits, written in
+     * base 36. It turns a whole question down for one id that is not (tried on
+     * 2026-12-13: "'ids' must be a 64-bit base36-encoded number").
+     */
+    public static boolean isNumber(String id) {
+        if (!isId(id) || id.length() > LARGEST.length()) return false;
+        // Reddit writes no id with a zero in front. One that has one is not Reddit's.
+        if (id.length() > 1 && id.charAt(0) == '0') return false;
+        return id.length() < LARGEST.length() || id.compareTo(LARGEST) <= 0;
+    }
+
+    /** The largest number of 64 bits, in base 36. Digits sort before letters there as they do in text. */
+    private static final String LARGEST = "3w5e11264sgsf";
 
     /** A member as text. Null when it is missing, JSON null, or not text. */
     private static String text(JSONObject o, String name) {

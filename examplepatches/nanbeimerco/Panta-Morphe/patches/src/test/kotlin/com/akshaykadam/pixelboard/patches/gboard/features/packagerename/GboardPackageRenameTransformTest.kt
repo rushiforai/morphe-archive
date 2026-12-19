@@ -99,6 +99,12 @@ class GboardPackageRenameTransformTest {
     }
 
     @Test
+    fun `application display name is escaped for a string resource`() {
+        assertEquals("\"Panta Debug\"", androidStringResourceValue("Panta Debug"))
+        assertEquals("\"My  'K' \\\"x\\\" \\\\\"", androidStringResourceValue("My  'K' \"x\" \\"))
+    }
+
+    @Test
     fun `application display name requires exactly one application element`() {
         val manifest = loadManifest()
         manifest.documentElement.appendChild(manifest.createElement("application"))

@@ -44,7 +44,7 @@ $statePath = Join-Path $work 'state.json'
 $fromUser = 'HUSHMESSENGER_BUILD_WRAPPER', 'BUILD_QUEUE_SCRIPT', 'HUSH_NATIVE_FIXTURES', 'HUSHMESSENGER_DESKTOP_JAR',
     'HUSHMESSENGER_COMPAT_CLASSPATH', 'HUSH_RELEASE_CONFIG', 'HUSH_RELEASE_STATE_DIR'
 $savedEnvironment = @{}
-foreach ($name in $fromUser + 'BUILD_QUEUE_PRIORITY', 'MORPHE_SIGNING_KEY', 'GITHUB_TOKEN', 'GITHUB_ACTOR') {
+foreach ($name in $fromUser + 'BUILD_QUEUE_PRIORITY', 'MORPHE_SIGNING_KEY') {
     $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
 }
 function Restore-Environment { foreach ($name in $savedEnvironment.Keys) { [Environment]::SetEnvironmentVariable($name, $savedEnvironment[$name], 'Process') } }
@@ -149,7 +149,7 @@ if (-not $Stage) {
     }
     if ($NeedsMatt) { Set-Status 'hold' 'needs-matt' $NeedsMatt; Write-Step "held: $NeedsMatt"; Exit-Release 0 }
     if ($Abandon) {
-        Remove-Item -LiteralPath $work, $statusFile -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath @($work, $statusFile | Where-Object { $_ }) -Recurse -Force -ErrorAction SilentlyContinue
         Write-Step 'dropped its state. A cut that was already committed stays in git.'; Exit-Release 0
     }
     $problems = @()
@@ -162,11 +162,9 @@ if (-not $Stage) {
     & gh auth status *> $null
     if ($LASTEXITCODE) { $problems += 'gh is not signed in' }
     if ($problems) { Write-Host "[release $Version] can't start: $($problems -join '; ')." -ForegroundColor Red; Exit-Release 1 }
-    if ($DryRun) { Write-Step 'ready'; Exit-Release 0 }
+    # The README, bug form, source index and notes checks the build stage's check_release.py makes, before any build.
+    if ($DryRun) { Invoke-Python (Join-Path $root 'scripts/check_release.py') --metadata-only --release-tag $tag --summary $(if ($Summary) { $Summary } else { $summaryPath }); Write-Step 'ready'; Exit-Release 0 }
 
-    # The Gradle settings plugin reads GitHub Packages with these.
-    if (-not $env:GITHUB_TOKEN) { $env:GITHUB_TOKEN = (& gh auth token) }
-    if (-not $env:GITHUB_ACTOR) { $env:GITHUB_ACTOR = 'SysAdminDoc' }
     New-Item -ItemType Directory -Force -Path $work | Out-Null
     if ($Summary) { Copy-Item -LiteralPath $Summary -Destination $summaryPath -Force }
     Start-Transcript -LiteralPath $log -Append | Out-Null
@@ -290,7 +288,7 @@ switch ($Stage) {
             Write-Text $readmePath $line.Replace($readme, "$digest  $bundleName`$1", 1)
         } catch {
             # Put the cut back, so prepare starts again from a clean tree after the fix.
-            if ($heading -eq 'Unreleased') { & git -C $root checkout -- gradle.properties CHANGELOG.md README.md patches-bundle.json .github/ISSUE_TEMPLATE/bug_report.yml }
+            if ($heading -eq 'Unreleased') { & git -C $root checkout -- gradle.properties CHANGELOG.md README.md patches-bundle.json patches-list.json .github/ISSUE_TEMPLATE/bug_report.yml }
             throw
         }
         Save-Stage 'prepare' @{ base = (Get-Head); sha256 = $digest }
@@ -298,10 +296,11 @@ switch ($Stage) {
     }
 
     'preflight' {
-        # The tests run once, in the build stage's gate.
+        # The tests run once, in the build stage's gate. The text its release check holds to the bundle is checked now.
         Assert-Stage 'prepare' | Out-Null
         Assert-Clean
         Assert-Facts
+        Invoke-Python (Join-Path $root 'scripts/check_release.py') --metadata-only --release-tag $tag
         Save-Stage 'preflight' @{ commit = (Get-Head) }
     }
 
@@ -310,7 +309,7 @@ switch ($Stage) {
         Assert-Clean
         Assert-Facts
         Use-BundleKey
-        if (-not ($env:HUSH_NATIVE_FIXTURES -and $DesktopJar -and $CompatClasspath)) { throw 'Set HUSH_NATIVE_FIXTURES (the exact stock APKs), -DesktopJar (Morphe Desktop 1.20.0+) and -CompatClasspath (dexlib2, Guava, failureaccess).' }
+        if (-not ($env:HUSH_NATIVE_FIXTURES -and $DesktopJar -and $CompatClasspath)) { $pin = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'gradle/libs.versions.toml') -Raw), '(?m)^morphe-patcher = "([^"]+)"').Groups[1].Value; $floor = [regex]::Match((Get-Content -LiteralPath (Join-Path $root 'scripts/check_release.py') -Raw), ('"{0}": \("[^"]+", "([^"]+)"\)' -f [regex]::Escape($pin))).Groups[1].Value; throw "Set HUSH_NATIVE_FIXTURES (the exact stock APKs), -DesktopJar (Morphe Desktop $floor or newer, check_release.py's PATCHER_CLIENTS row for patcher $pin) and -CompatClasspath (dexlib2, Guava, failureaccess)." }
         $commit = Get-Head
         $state = Read-State
         if (-not ($state.ContainsKey('gate') -and $state.gate.commit -eq $commit)) {
@@ -403,14 +402,15 @@ switch ($Stage) {
         $draft = [bool](($view | Out-String) | ConvertFrom-Json).isDraft
         Write-Step "release $tag$(if ($draft) { ' (a draft)' }), checking its assets"
         $download = Join-Path $work 'downloaded'
-        foreach ($round in 1, 2) {
-            Remove-Item -LiteralPath $download -Recurse -Force -ErrorAction SilentlyContinue
-            Invoke-Checked 'gh release download' { & gh release download $tag --repo $Repository --dir $download }
-            $wrong = @($files | Where-Object { $back = Join-Path $download (Split-Path -Leaf $_); -not (Test-Path -LiteralPath $back) -or (Get-FileSha256 $back) -ne (Get-FileSha256 $_) })
-            if ($wrong.Count -and (-not $draft -or $round -eq 2)) { throw ('The released {0} has a missing or different {1}. If the built one is right: gh release upload {0} {2} --repo {3} --clobber' -f $tag, (($wrong | Split-Path -Leaf) -join ', '), (($wrong | ForEach-Object { """$_""" }) -join ' '), $Repository) }
-            if ($wrong.Count) { Invoke-Checked 'gh release upload' { & gh release upload $tag @wrong --repo $Repository --clobber } } else { break }
-        }
-        Remove-Item -LiteralPath $download -Recurse -Force
+        try {
+            foreach ($round in 1, 2) {
+                Remove-Item -LiteralPath $download -Recurse -Force -ErrorAction SilentlyContinue
+                Invoke-Checked 'gh release download' { & gh release download $tag --repo $Repository --dir $download }
+                $wrong = @($files | Where-Object { $back = Join-Path $download (Split-Path -Leaf $_); -not (Test-Path -LiteralPath $back) -or (Get-FileSha256 $back) -ne (Get-FileSha256 $_) })
+                if ($wrong.Count -and (-not $draft -or $round -eq 2)) { throw ('The released {0} has a missing or different {1}. If the built one is right: gh release upload {0} {2} --repo {3} --clobber' -f $tag, (($wrong | Split-Path -Leaf) -join ', '), (($wrong | ForEach-Object { """$_""" }) -join ' '), $Repository) }
+                if ($wrong.Count) { Invoke-Checked 'gh release upload' { & gh release upload $tag @wrong --repo $Repository --clobber } } else { break }
+            }
+        } finally { Remove-Item -LiteralPath $download -Recurse -Force -ErrorAction SilentlyContinue }
         if ($draft) { Invoke-Checked 'gh release edit' { & gh release edit $tag --repo $Repository --draft=false } }
         Save-Stage 'publish' @{ commit = $build.commit; sha256 = $build.sha256 }
     }
@@ -439,9 +439,9 @@ switch ($Stage) {
         if (-not $served -or $served.version -ne $Version) { throw "GitHub still serves source index $($served.version)." }
         if ($served.public_key -cne (Get-BundlePublicKey)) { throw "The served source index public_key isn't the key in morphe-signing.pub." }
         $check = Join-Path $work 'index-download.mpp'
-        Invoke-WebRequest -Uri $served.download_url -OutFile $check
-        if ((Get-FileSha256 $check) -ne $published.sha256) { throw "The index download URL doesn't return the released bundle." }
-        Remove-Item -LiteralPath $check
+        if ($served.download_url -cne "https://github.com/$Repository/releases/download/$tag/$bundleName") { throw "The served source index points at $($served.download_url), not this release's $bundleName, so it wasn't downloaded." }
+        try { Invoke-WebRequest -Uri $served.download_url -OutFile $check; if ((Get-FileSha256 $check) -ne $published.sha256) { throw "The index download URL doesn't return the released bundle." } }
+        finally { Remove-Item -LiteralPath $check -ErrorAction SilentlyContinue }
         Save-Stage 'index' @{ commit = $published.commit }
         Write-Step "done. Manager now offers $Version."
     }

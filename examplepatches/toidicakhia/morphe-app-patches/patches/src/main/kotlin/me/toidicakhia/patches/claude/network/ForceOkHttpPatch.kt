@@ -15,15 +15,15 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * Every internal flag is read through `B(owner, property)`; when the
  * holder's provider reports "not internal", the constructor default is
  * returned instead of the GrowthBook value. Patches that force one of
- * these flags match on the property-ref identity in `i59.g.V` instead of
+ * these flags match on the property-ref identity in `i84.h.V` instead of
  * reading the flag value from the server.
  */
 internal object InternalSettingsFlagValueFingerprint : Fingerprint(
-    definingClass = "Li59/f;",
+    definingClass = "Li84/g;",
     name = "B",
     parameters = listOf(
         "Ljava/lang/Object;",
-        "Lp77/h;",
+        "Lq11/h;",
     ),
     returnType = "Ljava/lang/Object;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
@@ -40,7 +40,7 @@ internal object InternalSettingsFlagValueFingerprint : Fingerprint(
  */
 internal fun forceInternalFlagSmali(propertyIndex: Int, label: String): String =
     """
-        sget-object v0, Li59/g;->V:[Lp77/h;
+        sget-object v0, Li84/h;->V:[Lq11/h;
         const/16 v1, 0x${propertyIndex.toString(16)}
         aget-object v0, v0, v1
         if-ne v0, p2, :not_forced_$label

@@ -1,10 +1,12 @@
 package app.template.patches.mydialog.security
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.template.patches.shared.indexOfFirstInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.mydialog.isRebuiltNative
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
+import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import app.template.patches.shared.returnEarly
 import app.template.patches.shared.clearBody
 import app.template.patches.shared.ensureRegisters
@@ -42,7 +44,7 @@ val myDialogDisableSecurityChecksPatch = bytecodePatch(
     default = true,
 ) {
     category("Security")
-    compatibleWith(MYDIALOG_COMPATIBILITY)
+    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
 
     execute {
         if (isRebuiltNative()) {
@@ -81,20 +83,21 @@ val myDialogDisableSecurityChecksPatch = bytecodePatch(
             // Diagnosis: MainActivity.onCreate wraps its body in try/catch and,
             // on ANY exception, shows an error dialog and finishes. The caught
             // exception was previously swallowed — print it to logcat so the
-            // real failure (not the security thread) is visible.
+            // real failure (not the security thread) is visible. We also STOP
+            // the catch from calling finish(): the activity stays alive so the
+            // real error can be read from logcat (onCreate returns normally).
             val onCreate = probes.methods.first {
                 it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;")
             }
-            val getMsgIdx = onCreate.indexOfFirstInstruction {
+            val finishIdx = onCreate.indexOfFirstInstruction {
                 (this as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
                     ?.reference.let { it as? com.android.tools.smali.dexlib2.iface.reference.MethodReference }
                     ?.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" } ==
-                    "Ljava/lang/Throwable;->getMessage()Ljava/lang/String;"
+                    "Landroid/app/Activity;->finish()V"
             }
-            if (getMsgIdx >= 0) {
-                // Insert after the catch label; inserting at getMsgIdx places the call
-                // before the label, where the catch branch jumps over it.
-                onCreate.addInstructions(getMsgIdx + 1, "invoke-virtual {p1}, Ljava/lang/Throwable;->printStackTrace()V")
+            if (finishIdx >= 0) {
+                onCreate.addInstructions(finishIdx, "invoke-virtual {p1}, Ljava/lang/Throwable;->printStackTrace()V")
+                onCreate.addInstructions(finishIdx + 1, "return-void")
             }
 
             // The RP0 error dialog (a/x1.run): shown when the integrity/server
@@ -107,6 +110,53 @@ val myDialogDisableSecurityChecksPatch = bytecodePatch(
                 it.name == "run" && it.parameterTypes.isEmpty()
             }
             if (x1run != null) x1run.returnEarly()
+
+            // Diagnosis: log a stack trace on EVERY MainActivity.finish() so the
+            // exact killer (JS exitApp vs integrity flow vs a check) is visible
+            // in logcat instead of a silent exit.
+            val finishOverride = com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lnet/omobio/dialogsc/MainActivity;",
+                "finish",
+                emptyList(),
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation(2, emptyList(), emptyList(), emptyList()),
+            ).toMutable()
+            finishOverride.addInstructions(
+                0,
+                """
+                new-instance v0, Ljava/lang/Throwable;
+                invoke-direct {v0}, Ljava/lang/Throwable;-><init>()V
+                invoke-virtual {v0}, Ljava/lang/Throwable;->printStackTrace()V
+                invoke-super {p0}, Landroid/app/Activity;->finish()V
+                return-void
+                """.trimIndent(),
+            )
+            probes.methods.add(finishOverride)
+
+            // `a/mb0` handles verifyIntegrityToken's response and schedules
+            // `a/Ja.run()` case 3. That case shows `token_failed` and finishes
+            // MainActivity. Suppress only this case; the other Ja cases and the
+            // integrity result itself are left untouched.
+            val integrityKill = mutableClassDefBy("La/Ja;").methods.firstOrNull {
+                it.name == "run" && it.parameterTypes.isEmpty()
+            }
+            if (integrityKill != null) {
+                val killIdx = integrityKill.indexOfFirstInstruction {
+                    (this as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        ?.reference.let { it as? com.android.tools.smali.dexlib2.iface.reference.FieldReference }
+                        ?.let { "${it.definingClass}->${it.name}:${it.type}" } ==
+                        "Lnet/omobio/dialogsc/MainActivity;->b:I"
+                }
+                if (killIdx >= 0) {
+                    integrityKill.addInstructions(killIdx, "return-void")
+                } else {
+                    throw app.morphe.patcher.patch.PatchException(
+                        "MyDialog 18.7.0: token_failed finish branch not found")
+                }
+            }
 
             // Play Integrity: on a rooted emulator the token request itself
             // fails (device not certified) and the JS shows a fatal dialog and

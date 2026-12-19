@@ -668,6 +668,7 @@ val gmsCorePatch = bytecodePatch(
             IsGooglePlayServicesAvailableFingerprint,
             IsGooglePlayServicesAvailableProguardFingerprint,
             IsGooglePlayServicesAvailableLightFingerprint,
+            IsGooglePlayServicesAvailableObfuscatedFingerprint,
         ).forEach { fp ->
             fp.methodOrNull?.let { method ->
                 method.addInstruction(0, "return v0")

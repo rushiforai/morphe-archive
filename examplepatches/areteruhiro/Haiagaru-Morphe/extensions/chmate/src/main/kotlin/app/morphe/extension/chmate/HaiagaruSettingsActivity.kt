@@ -228,7 +228,7 @@ internal class SettingsScreenController(
         val update: () -> Unit = { revision++ }
         val appearanceTitle = if (english) "Settings interface" else "設定画面の表示方式"
         val appearanceResult = !embedded && selected < 0 && searchQuery.isNotBlank() &&
-            SettingsSections.matches("$appearanceTitle 表示方式 ChMate UI Haiagaru UI Settings interface", searchQuery)
+            SettingsSections.matches("$appearanceTitle 表示方式 ChMate UI Haiagaru UI（初期） Settings interface", searchQuery)
         val chooseAppearance = {
             SettingsAppearance.choose(activity) {
                 if (!SettingsAppearance.usesHaiagaru(activity)) {
@@ -289,7 +289,9 @@ internal class SettingsScreenController(
             var published = false
             var frameStart = android.os.SystemClock.uptimeMillis()
             for ((index, group) in searchGroups.withIndex()) {
-                flattenedSettingsRows(body(group.source)).forEach {
+                // Search the entire category tree, including settings under
+                // collapsed subsection headers.
+                flattenedSettingsRows(body(group.source), includeHidden = true).forEach {
                     it.searchRank(terms, searchTexts)?.let { rank -> results[rank].add(group to it) }
                 }
                 if (index == searchGroups.lastIndex) break
@@ -385,7 +387,7 @@ internal class SettingsScreenController(
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f),
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) }
                         item {
-                            SettingsFrame(onClick = { activity.startActivity(SettingsSupport.intent(activity)) }) {
+                            SettingsFrame(onClick = { SettingsSupport.showGuide(activity) }) {
                                 Text(if (english) "Support board" else "サポート板", style = MaterialTheme.typography.titleMedium)
                                 Text("ChMate用Morpheパッチ「Haiagaru」", style = MaterialTheme.typography.bodyMedium)
                                 Text(SettingsSupport.URL, color = MaterialTheme.colorScheme.primary,

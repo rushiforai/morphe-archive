@@ -1,13 +1,10 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/semicoloncolonel/mobile-morphe-patches (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/netflix/setup/BypassTamperProtectionPatch.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor native tamper-loader & Application bootstrap
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / KazeXor native tamper-loader & Application bootstrap
 
 package app.zaxor.patches.netflix.setup
 
@@ -38,7 +35,7 @@ private const val BUNDLE_PROBE_LIB = "libsqlcipher.so"
 @Suppress("unused")
 val bypassTamperProtectionPatch = patch(
     name = "libkxguard.so Native Launch Guard",
-    description = "Widevine-L1-safe clean-room native tamper bypass and 16 KB BTI/PAC launch guard.",
+    description = "Widevine-L1-safe native tamper bypass and 16 KB BTI/PAC launch guard.",
     default = true,
 ) {
     category(CATEGORY_SETUP)

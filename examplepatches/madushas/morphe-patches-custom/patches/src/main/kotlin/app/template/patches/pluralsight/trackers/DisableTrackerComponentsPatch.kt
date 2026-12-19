@@ -1,11 +1,8 @@
 package app.template.patches.pluralsight.trackers
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.PLURALSIGHT_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 /**
  * Auto-init components that must not run.
@@ -48,7 +45,7 @@ private val OPT_OUTS = mapOf(
  * in this build they back notifications and config, not analytics.
  */
 @Suppress("unused")
-val pluralsightDisableTrackerComponentsPatch = patch(
+val pluralsightDisableTrackerComponentsPatch = resourcePatch(
     name = "Disable tracker components",
     description = "Disables Heap's two auto-init ContentProviders (behavioural session " +
         "recording) and sets the Firebase analytics collection opt-outs. FCM push and " +
@@ -56,7 +53,6 @@ val pluralsightDisableTrackerComponentsPatch = patch(
     default = true,
 ) {
     compatibleWith(PLURALSIGHT_COMPATIBILITY)
-    category("Privacy")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

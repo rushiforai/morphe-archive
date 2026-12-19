@@ -54,6 +54,23 @@ private object CastSdkClientFingerprint : Fingerprint(
     strings = listOf("Error fetching CastContext."),
 )
 
+/** The Cast SDK client's fetch result callback, which squares its retry multiplier after every failure. */
+internal object CastContextFetchResultFingerprint : Fingerprint(
+    classFingerprint = CastSdkClientFingerprint,
+    returnType = "V",
+    parameters = listOf("L"),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_WIDE, definingClass = "this", type = "J"),
+        opcode(Opcode.MUL_LONG_2ADDR, location = MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.IPUT_WIDE,
+            definingClass = "this",
+            type = "J",
+            location = MatchAfterImmediately(),
+        ),
+    ),
+)
+
 internal object InitializeCastSdkClientFingerprint : Fingerprint(
     classFingerprint = CastSdkClientFingerprint,
     returnType = "V",

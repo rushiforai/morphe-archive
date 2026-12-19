@@ -77,6 +77,36 @@ internal object PlusResources {
         }
     }
 
+    const val SHIZUKU_PROVIDER = "org.classicbudget.patch.PlusShizukuProvider"
+
+    /** Shizuku delivers its binder to this provider; the authority must be "<package>.shizuku". */
+    fun ResourcePatchContext.addShizukuProvider() {
+        addPermission("moe.shizuku.manager.permission.API_V23")
+        val pkg = currentPackage()
+        document("AndroidManifest.xml").use { doc ->
+            if (hasComponent(doc, "provider", SHIZUKU_PROVIDER)) return@use
+            val app = doc.getElementsByTagName("application").item(0) as Element
+            val p = doc.createElement("provider")
+            p.setAttribute("android:name", SHIZUKU_PROVIDER)
+            p.setAttribute("android:authorities", "$pkg.shizuku")
+            p.setAttribute("android:multiprocess", "false")
+            p.setAttribute("android:enabled", "true")
+            p.setAttribute("android:exported", "true")
+            p.setAttribute("android:permission", "android.permission.INTERACT_ACROSS_USERS_FULL")
+            app.appendChild(p)
+        }
+    }
+
+    /** After a package rename: the Shizuku provider follows the new package; any other provider is unexpected. */
+    fun retargetProviders(doc: Document, newPackage: String) {
+        val providers = doc.getElementsByTagName("provider")
+        for (i in 0 until providers.length) {
+            val p = providers.item(i) as Element
+            if (p.getAttribute("android:name") != SHIZUKU_PROVIDER) throw IllegalStateException("Unexpected content provider ${p.getAttribute("android:name")}")
+            p.setAttribute("android:authorities", "$newPackage.shizuku")
+        }
+    }
+
     fun hasComponent(doc: Document, tag: String, name: String): Boolean {
         val list = doc.getElementsByTagName(tag)
         return (0 until list.length).any { (list.item(it) as Element).getAttribute("android:name") == name }

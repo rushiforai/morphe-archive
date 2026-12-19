@@ -88,7 +88,7 @@ abstract class MockScreen {
 
     private static boolean modernChatOn(Context context) {
         try {
-            return SearchIndex.isApplied("modern_ui_chat") && NezumiPrefs.bool(context, NezumiPrefs.MODERN_UI_CHAT, true);
+            return SearchIndex.isApplied("modern_ui") && NezumiPrefs.modernUi(context);
         } catch (RuntimeException | LinkageError failure) {
             return false;
         }

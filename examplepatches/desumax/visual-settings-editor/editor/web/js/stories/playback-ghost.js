@@ -6,7 +6,7 @@ import { ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { pageRows, toast7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, chips7, search7, player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, chips7, search7, pb7, player7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { ghostIco7 } from "./playback.js";
 
@@ -14,7 +14,7 @@ import { ghostIco7 } from "./playback.js";
 // A video in Ghost mode sends no watch-time or history stats (shouldBlockStats); on screen that is the player button's
 // filled ghost, the top bar toggle drawn full strength (72 % while off), and the video missing from History later.
 const ghTop7 = (active, mark = false) => top7("YouTube", ["cast", "ghost", "bell", "search"]).replace(ico7("ghost"), `<span class="gt7${mark ? " new7" : ""}" style="display:grid;opacity:${active ? 1 : .72}">${ghostIco7(active)}</span>`);
-const ghWatch7 = (active, title = "Building a tiny cabin") => pageRows(player7(3, `<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center"><span class="gb7" style="display:grid">${ghostIco7(active, 9)}</span>${ico7("full", 8)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:12%;background:#f03"></i>`) + `<b style="font-size:7px">${title}</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
+const ghWatch7 = (active, title = "Building a tiny cabin") => pageRows(player7(3, `<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center"><span class="gb7" style="display:grid">${ghostIco7(active, 9)}</span>${pb7("full", 8)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:12%;background:#f03"></i>`) + `<b style="font-size:7px">${title}</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
 // a page slides in over the phone (a video opened, History opened)
 const ghGo = (dev, html, cls = "gp7") => { dev.insertAdjacentHTML("beforeend", `<div class="${cls}" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${html}</div>`); return dev.querySelector("." + cls); };
 const ghTap = (dev, f, el, t, then) => { at(t, () => { const [x, y] = midOf(dev, el()); fingerTo(f, x, y); }); at(t + 350, () => tapF(f)); at(t + 500, () => { f.classList.remove("show"); then(); }); };
@@ -169,7 +169,7 @@ function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe =
   const PER = Math.max(.4, slow / speed / 20, (other.slow || slow) / (other.speed || speed) / 20); // video seconds per tick at 1x
   const mss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   const rb = button ? `<span class="rb7" style="width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:background .2s">${ico7("restart", 8)}</span>` : "";
-  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(T0 / LEN * 100)}${miniTime(`${mss(T0)} / ${mss(LEN)}`)}<span class="sr7" style="position:absolute;left:34%;bottom:calc(16% + 4px);padding:0 4px;border-radius:4px;font-size:9px;font-weight:700;line-height:1.3;background:rgba(0,0,0,.6);opacity:0;transition:opacity .25s"></span><span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${rb}${ico7("full", 9)}</span>`);
+  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(T0 / LEN * 100)}${miniTime(`${mss(T0)} / ${mss(LEN)}`)}<span class="sr7" style="position:absolute;left:34%;bottom:calc(16% + 4px);padding:0 4px;border-radius:4px;font-size:9px;font-weight:700;line-height:1.3;background:rgba(0,0,0,.6);opacity:0;transition:opacity .25s"></span><span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${rb}${pb7("full", 9)}</span>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"), tm = dev.querySelector(".mtm7"), b = dev.querySelector(".rb7"), sr = dev.querySelector(".sr7"), sk = dev.querySelector(".msk");
   const W = dev.clientWidth, H = dev.clientHeight;
   mp.style.transition = "none";
@@ -386,7 +386,7 @@ scen("ghost", "ghost_play_player_button_action", (box, v) => {
 // tap bookmarks the time ("Bookmarked 0:32"), a hold opens this video's bookmarks. All bookmarks: a tap opens the
 // bookmarks of every video, with a search box.
 const bmBtn7 = (cls, icon) => `<span class="${cls}" style="width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center">${ico7(icon, 8)}</span>`;
-const bmPlayer7 = btn => `${miniVideo(3)}${miniSeek(53)}${miniTime("0:32 / 1:00")}<span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${btn}${ico7("full", 9)}</span>`;
+const bmPlayer7 = btn => `${miniVideo(3)}${miniSeek(53)}${miniTime("0:32 / 1:00")}<span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${btn}${pb7("full", 9)}</span>`;
 // (the sheet fills most of the phone, its words larger: Dec 11, Max: "make the bookmark menu that spawns larger, for visibility")
 const bmSheet7 = (dev, title, rows, search) => dev.insertAdjacentHTML("beforeend", `<div class="bms7" style="position:absolute;left:5%;right:5%;bottom:0;max-height:94%;overflow:hidden;background:#212121;border-radius:6px 6px 0 0;padding:5px 8px;display:grid;gap:4px;font-size:8.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:9.5px">${title}</b>${search ? `<div style="height:13px;border-radius:7px;background:#333;color:#aaa;font-size:7px;line-height:13px;padding:0 6px">Search videos and bookmarks</div>` : ""}${rows.map(([t, w]) => `<div style="display:flex;gap:5px;align-items:center"><span style="padding:0 3px;border-radius:3px;background:#3ea6ff;color:#000;font-weight:700;font-size:7.5px">${t}</span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${w}</span></div>`).join("")}</div>`);
 scen("player", "video_bookmarks_button", (box, on) => {

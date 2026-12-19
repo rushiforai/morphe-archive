@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-12.
  * Modified by lavinhoque33, 2026-11-22.
@@ -55,6 +56,7 @@ final class StreamSwapSources {
 
     static final class Source {
         final String videoId;
+        final String copyId;
         final Served served;
         /** Latest matching HTTPS URL for this file generation, if any. */
         volatile String online;
@@ -62,8 +64,9 @@ final class StreamSwapSources {
         final PlaybackSourceInspector.LocalFormat inspectionFormat;
         volatile boolean available = true;
 
-        Source(String videoId, Served served, String online, String token) {
+        Source(String videoId, String copyId, Served served, String online, String token) {
             this.videoId = videoId;
+            this.copyId = copyId;
             this.served = served;
             this.online = online;
             this.token = token;
@@ -119,6 +122,16 @@ final class StreamSwapSources {
         return true;
     }
 
+    /** The video file's ID for a response serving an intact local adaptive pair, even under a song alias. */
+    @Nullable
+    static String selectedPairId(String videoId) {
+        List<Source> sources = selected.get(videoId);
+        if (sources == null || sources.size() != 2) return null;
+
+        Source video = sources.get(0);
+        return video.available && sources.get(1).available ? video.copyId : null;
+    }
+
     /** The accepted sources are the raw audio copy alone: no video of a copy, no online stream. */
     static boolean playsRaw(String videoId) {
         List<Source> sources = selected.get(videoId);
@@ -129,19 +142,19 @@ final class StreamSwapSources {
     /** The format's own URL may be empty (SABR): the source then has no online fallback. */
     @Nullable
     static Source issue(String videoId, RawAudioFiles.Entry raw, String formatUrl) {
-        return issue(videoId, Served.of(raw), formatUrl);
+        return issue(videoId, videoId, Served.of(raw), formatUrl);
     }
 
-    /** The source of the video-only stream of a music video's copy, {@code videoId} being the music video's id. */
+    /** The source of the saved video-only stream, announced under the native response's queue ID. */
     @Nullable
     static Source issueVideo(String videoId, VideoCopyFiles.Entry copy, String formatUrl) {
-        return issue(videoId, Served.video(copy), formatUrl);
+        return issue(videoId, copy.videoId(), Served.video(copy), formatUrl);
     }
 
     /** The source of the audio stream of a music video's copy. */
     @Nullable
     static Source issueVideoAudio(String videoId, VideoCopyFiles.Entry copy, String formatUrl) {
-        return issue(videoId, Served.audio(copy), formatUrl);
+        return issue(videoId, copy.videoId(), Served.audio(copy), formatUrl);
     }
 
     private static String streamKey(String videoId, String kind) {
@@ -149,7 +162,7 @@ final class StreamSwapSources {
     }
 
     @Nullable
-    private static synchronized Source issue(String videoId, Served served, String formatUrl) {
+    private static synchronized Source issue(String videoId, String copyId, Served served, String formatUrl) {
         if (!served.matchesFile()) return null;
 
         String onlineUrl = StreamSwapLogic.onlineUrl(formatUrl);
@@ -165,7 +178,7 @@ final class StreamSwapSources {
 
         String key = SESSION + "-" + sequence.incrementAndGet();
         String uri = StreamSwapLogic.tokenUrl(videoId, served.itag(), served.kind(), key);
-        Source source = new Source(videoId, served, onlineUrl, uri);
+        Source source = new Source(videoId, copyId, served, onlineUrl, uri);
         sources.put(key, source);
         latest.put(streamKey, source);
         return source;
@@ -190,9 +203,14 @@ final class StreamSwapSources {
 
     static synchronized void invalidate(String videoId) {
         invalidateLatest(streamKey(videoId, KIND_RAW));
+        invalidateVideoPair(videoId);
+        selected.remove(videoId);
+    }
+
+    static synchronized void invalidateVideoPair(String videoId) {
         invalidateLatest(streamKey(videoId, KIND_VIDEO));
         invalidateLatest(streamKey(videoId, KIND_VIDEO_AUDIO));
-        selected.remove(videoId);
+        if (!playsRaw(videoId)) selected.remove(videoId);
     }
 
     private static void invalidateLatest(String streamKey) {

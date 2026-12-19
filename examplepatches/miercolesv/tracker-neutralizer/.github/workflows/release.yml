@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  release:
+    name: Release
+    permissions:
+      contents: write
+      # @semantic-release/github comments on the issues and pull requests a release fixes.
+      issues: write
+      pull-requests: write
+      packages: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Morphe Manager rejects a bundle whose source publishes morphe-signing.pub but which is
+      # not signed with it, so never release without the key.
+      - name: Check signing key
+        if: hashFiles('morphe-signing.pub') != ''
+        env:
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          if [ -z "$MORPHE_SIGNING_KEY" ]; then
+            echo "::error::MORPHE_SIGNING_KEY is not set: add it under Settings > Secrets and variables > Actions, then re-run."
+            exit 1
+          fi
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      # semantic-release builds the patches itself; only main releases (.releaserc).
+      - name: Release
+        uses: cycjimmy/semantic-release-action@v8
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+
+      # GitHub only stores attestations for public repositories (or organization plans).
+      - name: Attest
+        if: steps.release.outputs.new_release_published == 'true' && !github.event.repository.private
+        # The release is already published here; an outage of Sigstore's public log
+        # (rekor.sigstore.dev) must not mark it as failed.
+        continue-on-error: true
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: 'tracker-neutralizer ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-path: patches/build/libs/patches-*.mpp
+
+      # Without a release (other branches, chore/docs commits) still check that it builds.
+      - name: Verify project compiles
+        if: steps.release.outputs.new_release_published != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid clean --no-daemon

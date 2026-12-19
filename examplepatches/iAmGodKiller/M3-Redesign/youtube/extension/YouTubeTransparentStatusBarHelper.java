@@ -231,7 +231,7 @@ public final class YouTubeTransparentStatusBarHelper {
     }
 
     static boolean isShortsModeActive() {
-        return shortsModeActive || YouTubeLibraryIconHelper.isShortsTabSelected();
+        return shortsModeActive || YouTubeFullscreenFilter.isShortsTabSelected();
     }
 
     private static boolean isTrackedYouTubeWindow(@Nullable Window window) {
@@ -566,7 +566,7 @@ public final class YouTubeTransparentStatusBarHelper {
                     || isProtectedPlayerOrNavSubtree(v)) {
                 return v.onApplyWindowInsets(insets);
             }
-            if (YouTubeLibraryIconHelper.isShortsTabSelected()) {
+            if (YouTubeFullscreenFilter.isShortsTabSelected()) {
                 if (!shortsModeActive) {
                     enterShortsPassThroughMode();
                 }
@@ -609,7 +609,7 @@ public final class YouTubeTransparentStatusBarHelper {
                     || isProtectedPlayerOrNavSubtree(v)) {
                 return delegate.onApplyWindowInsets(v, insets);
             }
-            if (YouTubeLibraryIconHelper.isShortsTabSelected()) {
+            if (YouTubeFullscreenFilter.isShortsTabSelected()) {
                 if (!shortsModeActive) {
                     enterShortsPassThroughMode();
                 }
@@ -1378,7 +1378,7 @@ public final class YouTubeTransparentStatusBarHelper {
                 try {
                     // While Shorts is active (or Shorts PivotBar tab is selected), NEVER touch Window,
                     // scrims, margins, padding, or backgrounds!
-                    if (YouTubeLibraryIconHelper.isShortsTabSelected()) {
+                    if (YouTubeFullscreenFilter.isShortsTabSelected()) {
                         if (!shortsModeActive) {
                             enterShortsPassThroughMode();
                         }
@@ -1910,7 +1910,7 @@ public final class YouTubeTransparentStatusBarHelper {
             int screenW,
             int screenH
     ) {
-        if (YouTubeLibraryIconHelper.isShortsTabSelected()) {
+        if (YouTubeFullscreenFilter.isShortsTabSelected()) {
             return true;
         }
         // Portrait-only full-screen Shorts player scan: matches ONLY when a dedicated full-screen

@@ -7,6 +7,7 @@ Every HushPinterest release, newest first.
 * **Tooling:** The build runs on Morphe's 2.3.1 Gradle plugin. It keeps 2.3.0's Android Gradle Plugin 9.5.3 and Kotlin 2.4.21 and only lets its tasks run under Gradle's configuration cache. The new jar, module and marker pom checksums match the Gradle Plugin Portal's published ones.
 * **Tooling:** The release walk no longer waits for a quiet phone before it taps. It used to hold every tap, swipe and key while a call was live or the phone was ringing, so a phone with a work line couldn't take the walk.
 * **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (7,889 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
+* **Tooling:** The settings patch calls its startup hook from each return of Pinterest's `onCreate` at the return's own label, so a branch that jumps straight to a return runs it too. A plain insert there would leave the jump landing past the call.
 
 ## 0.0.17 (2026-12-13)
 

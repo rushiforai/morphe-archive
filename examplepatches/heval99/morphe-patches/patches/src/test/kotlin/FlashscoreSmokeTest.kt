@@ -1,4 +1,6 @@
 import app.template.patches.flashscore.competitions.COMPETITION_FEATURES
+import app.template.patches.shared.isGoto
+import app.template.patches.shared.isReturn
 import app.template.patches.flashscore.competitions.COMPETITION_FILTER
 import app.template.patches.flashscore.competitions.HIDE_COMPETITIONS
 import app.template.patches.flashscore.competitions.hideCompetitionsPatch
@@ -14,6 +16,13 @@ import app.template.patches.flashscore.misc.betting.HIDE_BETTING
 import app.template.patches.flashscore.misc.news.HIDE_NEWS
 import app.template.patches.flashscore.misc.notifications.BLOCK_MARKETING_NOTIFICATIONS
 import app.template.patches.flashscore.misc.polls.HIDE_MATCH_POLLS
+import app.template.patches.flashscore.misc.logos.HIDE_TEAM_LOGOS
+import app.template.patches.flashscore.misc.logos.hideTeamLogosPatch
+import app.template.patches.flashscore.misc.screen.KEEP_SCREEN_ON
+import app.template.patches.flashscore.misc.screen.keepScreenOnPatch
+import app.template.patches.flashscore.misc.sharing.CLEAN_SHARE_LINKS
+import app.template.patches.flashscore.misc.sharing.cleanSharedLinksPatch
+import app.template.patches.flashscore.misc.sharing.extraTextPutExtraCalls
 import app.template.patches.flashscore.misc.theme.AMOLED_BLACK
 import app.template.patches.flashscore.matchtab.DETAIL_TABS
 import app.template.patches.flashscore.matchtab.FLASHSCORE_MATCH_TAB
@@ -94,6 +103,10 @@ private const val TELEMETRY_HELPER = "morpheTelemetryGet"
 private const val POLLS_HELPER = "morpheMatchPollsGet"
 private const val NEWS_HELPER = "morpheNewsGet"
 private const val TV_LISTINGS_HELPER = "morpheTvListingsGet"
+private const val LOGOS_HELPER = "morpheTeamLogosGet"
+private const val IN_APP_STRIP_HELPER = "morpheInAppStripGet"
+private const val SCREEN_ON = "Lapp/template/extension/flashscore/ScreenOn;"
+private const val SHARE_LINKS = "Lapp/template/extension/flashscore/ShareLinks;"
 private const val AGE_VERIFIED_HELPER = "morpheHevalAgeVerified"
 private const val HEVAL_SETTINGS = "Lapp/template/extension/hevalcontrols/HevalSettings;"
 private const val CLARITY = "Lcom/microsoft/clarity/Clarity;"
@@ -133,6 +146,9 @@ private val FLASHSCORE_PATCHES = setOf(
     "Default match tab",
     "Spoiler-free mode",
     "Hide competitions",
+    "Hide team logos",
+    "Keep screen on",
+    "Clean shared links",
 )
 
 // SHA-1 of the original signing certificate (CN=Pavel Cvetler, O=LiveSport s.r.o.).
@@ -187,6 +203,10 @@ private val NEWS_KEYS = mapOf(
 )
 // Hide TV listings (2026-12-15): the match-detail broadcasting switch.
 private val TV_LISTINGS_KEYS = mapOf("DETAIL_BROADCASTING_ENABLE" to "FALSE")
+// Hide team logos (2026-12-18): the participant-logo switch (resource default "1").
+private val LOGOS_KEYS = mapOf("PARTICIPANT_LOGO_ENABLED" to "FALSE")
+// Block marketing popups step 4 (2026-12-18): the in-app promo strip switch (build-time, no gate).
+private val IN_APP_STRIP_KEYS = mapOf("INAPP_STRIP_ENABLED" to "FALSE")
 
 class FlashscoreSmokeTest {
 
@@ -615,6 +635,86 @@ class FlashscoreSmokeTest {
 
         val original = originalClasses(apk).associateBy { it.type }
 
+        // Keep screen on (2026-12-18): EventListActivity.onResume / onPause start with the ScreenOn hook
+        // on p0 (the activity), and the stock body follows unchanged (the remote-dialog edit above aside).
+        val screenOnActivity = klass(EVENT_LIST_ACTIVITY)
+        val stockEventList = original.getValue(EVENT_LIST_ACTIVITY)
+        for ((name, hook) in listOf("onResume" to "keepScreenOn", "onPause" to "releaseScreen")) {
+            val method = screenOnActivity.method(name, emptyList())
+            val insns = method.instructions()
+            val first = insns.first()
+            val call = (first as ReferenceInstruction).reference as MethodReference
+            val p0 = method.implementation!!.registerCount - 1
+            assertTrue(
+                first.opcode == Opcode.INVOKE_STATIC_RANGE && call.definingClass == SCREEN_ON && call.name == hook &&
+                    (first as RegisterRangeInstruction).startRegister == p0 && first.registerCount == 1,
+                "EventListActivity.$name does not start with ScreenOn.$hook(p0)\n$diagnostics",
+            )
+            if (name == "onPause") {
+                val stock = stockEventList.method(name, emptyList()).instructions()
+                assertEquals(stock.map { it.shape() }, insns.drop(1).map { it.shape() }, "EventListActivity.onPause body changed")
+            }
+        }
+        // onResume: without the hook (index 0) and the remote-dialog null (modelRead + 1) the body equals
+        // stock instruction by instruction; branch offsets shift around the null, so each branch is checked
+        // by the stock instruction it lands on instead.
+        val stockResume = stockEventList.method("onResume", emptyList()).instructions()
+        val resumeNull = modelRead + 1
+        val keptResume = resumeInsns.indices.filter { it != 0 && it != resumeNull }
+        assertEquals(stockResume.size, keptResume.size, "onResume grew by more than the two known insertions")
+        assertEquals(
+            stockEventList.method("onResume", emptyList()).implementation!!.registerCount,
+            screenOnActivity.method("onResume", emptyList()).implementation!!.registerCount,
+            "onResume register count changed",
+        )
+        fun Instruction.shapeWithoutOffset() = shape().replace(Regex(" off=-?\\d+"), "")
+        // A branch landing on one of the insertions maps to nothing and fails.
+        val stockIndexOf = keptResume.withIndex().associate { (stockIndex, patchedIndex) -> patchedIndex to stockIndex }
+        for ((stockIndex, patchedIndex) in keptResume.withIndex()) {
+            val patched = resumeInsns[patchedIndex]
+            val stock = stockResume[stockIndex]
+            assertEquals(stock.shapeWithoutOffset(), patched.shapeWithoutOffset(), "onResume instruction $stockIndex changed")
+            if (stock is OffsetInstruction) {
+                val landsOn = resumeInsns.indexOfInstruction(resumeInsns.branchTarget(patchedIndex))
+                assertEquals(
+                    stockResume.indexOfInstruction(stockResume.branchTarget(stockIndex)), landsOn?.let { stockIndexOf[it] },
+                    "onResume branch $stockIndex lands elsewhere than in stock",
+                )
+            }
+        }
+
+        // Clean shared links (2026-12-18): the news share (the only method with the OneLink template)
+        // puts EXTRA_TEXT through ShareLinks.putExtra with the stock registers; every other call stays.
+        fun Method.isNewsShare() = returnType == "Ljava/lang/Object;" &&
+            strings().any { it.startsWith("https://flashscore.onelink.me/") } && strings().any { "deep_link_sub1=" in it } &&
+            "android.intent.extra.TEXT" in strings()
+        val newsShare = classes.flatMap { it.methods }.single { it.isNewsShare() }
+        val stockShare = original.getValue(newsShare.definingClass).methods.single {
+            it.name == newsShare.name && it.params() == newsShare.params()
+        }
+        val stockShareInsns = stockShare.instructions()
+        val stockTextCall = stockShareInsns.extraTextPutExtraCalls().single()
+        val shareInsns = newsShare.instructions()
+        assertEquals(stockShareInsns.size, shareInsns.size, "the news share changed size")
+        val hooked = shareInsns[stockTextCall] as FiveRegisterInstruction
+        val stockCall = stockShareInsns[stockTextCall] as FiveRegisterInstruction
+        val hookedRef = (hooked as ReferenceInstruction).reference as MethodReference
+        assertTrue(
+            hooked.opcode == Opcode.INVOKE_STATIC && hookedRef.definingClass == SHARE_LINKS && hookedRef.name == "putExtra" &&
+                hookedRef.parameterTypes.map(CharSequence::toString) ==
+                listOf("Landroid/content/Intent;", "Ljava/lang/String;", "Ljava/lang/String;") &&
+                hookedRef.returnType == "Landroid/content/Intent;",
+            "the news share's EXTRA_TEXT putExtra is not ShareLinks.putExtra\n$diagnostics",
+        )
+        assertEquals(
+            listOf(stockCall.registerCount, stockCall.registerC, stockCall.registerD, stockCall.registerE),
+            listOf(hooked.registerCount, hooked.registerC, hooked.registerD, hooked.registerE),
+            "ShareLinks.putExtra does not take the stock registers (intent, key, text)",
+        )
+        for (i in shareInsns.indices) {
+            if (i != stockTextCall) assertEquals(stockShareInsns[i].shape(), shareInsns[i].shape(), "news share instruction $i changed")
+        }
+
         // Disable ads, step 5: Meta Audience Network's provider onCreate()Z answers true at index 0 and
         // the stock body (getContext, the dynamic loader start, ...) follows unchanged.
         val metaProvider = klass("Lcom/facebook/ads/AudienceNetworkContentProvider;")
@@ -731,7 +831,10 @@ class FlashscoreSmokeTest {
             helpers += helper
             nextHelper = helper.instructions().firstNotNullOfOrNull { it.helperCall() }
         }
-        val expectedHelpers = setOf(ADS_HELPER, BETTING_HELPER, TELEMETRY_HELPER, POLLS_HELPER, NEWS_HELPER, TV_LISTINGS_HELPER)
+        val expectedHelpers = setOf(
+            ADS_HELPER, BETTING_HELPER, TELEMETRY_HELPER, POLLS_HELPER, NEWS_HELPER, TV_LISTINGS_HELPER, LOGOS_HELPER,
+            IN_APP_STRIP_HELPER,
+        )
         assertTrue(
             helpers.map { it.name }.toSet() == expectedHelpers,
             "${configValue.type}.${configGet.name}() helper chain is ${helpers.map { it.name }}, expected $expectedHelpers\n$diagnostics"
@@ -748,7 +851,7 @@ class FlashscoreSmokeTest {
         // Every forced key resolves to its own field: the one whose sput-object follows the
         // constructor call of exactly that name, and no two keys share a field.
         val forcedNames = BETTING_KEYS.keys + ADS_KEYS.keys + TELEMETRY_KEYS.keys + POLLS_KEYS.keys + NEWS_KEYS.keys +
-            TV_LISTINGS_KEYS.keys
+            TV_LISTINGS_KEYS.keys + LOGOS_KEYS.keys + IN_APP_STRIP_KEYS.keys
         val forcedFields = forcedNames.associateWith { keyEnum.enumConstantField(it) ?: error("$keyType has no field for $it\n$diagnostics") }
         assertEquals(forcedNames.size, forcedFields.values.toSet().size, "two forced keys resolve to the same field")
         // The 2026-12-15 keys resolve to the fields dexindex shows in the 26.12.1 <clinit> (ml3).
@@ -758,6 +861,12 @@ class FlashscoreSmokeTest {
                 .associateWith { forcedFields.getValue(it).name },
             "the 2026-12-15 remote-config keys resolve to other fields than in 26.12.1\n$diagnostics",
         )
+        // The 2026-12-18 keys likewise (dexindex: ml3.t is read only in the factory ol3, ml3.l1 only in qu8).
+        assertEquals(
+            mapOf("PARTICIPANT_LOGO_ENABLED" to "t", "INAPP_STRIP_ENABLED" to "l1"),
+            listOf("PARTICIPANT_LOGO_ENABLED", "INAPP_STRIP_ENABLED").associateWith { forcedFields.getValue(it).name },
+            "the 2026-12-18 remote-config keys resolve to other fields than in 26.12.1\n$diagnostics",
+        )
 
         // Each helper compares the key against the resolved enum constants and answers with the
         // forced value (behind the Patch settings gate where the patch registers a feature).
@@ -766,10 +875,12 @@ class FlashscoreSmokeTest {
             POLLS_HELPER to ("flashscore.hide_match_polls" to POLLS_KEYS),
             NEWS_HELPER to ("flashscore.hide_news" to NEWS_KEYS),
             TV_LISTINGS_HELPER to ("flashscore.hide_tv_listings" to TV_LISTINGS_KEYS),
+            LOGOS_HELPER to ("flashscore.hide_team_logos" to LOGOS_KEYS),
         )
         for ((helperName, keys) in listOf(
             BETTING_HELPER to BETTING_KEYS, ADS_HELPER to ADS_KEYS, TELEMETRY_HELPER to TELEMETRY_KEYS,
             POLLS_HELPER to POLLS_KEYS, NEWS_HELPER to NEWS_KEYS, TV_LISTINGS_HELPER to TV_LISTINGS_KEYS,
+            LOGOS_HELPER to LOGOS_KEYS, IN_APP_STRIP_HELPER to IN_APP_STRIP_KEYS,
         )) {
             val helperInsns = helpers.single { it.name == helperName }.instructions()
             // The checks are sget-object/if-eq pairs after the key read; the stock path starts after them.
@@ -881,8 +992,7 @@ class FlashscoreSmokeTest {
                             "$where stores a forced key's value in ${field.definingClass}, which reads value holders directly\n$diagnostics"
                         )
                     }
-                    if (use.opcode.name.startsWith("RETURN") || use.opcode == Opcode.THROW ||
-                        use.opcode.name.startsWith("GOTO") ||
+                    if (use.opcode.isReturn || use.opcode == Opcode.THROW || use.opcode.isGoto ||
                         (use.opcode.setsRegister() && (use as? OneRegisterInstruction)?.registerA == instance)
                     ) break
                 }
@@ -1619,6 +1729,7 @@ class FlashscoreSmokeTest {
         val wantedRegistry = HevalRegistryCodec.encode(
             ANIMATION_FEATURES + listOf(
                 BLOCK_MARKETING_NOTIFICATIONS, HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS, AMOLED_BLACK,
+                HIDE_TEAM_LOGOS, KEEP_SCREEN_ON, CLEAN_SHARE_LINKS,
             ) + SPOILER_FEATURES + COMPETITION_FEATURES + FLASHSCORE_MATCH_TAB_FEATURES.map { it.second },
         ).split('\n')
         val gotRegistry = encoded.split('\n')
@@ -1627,7 +1738,7 @@ class FlashscoreSmokeTest {
                 gotRegistry.toSet() == wantedRegistry.toSet(),
             "Registry.encoded() is\n${gotRegistry.joinToString("\n")}\nexpected (any order)\n${wantedRegistry.joinToString("\n")}",
         )
-        for (feature in listOf(HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS)) {
+        for (feature in listOf(HIDE_BETTING, HIDE_MATCH_POLLS, HIDE_NEWS, HIDE_TV_LISTINGS, HIDE_TEAM_LOGOS)) {
             assertTrue(feature.restartRequired && feature.default, "${feature.id} must be a restart-required switch that starts on")
         }
         assertEquals("Betting and promotions", HIDE_BETTING.category)
@@ -1645,6 +1756,14 @@ class FlashscoreSmokeTest {
         // Hide TV listings (2026-12-15) is opt-in in Manager like the polls switch.
         assertEquals(false, hideTvListingsPatch.default, "Hide TV listings Manager default")
         assertEquals(true, blockMarketingNotificationsPatch.default, "Block marketing notifications Manager default")
+        // 2026-12-18 additions are opt-in in Manager. Keep screen on also registers off (like Sofascore's);
+        // the logo and link switches start on once their patch is selected.
+        assertEquals(false, hideTeamLogosPatch.default, "Hide team logos Manager default")
+        assertEquals(false, keepScreenOnPatch.default, "Keep screen on Manager default")
+        assertEquals(false, cleanSharedLinksPatch.default, "Clean shared links Manager default")
+        assertEquals(false, KEEP_SCREEN_ON.default, "flashscore.keep_screen_on must register off")
+        assertTrue(CLEAN_SHARE_LINKS.default && !CLEAN_SHARE_LINKS.restartRequired, "flashscore.clean_share_links registers on, live")
+        assertEquals("Lists", HIDE_TEAM_LOGOS.category)
         assertEquals(
             setOf(
                 "hide_betting", "spoiler_free", "spoiler_notifications", "spoiler_lists", "spoiler_match_page", "spoiler_standings",

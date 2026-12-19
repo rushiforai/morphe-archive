@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.maps;
 
@@ -42,7 +38,7 @@ import app.zaxor.aurora.AuroraThemeStudioDialog;
 import app.zaxor.aurora.AuroraTokens;
 
 /**
- * 100% clean-room KazeXor Aurora X0R v5.1 Spatial Glass Control Hub for Google Maps.
+ * KazeXor Aurora X0R v5.1 Spatial Glass Control Hub for Google Maps.
  *
  * <p>Every toggle, Quick Studio tile, and preset action is strictly gated by
  * {@link ZaxorMapsPrefs} {@code *Patched()} markers (Zero Dead Hub Controls invariant).
@@ -65,21 +61,21 @@ public final class MapsX0RSettingsActivity extends Activity {
         String hostVer = AuroraHubChrome.resolveHostVersion(this);
         String[] changelog = vi
                 ? new String[] {
-                        "100% Clean-Room Maps Aurora Apex (23 Suites nguyên bản, modified_by = 0, giáp Android 15–18 Beta)",
+                        "Maps Aurora Apex (23 Suites, giáp Android 15–18 Beta)",
                         "ĐỘC QUYỀN: Chiếu gương kính lái OLED Windshield HUD, G-Force/Góc nghiêng/Sprint 0–100 & Auto-SOS va chạm",
                         "ĐỘC QUYỀN: Tối ưu lộ trình đa điểm TSP 2-Opt Offline, Báo thức đến điểm Geo-Fence & Radar GNSS L5 + Hầm",
                         "Kho Địa điểm cục bộ + Radar Camera OSM/ALPR + OLED Power-Saver + Live GPS HUD + Aurora v5.1 (248 ngôn ngữ)"
                 }
                 : new String[] {
-                        "100% Clean-Room Maps Aurora Apex (23 original suites, modified_by = 0, Android 15–18 Beta guard)",
+                        "Maps Aurora Apex (23 suites, Android 15–18 Beta guard)",
                         "EXCLUSIVE: Mirrored OLED Windshield HUD, G-Force Friction Circle, Lean-Angle, 0–100 Sprint & Impact SOS Guard",
                         "EXCLUSIVE: Offline TSP 2-Opt Multi-Stop Route Optimizer, Proximity Arrival Wake Alarm & GNSS L5 Skyplot + Tunnel DR",
                         "Local Places Vault + Offline OSM/ALPR Radar + OLED Power-Saver + Live GPS HUD + Aurora v5.1 (248 locales)"
                 };
         return new AuroraTokens.BrandSpec(
                 "Maps Aurora",
-                vi ? "Aurora v5.1 • Dẫn đường Clean-Room • 100% Non-Root"
-                        : "Aurora v5.1 • Clean-Room Navigation • 100% Non-Root",
+                vi ? "Aurora v5.1 • Dẫn đường • 100% Non-Root"
+                        : "Aurora v5.1 • Navigation • 100% Non-Root",
                 BuildConfig.BUNDLE_VERSION,
                 hostVer,
                 0xFF14B8A6,

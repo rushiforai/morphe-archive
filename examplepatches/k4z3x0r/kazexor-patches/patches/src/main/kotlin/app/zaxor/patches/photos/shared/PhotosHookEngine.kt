@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosHookEngine.kt
 // Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Version-resilient zero-hardcoded-R8 Google Photos hook engine
@@ -832,7 +828,7 @@ internal fun applyPhotosDefault(key: String, value: String) {
 }
 
 /**
- * 3-Layer Clean-Room Play Protect / GmsDeviceCompliance Guard for Google Photos (Fixes Issue #173):
+ * 3-Layer Play Protect / GmsDeviceCompliance Guard for Google Photos (Fixes Issue #173):
  * 1. Neutralizes GmsDeviceCompliance status objects (ENFORCE / DO_NOT_ENFORCE) to DO_NOT_ENFORCE.
  * 2. Guards startActivity & follow-up finish* inside methods referencing UncertifiedDeviceActivity.
  * 3. Short-circuits UncertifiedDeviceActivity.onCreate(Bundle) right after super.onCreate.

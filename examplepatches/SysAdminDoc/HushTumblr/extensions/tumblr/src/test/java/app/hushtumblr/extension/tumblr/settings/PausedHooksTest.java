@@ -116,6 +116,7 @@ import app.hushtumblr.extension.tumblr.ui.StoreButtons;
 import app.hushtumblr.extension.tumblr.ui.SideMenu;
 import app.hushtumblr.extension.tumblr.ui.MoreImages;
 import app.hushtumblr.extension.tumblr.ui.DarkControls;
+import app.hushtumblr.extension.tumblr.ui.DashboardTabRow;
 import app.hushtumblr.extension.tumblr.ui.DashboardTabs;
 import app.hushtumblr.extension.tumblr.ui.ReadableText;
 import app.hushtumblr.extension.tumblr.ui.ReplyKeyboard;
@@ -301,6 +302,8 @@ public class PausedHooksTest {
                 Collections.singletonList(TimelineItems::aDashboardLosesAnUnjoinedCommunityPost));
         // A page with a carousel of suggested tags comes back without it.
         probes.put(Settings.HIDE_SUGGESTED_TAGS, Collections.singletonList(TimelineItems::aPageLosesItsTagCarousel));
+        // A dashboard page with the row of followed tag cards comes back without it.
+        probes.put(Settings.HIDE_FOLLOWED_TAGS_ROW, Collections.singletonList(TimelineItems::aPageLosesItsFollowedTagsRow));
         // A page with a Watch it row comes back without it.
         probes.put(Settings.HIDE_WATCH_IT_ROWS, Collections.singletonList(TimelineItems::aPageLosesItsWatchItRow));
         // A page of More posts like this tiles comes back without them.
@@ -426,6 +429,13 @@ public class PausedHooksTest {
                         + "isNew=false, lab=null, isSponsored=false, isPinnable=false)";
             }
         }, 0)));
+        // The dashboard's row of tabs is hidden as its view is made, and the method that shows the
+        // button that edits the tabs returns before it does.
+        probes.put(Settings.HIDE_DASHBOARD_TAB_ROW, Arrays.asList(DashboardTabRow::skipEditButton, () -> {
+            View tabs = new View(org.robolectric.RuntimeEnvironment.getApplication());
+            DashboardTabRow.hideRow(tabs);
+            return tabs.getVisibility() == View.GONE;
+        }));
         // A related tag grows to fit its text, a blog's search box gets a shade behind what's typed,
         // and a count under a post gets an auto size that keeps it on one line.
         probes.put(Settings.FIX_HARD_TO_READ_TEXT, Arrays.asList(

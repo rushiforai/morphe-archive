@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
  */
@@ -10,11 +11,10 @@ import static org.junit.Assert.*;
 
 import org.junit.Test;
 
-import java.util.Set;
-import java.util.function.Predicate;
+import java.util.function.Function;
 
 public class PillAvailabilityLogicTest {
-    private static final Predicate<String> COPIES = Set.of("video-1")::contains;
+    private static final Function<String, String> COPIES = id -> "video-1".equals(id) ? id : null;
 
     @Test public void theVideoBeingPlayedThatHasACopyIsTheOne() {
         assertEquals("video-1", PillAvailabilityLogic.videoWithCopy("video-1", "", COPIES));
@@ -22,6 +22,11 @@ public class PillAvailabilityLogicTest {
 
     @Test public void aPrefetchedVideoDoesNotChangeThePlayingTracksAvailability() {
         assertNull(PillAvailabilityLogic.videoWithCopy("song-1", "video-1", COPIES));
+    }
+
+    @Test public void thePillOfAPlayingSongCanRepresentItsSelectedVideoCopy() {
+        assertEquals("copy-of-song", PillAvailabilityLogic.videoWithCopy("song", "unrelated",
+                id -> "song".equals(id) ? "copy-of-song" : null));
     }
 
     @Test public void theResponseCanSupplyTheInitialIdBeforePlaybackStarts() {
@@ -33,7 +38,7 @@ public class PillAvailabilityLogicTest {
     }
 
     @Test public void noVideoAsksNothingOfTheStore() {
-        Predicate<String> never = id -> {
+        Function<String, String> never = id -> {
             throw new AssertionError("asked for " + id);
         };
 

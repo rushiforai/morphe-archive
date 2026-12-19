@@ -171,6 +171,31 @@ public sealed partial class Reddit
     public void AnswersTheThumbnailOfThePostWithTheFirstTimes(string title, string status, int times) =>
         world.AddTrouble(new RequestTrouble(Get(MediaPath(PostTitled(title).Thumbnail)), TimeSpan.Zero, StatusCode(status), Times: times));
 
+    /// <summary>
+    /// "Reddit answers the image of the comment "&lt;text&gt;" with a damaged file the first time": the first request for
+    /// the preview of the image uploaded in the comment gets a file as long as the image but that isn't one, after which
+    /// the image is served.
+    /// </summary>
+    public void AnswersTheImageOfTheCommentWithADamagedFileTheFirstTime(string text) =>
+        world.AddTrouble(new RequestTrouble(Get(ImagePathOfTheComment(text)), TimeSpan.Zero, Times: 1, Damages: true));
+
+    /// <summary>"Reddit served the image of the comment "&lt;text&gt;" …": the requests for the preview of the image uploaded in it.</summary>
+    public RedditMediaFileRequestsSnapshot ReadRequestsForTheImageOfTheComment(string text) =>
+        Checked<RedditMediaFileRequestsSnapshot>(RequestsFor($"the image of the comment \"{text}\"", ImagePathOfTheComment(text)), text);
+
+    /// <summary>
+    /// Waits until Reddit served the image of the comment "<paramref name="text"/>" twice: the damaged download, then the
+    /// image the patch loads again once it can't read the download.
+    /// </summary>
+    public Task WaitUntilTheImageOfTheCommentIsServedTwiceAsync(string text)
+    {
+        var path = ImagePathOfTheComment(text);
+        return WaitUntilAsync(
+            () => RequestsFor(text, path).Requests.Count(request => request.Status == 200) >= 2,
+            TimeSpan.FromSeconds(30),
+            $"Reddit didn't serve the image of the comment \"{text}\" twice within 30 s.");
+    }
+
     /// <summary>"the user "&lt;user&gt;" has an avatar".</summary>
     public void TheUserHasAnAvatar(string user) => avatars[user] = world.GiveAvatar(user);
 
@@ -339,6 +364,19 @@ public sealed partial class Reddit
         new Uri(url ?? throw new InvalidOperationException("The post has no media URL.")).AbsolutePath;
 
     private static Func<string, string, bool> Get(string path) => (method, asked) => method == "GET" && asked == path;
+
+    // The path the fake serves the preview of the image uploaded in the comment "<text>" at: what the patch loads first.
+    private string ImagePathOfTheComment(string text)
+    {
+        var comment = world.Posts.SelectMany(post => Comments(post.Comments)).SingleOrDefault(comment => comment.Body.Split("\n\n")[0] == text)
+            ?? throw new InvalidOperationException($"The scenario's Reddit has no comment \"{text}\": a Given line makes it first.");
+        var image = comment.Media.Values.SingleOrDefault(media => !media.IsVideo)
+            ?? throw new InvalidOperationException($"The comment \"{text}\" has no image uploaded in it.");
+        return "/_media/" + image.Path;
+    }
+
+    private static IEnumerable<Comment> Comments(IEnumerable<Comment> comments) =>
+        comments.SelectMany(comment => Comments(comment.Replies).Prepend(comment));
 
     // The path the fake serves a gallery image whole at, not as a preview.
     private static string FullImagePath(UploadedMedia image) => $"/_media/i.redd.it/{image.Id}.{image.ContentType["image/".Length..]}";

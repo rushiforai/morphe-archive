@@ -20,15 +20,15 @@ public final class GboardSpacebarLogoSourceContractTest {
                 "src/main/java/dev/jason/gboardpatches/extension/spacebarlogo/" +
                         "GboardSpacebarLogoAdapter.java"));
 
-        Assert.assertTrue(source.contains("ACTION_TYPE_CLASS = \"qae\""));
+        Assert.assertTrue(source.contains("ACTION_TYPE_CLASS = \"qdz\""));
         Assert.assertTrue(source.contains(
                 "com.google.android.libraries.inputmethod.metadata.ActionDef"));
-        Assert.assertTrue(source.contains("ACTION_ENTRY_CLASS = \"qbc\""));
-        Assert.assertTrue(source.contains("SPACEBAR_VIEW_ID = 0x7f0b05b5"));
-        Assert.assertTrue(source.contains("PRIMARY_LABEL_VIEW_ID = 0x7f0b05f5"));
-        Assert.assertTrue(source.contains("GOOGLE_G_DRAWABLE_ID = 0x7f080467"));
-        Assert.assertTrue(source.contains("HEART_DRAWABLE_ID = 0x7f080452"));
-        Assert.assertTrue(source.contains("EMOJI_DRAWABLE_ID = 0x7f0804a0"));
+        Assert.assertTrue(source.contains("ACTION_ENTRY_CLASS = \"qey\""));
+        Assert.assertTrue(source.contains("SPACEBAR_VIEW_ID = 0x7f0b05ab"));
+        Assert.assertTrue(source.contains("PRIMARY_LABEL_VIEW_ID = 0x7f0b05e9"));
+        Assert.assertTrue(source.contains("GOOGLE_G_DRAWABLE_ID = 0x7f08046d"));
+        Assert.assertTrue(source.contains("HEART_DRAWABLE_ID = 0x7f080458"));
+        Assert.assertTrue(source.contains("EMOJI_DRAWABLE_ID = 0x7f0804a6"));
     }
 
     @Test
@@ -110,19 +110,19 @@ public final class GboardSpacebarLogoSourceContractTest {
     private static final Class<?> METADATA_CLASS = createMetadataFixtureClass();
 
     private static Class<?> createMetadataFixtureClass() {
-        String actionType = "qae";
-        String actionEntry = "qbc";
+        String actionType = "qdz";
+        String actionEntry = "qey";
         String actionDef = "com/google/android/libraries/inputmethod/metadata/ActionDef";
         String softKeyDef = "com/google/android/libraries/inputmethod/metadata/SoftKeyDef";
         String softKeyView = "com/google/android/libraries/inputmethod/widgets/SoftKeyView";
 
         ClassWriter qaeWriter = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
         qaeWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM,
-                actionType, "Ljava/lang/Enum<Lqae;>;", "java/lang/Enum", null);
+                actionType, "Ljava/lang/Enum<Lqdz;>;", "java/lang/Enum", null);
         qaeWriter.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM,
-                "PRESS", "Lqae;", null, null).visitEnd();
+                "PRESS", "Lqdz;", null, null).visitEnd();
         qaeWriter.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_SYNTHETIC,
-                "$VALUES", "[Lqae;", null, null).visitEnd();
+                "$VALUES", "[Lqdz;", null, null).visitEnd();
         MethodVisitor qaeInit = qaeWriter.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null);
         qaeInit.visitCode();
         qaeInit.visitVarInsn(Opcodes.ALOAD, 0);
@@ -139,26 +139,26 @@ public final class GboardSpacebarLogoSourceContractTest {
         qaeClinit.visitLdcInsn("PRESS");
         qaeClinit.visitInsn(Opcodes.ICONST_0);
         qaeClinit.visitMethodInsn(Opcodes.INVOKESPECIAL, actionType, "<init>", "(Ljava/lang/String;I)V", false);
-        qaeClinit.visitFieldInsn(Opcodes.PUTSTATIC, actionType, "PRESS", "Lqae;");
+        qaeClinit.visitFieldInsn(Opcodes.PUTSTATIC, actionType, "PRESS", "Lqdz;");
         qaeClinit.visitInsn(Opcodes.ICONST_1);
         qaeClinit.visitTypeInsn(Opcodes.ANEWARRAY, actionType);
         qaeClinit.visitInsn(Opcodes.DUP);
         qaeClinit.visitInsn(Opcodes.ICONST_0);
-        qaeClinit.visitFieldInsn(Opcodes.GETSTATIC, actionType, "PRESS", "Lqae;");
+        qaeClinit.visitFieldInsn(Opcodes.GETSTATIC, actionType, "PRESS", "Lqdz;");
         qaeClinit.visitInsn(Opcodes.AASTORE);
-        qaeClinit.visitFieldInsn(Opcodes.PUTSTATIC, actionType, "$VALUES", "[Lqae;");
+        qaeClinit.visitFieldInsn(Opcodes.PUTSTATIC, actionType, "$VALUES", "[Lqdz;");
         qaeClinit.visitInsn(Opcodes.RETURN);
         qaeClinit.visitMaxs(0, 0);
         qaeClinit.visitEnd();
-        MethodVisitor qaeValues = qaeWriter.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "values", "()[Lqae;", null, null);
+        MethodVisitor qaeValues = qaeWriter.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "values", "()[Lqdz;", null, null);
         qaeValues.visitCode();
-        qaeValues.visitFieldInsn(Opcodes.GETSTATIC, actionType, "$VALUES", "[Lqae;");
-        qaeValues.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "[Lqae;", "clone", "()Ljava/lang/Object;", false);
-        qaeValues.visitTypeInsn(Opcodes.CHECKCAST, "[Lqae;");
+        qaeValues.visitFieldInsn(Opcodes.GETSTATIC, actionType, "$VALUES", "[Lqdz;");
+        qaeValues.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "[Lqdz;", "clone", "()Ljava/lang/Object;", false);
+        qaeValues.visitTypeInsn(Opcodes.CHECKCAST, "[Lqdz;");
         qaeValues.visitInsn(Opcodes.ARETURN);
         qaeValues.visitMaxs(0, 0);
         qaeValues.visitEnd();
-        MethodVisitor qaeValueOf = qaeWriter.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "valueOf", "(Ljava/lang/String;)Lqae;", null, null);
+        MethodVisitor qaeValueOf = qaeWriter.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "valueOf", "(Ljava/lang/String;)Lqdz;", null, null);
         qaeValueOf.visitCode();
         qaeValueOf.visitLdcInsn(org.objectweb.asm.Type.getObjectType(actionType));
         qaeValueOf.visitVarInsn(Opcodes.ALOAD, 0);
@@ -186,21 +186,21 @@ public final class GboardSpacebarLogoSourceContractTest {
 
         ClassWriter actionDefWriter = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
         actionDefWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, actionDef, null, "java/lang/Object", null);
-        actionDefWriter.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "entry", "Lqbc;", null, null).visitEnd();
-        MethodVisitor actionDefInit = actionDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lqbc;)V", null, null);
+        actionDefWriter.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "entry", "Lqey;", null, null).visitEnd();
+        MethodVisitor actionDefInit = actionDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lqey;)V", null, null);
         actionDefInit.visitCode();
         actionDefInit.visitVarInsn(Opcodes.ALOAD, 0);
         actionDefInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
         actionDefInit.visitVarInsn(Opcodes.ALOAD, 0);
         actionDefInit.visitVarInsn(Opcodes.ALOAD, 1);
-        actionDefInit.visitFieldInsn(Opcodes.PUTFIELD, actionDef, "entry", "Lqbc;");
+        actionDefInit.visitFieldInsn(Opcodes.PUTFIELD, actionDef, "entry", "Lqey;");
         actionDefInit.visitInsn(Opcodes.RETURN);
         actionDefInit.visitMaxs(0, 0);
         actionDefInit.visitEnd();
-        MethodVisitor actionDefB = actionDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "b", "()Lqbc;", null, null);
+        MethodVisitor actionDefB = actionDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "b", "()Lqey;", null, null);
         actionDefB.visitCode();
         actionDefB.visitVarInsn(Opcodes.ALOAD, 0);
-        actionDefB.visitFieldInsn(Opcodes.GETFIELD, actionDef, "entry", "Lqbc;");
+        actionDefB.visitFieldInsn(Opcodes.GETFIELD, actionDef, "entry", "Lqey;");
         actionDefB.visitInsn(Opcodes.ARETURN);
         actionDefB.visitMaxs(0, 0);
         actionDefB.visitEnd();
@@ -220,12 +220,12 @@ public final class GboardSpacebarLogoSourceContractTest {
         skInit.visitInsn(Opcodes.DUP);
         skInit.visitVarInsn(Opcodes.ILOAD, 1);
         skInit.visitMethodInsn(Opcodes.INVOKESPECIAL, actionEntry, "<init>", "(I)V", false);
-        skInit.visitMethodInsn(Opcodes.INVOKESPECIAL, actionDef, "<init>", "(Lqbc;)V", false);
+        skInit.visitMethodInsn(Opcodes.INVOKESPECIAL, actionDef, "<init>", "(Lqey;)V", false);
         skInit.visitFieldInsn(Opcodes.PUTFIELD, softKeyDef, "action", "L" + actionDef + ";");
         skInit.visitInsn(Opcodes.RETURN);
         skInit.visitMaxs(0, 0);
         skInit.visitEnd();
-        MethodVisitor skG = softKeyDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "g", "(Lqae;)L" + actionDef + ";", null, null);
+        MethodVisitor skG = softKeyDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "a", "(Lqdz;)L" + actionDef + ";", null, null);
         skG.visitCode();
         skG.visitVarInsn(Opcodes.ALOAD, 0);
         skG.visitFieldInsn(Opcodes.GETFIELD, softKeyDef, "action", "L" + actionDef + ";");
@@ -250,8 +250,8 @@ public final class GboardSpacebarLogoSourceContractTest {
         softKeyViewWriter.visitEnd();
 
         Map<String, byte[]> classes = Map.of(
-                "qae", qaeWriter.toByteArray(),
-                "qbc", qbcWriter.toByteArray(),
+                "qdz", qaeWriter.toByteArray(),
+                "qey", qbcWriter.toByteArray(),
                 "com.google.android.libraries.inputmethod.metadata.ActionDef", actionDefWriter.toByteArray(),
                 "com.google.android.libraries.inputmethod.metadata.SoftKeyDef", softKeyDefWriter.toByteArray(),
                 "com.google.android.libraries.inputmethod.widgets.SoftKeyView", softKeyViewWriter.toByteArray());

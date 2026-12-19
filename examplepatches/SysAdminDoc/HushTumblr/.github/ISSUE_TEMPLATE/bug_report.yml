@@ -16,7 +16,7 @@ body:
     id: versions
     attributes:
       label: HushTumblr and Tumblr versions
-      description: Open Tumblr's Settings and tap HushTumblr, or long-press the Tumblr icon and tap HushTumblr. Then tap About, near the bottom under More settings, and copy the Version line.
+      description: Open Tumblr's Settings and tap HushTumblr, or long-press the Tumblr icon and tap HushTumblr. Then tap About, under App near the bottom, and copy the Version line.
       placeholder: HushTumblr 0.0.13 on Tumblr 47.5.0.107
     validations:
       required: true
@@ -25,7 +25,7 @@ body:
     attributes:
       label: Which Tumblr file did you patch?
       description: Where it came from, such as APKMirror's bundle, and its version code if you know it. Most bugs on a build that should work come from a different build of the same version.
-      placeholder: APKMirror bundle, 47.6.0.109 (1470600109)
+      placeholder: APKMirror bundle, 47.5.0.107 (1470500107)
   - type: dropdown
     id: manager
     attributes:
@@ -104,9 +104,11 @@ body:
         - Hide the ad-free banner
         - Hide the comment button
         - Hide the Communities tab
+        - Hide the dashboard tab row
         - Hide the diamond and TumblrMart
         - Hide the Explore tab
         - Hide the Follow button
+        - Hide the followed tags row
         - Hide the For you tab
         - Hide the like button
         - Hide the Notifications tab
@@ -182,7 +184,7 @@ body:
     attributes:
       label: Diagnostic report
       description: |
-        This answers most of our questions, so please add it if you can. It works with Debug logging off and then still names your build, the patches in it and what each one has counted. For the most detail, long-press the Tumblr icon, tap HushTumblr, turn on Debug logging, do the thing that goes wrong, then come back, tap Export diagnostic report and pick Save full report. If the screen opens on category pages, these controls are on the Pause, backup and diagnostics page, under More settings. That saves a text file in Download/Morphe on your phone, or on Android 9 and older in Android/data/com.tumblr/files/Download/Morphe. Drag it into this box. If you can't get the file off your phone, pick Copy quick report instead and paste the shorter report here.
+        This answers most of our questions, so please add it if you can. It works with Debug logging off and then still names your build, the patches in it and what each one has counted. For the most detail, long-press the Tumblr icon, tap HushTumblr and open Pause, backup and diagnostics under App. Turn on Debug logging, do the thing that goes wrong, then come back, tap Export diagnostic report and pick Save full report. That saves a text file in Download/Morphe on your phone, or on Android 9 and older in Android/data/com.tumblr/files/Download/Morphe. Drag it into this box. If you can't get the file off your phone, pick Copy quick report instead and paste the shorter report here.
         The report leaves out links, long ID numbers, cookies, sign-in tokens and Authorization headers, JSON included. It can't spot a name, phone number or message written anywhere else, so read it and remove anything private before you post it.
   - type: textarea
     id: additional_context

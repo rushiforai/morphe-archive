@@ -26,6 +26,7 @@
  * keeps the system navigation bar's space only while the stock bar is still shown (with the stock bar
  * gone, FotMob pads the page itself). Guarded: a failure here, or a failed glass bar, freezes the space
  * as it is and removes the listener (reported once).
+ * 2026-12-18: each padded scrolling view is handed to the bar for Hide on scroll.
  */
 package app.template.extension.fotmob.glass;
 
@@ -126,6 +127,9 @@ final class BottomSpace implements ViewTreeObserver.OnGlobalLayoutListener {
             this.basePadding.put(view, view.getPaddingBottom());
             group.setClipToPadding(false);
             pad(view);
+            if (this.glass instanceof FloatingNavigationView bar) {
+                bar.trackScroller(view);
+            }
             return;
         }
         for (int index = 0; index < group.getChildCount(); index++) {

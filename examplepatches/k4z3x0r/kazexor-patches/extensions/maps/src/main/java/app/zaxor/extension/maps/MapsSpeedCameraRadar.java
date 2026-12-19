@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/maps/src/main/java/app/zaxor/extension/maps/MapsSpeedCameraRadar.java
-// Java / Android API 26+ / 100% Clean-Room Offline OSM Speed Camera, ALPR Radar, Heading-Cone Filter & Speeding Chime
+// Java / Android API 26+ / Offline OSM Speed Camera, ALPR Radar, Heading-Cone Filter & Speeding Chime
 
 package app.zaxor.extension.maps;
 
@@ -38,8 +34,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 100% clean-room KazeXor offline OSM Speed Camera &amp; ALPR/Flock radar, Waze-style speeding
- * chime, and unified clean-room external road-alert broadcast receiver.
+ * KazeXor offline OSM Speed Camera &amp; ALPR/Flock radar, Waze-style speeding
+ * chime, and unified external road-alert broadcast receiver.
  *
  * <p>Uses spherical forward azimuth with a {@code ±45°} travel-cone filter so opposite-lane
  * cameras do not cause false alarms, plus strict cooldown hysteresis and {@link MapsAppLock} /

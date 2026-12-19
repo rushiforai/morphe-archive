@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Larptok – Local TikTok mods: larp it, only on your own phone</title>
+  <meta name="description" content="Larptok is a free, open-source mod for the TikTok Android app: verified badge, any like count, effects, fonts, icons, backgrounds and handy tools – visible only on your own phone.">
+  <link rel="canonical" href="https://larptok.vercel.app/">
+  <meta name="theme-color" content="#050806">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Larptok">
+  <meta property="og:title" content="Larptok – Local TikTok mods: larp it, only on your own phone">
+  <meta property="og:description" content="Verified badge, any like count, effects, fonts, icons, backgrounds and handy tools for TikTok on Android – visible only on your own phone.">
+  <meta property="og:url" content="https://larptok.vercel.app/">
+  <meta property="og:image" content="https://larptok.vercel.app/assets/logo.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="assets/logo.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="preload" href="assets/aqx/fonts/bodoni-moda-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/aqx/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/aqx/aqx.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/aqx/boot.js"></script>
+  <script type="module" src="assets/aqx/aqx.js"></script>
+  <script src="assets/aqx/release.js" defer></script>
+  <script src="app.js" defer></script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Larptok", "description": "Larptok is a free, open-source mod for the TikTok Android app: verified badge, any like count, effects, fonts, icons, backgrounds and handy tools – visible only on your own phone.", "url": "https://larptok.vercel.app/", "applicationCategory": "SocialNetworkingApplication", "operatingSystem": "Android", "softwareVersion": "1.0.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "AquAxs", "url": "https://aqua.is-a.dev/"}, "image": "https://larptok.vercel.app/assets/logo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": ["https://github.com/aquaxs1/Larptok"]}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <canvas class="aqx-sky" aria-hidden="true"></canvas>
+  <div class="aqx-aura" aria-hidden="true"></div>
+  <div class="aqx-progress" aria-hidden="true"></div>
+
+  <header class="nav" data-stuck="false" data-open="false">
+    <div class="nav-inner">
+      <a class="brand" href="./" aria-label="Larptok home"><img src="assets/logo.png" alt="" width="32" height="32"><span>Larptok</span></a>
+      <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span></span></button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="./#features">Features</a></li>
+        <li><a href="./#try">Try it</a></li>
+        <li><a href="./#compare">Comparison</a></li>
+        <li><a href="./#install">Install</a></li>
+        <li><a class="btn btn-primary btn-sm" href="./#download">Download</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="stage" data-scene="assets/scene.js" data-mode="hero" aria-hidden="true"><canvas></canvas></div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <span class="eyebrow">v1.0.0 · TikTok 47.4.3 · Android</span>
+          <h1>Go viral. <em>At least on your own phone.</em></h1>
+          <p class="lead">Verified badge, millions of likes, your own look and a set of handy tools for TikTok. <strong>Only you see it.</strong></p>
+          <div class="btn-row">
+            <a class="btn btn-primary btn-lg" href="#download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Download</a>
+            <a class="btn btn-lg" href="#try"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Try it</a>
+          </div>
+        </div>
+      </div>
+      <span class="hero-hint">Click to flip the view</span>
+    </section>
+
+    <section class="sec" id="glance">
+      <div class="wrap">
+        <div class="stats reveal">
+          <div class="stat"><b data-count="10">10</b><span>Patches</span></div>
+          <div class="stat"><b data-count="7">7</b><span>Tools</span></div>
+          <div class="stat"><b data-count="15">15</b><span>App icons</span></div>
+          <div class="stat"><b data-count="9">9</b><span>Languages</span></div>
+          <div class="stat"><b>0</b><span>Network changes</span></div>
+          <div class="stat"><b>0</b><span>Root needed</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ LARP -->
+    <section class="sec" id="features">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Features · Larp</span>
+          <h2>Everything <em>you can larp</em></h2>
+          <p class="lead">All settings live in one place: <strong>Profile → ☰ → Settings and privacy → Larptok Hub</strong>.</p>
+        </div>
+        <div class="cards" data-cols="3">
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+            <h3>Larptok Hub</h3>
+            <ul>
+              <li>Own row with the Larptok logo at the bottom of <em>Settings and privacy</em></li>
+              <li>A page for every feature, with switches and live previews</li>
+              <li><b>Logs</b> – Larptok messages and app crashes; copy them or save to <code>Download/</code></li>
+              <li><b>Info</b> – versions, credits and license notices</li>
+              <li>Follows TikTok's app language</li>
+            </ul>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.4 1.8 3-.1.9 2.9 2.4 1.8-1 2.8 1 2.8-2.4 1.8-.9 2.9-3-.1L12 21.5l-2.4-1.8-3 .1-.9-2.9-2.4-1.8 1-2.8-1-2.8 2.4-1.8.9-2.9 3 .1z"/><path d="m8.5 12 2.3 2.3 4.7-4.8"/></svg></span>
+            <h3>Larp Verified</h3>
+            <ul>
+              <li>Blue verified badge next to <b>your own name</b> – profile, title bar and everywhere else</li>
+              <li>Give <b>any other account</b> a badge: their profile → <em>Share</em> → <b>Larp Verified</b></li>
+              <li>Shows wherever the name appears: profiles, feed, comments, search, “Send to”</li>
+              <li>Manage the list in the Hub, remove with one tap</li>
+            </ul>
+            <button class="btn btn-sm try" type="button" data-try="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Try it</button>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6l2 4M12 6l2 4M17 6l2 4"/></svg></span>
+            <h3>Video Larp</h3>
+            <ul>
+              <li>New <b>Larp</b> button in every video's share menu</li>
+              <li>Change <b>likes, comments, saves, shares</b> and the <b>caption</b> of any video</li>
+              <li>Type <code>1.2M</code>, <code>48,3K</code> or <code>15000</code>; leave a field empty to keep the real value</li>
+              <li>Shows instantly after saving; list and reset in the Hub</li>
+            </ul>
+            <button class="btn btn-sm try" type="button" data-try="video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Try it</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== CUSTOMIZATION -->
+    <section class="sec" id="customization">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Features · Customization</span>
+          <h2>Make TikTok <em>look like yours</em></h2>
+        </div>
+        <div class="cards" data-cols="3">
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></span>
+            <h3>Effects</h3>
+            <ul>
+              <li>Snow, rain, confetti, hearts, sparkles, shooting stars, autumn leaves, bubbles</li>
+              <li>Over the whole app – touches go straight through</li>
+              <li>Amount and speed adjustable</li>
+            </ul>
+            <button class="btn btn-sm try" type="button" data-try="effects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Try it</button>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></span>
+            <h3>Feed buttons</h3>
+            <ul>
+              <li>Reorder like, comments, share, save and profile/follow on the right of the feed</li>
+            </ul>
+            <button class="btn btn-sm try" type="button" data-try="buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Try it</button>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 10 4h1l6 16M6.5 14h8M17 20h4"/></svg></span>
+            <h3>Font</h3>
+            <ul>
+              <li>Serif, condensed, playful, handwriting, small caps, typewriter</li>
+              <li>Or import your own <code>.ttf</code> / <code>.otf</code> files</li>
+              <li>Restart TikTok right from the Hub</li>
+            </ul>
+            <button class="btn btn-sm try" type="button" data-try="look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Try it</button>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span>
+            <h3>App icon</h3>
+            <ul>
+              <li>Larptok logo (default), TikTok's original, 6 single-colour icons (gold, white, mono, neon, ocean, sunset)</li>
+              <li>7 picture icons: Money, Craft, Royale, Winter, Summer, Autumn, Spring</li>
+              <li>Switch any time from the Hub – no re-patching</li>
+            </ul>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" stroke-dasharray="2.5 2.5"/><circle cx="12" cy="10" r="3"/><path d="M6.8 17.5c1.2-2 3-2.8 5.2-2.8s4 .8 5.2 2.8"/></svg></span>
+            <h3>Profile animation</h3>
+            <ul>
+              <li>Animated avatar frames: rainbow ring, neon pulse, fire, glitter, hearts, crown, orbit</li>
+              <li>Profile effects in the style of Discord Nitro</li>
+              <li>Or your own GIF / WebP</li>
+            </ul>
+            <button class="btn btn-sm try" type="button" data-try="look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Try it</button>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></span>
+            <h3>Backgrounds</h3>
+            <ul>
+              <li>Colour, pattern, image / GIF or <b>video</b> instead of TikTok's white/black</li>
+              <li>Profile, inbox, lists, menus, settings, status and tab bar – and the Hub itself</li>
+              <li>Opacity and placement adjustable</li>
+            </ul>
+            <button class="btn btn-sm try" type="button" data-try="look"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Try it</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================== TOOLS -->
+    <section class="sec" id="tools">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Features · Tools</span>
+          <h2>Seven tools <em>for every day</em></h2>
+        </div>
+        <div class="cards" data-cols="4">
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 3H7l3-3zM12 12v9"/></svg></span>
+            <h3>Share pins</h3>
+            <p>Long-press a contact, an app (e.g. WhatsApp) or an action (e.g. Download) in the share menu to pin it. Pinned entries always come first.</p>
+            <span class="pill pill-accent tag">On right away</span>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg></span>
+            <h3>Ad skipper</h3>
+            <p>Removes ads from <em>For You</em> and <em>Following</em> – including mid-roll ads and promoted posts – before TikTok shows them.</p>
+            <span class="pill pill-accent tag">On right away</span>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8.5 11h5"/></svg></span>
+            <h3>Auto-clear search history</h3>
+            <p>Deletes your searches on every app start, after 15 min, 1 h, 1 day or 7 days – or right now.</p>
+            <span class="pill tag">Switch on in the Hub</span>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></svg></span>
+            <h3>Exact counts</h3>
+            <p><code>1,234,567</code> instead of <code>1.2M</code> for likes, comments and more.</p>
+            <span class="pill tag">Switch on in the Hub</span>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></span>
+            <h3>No video loop</h3>
+            <p>Videos stop at the end instead of starting over.</p>
+            <span class="pill tag">Switch on in the Hub</span>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/></svg></span>
+            <h3>Allow screenshots</h3>
+            <p>Screenshots and screen recordings everywhere, never black – and TikTok doesn't react to them.</p>
+            <span class="pill tag">Switch on in the Hub</span>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5M16 11h6"/></svg></span>
+            <h3>Hide account suggestions</h3>
+            <p>Hides the <em>Suggested accounts</em> cards and their header in inbox, profiles, Friends tab and feed.</p>
+            <span class="pill tag">Switch on in the Hub</span>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></span>
+            <h3>9 languages</h3>
+            <p>The Hub speaks TikTok's app language. Other languages fall back to English.</p>
+            <div class="lang-row">
+              <span class="pill">DE</span><span class="pill">EN</span><span class="pill">ES</span><span class="pill">FR</span><span class="pill">IT</span><span class="pill">PT</span><span class="pill">TR</span><span class="pill">PL</span><span class="pill">RU</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== TRY IT -->
+    <section class="sec" id="try">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Live preview</span>
+          <h2>Try it <em>right here</em></h2>
+          <p class="lead">Tweak it on the left, see it on the phone. Then flip to what everyone else sees.</p>
+        </div>
+        <div class="playground">
+          <div class="controls">
+            <div class="ctabs" role="tablist" aria-label="Larp areas">
+              <button type="button" role="tab" id="tab-video" aria-controls="panel-video" data-tab="video" aria-selected="true">🎬 Video Larp</button>
+              <button type="button" role="tab" id="tab-badge" aria-controls="panel-badge" data-tab="badge" aria-selected="false">✅ Badge</button>
+              <button type="button" role="tab" id="tab-look" aria-controls="panel-look" data-tab="look" aria-selected="false">🎨 Look</button>
+              <button type="button" role="tab" id="tab-effects" aria-controls="panel-effects" data-tab="effects" aria-selected="false">✨ Effects</button>
+              <button type="button" role="tab" id="tab-buttons" aria-controls="panel-buttons" data-tab="buttons" aria-selected="false">🔀 Buttons</button>
+              <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools" data-tab="tools" aria-selected="false">🛠️ Tools</button>
+            </div>
+
+            <div class="cpanel" role="tabpanel" id="panel-video" aria-labelledby="tab-video" data-panel="video">
+              <div class="grid2">
+                <label class="field">Likes <input type="text" id="inLikes" value="2.4M" placeholder="412" inputmode="decimal" maxlength="14"></label>
+                <label class="field">Comments <input type="text" id="inComments" value="48,3K" placeholder="23" inputmode="decimal" maxlength="14"></label>
+                <label class="field">Saves <input type="text" id="inSaves" value="310K" placeholder="9" inputmode="decimal" maxlength="14"></label>
+                <label class="field">Shares <input type="text" id="inShares" value="95200" placeholder="4" inputmode="decimal" maxlength="14"></label>
+              </div>
+              <label class="field">Caption <textarea id="inCaption" maxlength="150" placeholder="first try at this lol">Just hit 2.4M likes 🎉 thank you all #larp #fyp</textarea></label>
+              <p class="hint">Like in the app: <code>1.2M</code>, <code>48,3K</code> or <code>15000</code>. Leave a field empty to keep the real value.</p>
+            </div>
+
+            <div class="cpanel" role="tabpanel" id="panel-badge" aria-labelledby="tab-badge" data-panel="badge" hidden>
+              <label class="switch"><input type="checkbox" id="inVerified" checked><span></span> Larp Verified</label>
+              <label class="field">Username <input type="text" id="inUser" value="larp.king" maxlength="24"></label>
+              <p class="hint">In the app you can give the badge to yourself and to any other account (their profile → Share → Larp Verified).</p>
+            </div>
+
+            <div class="cpanel" role="tabpanel" id="panel-look" aria-labelledby="tab-look" data-panel="look" hidden>
+              <label class="field">Background
+                <select id="inBg">
+                  <option value="none">Off (TikTok)</option>
+                  <option value="color">Colour</option>
+                  <option value="pattern" selected>Pattern</option>
+                </select>
+              </label>
+              <div class="grid2">
+                <label class="field">Colour 1 <input type="color" id="inBg1" value="#ff2d6f"></label>
+                <label class="field">Colour 2 <input type="color" id="inBg2" value="#25f4ee"></label>
+              </div>
+              <label class="field">Pattern
+                <select id="inPattern">
+                  <option value="dots">Dots</option>
+                  <option value="stripes">Stripes</option>
+                  <option value="checker">Checker</option>
+                  <option value="grid">Grid</option>
+                  <option value="waves" selected>Waves</option>
+                  <option value="diagonal">Diagonal</option>
+                </select>
+              </label>
+              <label class="field">Opacity <input type="range" id="inOpacity" min="10" max="100" value="85"></label>
+              <label class="field">Font
+                <select id="inFont">
+                  <option value="tiktok">TikTok</option>
+                  <option value="serif">Serif</option>
+                  <option value="condensed">Condensed</option>
+                  <option value="casual" selected>Playful</option>
+                  <option value="cursive">Handwriting</option>
+                  <option value="smallcaps">Small caps</option>
+                  <option value="mono">Typewriter</option>
+                </select>
+              </label>
+              <label class="field">Avatar frame
+                <select id="inDeco">
+                  <option value="none">Off</option>
+                  <option value="rainbow" selected>Rainbow ring</option>
+                  <option value="neon">Neon pulse</option>
+                  <option value="fire">Fire</option>
+                  <option value="hearts">Hearts</option>
+                  <option value="crown">Crown</option>
+                </select>
+              </label>
+              <p class="hint">Here the background shows in the status and tab bar. In the app it also replaces TikTok's white/black on profiles, inbox, lists, menus, settings and the Hub – and takes images, GIFs and videos too. Fonts can be your own <code>.ttf</code> / <code>.otf</code>, frames your own GIF / WebP.</p>
+            </div>
+
+            <div class="cpanel" role="tabpanel" id="panel-effects" aria-labelledby="tab-effects" data-panel="effects" hidden>
+              <div class="chips" id="fxChips" role="group" aria-label="Effect"></div>
+              <label class="field">Amount <input type="range" id="inAmount" min="10" max="100" value="55"></label>
+              <label class="field">Speed <input type="range" id="inSpeed" min="20" max="200" value="100"></label>
+            </div>
+
+            <div class="cpanel" role="tabpanel" id="panel-buttons" aria-labelledby="tab-buttons" data-panel="buttons" hidden>
+              <ol class="order" id="order"></ol>
+              <p class="hint">The order of the buttons on the right of the feed.</p>
+            </div>
+
+            <div class="cpanel" role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" data-panel="tools" hidden>
+              <label class="switch"><input type="checkbox" id="inExact"><span></span> Exact counts (1,234,567 instead of 1.2M)</label>
+              <p class="hint">The other tools – ad skipper, share pins, search history, no loop, screenshots, hidden suggestions – work in the background and are hard to show in a picture.</p>
+            </div>
+          </div>
+
+          <div class="preview">
+            <div class="compare" role="group" aria-label="Compare views">
+              <button type="button" data-view="larp" aria-pressed="true">🎭 In Larptok</button>
+              <button type="button" data-view="plain" aria-pressed="false">👀 What others see</button>
+            </div>
+            <div class="phone" id="phone" data-view="larp" data-verified="true" data-font="tiktok" data-deco="none" data-bg="none" aria-label="Preview of a short video with your larp settings" role="img">
+              <div class="screen">
+                <div class="clip"></div>
+                <div class="topstrip"><div class="screen-bg" id="bgTop"></div></div>
+                <div class="statusbar" aria-hidden="true"><span>9:41</span><span>●●● 100%</span></div>
+                <div class="topbar" aria-hidden="true"><span>Following</span><b>For You</b></div>
+                <div class="watermark" id="watermark">🎭 Only visible on your phone</div>
+                <div class="rail" id="rail" aria-hidden="true">
+                  <div class="rail-item" data-k="profile"><div class="rail-avatar"><span class="deco"></span><span class="av"></span><span class="plus">+</span></div></div>
+                  <div class="rail-item" data-k="like"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="cLikes">412</span></div>
+                  <div class="rail-item" data-k="comment"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3C6.5 3 2 6.8 2 11.5c0 2.6 1.4 5 3.7 6.5L5 21.5l4.2-2.2c.9.2 1.8.3 2.8.3 5.5 0 10-3.8 10-8.5S17.5 3 12 3z"/></svg><span id="cComments">23</span></div>
+                  <div class="rail-item" data-k="save"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 2.5h12a1 1 0 0 1 1 1v18l-7-4.5-7 4.5v-18a1 1 0 0 1 1-1z"/></svg><span id="cSaves">9</span></div>
+                  <div class="rail-item" data-k="share"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 4.5v4C6 9.5 3 14 2 20c2.5-3.5 6-5.2 11-5.2v4.2l9-7.2z"/></svg><span id="cShares">4</span></div>
+                </div>
+                <div class="meta" aria-hidden="true">
+                  <div class="who"><span id="pUser">@larp.king</span><svg class="badge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#20d5ec"/><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                  <div class="cap" id="pCaption">first try at this lol</div>
+                  <div class="sound">♫ original sound – larp.king</div>
+                </div>
+                <canvas class="screen-fx" id="fx" aria-hidden="true"></canvas>
+                <div class="tabbar" aria-hidden="true"><div class="screen-bg" id="bgTab"></div><span>Home</span><span>Friends</span><span class="add">+</span><span>Inbox</span><span>Profile</span></div>
+              </div>
+            </div>
+            <p class="preview-note">A drawing of the idea, not a screenshot. The real app changes TikTok itself – on your phone only.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================== COMPARISON -->
+    <section class="sec" id="compare">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Comparison</span>
+          <h2>Larptok <em>vs. other TikTok mods</em></h2>
+          <p class="lead">Most TikTok mods are about downloads, privacy and fewer ads. Larptok is about <strong>larp and looks</strong> – and brings the everyday basics along.</p>
+        </div>
+        <div class="table-wrap reveal">
+          <table class="vs">
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">TikTok</th>
+                <th scope="col">Typical TikTok mods<br><small class="muted">e.g. ReVanced / Morphe patches</small></th>
+                <th scope="col">Larptok</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group"><th scope="rowgroup" colspan="4">Larp – only in Larptok</th></tr>
+              <tr>
+                <th scope="row">Verified badge on your own profile</th>
+                <td><span class="no">Only if TikTok grants it</span></td>
+                <td><span class="no">No</span></td>
+                <td><span class="yes">Yes</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Verified badge for any other account</th>
+                <td><span class="no">No</span></td>
+                <td><span class="no">No</span></td>
+                <td><span class="yes">Yes</span><small>Profile → Share → Larp Verified</small></td>
+              </tr>
+              <tr>
+                <th scope="row">Change likes, comments, saves, shares of any video</th>
+                <td><span class="no">No</span></td>
+                <td><span class="no">No</span></td>
+                <td><span class="yes">Yes</span><small><code>1.2M</code>, <code>48,3K</code>, <code>15000</code></small></td>
+              </tr>
+              <tr>
+                <th scope="row">Edit any video's caption</th>
+                <td><span class="no">Only your own</span></td>
+                <td><span class="no">No</span></td>
+                <td><span class="yes">Yes</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Animated avatar frames &amp; profile effects</th>
+                <td><span class="no">No</span></td>
+                <td><span class="no">No</span></td>
+                <td><span class="yes">Yes</span><small>or your own GIF / WebP</small></td>
+              </tr>
+
+              <tr class="group"><th scope="rowgroup" colspan="4">Look</th></tr>
+              <tr>
+                <th scope="row">Effects over the whole app</th>
+                <td><span class="no">No</span></td>
+                <td><span class="no">No</span></td>
+                <td><span class="yes">8 effects</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Backgrounds (colour, pattern, image, GIF, video)</th>
+                <td><span class="no">White or black</span></td>
+                <td><span class="maybe">Dark theme / accent colour</span></td>
+                <td><span class="yes">Yes</span><small>profile, inbox, menus, bars, Hub</small></td>
+              </tr>
+              <tr>
+                <th scope="row">Fonts</th>
+                <td><span class="no">TikTok's font</span></td>
+                <td><span class="maybe">System font</span></td>
+                <td><span class="yes">8 Android fonts + own .ttf / .otf</span></td>
+              </tr>
+              <tr>
+                <th scope="row">App icon</th>
+                <td><span class="no">TikTok's icon</span></td>
+                <td><span class="maybe">Chosen while patching</span></td>
+                <td><span class="yes">15, switch in the app</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Order of the feed buttons</th>
+                <td><span class="no">Fixed</span></td>
+                <td><span class="maybe">Hide only</span></td>
+                <td><span class="yes">Any order</span></td>
+              </tr>
+
+              <tr class="group"><th scope="rowgroup" colspan="4">Tools</th></tr>
+              <tr>
+                <th scope="row">Pins in the share menu</th>
+                <td><span class="no">No</span></td>
+                <td><span class="no">No</span></td>
+                <td><span class="yes">Yes</span><small>contacts, apps and actions</small></td>
+              </tr>
+              <tr>
+                <th scope="row">Search history</th>
+                <td><span class="no">Delete by hand</span></td>
+                <td><span class="maybe">Don't save it</span></td>
+                <td><span class="yes">Auto-clear on a timer</span><small>every start, 15 min – 7 days, or now</small></td>
+              </tr>
+              <tr>
+                <th scope="row">Ad-free feed</th>
+                <td><span class="no">No</span></td>
+                <td><span class="yes">Yes</span></td>
+                <td><span class="yes">Yes</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Exact counts, no loop, screenshots, hide suggestions</th>
+                <td><span class="no">No</span></td>
+                <td><span class="maybe">Depends on the mod</span></td>
+                <td><span class="yes">All four</span></td>
+              </tr>
+
+              <tr class="group"><th scope="rowgroup" colspan="4">Safety</th></tr>
+              <tr>
+                <th scope="row">Who sees your changes</th>
+                <td><span class="no">–</span></td>
+                <td><span class="no">–</span></td>
+                <td><span class="yes">Only you</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Network requests changed</th>
+                <td><span class="no">–</span></td>
+                <td><span class="maybe">Some mods (spoofing, proxies)</span></td>
+                <td><span class="yes">Never</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Root</th>
+                <td><span class="no">–</span></td>
+                <td><span class="no">Not needed</span></td>
+                <td><span class="yes">Not needed</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="fair">
+          <div class="note reveal">
+            <p><strong>Fair play:</strong> other mods do a lot that Larptok doesn't – watermark-free downloads, region / SIM spoof, playback speed and quality, background play, privacy switches. Larptok does not try to replace them; it focuses on larp and looks.</p>
+          </div>
+          <div class="note warn reveal">
+            <p>Modified apps break TikTok's Terms of Service – use at your own risk. Larptok is for screenshots, screen recordings and fun: <strong>don't use fake badges or numbers to deceive or scam people.</strong></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= PATCHES -->
+    <section class="sec" id="patches">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Patch bundle</span>
+          <h2>Ten patches, <em>all on by default</em></h2>
+          <p class="lead">Every patch is applied when you patch. In the app, the ad skipper and share pins work right away; the other tools stay <strong>off</strong> until you switch them on in the Hub.</p>
+        </div>
+        <div class="table-wrap reveal">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Patch</th>
+                <th scope="col">What it does</th>
+                <th scope="col">In the app</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Larptok Hub</th><td>Adds the Larptok Hub at the bottom of <em>Settings and privacy</em>.</td><td><span class="yes">Always</span></td></tr>
+              <tr><th scope="row">Fake verified badge</th><td>The blue verified badge on your own profile – and on accounts you pick.</td><td><span class="yes">On</span></td></tr>
+              <tr><th scope="row">Video Larp</th><td>A Larp button in the share sheet for a video's likes, comments, saves, shares and caption.</td><td><span class="yes">On</span></td></tr>
+              <tr><th scope="row">Customization</th><td>Effects, feed button order, fonts, app icons, profile animations, backgrounds.</td><td><span class="maybe">Pick in the Hub</span></td></tr>
+              <tr><th scope="row">Ad skipper</th><td>Takes ads out of For You and Following before they are shown.</td><td><span class="yes">On</span></td></tr>
+              <tr><th scope="row">Auto-clear search history</th><td>Deletes your search history on start or after a time you pick.</td><td><span class="no">Off</span></td></tr>
+              <tr><th scope="row">Exact counts</th><td>Full numbers instead of 1.2M.</td><td><span class="no">Off</span></td></tr>
+              <tr><th scope="row">No video loop</th><td>Stops a video at its end.</td><td><span class="no">Off</span></td></tr>
+              <tr><th scope="row">Allow screenshots</th><td>Screenshots and recordings on every screen.</td><td><span class="no">Off</span></td></tr>
+              <tr><th scope="row">Hide account suggestions</th><td>Hides suggested-account cards in inbox, profiles, Friends tab and feed.</td><td><span class="no">Off</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= INSTALL -->
+    <section class="sec" id="install">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">Install</span>
+          <h2>Three ways <em>to get it</em></h2>
+        </div>
+        <div class="cards" data-cols="3">
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
+            <h3>Ready-made APK</h3>
+            <ol>
+              <li>Download <code>Larptok-1.0.apk</code></li>
+              <li>Uninstall the original TikTok first (different signature)</li>
+              <li>Open the APK and allow “Install unknown apps” when asked</li>
+              <li>Profile → ☰ → Settings and privacy → <em>Larptok Hub</em></li>
+            </ol>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/></svg></span>
+            <h3>Patch it yourself</h3>
+            <ol>
+              <li>Get TikTok <b>47.4.3</b> (<code>com.zhiliaoapp.musically</code>)</li>
+              <li>Download the bundle <code>patches-1.0.0.mpp</code></li>
+              <li>Patch with Morphe (Manager or Desktop) and install</li>
+            </ol>
+          </article>
+          <article class="card reveal">
+            <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></span>
+            <h3>Build from source</h3>
+            <ol>
+              <li>JDK 21, Android SDK, a GitHub token with <code>read:packages</code></li>
+              <li>Build the bundle, patch, install – see below</li>
+            </ol>
+          </article>
+        </div>
+        <pre data-label="Build"><code>:: 1. Build the patch bundle -&gt; patches\build\libs\patches-1.0.0.mpp
+gradlew.bat build
+
+:: 2. Patch TikTok with Larptok
+java -Xmx8g -jar morphe-desktop-2.4.0-dev.3-all.jar patch ^
+  -p patches\build\libs\patches-1.0.0.mpp ^
+  -o Larptok-1.0.apk tiktok-47.4.3.apk
+
+:: 3. Install
+adb install -r Larptok-1.0.apk</code></pre>
+      </div>
+    </section>
+
+    <!-- ============================================================= FAQ -->
+    <section class="sec" id="faq">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <span class="eyebrow">FAQ</span>
+          <h2>Good <em>questions</em></h2>
+        </div>
+        <div class="faq reveal">
+          <details>
+            <summary>Can other people see my badge or my numbers?</summary>
+            <p>No. Everything Larptok changes is drawn on your own phone only. Larptok does not change network requests and never sends anything to TikTok that TikTok would not send anyway.</p>
+          </details>
+          <details>
+            <summary>Do I need root?</summary>
+            <p>No. Larptok is a normal APK – a patched TikTok – that you install like any other app.</p>
+          </details>
+          <details>
+            <summary>Which TikTok version does it work with?</summary>
+            <p>The global TikTok <b>47.4.3</b> for Android (<code>com.zhiliaoapp.musically</code>). The patch bundle is made for that version.</p>
+          </details>
+          <details>
+            <summary>Why do I have to uninstall TikTok first?</summary>
+            <p>A patched app has a different signature than the one from the Play Store, so Android won't install it over the original. Log in again afterwards.</p>
+          </details>
+          <details>
+            <summary>Which languages does it speak?</summary>
+            <p>German, English, Spanish, French, Italian, Portuguese, Turkish, Polish and Russian. The Hub follows TikTok's app language; other languages fall back to English.</p>
+          </details>
+          <details>
+            <summary>Something broke – what now?</summary>
+            <p>Open the Hub → <b>Logs</b>, copy them or save them to <code>Download/</code>, and open an issue on GitHub with the log attached.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== DOWNLOAD -->
+    <section class="sec" id="download">
+      <div class="wrap">
+        <div class="cta reveal" data-release="aquaxs1/Larptok">
+          <img class="cta-logo" src="assets/logo.png" alt="" width="120" height="120" loading="lazy" decoding="async">
+          <h2>Download <em>Larptok</em></h2>
+          <p class="lead"><span data-release-version data-prefix="Version ">Version 1.0.0</span> · Android · TikTok 47.4.3</p>
+          <div class="btn-row">
+            <a class="btn btn-primary btn-lg" data-release-link data-fallback=".apk" href="https://github.com/aquaxs1/Larptok/releases/latest"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1-.3929-2.1063-.7754-3.0118-.4226-1.002-.9721-1.8826-1.6035-2.6562-1.0782-1.3207-2.4655-2.4042-3.7852-3.1191.6406-1.1078 1.2802-2.2148 1.9219-3.3223.2032-.3528.2141-.7798.0275-1.1426a1.1503 1.1503 0 0 0-2.0263-.0586l.0005-.0001zm-.0918 9.9063c.5938.0007 1.0756.4836 1.0743 1.0774-.0007.5938-.4836 1.0756-1.0774 1.0743-.5938-.0007-1.0756-.4836-1.0743-1.0774.0013-.5938.4836-1.0756 1.0774-1.0743zm-12.6974 0c.5938.0007 1.0756.4836 1.0743 1.0774-.0007.5938-.4836 1.0756-1.0774 1.0743-.5938-.0007-1.0756-.4836-1.0743-1.0774.0013-.5938.4836-1.0756 1.0774-1.0743z"/></svg>Android (.apk)</a>
+            <a class="btn btn-lg" data-release-link data-fallback=".mpp" href="https://github.com/aquaxs1/Larptok/releases/latest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3z"/></svg>Patch bundle (.mpp)</a>
+            <a class="btn btn-lg" href="https://github.com/aquaxs1/Larptok" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.5 1.5-4.5-2.5-6-3m12 6v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>GitHub</a>
+          </div>
+        </div>
+        <p class="fineprint">Free and open source under the GPLv3. Uses code from Morphe; Larptok is not a Morphe project. Tool hook points follow the Metra TikTok patches.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-about">
+          <a class="brand" href="./"><img src="assets/logo.png" alt="" width="32" height="32" loading="lazy"><span>Larptok</span></a>
+          <p>Local TikTok mods – larp it, only on your own phone.</p>
+        </div>
+        <nav class="footer-col" aria-label="Quick links">
+          <h2>Quick links</h2>
+          <ul>
+            <li><a href="./">Website</a></li>
+            <li><a href="privacy">Privacy</a></li>
+            <li><a href="./#download">Download</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Project">
+          <h2>Project</h2>
+          <ul>
+            <li><a href="https://github.com/aquaxs1/Larptok" rel="noopener">GitHub</a></li>
+            <li><a href="https://github.com/aquaxs1/Larptok/releases" rel="noopener">Releases &amp; Changelog</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="family">
+        <span class="family-label">More by AquAxs</span>
+        <ul>
+          <li><a href="https://aqua.is-a.dev/portfolio" data-home rel="noopener">All projects</a></li>
+          <li><a href="https://larpcorddc.vercel.app/" rel="noopener">Larpcord</a></li>
+          <li><a href="https://pfpair.app/" rel="noopener">Pfpair</a></li>
+          <li><a href="https://handled-market.vercel.app/" rel="noopener">Handled</a></li>
+          <li><a href="https://mybluejarvis.vercel.app/" rel="noopener">My Jarvis</a></li>
+          <li><a href="https://guardiantus-av.vercel.app/" rel="noopener">Guardiantus AV</a></li>
+          <li><a href="https://explorer-manager.vercel.app/" rel="noopener">Explorer Manager</a></li>
+          <li><a href="https://cipher-box-file-encrypter.vercel.app/" rel="noopener">CipherBox</a></li>
+          <li><a href="https://easy-cloner.vercel.app/" rel="noopener">Easy Server Cloner</a></li>
+          <li><a href="https://simple-skin.vercel.app/" rel="noopener">Simple Skin</a></li>
+          <li><a href="https://autobuild-gui.vercel.app/" rel="noopener">Autobuild GUI</a></li>
+          <li><a href="https://timetrackerextension.vercel.app/" rel="noopener">WebsiteTimeTrack</a></li>
+          <li><a href="https://wave-uninstaller.vercel.app/" rel="noopener">Wave Uninstaller</a></li>
+          <li><a href="https://discord-sakurabot.vercel.app/" rel="noopener">Sakura Bot</a></li>
+          <li><a href="https://revox-client.vercel.app/" rel="noopener">Revox Client</a></li>
+          <li><a href="https://chesstrainer.cc.cd/" rel="noopener">Chess Trainer</a></li>
+        </ul>
+      </div>
+      <div class="footer-legal">
+        <p>Not affiliated with TikTok or ByteDance · GPL-3.0</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

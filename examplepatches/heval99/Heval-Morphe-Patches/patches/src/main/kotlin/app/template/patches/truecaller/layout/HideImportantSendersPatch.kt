@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -26,8 +27,9 @@ val hideImportantSendersPatch = truecallerControls.featurePatch(
         name = "Hide important senders",
         description = "Hides the Important senders section in the Messages tab.",
         category = TruecallerControlsCategory.CONTACTS,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The screen state's importantSenders field, mapped through its toString.
     val state = BusinessHomeScreenStateToStringFingerprint
@@ -50,8 +52,13 @@ val hideImportantSendersPatch = truecallerControls.featurePatch(
             ) {
                 throw PatchException("The important senders guard does not test a List.$methodName() result")
             }
-            val listRegister = (call as? FiveRegisterInstruction)?.registerC
-                ?: throw PatchException("The important senders list is read by ${call?.opcode}, expected invoke-interface")
+            // 26.49.9 keeps the list in a register above v15, so the call is invoke-interface/range
+            // with that single register.
+            val listRegister = when {
+                call is FiveRegisterInstruction && call.registerCount == 1 -> call.registerC
+                call is RegisterRangeInstruction && call.registerCount == 1 -> call.startRegister
+                else -> null
+            } ?: throw PatchException("The important senders list is read by ${call?.opcode}, expected invoke-interface on the list alone")
             // The list register may be a move-object copy of the actual field read (26.47.6
             // loads importantSenders into v12 and copies it into the list register). Follow
             // move-object chains back to the iget that reads importantSenders.

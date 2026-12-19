@@ -8,7 +8,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_HEVY
@@ -21,7 +20,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.w3c.dom.Element
 import java.util.logging.Logger
 
 // Push (Firebase Messaging) and purchases (RevenueCat) must keep working; nothing here touches them.
@@ -34,26 +32,14 @@ private const val AMPLITUDE_MODULE = "Lcom/amplitude/reactnative/AmplitudeReactN
 private const val PROMISE = "Lcom/facebook/react/bridge/Promise;"
 
 // Sentry's auto-init is already off in the manifest (React Native starts it); these providers
-// still run at process start.
-private val SENTRY_PROVIDERS = setOf(
-    "io.sentry.android.core.SentryInitProvider",
-    "io.sentry.android.core.SentryPerformanceProvider",
+// still run at process start. Their onCreate returns true at once, which leaves the same state as a
+// disabled provider. This used to be a manifest edit, but any resource patch re-encodes the whole
+// resource table, which renamed four long react-navigation drawable names (the header back icon)
+// that React Native looks up by name. The manifest keeps these class names, so R8 does too.
+internal val SENTRY_PROVIDERS = listOf(
+    "Lio/sentry/android/core/SentryInitProvider;",
+    "Lio/sentry/android/core/SentryPerformanceProvider;",
 )
-
-private val disableSentryProvidersPatch = resourcePatch {
-    compatibleWith(COMPATIBILITY_HEVY)
-
-    execute {
-        document("AndroidManifest.xml").use { doc ->
-            val providers = doc.getElementsByTagName("provider")
-            val disabled = (0 until providers.length)
-                .map { providers.item(it) as Element }
-                .filter { it.getAttribute("android:name") in SENTRY_PROVIDERS }
-                .onEach { it.setAttribute("android:enabled", "false") }
-            if (disabled.isEmpty()) throw PatchException("No Sentry providers in AndroidManifest.xml")
-        }
-    }
-}
 
 /**
  * Every concrete method [name] of [type] (all overloads, or only the one taking [parameters]);
@@ -77,9 +63,12 @@ val blockTelemetryPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_HEVY)
 
-    dependsOn(disableSentryProvidersPatch)
-
     execute {
+        // 0. Sentry's content providers start nothing.
+        SENTRY_PROVIDERS.forEach { type ->
+            methods(type, "onCreate", emptyList()).forEach { it.returnEarly(true) }
+        }
+
         // 1. Sentry: initNativeSdk(ReadableMap, Promise) resolves true, as it does after a
         // successful init, without calling SentryAndroid.init. Since 3.2.2 RNSentryModuleImpl is
         // renamed, so the bridge method that delegates to it (its only caller) is hooked instead.

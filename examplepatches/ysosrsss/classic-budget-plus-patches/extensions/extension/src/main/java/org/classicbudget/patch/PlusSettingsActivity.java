@@ -166,6 +166,10 @@ public class PlusSettingsActivity extends Activity {
         // Payee rules left the overflow menu in 076 (destinations moved to the drawer); this is their entry now.
         link(layout, tr("Payee rules…", "Reguły płatników…"), null, "settings-payee-rules",
             () -> startActivity(new android.content.Intent(this, PayeeRulesActivity.class)));
+        // Notifications and Enable Banking add their own rules (bank names, transfers, bank accounts): one place for them.
+        if (BackendSelector.hasActivity(this, AlertProfilesActivity.class)) link(layout, tr("Payees and accounts…", "Płatnicy i konta…"),
+            tr("Bank names, transfer rules and bank accounts (notifications, Enable Banking)", "Nazwy z banku, reguły transferów i rachunki banku (powiadomienia, Enable Banking)"),
+            "settings-payees-accounts", () -> startActivity(new android.content.Intent(this, AlertProfilesActivity.class).putExtra(AlertProfilesActivity.EXTRA_MAPPINGS, true)));
         layout=section(page,"accounts",tr("My accounts","Moje konta"),tr("Accounts this phone may suggest","Konta podpowiadane na tym telefonie"));
         note(layout, tr("Untick accounts this phone should not suggest (e.g. your partner's). You can still pick them by hand.", "Odznacz konta, których ten telefon ma nie podpowiadać (np. konta partnera). Nadal można je wybrać ręcznie."));
         accounts(layout);
@@ -264,7 +268,7 @@ public class PlusSettingsActivity extends Activity {
         rulesBox.setOrientation(LinearLayout.VERTICAL);
         layout.addView(rulesBox);
         showRules();
-        Button add = new Button(this);
+        Button add = PlusUi.style(new Button(this), true);
         add.setText(tr("Add rule", "Dodaj regułę"));
         add.setContentDescription("rule-add");
         add.setOnClickListener(view -> addRule());
@@ -420,36 +424,42 @@ public class PlusSettingsActivity extends Activity {
 
     String labelOf(List<String[]> list, String guid) { for (String[] o : list) if (o[0].equals(guid)) return o[1]; return "?"; }
 
+    /** The last removed rule and its place, until the screen is left: "Removed · Undo" instead of a question. */
+    private org.json.JSONObject removedRule;
+    private int removedAt;
+
     void showRules() {
         rulesBox.removeAllViews();
         final org.json.JSONArray rules = AccountSuggest.rules();
         List<String[]> accs = options(ACCOUNTS_SQL), cats = categories();
-        if (rules.length() == 0) { note(rulesBox, tr("No rules yet.", "Brak reguł.")); return; }
+        // Cards and rows like Payees and accounts (12.12: a plain list whose ✕ removed a rule at once, without undo).
+        LinearLayout card = PlusUi.card(this);
+        if (removedRule != null) {
+            final org.json.JSONObject back = removedRule;
+            final int at = removedAt;
+            PlusUi.row(card, tr("Removed “", "Usunięto „") + back.optString("text") + "”", tr("Tap to undo", "Dotknij, aby cofnąć"),
+                tr("Undo", "Cofnij"), PlusUi.PILL_OK, "rule-undo", () -> {
+                    org.json.JSONArray current = AccountSuggest.rules(), next = new org.json.JSONArray();
+                    for (int k = 0; k <= current.length(); k++) {
+                        if (k == Math.min(at, current.length())) next.put(back);
+                        if (k < current.length()) next.put(current.opt(k));
+                    }
+                    prefs.edit().putString("rules", next.toString()).apply();
+                    removedRule = null;
+                    showRules();
+                });
+        }
         for (int i = 0; i < rules.length(); i++) {
             final int index = i; org.json.JSONObject r = rules.optJSONObject(i); if (r == null) continue;
-            String what = ("contains".equals(r.optString("match")) ? tr("contains ", "zawiera ") : tr("is ", "to ")) + tr("“", "„") + r.optString("text") + "”";
-            String to = (r.optString("account").length() > 0 ? tr(" → account ", " → konto ") + labelOf(accs, r.optString("account")) : "")
-                + (r.optString("category").length() > 0 ? tr(" → category ", " → kategoria ") + labelOf(cats, r.optString("category")) : "");
-            // Compact two-line row (076): what matches, then where it leads; the whole text opens the editor.
-            float d = getResources().getDisplayMetrics().density;
-            LinearLayout line = new LinearLayout(this); line.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            line.setMinimumHeight((int) (56 * d));
-            TextView tv = new TextView(this);
-            android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(tr("Payee ", "Płatnik ") + what);
-            text.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, text.length(), 0);
-            text.append("\n").append(to.replaceFirst("^ → ", "→ ").replace(" → ", " · "));
-            tv.setText(text); tv.setTextSize(15); tv.setTextColor(0xFF212121); tv.setPadding(0, (int) (10 * d), 0, (int) (10 * d));
-            tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1)); tv.setContentDescription("rule-" + i);
-            tv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { editRule(index); } });   // tap = edit
-            Button del = new Button(this, null, android.R.attr.borderlessButtonStyle); del.setText("✕"); del.setTextColor(0xFF6E6E6E);
-            del.setMinWidth((int) (48 * d)); del.setMinimumWidth((int) (48 * d)); del.setContentDescription("rule-delete-" + i);
-            del.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                org.json.JSONArray next = new org.json.JSONArray(); for (int k = 0; k < rules.length(); k++) if (k != index) next.put(rules.opt(k));
-                prefs.edit().putString("rules", next.toString()).apply(); showRules(); } });
-            line.addView(tv); line.addView(del); rulesBox.addView(line);
-            View divider = new View(this); divider.setBackgroundColor(0xFFE0E4E7);
-            rulesBox.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, (int) (d / 2))));
+            String what = tr("Payee ", "Płatnik ") + ("contains".equals(r.optString("match")) ? tr("contains ", "zawiera ") : tr("is ", "to ")) + tr("“", "„") + r.optString("text") + "”";
+            List<String> to = new ArrayList<String>();
+            if (r.optString("category").length() > 0) to.add(labelOf(cats, r.optString("category")));
+            if (r.optString("account").length() > 0) to.add(labelOf(accs, r.optString("account")));
+            LinearLayout row = PlusUi.row(card, what, "→ " + android.text.TextUtils.join(" · ", to), null, 0, "rule-" + i, () -> editRule(index));
+            row.setContentDescription("rule-" + i);
         }
+        if (rules.length() == 0 && removedRule == null) PlusUi.row(card, tr("No rules yet.", "Brak reguł."), null, null, 0, null, null);
+        rulesBox.addView(card, PlusUi.cardParams(this));
     }
 
     void addRule() { editRule(-1); }
@@ -476,15 +486,18 @@ public class PlusSettingsActivity extends Activity {
             if (a.length() > 0 && position(accs, a) == 0) accs.add(new String[]{a, tr("(hidden or deleted account)", "(ukryte lub usunięte konto)")});
             if (c.length() > 0 && position(cats, c) == 0) cats.add(new String[]{c, tr("(hidden or deleted category)", "(ukryta lub usunięta kategoria)")});
         }
-        LinearLayout f = new LinearLayout(this); f.setOrientation(LinearLayout.VERTICAL); int pad = (int) (16 * getResources().getDisplayMetrics().density); f.setPadding(pad, 0, pad, 0);
-        final EditText text = new EditText(this); text.setSingleLine(true); text.setHint(tr("Payee name or part of it", "Nazwa płatnika lub jej fragment")); text.setContentDescription("rule-text"); f.addView(text);
-        final RadioGroup match = new RadioGroup(this); match.setOrientation(LinearLayout.HORIZONTAL);
-        RadioButton is = new RadioButton(this); is.setId(View.generateViewId()); is.setText(tr("is", "to")); is.setContentDescription("rule-is"); match.addView(is);
-        RadioButton contains = new RadioButton(this); contains.setId(View.generateViewId()); contains.setText(tr("contains", "zawiera")); contains.setContentDescription("rule-contains"); match.addView(contains);
+        // Material dialog and controls (14.12): the title, the line under it and the radio buttons were still Holo.
+        PlusTheme.Alert builder = new PlusTheme.Alert(this, true);
+        final android.content.Context ui = builder.getContext();
+        LinearLayout f = new LinearLayout(ui); f.setOrientation(LinearLayout.VERTICAL); int pad = (int) (16 * getResources().getDisplayMetrics().density); f.setPadding(pad, 0, pad, 0);
+        final EditText text = new EditText(ui); text.setSingleLine(true); text.setHint(tr("Payee name or part of it", "Nazwa płatnika lub jej fragment")); text.setContentDescription("rule-text"); f.addView(text);
+        final RadioGroup match = new RadioGroup(ui); match.setOrientation(LinearLayout.HORIZONTAL);
+        RadioButton is = new RadioButton(ui); is.setId(View.generateViewId()); is.setText(tr("is", "to")); is.setContentDescription("rule-is"); match.addView(is);
+        RadioButton contains = new RadioButton(ui); contains.setId(View.generateViewId()); contains.setText(tr("contains", "zawiera")); contains.setContentDescription("rule-contains"); match.addView(contains);
         if (old != null && "is".equals(old.optString("match"))) is.setChecked(true); else contains.setChecked(true);
         f.addView(match);
-        final Spinner acc = spinner(f, tr("Account", "Konto"), accs, "rule-account");
-        final Spinner cat = spinner(f, tr("Category", "Kategoria"), cats, "rule-category");
+        final Choice acc = choice(f, tr("Account", "Konto"), accs, "rule-account");
+        final Choice cat = choice(f, tr("Category", "Kategoria"), cats, "rule-category");
         if (old != null) {
             text.setText(old.optString("text")); text.setSelection(text.getText().length());
             acc.setSelection(position(accs, old.optString("account"))); cat.setSelection(position(cats, old.optString("category")));
@@ -500,11 +513,19 @@ public class PlusSettingsActivity extends Activity {
         final RadioButton isButton = is;
         String title = old == null ? tr("New payee rule", "Nowa reguła płatnika") : tr("Edit payee rule", "Edytuj regułę płatnika");
         String confirm = draft != null && old != null ? tr("Replace rule", "Zastąp regułę") : "OK";
-        android.app.AlertDialog dialog = new PlusTheme.Alert(this).setTitle(title).setView(f)
-            .setPositiveButton(confirm, null).setNegativeButton(tr("Cancel", "Anuluj"), null).create();
+        builder.setTitle(title).setView(f).setPositiveButton(confirm, null).setNegativeButton(tr("Cancel", "Anuluj"), null);
+        if (old != null && draft == null) builder.setNeutralButton(tr("Remove", "Usuń"), (d, w) -> {
+            org.json.JSONArray rules = AccountSuggest.rules(), next = new org.json.JSONArray();
+            for (int k = 0; k < rules.length(); k++) if (k != index) next.put(rules.opt(k));
+            prefs.edit().putString("rules", next.toString()).apply();
+            removedRule = old;
+            removedAt = index;
+            if (rulesBox != null) showRules();
+        });
+        android.app.AlertDialog dialog = builder.create();
         if (draft != null) dialog.setOnDismissListener(d -> finish());
         dialog.setOnShowListener(d -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-                String s = text.getText().toString().trim(); int a = acc.getSelectedItemPosition(), c = cat.getSelectedItemPosition();
+                String s = text.getText().toString().trim(); int a = acc.position, c = cat.position;
                 if (s.length() == 0 || (a == 0 && c == 0)) { Toast.makeText(PlusSettingsActivity.this, tr("Enter a payee and choose an account or a category.", "Wpisz płatnika i wybierz konto lub kategorię."), Toast.LENGTH_LONG).show(); return; }
                 try {
                     org.json.JSONObject r = new org.json.JSONObject().put("match", isButton.isChecked() ? "is" : "contains").put("text", s)
@@ -531,12 +552,100 @@ public class PlusSettingsActivity extends Activity {
         dialog.show();
     }
 
-    Spinner spinner(LinearLayout f, String title, List<String[]> items, String desc) {
-        TextView t = new TextView(this); t.setText(title); f.addView(t);
-        List<String> labels = new ArrayList<String>(); labels.add(tr("(no change)", "(bez zmian)")); for (String[] o : items) labels.add(o[1]);
-        Spinner s = new Spinner(this); s.setContentDescription(desc);
-        ArrayAdapter<String> a = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels); a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        s.setAdapter(a); f.addView(s); return s;
+    /** A picked option of the rule dialog: 0 = "(no change)", otherwise items index + 1 (as the spinner had). */
+    static final class Choice {
+        int position;
+        TextView value;
+        List<String> labels;
+
+        void setSelection(int index) {
+            position = index < 0 || index >= labels.size() ? 0 : index;
+            value.setText(labels.get(position));
+        }
+    }
+
+    /**
+     * A label and a tappable value row in the Plus look, opening a searchable list (as the category list of the bank
+     * review). Before 1.0.7-dev.7 these were plain Android spinners, the last old-style control of the rule dialog.
+     */
+    Choice choice(LinearLayout f, String title, List<String[]> items, String desc) {
+        final android.content.Context ui = f.getContext();
+        final Choice choice = new Choice();
+        choice.labels = new ArrayList<String>();
+        choice.labels.add(tr("(no change)", "(bez zmian)"));
+        for (String[] o : items) choice.labels.add(o[1]);
+        TextView label = new TextView(ui);
+        label.setText(title);
+        label.setTextSize(12);
+        label.setTextColor(PlusUi.secondary(this));
+        label.setPadding(0, PlusUi.dp(this, 12), 0, PlusUi.dp(this, 4));
+        f.addView(label);
+        LinearLayout row = new LinearLayout(ui);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setBackground(AddonTheme.cardSurface(ui));
+        row.setPadding(PlusUi.dp(this, 12), PlusUi.dp(this, 10), PlusUi.dp(this, 12), PlusUi.dp(this, 10));
+        row.setContentDescription(desc);
+        row.setClickable(true);
+        choice.value = new TextView(ui);
+        choice.value.setTextSize(15);
+        choice.value.setTextColor(AddonTheme.titleColor(ui));
+        row.addView(choice.value, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView more = new TextView(ui);
+        more.setText("›");
+        more.setTextSize(18);
+        more.setTextColor(PlusUi.secondary(this));
+        row.addView(more);
+        f.addView(row);
+        choice.setSelection(0);
+        row.setOnClickListener(v -> pickChoice(title, choice));
+        return choice;
+    }
+
+    private void pickChoice(String title, final Choice choice) {
+        final List<Integer> shown = new ArrayList<Integer>();
+        for (int i = 0; i < choice.labels.size(); i++) shown.add(i);
+        PlusTheme.Alert builder = new PlusTheme.Alert(this, true);
+        final android.content.Context ui = builder.getContext();
+        LinearLayout box = new LinearLayout(ui);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final EditText filter = new EditText(ui);
+        filter.setHint(tr("Search", "Szukaj"));
+        filter.setSingleLine(true);
+        filter.setContentDescription("rule-search");
+        box.addView(filter);
+        final ArrayAdapter<String> adapter = new ArrayAdapter<String>(ui, android.R.layout.simple_list_item_1, new ArrayList<String>(choice.labels));
+        android.widget.ListView list = new android.widget.ListView(ui);
+        list.setAdapter(adapter);
+        box.addView(list, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, PlusUi.dp(this, 360)));
+        final android.app.AlertDialog dialog = builder.setTitle(title).setView(box)
+            .setNegativeButton(tr("Cancel", "Anuluj"), null).create();
+        filter.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            public void afterTextChanged(android.text.Editable s) {
+                // Without Polish letters and case: "jedz" finds "Jedzenie".
+                String needle = PayeeRules.normalize(s.toString());
+                shown.clear();
+                adapter.clear();
+                for (int i = 0; i < choice.labels.size(); i++) {
+                    if (i == 0 || PayeeRules.normalize(choice.labels.get(i)).contains(needle)) {
+                        shown.add(i);
+                        adapter.add(choice.labels.get(i));
+                    }
+                }
+                adapter.notifyDataSetChanged();
+            }
+        });
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            dialog.dismiss();
+            choice.setSelection(shown.get(position));
+        });
+        dialog.show();
     }
 
     void confirmReset() {
@@ -656,7 +765,7 @@ public class PlusSettingsActivity extends Activity {
         if (self != null && DeviceTakeover.available(budget)) {
             Set<String> candidates = new LinkedHashSet<>();
             for (String[] row : rows) candidates.add(row[1]);
-            Button takeOver = new Button(this);
+            Button takeOver = PlusUi.style(new Button(this), false);
             takeOver.setAllCaps(false);
             takeOver.setText(tr("Take over a device's place…", "Przejmij miejsce urządzenia…"));
             takeOver.setContentDescription("device-takeover");
@@ -765,7 +874,7 @@ public class PlusSettingsActivity extends Activity {
     }
 
     void deviceName(LinearLayout layout,final String device){
-        final Button name=new Button(this);name.setAllCaps(false);final String label=DeviceNames.all(this).get(device);
+        final Button name=PlusUi.style(new Button(this), false);name.setAllCaps(false);final String label=DeviceNames.all(this).get(device);
         name.setText((label==null?tr("Name device","Nazwij urządzenie"):label)+" ("+device+")");name.setContentDescription("device-name:"+device);layout.addView(name);
         name.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
             final EditText input=new EditText(PlusSettingsActivity.this);input.setSingleLine(true);input.setHint(tr("Device name","Nazwa urządzenia"));input.setText(DeviceNames.all(PlusSettingsActivity.this).get(device));input.setContentDescription("device-name-input");

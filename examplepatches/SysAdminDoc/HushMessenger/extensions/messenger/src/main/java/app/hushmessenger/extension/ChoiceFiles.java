@@ -2,12 +2,16 @@ package app.hushmessenger.extension;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -103,13 +107,30 @@ final class ChoiceFiles {
     }
 
     /**
-     * The zip Save writes: [text] first, then each file-backed choice there is, read one at a time. Too large once the
-     * whole would be more than Read a file takes. Runs off the main thread.
+     * The zip Save writes, made in a new file in the cache folder, which the caller deletes once it's copied. Too large
+     * once the whole would be more than Read a file takes, and no file stays then. Runs off the main thread.
      */
-    static byte[] zip(Context context, String text, SharedPreferences prefs, Set<String> installed) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    static File zip(Context context, String text, SharedPreferences prefs, Set<String> installed) throws IOException {
+        File file = File.createTempFile("choices-", ".zip", context.getCacheDir());
+        boolean made = false;
+        try {
+            try (OutputStream output = new BufferedOutputStream(new FileOutputStream(file))) {
+                zipTo(context, text, prefs, installed, output);
+            }
+            made = true;
+            return file;
+        } finally {
+            if (!made && !file.delete() && file.exists()) android.util.Log.w("HushMessenger", "A part-made choices zip stayed in the cache");
+        }
+    }
+
+    /**
+     * Writes the zip to [output] and closes it: [text] first, then each file-backed choice there is, read one at a time.
+     * Too large once the whole would be more than Read a file takes.
+     */
+    static void zipTo(Context context, String text, SharedPreferences prefs, Set<String> installed, OutputStream output) throws IOException {
         long[] total = {0};
-        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+        try (ZipOutputStream zip = new ZipOutputStream(output)) {
             Sink sink = (name, data) -> {
                 total[0] += data.length;
                 if (total[0] > MAX_TOTAL) throw new ChoiceCodec.TooLarge();
@@ -122,7 +143,6 @@ final class ChoiceFiles {
             sink.put(TEXT, text.getBytes(StandardCharsets.UTF_8));
             collect(context, prefs, installed, sink);
         }
-        return bytes.toByteArray();
     }
 
     /** Each file-backed choice of an installed patch, under the entry name it gets. */
@@ -215,7 +235,7 @@ final class ChoiceFiles {
     /**
      * Reads a zip backup to its end. An entry over its own limit, or a backup over {@link #MAX_TOTAL} or
      * {@link #MAX_ENTRIES}, is too large. A damaged zip, a repeated entry or one without choices isn't a backup. Entries
-     * this version doesn't keep are counted and left unread.
+     * this version doesn't keep are counted and read past without being kept, and they count toward the total too.
      */
     static Backup unzip(InputStream input) throws IOException {
         Map<String, byte[]> files = new LinkedHashMap<>();
@@ -229,12 +249,15 @@ final class ChoiceFiles {
                 String name = entry.getName();
                 long limit = entry.isDirectory() ? -1 : limit(name);
                 if (limit < 0) {
+                    // Read here under the cap, since moving on to the next entry would unpack all of this one unchecked.
+                    total += read(zip, MAX_TOTAL - total, null);
                     unknown++;
                     continue;
                 }
                 if (files.containsKey(name) || (TEXT.equals(name) && text != null)) throw new IllegalArgumentException("Repeated entry");
-                byte[] bytes = readUpTo(zip, Math.min(limit, MAX_TOTAL - total));
-                total += bytes.length;
+                ByteArrayOutputStream kept = new ByteArrayOutputStream();
+                total += read(zip, Math.min(limit, MAX_TOTAL - total), kept);
+                byte[] bytes = kept.toByteArray();
                 // Decoded the way a text backup is, so a zip can't carry what a text file couldn't.
                 if (TEXT.equals(name)) text = ChoiceCodec.read(new ByteArrayInputStream(bytes));
                 else files.put(name, bytes);
@@ -246,14 +269,19 @@ final class ChoiceFiles {
         return new Backup(text, files, unknown);
     }
 
-    private static byte[] readUpTo(InputStream input, long limit) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    /**
+     * Reads [input] to its end into [kept], or past it when that's null, and returns how many bytes it held. Too large
+     * the moment it holds more than [limit].
+     */
+    private static long read(InputStream input, long limit, ByteArrayOutputStream kept) throws IOException {
         byte[] buffer = new byte[64 * 1024];
+        long count = 0;
         for (int read; (read = input.read(buffer)) != -1; ) {
-            if (bytes.size() + (long) read > limit) throw new ChoiceCodec.TooLarge();
-            bytes.write(buffer, 0, read);
+            count += read;
+            if (count > limit) throw new ChoiceCodec.TooLarge();
+            if (kept != null) kept.write(buffer, 0, read);
         }
-        return bytes.toByteArray();
+        return count;
     }
 
     /**
@@ -365,27 +393,29 @@ final class ChoiceFiles {
 
     /**
      * An auto reply's picture goes back under the name its reply sends, once it decodes as a JPEG no bigger than a copy
-     * the reply's own picker makes. Written beside it first and renamed, so a half-written one never takes its place.
+     * the reply's own picker makes. What's saved is the picture drawn again as a new JPEG, the way the picker saves one,
+     * so nothing but the pixels comes back. Written beside it first and renamed, so a half-written one never takes its place.
      */
     private static Boolean replyPicture(Context context, String name, byte[] bytes) {
         File target = AutoReplyPicture.fileFor(context, name);
+        byte[] current = null;
         try {
-            if (target.length() == bytes.length && Arrays.equals(bytes, Files.readAllBytes(target.toPath()))) return false;
+            if (target.isFile() && target.length() <= MAX_REPLY_PICTURE) current = Files.readAllBytes(target.toPath());
         } catch (IOException | RuntimeException unreadable) {
             // Written again below.
         }
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || Math.max(bounds.outWidth, bounds.outHeight) > AutoReplyPicture.MAX_EDGE
-                || !"image/jpeg".equals(bounds.outMimeType)) return null;
+        if (Arrays.equals(bytes, current)) return false;
+        byte[] fresh = redrawn(bytes);
+        if (fresh == null) return null;
+        // Drawing the same picture again makes the same file, so a second restore changes nothing.
+        if (Arrays.equals(fresh, current)) return false;
         File folder = target.getParentFile();
         File partial = null;
         try {
             if (!folder.mkdirs() && !folder.isDirectory()) throw new IOException("No folder for the picture");
             // The name AutoReplyPicture.prune clears when a crash leaves one behind.
             partial = File.createTempFile("PIC_", ".part", folder);
-            Files.write(partial.toPath(), bytes);
+            Files.write(partial.toPath(), fresh);
             Files.move(partial.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return true;
         } catch (IOException | RuntimeException failure) {
@@ -394,6 +424,29 @@ final class ChoiceFiles {
         } finally {
             if (partial != null && partial.exists() && !partial.delete())
                 android.util.Log.w("HushMessenger", "auto_reply: a half-restored picture stayed behind");
+        }
+    }
+
+    /**
+     * [bytes] decoded and saved again as a JPEG at the quality the reply's picker uses, or null when they aren't a JPEG
+     * that picker could have made: sizes are read first, and one with a side over its limit is never decoded.
+     */
+    static byte[] redrawn(byte[] bytes) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || Math.max(bounds.outWidth, bounds.outHeight) > AutoReplyPicture.MAX_EDGE
+                || !"image/jpeg".equals(bounds.outMimeType)) return null;
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        Bitmap pixels = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+        if (pixels == null) return null;
+        try {
+            if (pixels.getWidth() != bounds.outWidth || pixels.getHeight() != bounds.outHeight) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            return pixels.compress(Bitmap.CompressFormat.JPEG, AutoReplyPicture.QUALITY, out) ? out.toByteArray() : null;
+        } finally {
+            pixels.recycle();
         }
     }
 

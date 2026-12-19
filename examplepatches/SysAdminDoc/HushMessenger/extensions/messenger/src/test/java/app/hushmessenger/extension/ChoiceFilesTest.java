@@ -132,8 +132,15 @@ public class ChoiceFilesTest {
 
         assertTrue(ChoiceFiles.any(app, Settings.preferences, Settings.installed));
         String text = ChoiceCodec.encode(Settings.preferences, Settings.installed);
-        byte[] zip = ChoiceFiles.zip(app, text, Settings.preferences, Settings.installed);
-        assertArrayEquals("The same choices make the same file", zip, ChoiceFiles.zip(app, text, Settings.preferences, Settings.installed));
+        byte[] zip = zipped(app, text, Settings.installed);
+        assertArrayEquals("The same choices make the same file", zip, zipped(app, text, Settings.installed));
+        File made = ChoiceFiles.zip(app, text, Settings.preferences, Settings.installed);
+        try {
+            assertEquals(app.getCacheDir(), made.getParentFile());
+            assertArrayEquals("Made in the cache, the zip is the same byte for byte", zip, Files.readAllBytes(made.toPath()));
+        } finally {
+            assertTrue(made.delete());
+        }
         assertTrue(ChoiceFiles.isZip(zip, zip.length));
         ChoiceFiles.Backup backup = ChoiceFiles.unzip(new ByteArrayInputStream(zip));
         assertEquals(text, backup.text);
@@ -163,7 +170,9 @@ public class ChoiceFilesTest {
         assertArrayEquals(tab, Files.readAllBytes(TabIcons.file(app, "calls").toPath()));
         assertArrayEquals(font, Files.readAllBytes(FontFile.file(app).toPath()));
         assertEquals("Rubik-Regular.ttf", Settings.preferences.getString(OwnFont.NAME_KEY, ""));
-        assertArrayEquals(reply, Files.readAllBytes(AutoReplyPicture.fileFor(app, PICTURE).toPath()));
+        // The reply's picture comes back drawn again, the same size.
+        assertArrayEquals(ChoiceFiles.redrawn(reply), Files.readAllBytes(AutoReplyPicture.fileFor(app, PICTURE).toPath()));
+        assertJpeg(Files.readAllBytes(AutoReplyPicture.fileFor(app, PICTURE).toPath()), 320, 240);
         assertFalse(AutoReplyPicture.fileFor(app, "PIC_8.jpg").exists());
         assertTrue(SpecialContacts.tracked.contains(PERSON));
         assertEquals("Sam Lee", SpecialContacts.store(app, ACCOUNT).people().get(0).name);
@@ -220,6 +229,59 @@ public class ChoiceFilesTest {
         assertThrows(IllegalArgumentException.class, () -> ChoiceFiles.unzip(new ByteArrayInputStream(cut)));
     }
 
+    @Test public void anEntryThisVersionDoesntKeepIsReadUnderTheSameLimit() throws Exception {
+        byte[] text = ChoiceCodec.encode(Settings.preferences, Settings.installed).getBytes(StandardCharsets.UTF_8);
+        // A newer version's file and a folder entry, each small in the zip but bigger unpacked than a whole backup may be.
+        for (String name : new String[] {"from-a-newer-version.bin", "folder/"}) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+                zip.putNextEntry(new ZipEntry(ChoiceFiles.TEXT));
+                zip.write(text);
+                zip.closeEntry();
+                zip.putNextEntry(new ZipEntry(name));
+                byte[] zeros = new byte[1 << 20];
+                for (long written = 0; written <= ChoiceFiles.MAX_TOTAL; written += zeros.length) zip.write(zeros);
+                zip.closeEntry();
+            }
+            byte[] small = bytes.toByteArray();
+            assertTrue(name, small.length < 1 << 20);
+            assertThrows(name, ChoiceCodec.TooLarge.class, () -> ChoiceFiles.unzip(new ByteArrayInputStream(small)));
+        }
+        // Small ones are still only counted.
+        Map<String, byte[]> entries = new LinkedHashMap<>();
+        entries.put(ChoiceFiles.TEXT, text);
+        entries.put("folder/", new byte[16]);
+        entries.put("from-a-newer-version.bin", new byte[16]);
+        ChoiceFiles.Backup backup = ChoiceFiles.unzip(new ByteArrayInputStream(zip(entries)));
+        assertEquals(2, backup.unknown);
+        assertTrue(backup.files.isEmpty());
+    }
+
+    @Test public void aRestoredReplyPictureIsDrawnAgainSoNothingElseComesBack() throws Exception {
+        Settings.preferences.edit().putString(AutoReply.RULES, "[{\"when\":\"hi\",\"reply\":\"Driving\",\"picture\":\"" + PICTURE
+            + "\"},{\"when\":\"yo\",\"reply\":\"Busy\",\"picture\":\"PIC_9.jpg\"}]").commit();
+        byte[] reply = jpeg(320, 240, Color.GREEN);
+        byte[] extra = "carried after the picture".getBytes(StandardCharsets.UTF_8);
+        byte[] carried = Arrays.copyOf(reply, reply.length + extra.length);
+        System.arraycopy(extra, 0, carried, reply.length, extra.length);
+        Map<String, byte[]> files = new LinkedHashMap<>();
+        files.put(ChoiceFiles.AUTO_REPLY + PICTURE, carried);
+        // A picture cut short is turned down, and nothing takes its name.
+        files.put(ChoiceFiles.AUTO_REPLY + "PIC_9.jpg", Arrays.copyOf(reply, 200));
+        ChoiceFiles.Result result = ChoiceFiles.restore(app, Settings.preferences, files, Settings.installed);
+        assertEquals(1, result.changed);
+        assertEquals(1, result.damaged);
+        byte[] saved = Files.readAllBytes(AutoReplyPicture.fileFor(app, PICTURE).toPath());
+        assertJpeg(saved, 320, 240);
+        assertFalse(new String(saved, StandardCharsets.ISO_8859_1).contains("carried after the picture"));
+        assertEquals(Arrays.asList(PICTURE), Arrays.asList(AutoReplyPicture.directory(app).list()));
+        assertEquals("The same backup again changes nothing", 0,
+            ChoiceFiles.restore(app, Settings.preferences, files, Settings.installed).changed);
+        // One with a side past the picker's limit is never decoded, and only a JPEG is taken.
+        assertNull(ChoiceFiles.redrawn(jpeg(AutoReplyPicture.MAX_EDGE + 1, 8, Color.RED)));
+        assertNull(ChoiceFiles.redrawn(png(8, 8, Color.RED)));
+    }
+
     @Test public void saveMakesAZipOnlyWithFilesAndReadPutsThemBack() throws Exception {
         copyPicture(png(600, 150, Color.RED), HomeHeader.file(app), HomeHeaderPicture.MAX_WIDTH, HomeHeaderPicture.MAX_HEIGHT);
         byte[] header = Files.readAllBytes(HomeHeader.file(app).toPath());
@@ -236,6 +298,8 @@ public class ChoiceFilesTest {
             awaitToast("Choices file saved");
             byte[] zip = output.toByteArray();
             assertTrue(ChoiceFiles.isZip(zip, zip.length));
+            String[] left = app.getCacheDir().list((dir, name) -> name.startsWith("choices-") && name.endsWith(".zip"));
+            assertEquals("The zip made in the cache goes once it's saved", 0, left == null ? 0 : left.length);
 
             assertTrue(HomeHeaderPicture.remove(HomeHeader.file(app)));
             activity.getWindow().getDecorView().findViewWithTag("read_choices_file").performClick();
@@ -257,6 +321,22 @@ public class ChoiceFilesTest {
             assertEquals("text/plain", request.intent.getType());
             assertEquals("HushMessenger-choices.txt", request.intent.getStringExtra(Intent.EXTRA_TITLE));
         }
+    }
+
+    /** The zip Save makes for [text], as bytes. */
+    static byte[] zipped(Context context, String text, Set<String> installed) throws java.io.IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ChoiceFiles.zipTo(context, text, Settings.preferences, installed, bytes);
+        return bytes.toByteArray();
+    }
+
+    private static void assertJpeg(byte[] bytes, int width, int height) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+        assertEquals("image/jpeg", bounds.outMimeType);
+        assertEquals(width, bounds.outWidth);
+        assertEquals(height, bounds.outHeight);
     }
 
     private static void copyPicture(byte[] picture, File target, int maxWidth, int maxHeight) throws Exception {

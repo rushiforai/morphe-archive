@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0-dev.3",
+  "version": "1.10.0",
   "patches": [
     {
       "name": "Addon subtitles in subtitle menu (Vimu)",
@@ -457,7 +457,7 @@
     },
     {
       "name": "Load subtitles from device",
-      "description": "Adds \"Load from device\" to the player's Subtitles panel: pick an .srt, .smi, .ass, .ssa or .vtt file from phone storage (any encoding) and it plays with the video.",
+      "description": "Adds \"Load from device\" to the player's Subtitles panel: pick an .srt, .smi, .ass, .ssa or .vtt file from phone storage (any encoding) and it plays with the video. Use mpv for .ass/.ssa files: ExoPlayer pre-renders them slowly and less reliably.",
       "default": true,
       "dependencies": [
         "ResourcePatch"

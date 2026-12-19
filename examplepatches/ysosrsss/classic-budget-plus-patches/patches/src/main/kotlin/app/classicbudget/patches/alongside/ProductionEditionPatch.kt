@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
+import app.classicbudget.patches.shared.PlusResources.retargetProviders
 
 /**
  * Production copy next to the TEST copy (077). "Install alongside the original" makes the TEST copy
@@ -37,6 +38,7 @@ private val productionManifestPatch = resourcePatch {
                 throw IllegalStateException("Expected the alongside copy, found ${manifest.getAttribute("package")}")
             }
             manifest.setAttribute("package", PRODUCTION_PACKAGE)
+            retargetProviders(doc, PRODUCTION_PACKAGE)
             val application = doc.getElementsByTagName("application").item(0) as Element
             application.setAttribute("android:label", PRODUCTION_LABEL)
             val activities = doc.getElementsByTagName("activity")

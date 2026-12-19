@@ -1,0 +1,26 @@
+# Gradle and Android build/cache files
+.gradle/
+.gradle-home/
+.gradle-user-home/
+.kotlin/
+**/build/
+local.properties
+
+# IDE and editor files
+.idea/
+.vscode/
+*.iml
+
+# Local APKs, signing keys, and credentials
+*.apk
+*.apkm
+*.aab
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+secrets.properties
+credentials.properties
+.env
+.env.*

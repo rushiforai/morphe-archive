@@ -315,6 +315,9 @@ Hide suggested communities	Скрывать предлагаемые сообщ�
 Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Убирает сообщества, в которые Tumblr предлагает вступить, вместе с их заголовками из вашей ленты и других лент.
 Hide suggested tags	Скрывать предлагаемые теги
 Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Убирает теги, которые Tumblr предлагает отслеживать, вместе с их заголовками из вашей ленты и других лент.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	Скрывать ряд отслеживаемых тегов
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	Убирает из вашей ленты ряд карточек тегов вроде Staff Picks и Trending вместе с заголовком. Заголовки у этого ряда бывают разные.
 Hide Watch it rows	Скрывать ряды Watch it
 Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Убирает ряды Watch it и карточки видеохаба Tumblr TV вместе с их заголовками из вашей ленты и других лент.
 # context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
@@ -650,6 +653,9 @@ Open replies without the keyboard	Открывать ответы без кла�
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Открывает ответы к посту, не показывая клавиатуру. Нажмите на поле ответа, когда захотите написать.
 Hide the For you tab	Скрывать вкладку «Для вас»
 Takes For you out of the tabs at the top of your dashboard.	Убирает «Для вас» из вкладок вверху ленты.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	Скрывать ряд вкладок ленты
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	Убирает ряд вкладок вверху ленты. Переключаться между вкладками по-прежнему можно свайпом в сторону.
 Hide the HushTumblr shortcut	Скрывать ярлык HushTumblr
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Убирает настройки HushTumblr из меню, которое открывается при долгом нажатии на значок Tumblr. Логотип Tumblr, вкладка «Главная» и настройки Tumblr по-прежнему открывают этот экран.
 Hide people shortcuts	Скрывать ярлыки людей

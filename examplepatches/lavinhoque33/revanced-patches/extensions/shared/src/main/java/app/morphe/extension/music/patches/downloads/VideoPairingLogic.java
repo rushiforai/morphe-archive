@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
@@ -37,6 +39,7 @@ final class VideoPairingLogic {
     static final String BY_OFFICIAL_VIDEO = "official-video";
     static final String BY_VIDEO_ROW = "video-row";
     static final String BY_RECORDING = "recording";
+    private static final String BY_LOOKUP = "lookup-";
     static final String BY_NONE = "none";
 
     private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
@@ -67,10 +70,14 @@ final class VideoPairingLogic {
 
     /** One downloaded row and the evidence for accepting or declining its video. */
     record Decision(int index, String songId, String videoId, long songSeconds, long videoSeconds, String by,
-                    @Nullable String reason) {
+                    @Nullable String reason, boolean lookupEligible) {
         boolean paired() {
             return BY_OFFICIAL_VIDEO.equals(by) || BY_VIDEO_ROW.equals(by) || BY_COUNTERPART.equals(by)
-                    || BY_RECORDING.equals(by);
+                    || BY_RECORDING.equals(by) || by.startsWith(BY_LOOKUP);
+        }
+
+        Decision declined(String why) {
+            return new Decision(index, songId, videoId, songSeconds, videoSeconds, by, reason + "; " + why, false);
         }
 
         boolean differs() {
@@ -141,6 +148,60 @@ final class VideoPairingLogic {
         return new Result(pairs, null, decisions);
     }
 
+    /** The official video and its source, or a null ID and the reason the lookup declined it. */
+    record Lookup(@Nullable String videoId, long seconds, String how) {}
+
+    interface VideoLookup {
+        Lookup find(Song song) throws Exception;
+    }
+
+    /** Fill in unpaired songs without taking a video already assigned to another song or listed on its own. */
+    static Result complete(Result queued, List<Song> songs, VideoLookup lookup, BooleanSupplier stopped)
+            throws InterruptedException {
+        if (queued.skipReason() != null || stopped.getAsBoolean()
+                || queued.decisions().stream().noneMatch(Decision::lookupEligible)) return queued;
+
+        Set<String> taken = new HashSet<>();
+        for (Song song : songs) taken.add(song.videoId());
+        for (Pair pair : queued.pairs()) taken.add(pair.videoId());
+
+        List<Decision> decisions = new ArrayList<>(queued.decisions().size());
+        List<Pair> pairs = new ArrayList<>(queued.pairs().size());
+        for (Decision decision : queued.decisions()) {
+            if (decision.lookupEligible() && !stopped.getAsBoolean()) {
+                decision = lookedUp(decision, songs.get(decision.index()), lookup, taken);
+            }
+
+            decisions.add(decision);
+            if (decision.paired()) pairs.add(new Pair(decision.songId(), decision.videoId()));
+        }
+        return new Result(pairs, null, decisions);
+    }
+
+    private static Decision lookedUp(Decision decision, Song song, VideoLookup lookup, Set<String> taken)
+            throws InterruptedException {
+        Lookup found;
+        try {
+            found = lookup.find(song);
+        } catch (InterruptedException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            return decision.declined("official video lookup failed: " + ex);
+        }
+
+        String videoId = found.videoId();
+        if (videoId == null) return decision.declined("no official video: " + found.how());
+        if (!isVideoId(videoId) || videoId.equals(song.videoId())) {
+            return decision.declined("the lookup named no other video");
+        }
+        if (!taken.add(videoId)) {
+            return decision.declined("official video " + videoId + " belongs to another row of the list");
+        }
+
+        return new Decision(decision.index(), song.videoId(), videoId, song.durationSeconds(), found.seconds(),
+                BY_LOOKUP + found.how(), null, false);
+    }
+
     private static void link(Map<String, WatchQueueLogic.NextItem> counterparts, Set<String> ambiguous,
                              String songId, WatchQueueLogic.NextItem item) {
         WatchQueueLogic.NextItem previous = counterparts.putIfAbsent(songId, item);
@@ -169,7 +230,9 @@ final class VideoPairingLogic {
         }
         if (named != null) {
             String reason = "not a video row, type " + (named.type().isEmpty() ? "missing" : named.type());
-            return decision(index, song, named.videoId(), lengthSeconds(named.length()), BY_SAME, reason);
+            boolean lookupEligible = named.type().isEmpty() || "ATV".equals(named.type());
+            return new Decision(index, song.videoId(), named.videoId(), song.durationSeconds(),
+                    lengthSeconds(named.length()), BY_SAME, reason, lookupEligible);
         }
         if (positional == null) return decision(index, song, "", -1, BY_NONE, "queue positions don't align");
 
@@ -195,7 +258,9 @@ final class VideoPairingLogic {
 
     private static Decision decision(int index, Song song, String queued, long videoSeconds, String by,
                                      @Nullable String reason) {
-        return new Decision(index, song.videoId(), queued, song.durationSeconds(), videoSeconds, by, reason);
+        // Without an exact queue row, the per-song lookup determines the type for itself.
+        return new Decision(index, song.videoId(), queued, song.durationSeconds(), videoSeconds, by, reason,
+                BY_NONE.equals(by));
     }
 
     static boolean similarLength(long songSeconds, long videoSeconds) {

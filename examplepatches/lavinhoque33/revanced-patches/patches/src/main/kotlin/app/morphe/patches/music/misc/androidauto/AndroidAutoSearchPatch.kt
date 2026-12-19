@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3852
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  *
  * Modified by lavinhoque33, 2026-10-24: ported to the RVX fork (fork extension, version check and utility
  * packages; skipped with a warning before YouTube Music 9.15, where the Android Auto classes differ).
@@ -12,8 +13,10 @@
 package app.morphe.patches.music.misc.androidauto
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.music.interaction.jam.addReferenceGetter
 import app.morphe.patches.music.interaction.jam.implementsType
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -180,19 +183,17 @@ private fun BytecodePatchContext.hookSearchRequests() {
         nop
     """)
     // Offline Library searches can bypass the online hook entirely.
-    // Start the deadline before either path and ignore callbacks arriving after completion.
+    // Start the local lookup before either path and ignore callbacks arriving after completion.
     handleSearchRequestMethod.addInstructions(0, """
         invoke-static { p1 }, $SEARCH_PATCH_CLASS->onSearchRequest($SEARCH_REQUEST)V
     """)
     val completionRegister = deliverSearchResultsMethod.findFreeRegister(0)
-    deliverSearchResultsMethod.addInstructions(0, """
-        invoke-static { p0 }, $SEARCH_PATCH_CLASS->onSearchResult($SEARCH_REQUEST)Z
+    deliverSearchResultsMethod.addInstructionsWithLabels(0, """
+        invoke-static/range { p0 .. p1 }, $SEARCH_PATCH_CLASS->onSearchResult(${SEARCH_REQUEST}Ljava/util/List;)Z
         move-result v$completionRegister
         if-nez v$completionRegister, :deliver_results
         return-void
-        :deliver_results
-        nop
-    """)
+    """, ExternalLabel("deliver_results", deliverSearchResultsMethod.instructions.first()))
 }
 
 // endregion

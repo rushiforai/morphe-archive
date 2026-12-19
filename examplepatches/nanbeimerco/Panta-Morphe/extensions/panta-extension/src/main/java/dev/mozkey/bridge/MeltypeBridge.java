@@ -195,6 +195,23 @@ public final class MeltypeBridge {
     }
 
     /**
+     * For the typo correction: how many of the first letters of {@code rawUtf8} are an English
+     * word to leave alone, in decimal. {@code english}: Meltype reads them as English; all of
+     * them when the dictionary knows the word. Otherwise, and in Japanese, the word before
+     * を (pcwo, uiwonaosu).
+     */
+    public static byte[] wordEndForNative(byte[] rawUtf8, boolean english) {
+        CompositionDetector det = detector;
+        int n = 0;
+        if (det != null && rawUtf8 != null) {
+            n = det.words.typoWordEnd(
+                new LanguageMemory.View(useLearning ? memory : null, precedingEnglish),
+                new String(rawUtf8, StandardCharsets.UTF_8), english);
+        }
+        return Integer.toString(n).getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
      * Maps a codepoint range [startCp, endCp) in the romaji-converted reading back to the
      * corresponding slice of {@code fullRawUtf8} (e.g. "kyouhasharur" [4, 8) -> "sharur").
      */

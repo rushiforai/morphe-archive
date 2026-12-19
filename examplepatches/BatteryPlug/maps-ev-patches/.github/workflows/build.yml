@@ -1,0 +1,106 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "patches-bundle.json"
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Read version
+        id: ver
+        run: |
+          VERSION=$(grep -E '^version\s*=' gradle.properties | head -1 | cut -d= -f2 | tr -d ' \r')
+          test -n "$VERSION" || { echo "version missing in gradle.properties"; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check existing release
+        id: rel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A published release is never overwritten: bump "version" in gradle.properties for a new one.
+          if gh release view "v${{ steps.ver.outputs.version }}" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v${{ steps.ver.outputs.version }} already exists: build only, no upload."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build .mpp
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :patches:buildAndroid --no-daemon
+          MPP=$(ls patches/build/libs/patches-*.mpp | head -1)
+          test -f "$MPP"
+          echo "MPP=$MPP" >> "$GITHUB_ENV"
+
+      - name: Create release
+        if: steps.rel.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          gh release create "$TAG" "$MPP" --title "Maps EV $TAG" --notes "Maps EV patches $TAG for Google Maps 26.44.06.1006895251."
+
+      - name: Update patches-bundle.json
+        if: steps.rel.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          FILE=$(basename "$MPP")
+          python3 - <<EOF
+          import json, datetime
+          data = {
+              "created_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": "Maps EV: battery on arrival, charging stops, preferred network, manual battery, Android Auto (Google Maps 26.44.06.1006895251)",
+              "download_url": "https://github.com/$REPO/releases/download/$TAG/$FILE",
+              "public_key": None,
+              "page_url": "https://github.com/$REPO",
+              "version": "${TAG#v}",
+          }
+          json.dump(data, open("patches-bundle.json", "w"), indent=2)
+          open("patches-bundle.json", "a").write("\n")
+          EOF
+          cat patches-bundle.json
+
+      - name: Commit patches-bundle.json
+        if: steps.rel.outputs.exists == 'false'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "chore: patches-bundle.json for $TAG [skip ci]"
+          git push

@@ -178,6 +178,27 @@ public final class SpoilerFree {
     }
 
     /**
+     * Patched after MatchActivity.onCreate's read of the intent's "PARAM_HASSCORE" flag ({@code extras}
+     * is the Bundle it reads it from): with the flag true onCreate writes the intent's score extras into
+     * the header before any Match is loaded. False while the intent's match (its "PARAM_MATCHID", or its
+     * competition) is marked and the "match page" switch is on, so the header starts without a score. The
+     * intent carries no match status, so this cannot tell a finished match from a live one and masks
+     * both (like an unknown status elsewhere); once the Match loads the header observer decides again.
+     * A failure keeps the stock flag (whether the match is marked is unknown).
+     */
+    public static boolean headerHasScore(boolean hasScore, Bundle extras) {
+        try {
+            if (!hasScore || extras == null) return hasScore;
+            if (!HevalSettings.isEnabled(FEATURE_ID) || !HevalSettings.isEnabled(MATCH_PAGE)) return true;
+            String matchId = extras.getString(EXTRA_MATCH_ID);
+            return !isMarked(matchId, extras.getInt(EXTRA_LEAGUE_ID), extras.getInt(EXTRA_PARENT_LEAGUE_ID));
+        } catch (Throwable failure) {
+            SpoilerFailures.report("headerHasScore", MATCH_PAGE, failure);
+            return hasScore;
+        }
+    }
+
+    /**
      * The match page's tabs that show the course of the match (the "match page" switch): hidden for a
      * marked match that is live (or over with final scores kept hidden), never for one that has not
      * been played ({@link SpoilerRules#hidesTabs}); an unreadable status keeps the tabs.

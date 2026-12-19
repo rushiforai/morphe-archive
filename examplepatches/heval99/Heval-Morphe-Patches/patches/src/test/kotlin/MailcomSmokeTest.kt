@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -20,6 +21,11 @@ import java.io.File
 private const val PKG = "com.mail.mobile.android.mail"
 private const val STRING = "Ljava/lang/String;"
 private const val SENTRY_ANDROID = "Lio/sentry/android/core/SentryAndroid;"
+
+private val IGETS = setOf(
+    Opcode.IGET, Opcode.IGET_WIDE, Opcode.IGET_OBJECT, Opcode.IGET_BOOLEAN,
+    Opcode.IGET_BYTE, Opcode.IGET_CHAR, Opcode.IGET_SHORT,
+)
 
 private val AD_SWITCHES = listOf(
     "isAdEnabled",
@@ -87,6 +93,35 @@ class MailcomSmokeTest {
         return found.singleOrNull() ?: error("expected one $name()Z calling $callee, found ${found.map { it.first.type }}")
     }
 
+    /**
+     * The field behind data-class property [name]: by name, or (fields renamed since 9.23.4) the
+     * [position]-th own field the class's toString() reads, as the patches resolve it.
+     */
+    private fun ClassDef.dataField(name: String, position: Int): String {
+        if (fields.any { it.name == name }) return name
+        val toString = methods.single { it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == STRING }
+        val reads = toString.instructions().mapNotNull { insn ->
+            insn.fieldRef()?.takeIf { insn.opcode in IGETS && it.definingClass == type }?.name
+        }
+        assertEquals(reads.size, reads.toSet().size, "$type toString() reads a field twice: $reads")
+        return reads.getOrNull(position) ?: error("$type toString() reads only ${reads.size} fields, need $name at $position")
+    }
+
+    /** Everything after the [injected] prologue instructions is the stock method, registers included. */
+    private fun assertStockAfter(method: Method, injected: Int, label: String) {
+        val stock = StockMethods.find(method) ?: error("$label: no stock method to compare with")
+        fun Method.shape() = instructions().map { insn ->
+            listOf(
+                insn.opcode,
+                (insn as? OneRegisterInstruction)?.registerA,
+                (insn as? TwoRegisterInstruction)?.registerB,
+                (insn as? ReferenceInstruction)?.reference?.toString(),
+            )
+        }
+        assertEquals(stock.shape(), method.shape().drop(injected), "$label changed beyond its $injected-instruction prologue")
+        assertEquals(stock.implementation!!.registerCount, method.implementation!!.registerCount, "$label register count changed")
+    }
+
     private fun Method.isForcedFalse(): Boolean {
         val insns = instructions()
         val first = insns.getOrNull(0)
@@ -107,7 +142,7 @@ class MailcomSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "9.22.1",
+            version = "9.23.4",
             patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts", "Hide upsells"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -144,11 +179,23 @@ class MailcomSmokeTest {
             ?: error("expected one AdTracker sender, found ${adTrackerSends.map { it.first.type }}")
         val adTrackerHead = adTrackerSend.instructions().take(2).toList()
         assertEquals(Opcode.SGET_OBJECT, adTrackerHead[0].opcode, "AdTracker sender must start with sget-object")
+        // The injected Unit is the singleton the stock sender itself returns (R8 renamed kotlin.Unit
+        // in 9.23.4), and that class exists in the patched app.
+        val stockSender = StockMethods.find(adTrackerSend) ?: error("AdTracker sender: no stock method to compare with")
+        val stockUnits = stockSender.implementation!!.instructions.toList().zipWithNext()
+            .filter { (load, next) -> load.opcode == Opcode.SGET_OBJECT && next.opcode == Opcode.RETURN_OBJECT }
+            .map { (load, _) -> (load as ReferenceInstruction).reference as FieldReference }
+            .filter { it.type == it.definingClass }
+            .map { "${it.definingClass}->${it.name}:${it.type}" }
+            .distinct()
+        assertEquals(1, stockUnits.size, "stock AdTracker sender must return one Unit singleton, found $stockUnits")
+        val injectedUnit = ((adTrackerHead[0] as ReferenceInstruction).reference as FieldReference)
         assertEquals(
-            "Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;",
-            ((adTrackerHead[0] as ReferenceInstruction).reference as FieldReference).let { "${it.definingClass}->${it.name}:${it.type}" },
-            "AdTracker sender must load Unit.INSTANCE",
+            stockUnits.single(),
+            "${injectedUnit.definingClass}->${injectedUnit.name}:${injectedUnit.type}",
+            "AdTracker sender must load the Unit singleton the stock method returns",
         )
+        assertTrue(classes.any { it.type == injectedUnit.definingClass }, "the injected Unit class ${injectedUnit.definingClass} must exist")
         assertEquals(Opcode.RETURN_OBJECT, adTrackerHead[1].opcode, "AdTracker sender must return it at once")
 
         // Disable telemetry 1 and 3: Tracking2 and app monitoring.
@@ -172,8 +219,14 @@ class MailcomSmokeTest {
             it.opcode == Opcode.IPUT_BOOLEAN &&
                 it.fieldRef()?.let { ref -> ref.definingClass == permissions.type && ref.name == field } == true
         }.let { (it as TwoRegisterInstruction).registerA }
-        val denied = listOf("isBrainTrackingAllowed", "isReachTrackingAllowed", "isTropTrackingAllowed").map(::storeRegister)
-        val kept = listOf("isToastTrackingAllowed", "isAdvertisementAllowed").map(::storeRegister)
+        // Since 9.23.4 the fields are renamed: each is taken by its declaration position, as the patch does.
+        val trackers = listOf(
+            "isBrainTrackingAllowed", "isReachTrackingAllowed", "isTropTrackingAllowed",
+            "isToastTrackingAllowed", "isAdvertisementAllowed",
+        ).mapIndexed { position, name -> permissions.dataField(name, position) }
+        assertEquals(5, trackers.toSet().size, "TrackingPermissions fields are not five distinct ones: $trackers")
+        val denied = trackers.take(3).map(::storeRegister)
+        val kept = trackers.drop(3).map(::storeRegister)
         val prologue = insns.take(3)
         assertTrue(
             prologue.all {
@@ -189,21 +242,26 @@ class MailcomSmokeTest {
         assertTrue(kept.none { it in denied }, "Toast/advertisement share a register with a forced flag")
         val p0 = constructor.implementation!!.registerCount - 6
         assertEquals(listOf(p0 + 1, p0 + 2, p0 + 3), denied, "Brain/Reach/Trop are no longer p1..p3")
+        assertStockAfter(constructor, injected = 3, label = "TrackingPermissions.<init>")
 
         // Disable telemetry 4: Sentry is never started: CrashTrackingConfig's constructor zeroes
-        // the register that the isCrashTrackingAllowedByUser iput-boolean stores.
+        // the register that the isCrashTrackingAllowedByUser iput-boolean stores (the first property).
         val crashConfig = classes.byToString("CrashTrackingConfig(isCrashTrackingAllowedByUser=")
+        val crashField = crashConfig.dataField("isCrashTrackingAllowedByUser", 0)
         val crashConstructor = crashConfig.methods.single { method ->
             method.name == "<init>" && method.instructions().any {
                 it.opcode == Opcode.IPUT_BOOLEAN &&
-                    it.fieldRef()?.let { ref -> ref.definingClass == crashConfig.type && ref.name == "isCrashTrackingAllowedByUser" } == true
+                    it.fieldRef()?.let { ref -> ref.definingClass == crashConfig.type && ref.name == crashField } == true
             }
         }
         val crashInsns = crashConstructor.instructions()
         val crashStore = crashInsns.single {
             it.opcode == Opcode.IPUT_BOOLEAN &&
-                it.fieldRef()?.let { ref -> ref.definingClass == crashConfig.type && ref.name == "isCrashTrackingAllowedByUser" } == true
+                it.fieldRef()?.let { ref -> ref.definingClass == crashConfig.type && ref.name == crashField } == true
         }.let { (it as TwoRegisterInstruction).registerA }
+        val crashP0 = crashConstructor.implementation!!.registerCount - (crashConstructor.parameterTypes.size + 1)
+        assertTrue(crashStore - crashP0 == 1, "isCrashTrackingAllowedByUser is no longer stored from p1 (v$crashStore, p0 = v$crashP0)")
+        assertStockAfter(crashConstructor, injected = 1, label = "CrashTrackingConfig.<init>")
         val crashHead = crashInsns.first()
         assertTrue(
             crashHead is NarrowLiteralInstruction && crashHead.narrowLiteral == 0 &&
@@ -212,36 +270,62 @@ class MailcomSmokeTest {
             "CrashTrackingConfig.<init> does not start by zeroing the isCrashTrackingAllowedByUser register v$crashStore: ${crashHead.opcode}",
         )
 
-        // Disable rating prompts: the review gate (MailListModuleAdapterImpl.shouldStartInAppFlow)
-        // answers false.
+        // Disable rating prompts: the review gate (MailListModuleAdapterImpl.shouldStartInAppFlow,
+        // name-obfuscated since 9.23.4) answers false. Found as the patch finds it: a concrete no-arg
+        // boolean with iget-wide, the 30000 ms literal, System.currentTimeMillis and iput-wide in order
+        // (the stock body stays behind the early return).
         val reviewGates = allMethods.filter { (_, method) ->
-            method.name == "shouldStartInAppFlow" && method.returnType == "Z" && method.parameterTypes.isEmpty() &&
-                method.implementation != null
+            if (method.returnType != "Z" || method.parameterTypes.isNotEmpty() || method.implementation == null) {
+                return@filter false
+            }
+            val body = method.instructions().toList()
+            val read = body.indexOfFirst { it.opcode == Opcode.IGET_WIDE }
+            val window = body.indexOfFirst {
+                it is WideLiteralInstruction && it.wideLiteral == 30_000L &&
+                    it.opcode in setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE)
+            }
+            val now = body.indexOfFirst {
+                it.methodRef()?.let { ref -> ref.definingClass == "Ljava/lang/System;" && ref.name == "currentTimeMillis" } == true
+            }
+            val store = body.indexOfLast { it.opcode == Opcode.IPUT_WIDE }
+            read >= 0 && read < window && window < now && now < store
         }
-        val (_, shouldStartReview) = reviewGates.singleOrNull()
-            ?: error("expected one concrete shouldStartInAppFlow()Z, found ${reviewGates.map { it.first.type }}")
+        val (reviewGateClass, shouldStartReview) = reviewGates.singleOrNull()
+            ?: error("expected one 30 s review gate ()Z, found ${reviewGates.map { "${it.first.type}->${it.second.name}" }}")
         assertForcedBoolean(shouldStartReview, expected = false, label = "MailListModuleAdapterImpl.shouldStartInAppFlow")
-        // Hide upsells: the swipe-to-upsell toggle answers false; the IAP upselling check (Settings
-        // "Upgrade", drawer Premium) is untouched. 9.19.0 replaced the IapUpsellingFeature toggle
-        // with the per-account suspend check UpsellFeatureImpl.isIapUpsellEnabled(Account, Continuation).
+        assertStockAfter(shouldStartReview, injected = 2, label = "MailListModuleAdapterImpl.shouldStartInAppFlow")
+        // It is the gate MailListFragment reads on a MailSentEvent right before "launchInAppReviewFlow":
+        // that caller invokes the same ()Z through an interface the gate's class implements.
+        val reviewLaunchers = allMethods.filter { (_, method) -> method.strings().contains("launchInAppReviewFlow") }
+        assertEquals(1, reviewLaunchers.size, "expected one launchInAppReviewFlow caller, found ${reviewLaunchers.map { it.first.type }}")
+        val launcherBody = reviewLaunchers.single().second.instructions().toList()
+        val launchLog = launcherBody.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "launchInAppReviewFlow"
+        }
+        val gateCall = launcherBody.subList(0, launchLog).indexOfLast { insn ->
+            insn.opcode == Opcode.INVOKE_INTERFACE && insn.methodRef()?.let { ref ->
+                ref.name == shouldStartReview.name && ref.returnType == "Z" && ref.parameterTypes.isEmpty() &&
+                    ref.definingClass in reviewGateClass.interfaces
+            } == true
+        }
+        assertTrue(
+            gateCall >= 0 && launchLog - gateCall <= 8,
+            "launchInAppReviewFlow is no longer guarded by ${reviewGateClass.type}->${shouldStartReview.name}()Z (call at $gateCall, log at $launchLog)",
+        )
+        // Hide upsells: the swipe-to-upsell toggle (Swipe2UpsellFeature.isEnabledByConfig, renamed
+        // since 9.23.4) answers false and keeps its stock body behind the early return; the IAP
+        // upselling switch (Settings "Upgrade", drawer Premium) is untouched. Its per-account check
+        // UpsellFeatureImpl.isIapUpsellEnabled is renamed since 9.23.4, so the kept remote-config
+        // getter UpsellConfig.isIapUpsellEnabled()Z it reads is checked against stock instead.
         val swipe2Upsells = allMethods.filter { (_, method) ->
-            method.name == "isEnabledByConfig" && method.returnType == "Z" && method.parameterTypes.isEmpty() &&
+            method.returnType == "Z" && method.parameterTypes.isEmpty() &&
                 method.implementation != null && method.strings().contains("feature.swipe2upsell.enabled")
         }
         val (_, swipe2Upsell) = swipe2Upsells.singleOrNull()
             ?: error("expected one Swipe2UpsellFeature.isEnabledByConfig, found ${swipe2Upsells.map { it.first.type }}")
         assertForcedBoolean(swipe2Upsell, expected = false, label = "Swipe2UpsellFeature.isEnabledByConfig")
-        val iapUpsell = allMethods.filter { (_, method) ->
-            method.name == "isIapUpsellEnabled" && method.implementation != null &&
-                method.parameterTypes.lastOrNull()?.toString()?.startsWith("Lkotlin/coroutines/") == true && method.parameterTypes.last().toString().contains("Continuation")
-        }
-        assertTrue(iapUpsell.isNotEmpty(), "IAP upsell check isIapUpsellEnabled(..., Continuation) not found")
-        iapUpsell.forEach { (classDef, method) ->
-            val returns = setOf(Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID)
-            assertTrue(
-                method.instructions().take(2).none { it.opcode in returns },
-                "${classDef.type}.isIapUpsellEnabled must stay untouched",
-            )
-        }
+        assertStockAfter(swipe2Upsell, injected = 2, label = "Swipe2UpsellFeature.isEnabledByConfig")
+        val iapUpsell = classes.byToString("UpsellConfig(isIapUpsellEnabled=").getter("isIapUpsellEnabled")
+        assertStockAfter(iapUpsell, injected = 0, label = "UpsellConfig.isIapUpsellEnabled")
     }
 }

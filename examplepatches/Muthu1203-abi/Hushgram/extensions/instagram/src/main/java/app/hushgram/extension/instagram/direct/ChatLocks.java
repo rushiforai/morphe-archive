@@ -146,6 +146,7 @@ public final class ChatLocks {
         try {
             Object shown = screen.get();
             if (shown != null && shown != fragment) return;
+            HiddenChatsDot.left(current());
             screen = new WeakReference<>(null);
             current = null;
             currentName = null;

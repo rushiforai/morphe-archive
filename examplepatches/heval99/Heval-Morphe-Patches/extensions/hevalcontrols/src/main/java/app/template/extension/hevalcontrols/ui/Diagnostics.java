@@ -36,7 +36,9 @@ final class Diagnostics {
         out.append("features:\n");
         for (Feature feature : registry.features()) {
             out.append("  ").append(feature.id).append(": ").append(HevalSettings.stateOf(feature).name().toLowerCase(java.util.Locale.ROOT));
-            if (feature.isList()) {
+            if (feature.isPage()) {
+                out.append(", page");
+            } else if (feature.isList()) {
                 out.append(", list, picked=").append(HevalSettings.pickedHidden(feature.id).size())
                         .append(", hidden_now=").append(HevalSettings.getHidden(feature.id).size())
                         .append(", options=").append(HevalSettings.options(feature.id).size());

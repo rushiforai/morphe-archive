@@ -178,7 +178,7 @@ message PlaybackRoutingConfig {
 
 message AudioConfig {
   optional bool muteOnStart = 4;
-  // Music 9.40.51 Lajdb.i (read by Lwdx.aR): opens the itag check of the ExoPlayer engine for video formats too.
+  // With an audio itag allowlist, this can make the native format filter skip every video candidate.
   optional bool exoAudioGate = 5;
 }
 
@@ -192,7 +192,7 @@ message ExoPlayerConfig {
   optional bool useMediaTimeCappedLoadControl = 71;
   optional int32 minDurationForPlaybackRestartMs = 75;
   // With AudioConfig.exoAudioGate, this locks native playback in audio-only mode even when video is present.
-  // Verified in Music 8.12.54, 8.28.54, 8.30.54, 9.15.51, 9.40.51, and 9.45.51.
+  // Verified in Music 8.12.54, 8.28.54, 8.30.54, 9.15.51, 9.40.51, 9.45.51, and 9.50.51.
   optional bool forceAudioOnly = 201;
 }
 

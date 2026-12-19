@@ -14,73 +14,73 @@ You need Morphe Manager 2.11.0 or newer. The bundle is built with Morphe patcher
 
 Uninstall the Play Store copy of Waze first. The patched build is signed with a different key. On Android Auto, Waze sometimes refuses to show up; installing with Morphe Manager's **Install as Play Store** option handles that, and KingInstaller works too.
 
-`0.30.77` is the current stable build. Anything from the `dev` branch only shows up if you turn on *Pre-release patches* in Morphe Manager.
+`0.30.77` is the current stable build. `0.30.79-dev.2` is the current pre-release on the `dev` branch; it only shows up if you turn on *Pre-release patches* in Morphe Manager. Waze 5.29.5.0 is the stable target there. Waze 5.30.0.0 is experimental: turn on *Experimental app versions* for the source to see it.
 
-This is GPLv3 and not affiliated with Waze. 28 of the 42 patches start switched off; that's deliberate. Turn on what you actually use. The list below shows what defaults to on.
+This is GPLv3 and not affiliated with Waze. 23 of the 42 patches start switched off; that's deliberate. Turn on what you actually use. The list below shows what defaults to on.
 
 ## 🎯 Which Waze build
 
-Any of these: 5.29.5.0, 5.29.0.0 or 5.28.4.900. All three are in the picker, with 5.29.5.0 first because it's the newest. If a patch only works on some of them, its name says so and it gets skipped on the others.
-
-If you move from 5.29 back to 5.28, clear Waze's data first (Android Settings > Apps > Waze > Storage > Clear data). Waze 5.28 reads one config value as a number where 5.29 wrote text, so it crashes on launch with `ClassCastException: String cannot be cast to Long` until the old data is gone. Once it's clean, 5.28 works fine, settings panel included.
+Waze 5.29.5.0 is the stable target. Waze 5.30.0.0 is experimental and sits behind *Experimental app versions*. If a patch only works on one of them, its name says so and it gets skipped on the other.
 
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v0.30.77](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.77)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total
+> **[v0.30.79-dev.2](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.79-dev.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;42 patches total
 <details open>
 <summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;42 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 5.29.5.0 | 5.29.0.0 | 5.28.4.900 |
-| :---: | :---: | :---: |
+| 5.29.5.0 | 🧪&nbsp;5.30.0.0 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| **Accept AARE as car host** | Allows non-Google car hosts like AARE to show Waze's car screen. |  |
-| **Alert distances** | Choose how early alerts sound. Also has a speed-bump switch. | • Alert distance level<br>• Speed bump (ramp) warnings<br>• Police<br>• Hazards<br>• Crashes<br>• Traffic jams<br>• Speed cams - streets<br>• Speed cams - highways<br>• Speed cams - freeways<br>• Blocked lanes<br>• Gap between alerts<br>• Speed cameras - all types<br>• Enforcement zones |
-| **Allow high refresh rate** | Runs above 60 Hz, up to your screen's limit. | • Target refresh rate (Hz) |
-| **Any audio app as a Waze audio partner** | Add almost any music app to Waze's audio player from inside Waze. |  |
-| **Auto zoom** | Keeps your auto-zoom choice from being reset. | • Auto-zoom mode |
-| **Bigger alert pins** | Makes alert pins bigger on the phone, car and map. | • Pin size |
-| **Brief voice guidance** | Shorter spoken directions. |  |
-| **Cameras & hazards** | Shows every camera and road hazard, with switches for the extra kinds. | • Average-speed zones<br>• Camera chime below the limit<br>• The other camera types<br>• Crosswalk hazards |
-| **Car alerts as notifications** | Shows car alerts as notifications. |  |
-| **Car map zoom** | Zooms the map on the car screen. | • Car map zoom |
-| **Car trip screen text** | Adds arrival time and time left to the car trip bar. |  |
-| **Change Waze icon** | Swap the Waze icon for the Reaper, a recoloured ghost or your own picture. | • Icon<br>• Ghost background<br>• Custom image |
-| **Disable Play Store updates** | Stops the Play Store updating Waze. |  |
-| **Driving assistant** | Extra driving info in one place: cameras, speed limits, weather, police and stops. |  |
-| **Enable police & enforcement alerts** | Turns police and enforcement alerts on. |  |
-| **Extra map info** | Keeps the compass visible and shows toll prices on routes. | • Always show compass<br>• Toll price on route |
-| **Forsigh Waze Settings** | Adds the Forsigh Patches menu to Waze's own Settings. |  |
-| **Hide recent destinations** | Hides your recent destinations. Waze still stores them. |  |
-| **Instrument cluster support** | Shows the map and alerts on the car's cluster screen. | • Light-commercial-vehicle mode (LCV) |
-| **Keep Waze alive** | Stops Waze closing when you leave it. | • Where<br>• Minutes alive |
-| **Lane guidance** | Shows lane guidance, including straight-ahead hints. |  |
-| **Launch screen background colour** | Changes the background colour behind the Waze logo while it starts. | • Background colour<br>• Custom colour |
-| **Live drive sharing** | Adds the hidden share-your-drive link. |  |
-| **New alert icons** | Uses Waze's newer alert icons. |  |
-| **No duplicate car alerts** | Keeps alerts on the map only, without the extra car alert card. |  |
-| **No usage stats** | Stops Waze collecting and uploading usage stats. |  |
-| **Picture-in-picture** | Floats Waze in a small window when you leave the app. Touch doesn't work yet. |  |
-| **Remove ads** | Removes ads. | • Block beacon popups |
-| **Remove telemetry** | Stops crash reports and analytics leaving the app. Traffic and alerts still work. |  |
-| **Rename app** | Changes the app's name in your launcher. The package stays com.waze. | • App name |
-| **Resume drive prompt** | Stops Waze asking to resume the last trip. | • When Waze offers to resume the last trip |
-| **Show FPS counter** | Shows the map's frame rate in a small box at the top of the screen. |  |
-| **Skip sign-in** | Starts as a guest, straight to the map. |  |
-| **Smoother Android Auto map** | Smooths map movement on Android Auto. |  |
-| **Speed cameras** | Shows fixed speed cameras from Radarbot, on the phone and Android Auto. |  |
-| **Speed limits** | Keeps the limit sign on screen, warns when the limit drops and lets you report it. | • Sign always shown<br>• Limit-drop warnings<br>• Report the speed limit<br>• Sign style |
-| **Speedometer & limit sign** | Changes the size of the speedometer and limit sign, and keeps them visible. | • Always show speedometer<br>• Speedometer size<br>• Speed limit sign size |
-| **Theme** | Picks the map theme for day and night. | • Day theme<br>• Night theme |
-| **Traffic meter** | Shows the traffic meter on the car screen. |  |
-| **UI Themes** | Changes Waze's colours, separately for light and dark mode. | • Light theme<br>• Dark theme |
-| **Unlock driver moods** | Unlocks all moods on the device. | • Keep my mood after a restart |
-| **YouTube Music as a Waze audio partner** | Lets Morphe and stock YouTube Music play through Waze's audio player. |  |
+| **🧪 Accept AARE as car host** | Allows non-Google car hosts like AARE to show Waze's car screen. |  |
+| **🧪 Alert distances** | Choose how early alerts sound. Also has a speed-bump switch. | • Alert distance level<br>• Speed bump (ramp) warnings<br>• Police<br>• Hazards<br>• Crashes<br>• Traffic jams<br>• Speed cams - streets<br>• Speed cams - highways<br>• Speed cams - freeways<br>• Blocked lanes<br>• Gap between alerts<br>• Speed cameras - all types<br>• Enforcement zones |
+| **🧪 Allow high refresh rate** | Runs above 60 Hz, up to your screen's limit. | • Target refresh rate (Hz) |
+| **🧪 Any audio app as a Waze audio partner** | Add almost any music app to Waze's audio player from inside Waze. |  |
+| **🧪 Auto zoom** | Keeps your auto-zoom choice from being reset. | • Auto-zoom mode |
+| **🧪 Bigger alert pins** | Makes alert pins bigger on the phone, car and map. | • Pin size |
+| **🧪 Brief voice guidance** | Shorter spoken directions. |  |
+| **🧪 Cameras & hazards** | Shows every camera and road hazard, with switches for the extra kinds. | • Average-speed zones<br>• Camera chime below the limit<br>• The other camera types<br>• Crosswalk hazards |
+| **🧪 Car map zoom** | Zooms the map on the car screen. | • Car map zoom |
+| **🧪 Car trip screen text** | Adds arrival time and time left to the car trip bar. |  |
+| **🧪 Change Waze icon** | Swap the Waze icon for the Reaper, a recoloured ghost or your own picture. | • Icon<br>• Ghost background<br>• Custom image |
+| **🧪 Disable Play Store updates** | Stops the Play Store updating Waze. |  |
+| **🧪 Driving assistant** | Extra driving info in one place: cameras, speed limits, weather, police and stops. |  |
+| **🧪 Enable police & enforcement alerts** | Turns police and enforcement alerts on. |  |
+| **🧪 Extra map info** | Adds switches for the compass and for toll prices on routes. | • Always show compass<br>• Toll price on route |
+| **🧪 Forsigh Waze Settings** | Adds the Forsigh Patches menu to Waze's own Settings. |  |
+| **🧪 Hide recent destinations** | Adds a switch to hide recent destinations. Waze still stores them. |  |
+| **🧪 Instrument cluster support** | Shows the map and alerts on the car's cluster screen. | • Light-commercial-vehicle mode (LCV) |
+| **🧪 Keep Waze alive** | Adds a switch to keep Waze running in the background. | • Where<br>• Minutes alive |
+| **🧪 Lane guidance** | Shows lane guidance, including straight-ahead hints. |  |
+| **🧪 Launch screen background colour** | Changes the background colour behind the Waze logo while it starts. | • Background colour<br>• Custom colour |
+| **🧪 Live drive sharing** | Adds the hidden share-your-drive link. |  |
+| **🧪 New alert icons** | Uses Waze's newer alert icons. |  |
+| **🧪 No duplicate car alerts** | Keeps alerts on the map only, without the extra car alert card. |  |
+| **🧪 No usage stats** | Stops Waze collecting and uploading usage stats. |  |
+| **🧪 Picture-in-picture** | Floats Waze in a small window when you leave the app. Touch doesn't work yet. |  |
+| **🧪 Remove ads** | Removes ads. | • Block beacon popups |
+| **🧪 Remove telemetry** | Stops crash reports and analytics leaving the app. Traffic and alerts still work. |  |
+| **🧪 Rename app** | Changes the app's name in your launcher. The package stays com.waze. | • App name |
+| **🧪 Resume drive prompt** | Adds a switch to hide Waze's offer to resume the last trip. | • When Waze offers to resume the last trip |
+| **🧪 Show FPS counter** | Adds a switch to show the map's frame rate at the top of the screen. |  |
+| **🧪 Skip sign-in** | Starts as a guest, straight to the map. |  |
+| **🧪 Smoother Android Auto map** | Smooths map movement on Android Auto. |  |
+| **🧪 Speed cameras** | Shows fixed speed cameras from Radarbot, on the phone and Android Auto. |  |
+| **🧪 Speed limits** | Keeps the limit sign on screen, warns when the limit drops and lets you report it. | • Sign always shown<br>• Limit-drop warnings<br>• Report the speed limit<br>• Sign style |
+| **🧪 Speedometer & limit sign** | Changes the size of the speedometer and limit sign, and keeps them visible. | • Always show speedometer<br>• Speedometer size<br>• Speed limit sign size |
+| **🧪 Stop signs on the map** | Shows OpenStreetMap stop signs on the map, offline. |  |
+| **🧪 Theme** | Picks the map theme for day and night. | • Day theme<br>• Night theme |
+| **🧪 Traffic meter** | Shows the traffic meter on the car screen. |  |
+| **🧪 UI Themes** | Changes Waze's colours, separately for light and dark mode. | • Light theme<br>• Dark theme |
+| **🧪 Unlock driver moods** | Unlocks all moods on the device. | • Keep my mood after a restart |
+| **🧪 YouTube Music as a Waze audio partner** | Lets Morphe and stock YouTube Music play through Waze's audio player. |  |
+
+🧪 = experimental: verified to apply, not yet proven on the road.
 
 </details>
 

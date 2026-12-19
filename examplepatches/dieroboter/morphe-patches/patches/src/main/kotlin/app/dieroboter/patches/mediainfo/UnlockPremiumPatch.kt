@@ -7,7 +7,7 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_MEDIAINFO
 private const val BILLING_MANAGER = "Lif0;"
 
 /**
- * Unlock premium (MediaInfo 26.10).
+ * Unlock premium (MediaInfo 26.12).
  *
  * Premium is a supporter subscription (SKU net.mediaarea.mediainfo.inapp1,
  * yearly or lifetime) whose advertised perk is the dark theme plus
@@ -25,8 +25,8 @@ private const val BILLING_MANAGER = "Lif0;"
  * menu updater. (Field d is a lifetime-ownership auxiliary published
  * directly by the purchase path and read only alongside c by that menu
  * updater; the gates themselves key on c, so it is left alone. Field b,
- * published by g(Z)V, is the separate billing-ready state and is also
- * untouched.)
+ * published by g(Z)V, is the separate billing-ready state, and fields
+ * e/f/g are read only by SubscribeActivity; all are untouched.)
  *
  * The patch prepends a single instruction to h(Z)V that overwrites its
  * boolean parameter with true (const/4 p1, 0x1). The original body then

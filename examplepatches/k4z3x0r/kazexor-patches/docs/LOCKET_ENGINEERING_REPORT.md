@@ -13,7 +13,7 @@
 
 ## 1. Ecosystem Research Inventory
 
-Public repositories and community issues audited during feature discovery and clean-room non-root engineering:
+Public repositories and community issues audited during feature discovery and non-root engineering:
 
 | Source | License / Type | Key Capabilities Analyzed | Integration Outcome |
 | :--- | :--- | :--- | :--- |
@@ -21,7 +21,7 @@ Public repositories and community issues audited during feature discovery and cl
 | [`MorpheApp/morphe-patches`](https://github.com/MorpheApp/morphe-patches) | GPL-3.0 (Morphe) | Universal `DisablePlayStoreUpdatesPatch` (`versionCode = Int.MAX_VALUE` + `PackageInfo` spoofing) | Integrated as opt-in `DisablePlayStoreUpdatesPatch` + `LocketVersionSpoof` (`default = false`) |
 | [`dfnt-notsuy/Forket-APKs`](https://github.com/dfnt-notsuy/Forket-APKs) | Research reference | Packaging & re-signing compatibility constraints across Locket releases | Informed non-root APK signing and resource integrity checks |
 | [`birrii/locket-gold-lsposed`](https://github.com/birrii/locket-gold-lsposed) | Research reference (Xposed/LSPosed) | Gold entitlement surface & runtime hooks | Re-engineered as 100% rootless Morphe DEX + HBC patches (zero LSPosed/root dependency) |
-| [`doi2523/Client-Locket-Dio`](https://github.com/doi2523/Client-Locket-Dio) & [`leanhminh2104/locketlam`](https://github.com/leanhminh2104/locketlam) | Research reference (Web clients) | Vietnamese caption styles, Studio photo framing, color palettes, metadata workflows | Clean-room native Android implementation (`LocketPhotoProcessor`, `VietnameseCaptionPresetsPatch`, `LocketCustomCaptionsDialog`) |
+| [`doi2523/Client-Locket-Dio`](https://github.com/doi2523/Client-Locket-Dio) & [`leanhminh2104/locketlam`](https://github.com/leanhminh2104/locketlam) | Research reference (Web clients) | Vietnamese caption styles, Studio photo framing, color palettes, metadata workflows | Native Android implementation (`LocketPhotoProcessor`, `VietnameseCaptionPresetsPatch`, `LocketCustomCaptionsDialog`) |
 
 ---
 
@@ -113,7 +113,7 @@ Public repositories and community issues audited during feature discovery and cl
 68. `BurstPhotoboothPatch` — Mutually exclusive live 2-shot (`polaroid_duo`) and 4-shot (`grid_2x2` / `strip_4`) sequential camera burst buffer (1080 px downscaled memory cap, 90 s TTL, shared `LocketPhotoProcessor.CAMERA_MODE_LOCK` monitor) hooked inside `LocketPhotoProcessor.processCameraSnapshot`, automatically composing crisp `1440×1440` collages straight to Locket's review screen + Live Burst arm/disarm card synced with Photobooth Studio layout/theme chips (`LocketBurstPhotoboothEngine.java`, `LocketPhotoboothDialog.java`).
 69. `NativeUxPolishPackPatch` — Guards 4 non-paywall client UX Remote Config getters (`androidCatchUpSkeletonDismissEnabled`, `androidQrCodeDiscoveryTooltipsEnabled`, `androidUsernameSuggestionsEnabled`, `androidYearOfTheHorseIconEnabled`) via dynamic HBC v96 `RNFBConfigModule` trampolines (strictly preserving all legitimate subscriber/paywall entitlements).
 - **Studio #22 — Interactive Studio RGB Selfie Ring Light (`LocketRingLightDialog.java`, `LocketScreenFlash.java`, `SelfieScreenFlashPatch.kt`):** Upgraded Selfie Screen Flash to 12 curated Studio RGB tones + custom `#RRGGBB` hex persistence (cold-start primed via `LocketPatchesSettings.init`, `.commit()` persistence), `60%–100%` brightness control, live circular ring preview, and Android 15 edge-to-edge 1.5 s full-screen flash audition.
-- **Upstream Active-Video Audio Focus Isolation (`Wave5Stage2Rewriter.kt`):** Clean-room dynamic HBC v96 trampolines on `HistoryCell` (`fn#51711`, redirecting incoming jump targets cleanly via `redirectTargetsAtInsertOff = true` with unclobbered register & multi-PC dead-register checks) and `PagerPage` (`fn#56979`, binding `shouldVideoPlay = isFocused`) eliminating off-screen video audio leaks while remaining 100% runtime-toggleable.
+- **Upstream Active-Video Audio Focus Isolation (`Wave5Stage2Rewriter.kt`):** Dynamic HBC v96 trampolines on `HistoryCell` (`fn#51711`, redirecting incoming jump targets cleanly via `redirectTargetsAtInsertOff = true` with unclobbered register & multi-PC dead-register checks) and `PagerPage` (`fn#56979`, binding `shouldVideoPlay = isFocused`) eliminating off-screen video audio leaks while remaining 100% runtime-toggleable.
 - **100% Vietnamese Localization Sweep & Single-GitHub Settings Policy (`LocketPatchesDialog.java`, `LocketI18n.java`, `LocketBulkSaveDialog.java`, `LocketChatExportDialog.java`, `LocketFriendMuteDialog.java`, `LocketBackupDialog.java`, `LocketCameraHardwareDialog.java`, `LocketDraftsDialog.java`, `LocketMemoriesDialog.java`, `LocketPhotoEditorDialog.java`):** Translated 100% of remaining dialog labels, presets, and toasts (`125/125` features, `147/147` options, all preset families verified by JVM test) and restricted the Settings UI GitHub section strictly to **`KazeXor Patches` (`https://github.com/K4Z3X0R/kazexor-patches`)** while preserving repo-level GPL-3.0 `NOTICE`.
 
 ### Wave 13 — Pro Color Tone, Text-Only Status, Optical Lens FX, Sticker Editor, Boomerang Reel, Voice FX & BGM Mixer, Live Music Sync, Scheduled Queue, Search & Secret Vault, Encrypted `.zaxor` Backup & Upstream Hardening (`+10` Patches + 7 Interactive Studios `#23`–`#29` -> `136` Total)

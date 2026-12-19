@@ -1,10 +1,7 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches @cf07fe6f (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.backup;
 
@@ -29,7 +26,7 @@ import app.zaxor.extension.zalo.buglog.Patch;
 import app.zaxor.extension.zalo.buglog.ZaxorLog;
 
 /**
- * Clean-room KazeXor Android {@link LocationManager} bridge implementing the Maps
+ * KazeXor Android {@link LocationManager} bridge implementing the Maps
  * {@code ILocationSourceDelegate} Binder contract with a recency+accuracy fix arbiter and
  * {@link IBinder.DeathRecipient} leak-prevention cleanup.
  */

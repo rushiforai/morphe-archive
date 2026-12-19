@@ -9,13 +9,21 @@ namespace BaconReader.E2E.Infrastructure.Reddit;
 /// <summary>
 /// RedGIFs, which the fake Reddit answers too ("E2E fake Reddit" moves RedGIFs' API to it), in the Gherkins' words.
 /// Posts link a video at RedGIFs' own address, <c>https://www.redgifs.com/watch/&lt;id&gt;</c>, with no thumbnail of
-/// Reddit's: BaconReader and "Fix list thumbnails" know a RedGIFs video by that address and ask RedGIFs for it.
+/// Reddit's unless the Given says so: BaconReader and "Fix list thumbnails" know a RedGIFs video by that address and ask
+/// RedGIFs for it.
 /// </summary>
 public sealed partial class Reddit
 {
     /// <summary>"Reddit has a RedGIFs post "&lt;title&gt;" in r/&lt;subreddit&gt;": a link post to a video RedGIFs has.</summary>
     public void HasARedGifsPost(string title, string subreddit) =>
         world.AddPost(subreddit, title, post => post.LinkingTo(world.RedGifs.AddGif().Link));
+
+    /// <summary>
+    /// "Reddit has a RedGIFs post "&lt;title&gt;" in r/&lt;subreddit&gt; with a thumbnail": a link post to a video
+    /// RedGIFs has, with a thumbnail of Reddit's, which "Fix list thumbnails" loads first.
+    /// </summary>
+    public void HasARedGifsPostWithAThumbnail(string title, string subreddit) =>
+        world.AddPost(subreddit, title, post => post.LinkingTo(world.RedGifs.AddGif().Link).WithAThumbnail());
 
     /// <summary>"Reddit has a RedGIFs post "&lt;title&gt;" in r/&lt;subreddit&gt; whose video was deleted": RedGIFs answers it 410.</summary>
     public void HasARedGifsPostWhoseVideoWasDeleted(string title, string subreddit) =>

@@ -28,7 +28,12 @@
 . (Join-Path $PSScriptRoot 'patch-target.ps1')
 
 # The phones release walks run on, by ro.product.model. An emulator passes by its serial.
+# HUSHTELEGRAM_RELEASE_PHONE_MODELS (comma separated) replaces the list on another machine.
 $WalkReceiptPhones = @('SM-S908U1', 'SM-S938B')
+if (-not [string]::IsNullOrWhiteSpace($env:HUSHTELEGRAM_RELEASE_PHONE_MODELS)) {
+    $WalkReceiptPhones = @($env:HUSHTELEGRAM_RELEASE_PHONE_MODELS -split ',' |
+        ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
 # What a walk has to open, and which patches make each part of it required.
 $WalkScenarioPath = Join-Path $PSScriptRoot 'walk-scenarios.json'
 $WalkAccounts = [Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)

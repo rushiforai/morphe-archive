@@ -118,6 +118,13 @@ public final class HiddenChats {
         return revealedAt;
     }
 
+    /** When the hidden chats last stopped showing, in uptime, or -1 before. */
+    private static volatile long concealedAt = -1;
+
+    static long concealedAt() {
+        return concealedAt;
+    }
+
     /** The inbox shows the hidden chats by themselves, until {@link #conceal}. */
     static void reveal() {
         synchronized (pagers) {
@@ -135,6 +142,7 @@ public final class HiddenChats {
     static boolean conceal() {
         if (!revealed) return false;
         revealed = false;
+        concealedAt = android.os.SystemClock.uptimeMillis();
         changedSoon();
         return true;
     }
@@ -374,6 +382,7 @@ public final class HiddenChats {
             HookStatus.invoked(FamilyNames.MESSAGES_LOCK);
             if (summaries == null || summaries.isEmpty()) return summaries;
             Set<String> hidden = ids();
+            HiddenChatsDot.order(summaries, hidden);
             if (hidden.isEmpty()) return summaries;
             ArrayList<Object> shown = shown(summaries, hidden);
             if (shown.size() != summaries.size()) HookStatus.counted(FamilyNames.MESSAGES_LOCK, LEFT_OUT_BADGE);
@@ -394,7 +403,9 @@ public final class HiddenChats {
         try {
             HookStatus.invoked(FamilyNames.MESSAGES_LOCK);
             if (summaries == null || summaries.isEmpty()) return summaries;
-            List<Object> shown = without(summaries, ids(), LEFT_OUT_BADGE);
+            Set<String> hidden = ids();
+            HiddenChatsDot.order(summaries, hidden);
+            List<Object> shown = without(summaries, hidden, LEFT_OUT_BADGE);
             return shown == summaries ? summaries : Collections.unmodifiableList(shown);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.MESSAGES_LOCK, BADGE_FILTER, t);
@@ -910,6 +921,7 @@ public final class HiddenChats {
         redrawer = HiddenChats::redraw;
         parsed = null;
         revealed = false;
+        concealedAt = -1;
         HiddenChatsDot.resetForTests();
         ChatGroups.resetForTests();
         synchronized (drawn) {

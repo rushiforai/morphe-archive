@@ -50,6 +50,7 @@ import java.util.Objects;
 import java.util.function.BooleanSupplier;
 
 import io.github.sabopura.violatv.chat.ChatSample;
+import io.github.sabopura.violatv.ads.PlaylistProxy;
 import io.github.sabopura.violatv.chat.Translate;
 import io.github.sabopura.violatv.core.Backup;
 import io.github.sabopura.violatv.core.Features;
@@ -1028,11 +1029,17 @@ public final class SettingsActivity extends Activity {
         }
         for (int list = 0; list < Features.LIST_COUNT; list++) {
             if (Features.LIST_FEATURE[list] != feature || !available) continue;
-            View field = listRow(list);
+            View field = listRow(list, showLists);
             choices.addView(field);
             int by = Features.LIST_SHOWN_BY[list];
             String when = Features.LIST_SHOWN_WHEN[list];
             if (by >= 0) shows.add(() -> field.setVisibility(when.equals(Settings.choice(by)) ? View.VISIBLE : View.GONE));
+        }
+        if (feature == Features.ADS_PLAYLIST_PROXY && available) {
+            TextView status = label("", TwitchStyle.BODY, palette.secondary);
+            status.setPadding(dp(18), 0, dp(18), dp(12));
+            choices.addView(status);
+            shows.add(() -> PlaylistProxy.status(japanese, status));
         }
         if (feature == Features.CHAT_TRANSLATE && available) {
             // Whether this phone translates by itself, and why not, read again after each change of its settings.
@@ -1068,6 +1075,7 @@ public final class SettingsActivity extends Activity {
             choices.setVisibility(on ? View.VISIBLE : View.GONE);
             changed();
             if (on && feature == Features.INTERFACE_WATCH) Watch.askToNotify(this);
+            if (on && feature == Features.PLAYBACK_LIVE_CAPTIONS) LiveCaptions.resumeFromSettings(this);
             String what = quoted(title(feature)) + (on ? text("をオンにしました", " is on") : text("をオフにしました", " is off"));
             confirm(what, () -> {
                 Settings.set(this, feature, !on);
@@ -1261,7 +1269,7 @@ public final class SettingsActivity extends Activity {
      * A list as a text field under its name: one entry per line, saved as it is typed; the hint says
      * what goes in it.
      */
-    private View listRow(int list) {
+    private View listRow(int list, Runnable onChanged) {
         LinearLayout block = vertical();
         block.setPadding(dp(18), 0, dp(18), dp(12));
         block.addView(strong(japanese ? Features.LIST_TITLE_JA[list] : Features.LIST_TITLE_EN[list], TwitchStyle.BODY, palette.text));
@@ -1287,7 +1295,7 @@ public final class SettingsActivity extends Activity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
             @Override public void afterTextChanged(Editable s) {
                 Settings.keep(SettingsActivity.this, list, s.toString());
-                changed();
+                onChanged.run();
             }
         });
         block.addView(field);

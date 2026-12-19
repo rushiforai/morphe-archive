@@ -304,6 +304,9 @@ Hide suggested communities	Önerilen toplulukları gizle
 Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Tumblr'ın katılmanı önerdiği toplulukları ve başlıklarını panondan ve diğer akışlardan kaldırır.
 Hide suggested tags	Önerilen etiketleri gizle
 Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Tumblr'ın takip etmeni önerdiği etiketleri ve başlıklarını panondan ve diğer akışlardan kaldırır.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	Takip edilen etiketler satırını gizle
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	Panondaki Staff Picks ve Trending gibi etiket kartları satırını başlığıyla birlikte kaldırır. Tumblr bu satıra farklı başlıklar verir.
 Hide Watch it rows	Watch it satırlarını gizle
 Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Tumblr TV'nin Watch it satırlarını ve video kartlarını, başlıklarıyla birlikte panondan ve diğer akışlardan kaldırır.
 # context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
@@ -639,6 +642,9 @@ Open replies without the keyboard	Yanıtları klavye olmadan aç
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Bir gönderinin yanıtlarını klavyeyi açmadan gösterir. Yazmak istediğinde yanıt kutusuna dokun.
 Hide the For you tab	Senin için sekmesini gizle
 Takes For you out of the tabs at the top of your dashboard.	Senin için sekmesini panonun üstündeki sekmelerden kaldırır.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	Pano sekme satırını gizle
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	Panonun üstündeki sekme satırını kaldırır. Sekmeler arasında yine yana kaydırarak geçebilirsin.
 Hide the HushTumblr shortcut	HushTumblr kısayolunu gizle
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Tumblr simgesine uzun bastığında açılan menüden HushTumblr ayarlarını kaldırır. Tumblr logosu, Ana sayfa sekmesi ve Tumblr'ın ayarları bu ekranı açmaya devam eder.
 Hide people shortcuts	Kişi kısayollarını gizle

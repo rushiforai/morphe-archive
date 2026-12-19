@@ -13,11 +13,13 @@ import app.template.patches.shared.requireNoBranchTargetAt
 import app.template.patches.sofascore.controls.sofascoreControls
 import app.template.patches.sofascore.misc.animations.ReleaseAppOnCreateFingerprint
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
 
 internal const val COUNTRY_FILTER = "Lapp/template/extension/sofascore/CountryFilter;"
 internal const val COMPETITION_FILTER = "Lapp/template/extension/sofascore/CompetitionFilter;"
@@ -53,13 +55,41 @@ private val GETTER_FILTERS = listOf(
     UniqueTournamentGroupGetterFingerprint to "filterUniqueTournaments",
 )
 
-/** The event list requests whose result is filtered: fingerprint, NetworkCoroutineAPI method, CountryFilter helper. */
+/** The event list requests whose result is filtered: the Retrofit service method's fingerprint (by path), CountryFilter helper. */
 internal val EVENT_LIST_REQUESTS = listOf(
-    Triple(SportLiveEventsCallFingerprint, "sportLiveEvents", "filterEventList"),
-    Triple(IndexedEventsPageCallFingerprint, "getIndexedEventsPage", "filterEventList"),
-    Triple(CategoryScheduledEventsCallFingerprint, "categoryScheduledEvents", "filterCategoryEvents"),
-    Triple(PopularEventsCallFingerprint, "getPopularEvents", "filterEventList"),
+    SportLiveEventsEndpointFingerprint to "filterEventList",
+    IndexedEventsPageEndpointFingerprint to "filterEventList",
+    CategoryScheduledEventsEndpointFingerprint to "filterCategoryEvents",
+    DatePopularEventsEndpointFingerprint to "filterEventList",
 )
+
+/** Same method: class, name, parameter types and return type. */
+internal fun MethodReference.sameMethod(other: MethodReference) =
+    definingClass == other.definingClass && name == other.name && returnType == other.returnType &&
+        parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
+
+/**
+ * The request lambda of each service method in [apis]: the single method (Object return) that calls
+ * it. In 26.10.19 to 26.12.07 these are R8-merged invokeSuspend switches, one case per request; each
+ * request's case returns its result, directly or after resuming, through one return-object.
+ */
+private fun BytecodePatchContext.requestCallers(apis: List<MethodReference>): List<MutableMethod> {
+    val found = apis.map { mutableListOf<Pair<String, Method>>() }
+    classDefForEach { classDef ->
+        classDef.methods.forEach { m ->
+            if (m.returnType != "Ljava/lang/Object;") return@forEach
+            val insns = m.implementation?.instructions ?: return@forEach
+            apis.forEachIndexed { i, api ->
+                if (insns.any { it.methodReference()?.sameMethod(api) == true }) found[i] += classDef.type to m
+            }
+        }
+    }
+    return apis.mapIndexed { i, api ->
+        val (type, caller) = found[i].singleOrNull()
+            ?: throw PatchException("Hide countries/competitions: ${found[i].size} callers of ${api.definingClass}->${api.name}, expected one")
+        mutableClassDefBy(type).methods.single { MethodUtil.methodSignaturesMatch(it, caller) }
+    }
+}
 
 private fun BytecodePatchContext.requireReflectedMethods() {
     REFLECTED_METHODS.forEach { (type, names) ->
@@ -90,10 +120,8 @@ private val MOVE_OBJECTS = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, 
  * suspended path returns the suspend marker in v0 and the resumed path copies p1 into v0, all
  * through the same return).
  */
-private fun MutableMethod.requestReturn(api: String): Pair<Int, Int> {
-    val calls = instructions.indices.filter {
-        getInstruction(it).methodReference()?.let { ref -> ref.definingClass == NETWORK_COROUTINE_API && ref.name == api } == true
-    }
+private fun MutableMethod.requestReturn(api: MethodReference): Pair<Int, Int> {
+    val calls = instructions.indices.filter { getInstruction(it).methodReference()?.sameMethod(api) == true }
     val call = calls.singleOrNull()
         ?: throw PatchException("$definingClass->$name calls $api ${calls.size} times")
     val move = getInstruction(call + 1)
@@ -138,6 +166,9 @@ private fun filterSmali(register: Int, helper: String) =
 //     countryCode, date) request's result (`api/v1/sport/{sport}/{countryCode}/popular-events/{date}`,
 //     the same; 2026-11-22, 26.11.09: the default case of cil, which returns it through its own
 //     return-object, so the other case, queryCategoriesForData, is untouched),
+// 5-8 are found by the request's endpoint path on its Retrofit service method (2026-12-18: 26.12.07
+// renamed NetworkCoroutineAPI and its methods, so the kept names above are the 26.11.30 ones), then
+// the single method calling that service method.
 // plus CountryFilter.init before every return of ReleaseApp.onCreate (country seeds and the
 // pickers' icons), and (2026-11-23, owner request) the "Hide from pages" switch sofascore.quick_hide
 // (off by default; QuickHideHooks.kt): LeagueActivity's onCreateOptionsMenu and (UniqueTournament)V
@@ -169,10 +200,11 @@ internal val sofascoreListFiltersPatch = bytecodePatch(
             method.requireNoBranchTargetAt(ret, "List filter $helper")
             Triple(method, ret, helper)
         }
-        val requests = EVENT_LIST_REQUESTS.map { (fingerprint, api, helper) ->
-            val method = fingerprint.method
-            val (ret, register) = method.requestReturn(api)
-            Triple(method, ret, register) to helper
+        // Read-only: the service interface itself is not edited.
+        val apis = EVENT_LIST_REQUESTS.map { (fingerprint, _) -> fingerprint.originalMethod }
+        val requests = requestCallers(apis).mapIndexed { i, method ->
+            val (ret, register) = method.requestReturn(apis[i])
+            Triple(method, ret, register) to EVENT_LIST_REQUESTS[i].second
         }
         if (requests.map { it.first.first }.toSet().size != requests.size) {
             throw PatchException("Hide countries/competitions: two event list requests share a method")

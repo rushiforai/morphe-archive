@@ -13,7 +13,8 @@ field the compiled classes name and looks each one up in the library of the Morp
 With no version: the library of the latest Morphe Patches release and of the latest pre-release.
 Needs a JDK (javap) and the compiled classes:
     ./gradlew :extensions:visualeditor:compileReleaseJavaWithJavac
-Names looked up by reflection (Class.forName, getField) are strings, which this does not see.
+Names looked up by reflection (Class.forName, getField) are strings, which this does not see:
+list them in BY_NAME.
 """
 import glob, io, json, os, re, subprocess, sys, urllib.request, zipfile
 
@@ -22,6 +23,12 @@ UPSTREAM = "MorpheApp/morphe-patches"
 LIBRARY = "https://repo1.maven.org/maven2/io/github/morpheapp/morphe-extensions-library/{v}/morphe-extensions-library-{v}.aar"
 MORPHE = "app/morphe/extension/"
 OWN = "app/morphe/extension/youtube/visualeditor/"
+OBJECT = {("getClass", "()Ljava/lang/Class;"), ("hashCode", "()I"), ("toString", "()Ljava/lang/String;"),
+          ("equals", "(Ljava/lang/Object;)Z")}
+# Members the editor reaches by name, with a fallback: a missing one costs a feature, not the editor.
+# LiveSettings.blockedBy reads a locked setting's rule to name the settings that hold it locked.
+BY_NAME = {("app/morphe/extension/shared/settings/Setting", "availability",
+            "Lapp/morphe/extension/shared/settings/Setting$Availability;")}
 
 
 def fetch(url):
@@ -107,6 +114,8 @@ class Library:
             return False if owner.startswith(MORPHE) else None
         if name is None or (name, desc) in known[0]:
             return True
+        if (name, desc) in OBJECT:
+            return None  # javac names the interface as the owner of getClass() called on one
         answers = [self.has(parent, name, desc) for parent in known[1] if parent != "java/lang/Object"]
         return True if True in answers else None if None in answers else False
 
@@ -118,6 +127,7 @@ def main():
     files, refs = references(found[0])
     if not refs:
         sys.exit(f"No Morphe class named in {len(files)} class files: javap missing, or its output changed.")
+    refs |= BY_NAME
     versions = {v: "asked for" for v in sys.argv[1:]} or versions_in_use()
     failed = False
     for version, release in versions.items():

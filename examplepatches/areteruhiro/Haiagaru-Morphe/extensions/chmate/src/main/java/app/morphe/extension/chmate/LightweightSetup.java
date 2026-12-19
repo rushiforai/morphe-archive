@@ -28,13 +28,22 @@ final class LightweightSetup {
         groups.put("haiagaru_upload_hosts",hosts);
         Map<String,Object> actions=new LinkedHashMap<>();
         for(String key:new String[]{"wacchoiLongPressSearch","wacchoiLongPressSuffixSearch",
-                "wacchoiLongPressPrefixSearch","wacchoiLongPressSuffixNg","wacchoiLongPressPrefixNg"})
+                "wacchoiLongPressPrefixSearch","wacchoiLongPressSuffixNg","wacchoiLongPressPrefixNg",
+                "wacchoiLongPressCopyPrefix","wacchoiLongPressCopySuffix",WacchoiClipboard.STRIP_PARENTHESES})
             actions.put(key,false);
         for(int id:ResponseMenuSettings.IDS) {
             actions.put("visibility."+id,2);
             actions.put("responseVisibility."+id,2);
         }
         groups.put("haiagaru_response_actions",actions);
+        Map<String,Object> uiConfig=new LinkedHashMap<>();
+        uiConfig.put(AppTrafficUsage.ENABLED,false);
+        uiConfig.put(RelatedThreads.KEY,false);
+        groups.put("io.github.areteruhiro.chmate.haiagaru.ui-config",uiConfig);
+        Map<String,Object> listImages=new LinkedHashMap<>();
+        listImages.put(ThreadListThumbnailSettings.ENABLE,false);
+        listImages.put(ThreadListThumbnailSettings.FAST_DISPLAY,false);
+        groups.put(ThreadListThumbnailSettings.PREFS,listImages);
         File[] files=new File(activity.getApplicationInfo().dataDir,"shared_prefs").listFiles();
         if(files!=null)for(File file:files){
             String name=file.getName();if(!name.endsWith(".xml"))continue;
@@ -54,12 +63,12 @@ final class LightweightSetup {
         return groups;
     }
     static void controls(Activity activity,LinearLayout root){
-        Button apply=new Button(activity);apply.setText("広告だけの設定プリセットを適用（準備版）");root.addView(apply);
+        Button apply=new Button(activity);apply.setText("広告削除だけの設定プリセットを適用");root.addView(apply);
         TextView help=new TextView(activity);
-        help.setText("広告削除、5ch.netから5ch.ioへのリンク変換、設定リンクから設定を開く機能を有効にします。元の設定へ戻せます。ローカル自動バックアップの設定は維持します。再起動後に反映します。");root.addView(help);
+        help.setText("広告削除、5ch.netから5ch.ioへのリンク変換、設定リンクから設定を開く機能だけをONにします。その他のHaiagaru追加機能のスイッチはOFFにします。画像・動画/GIFの追加自動取得、スレ一覧画像、通信量記録、ﾜｯﾁｮｲ長押し追加項目、エキスパート最適化もOFFです。数値・除外リストなどの設定値、外部掲示板の利用設定、ログ・認証情報・NGルール、ローカル自動バックアップの設定、ChMate標準設定は保持します。元の設定へ戻せます。再起動後に反映します。");root.addView(help);
         Button restore=new Button(activity);restore.setText("プリセット適用前の設定に戻す");root.addView(restore);
         restore.setEnabled(activity.getSharedPreferences(STORE,0).contains(SNAPSHOT));
-        apply.setOnClickListener(v->new HaiagaruDialog.Builder(activity).setTitle("広告だけの設定に変更")
+        apply.setOnClickListener(v->new HaiagaruDialog.Builder(activity).setTitle("広告削除だけの設定に変更")
                 .setMessage("設定を退避してから変更します。ログ・認証情報・NGルールは削除しません。初回の退避設定は、繰り返し適用しても上書きしません。")
                 .setNegativeButton("キャンセル",null).setPositiveButton("適用",(d,w)->{
                     try{apply(activity);restore.setEnabled(true);SettingsRestart.confirm(activity);}
@@ -76,6 +85,8 @@ final class LightweightSetup {
         Map<String,Map<String,Object>> groups=changes(activity);
         SharedPreferences store=activity.getSharedPreferences(STORE,0);
         JSONObject before=new JSONObject(store.getString(SNAPSHOT,"{}"));
+        if(!before.has("__baselineProfile"))
+            before.put("__baselineProfile",SettingsProfiles.currentBaselineProfile(activity));
         for(Map.Entry<String,Map<String,Object>> group:groups.entrySet()){
             SharedPreferences prefs=activity.getSharedPreferences(group.getKey(),0);
             JSONObject values=before.optJSONObject(group.getKey());
@@ -93,6 +104,7 @@ final class LightweightSetup {
             for(Map.Entry<String,Object> value:group.getValue().entrySet())write(editor,value.getKey(),value.getValue());
             if(!editor.commit())throw new IllegalStateException("設定の保存に失敗しました。退避設定から戻せます。");
         }
+        SettingsProfiles.setBaselineProfile(activity,"adsOnly");
         for(WacchoiBackgroundJob job:WacchoiSearchService.jobs().values())if(job.running)job.cancel();
     }
     static void restore(Activity activity)throws Exception{
@@ -101,6 +113,7 @@ final class LightweightSetup {
         JSONObject before=new JSONObject(raw);
         for(java.util.Iterator<String> names=before.keys();names.hasNext();){
             String name=names.next();
+            if("__baselineProfile".equals(name))continue;
             // Old preset snapshots also contain backup.enabled. Restoring a UI
             // preset must not replace the user's current backup choice either.
             if(LocalAutoBackup.PREFS.equals(name))continue;
@@ -109,6 +122,7 @@ final class LightweightSetup {
             for(java.util.Iterator<String> keys=values.keys();keys.hasNext();){String key=keys.next();write(editor,key,values.get(key));}
             if(!editor.commit())throw new IllegalStateException("設定を復元できませんでした。退避設定は保持しています。");
         }
+        SettingsProfiles.setBaselineProfile(activity,before.optString("__baselineProfile","factory"));
         if(!store.edit().remove(SNAPSHOT).commit())throw new IllegalStateException("設定は復元しましたが退避情報を消せませんでした。");
     }
     private static void write(SharedPreferences.Editor editor,String key,Object value){

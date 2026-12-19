@@ -35,7 +35,7 @@ import app.template.extension.zalo.ui.ZaloUi;
  *   <li>{@link #sentText} and {@link #sentTextPaint}: {@code ChatRowHasCaption.y2}, where the message text's
  *   StaticLayout is built (off the main thread). A sent text message is laid out with a copy of the
  *   shared chat paint whose link colour is the sent link colour; the shared paint itself is never changed.</li>
- *   <li>{@link #paddingHorizontal}, {@link #paddingTop}, {@link #paddingBottom}, {@link #maxWidth},
+ *   <li>{@link #paddingHorizontal}, {@link #paddingTop}, {@link #paddingBottom}, {@link #maxWidth}, {@link #minWidth},
  *   {@link #marginTop}, {@link #marginBottom}: ChatRow's own size getters. They return -1 to keep
  *   Zalo's value.</li>
  * </ul>
@@ -57,6 +57,8 @@ public final class ModernChat {
     /** Group call invitation card: a neutral card with an accent button instead of a soft accent card. */
     private static final String GROUP_CALL_ROW = "com.zing.zalo.ui.chat.chatrow.ChatRowGroupCall";
     private static final int STOCK_MIN_WIDTH_DP = 160;
+    /** The floor Zalo puts under a text layout's measured width. */
+    private static final int STOCK_TEXT_FLOOR_DP = 60;
     private static final long LOOK_TTL_MS = 1000;
     private static final int FALLBACK_ACCENT = 0xFF0068FF;
 
@@ -98,7 +100,7 @@ public final class ModernChat {
         Look fresh = new Look();
         fresh.owner = new WeakReference<>(context);
         fresh.at = now;
-        fresh.enabled = NezumiPrefs.bool(context, NezumiPrefs.MODERN_UI_CHAT, true);
+        fresh.enabled = NezumiPrefs.modernUi(context);
         fresh.density = context.getResources().getDisplayMetrics().density;
         fresh.scaledDensity = context.getResources().getDisplayMetrics().scaledDensity;
         if (fresh.enabled) {
@@ -369,6 +371,17 @@ public final class ModernChat {
         }
     }
 
+    /** {@code getBubbleMinWidth} of ChatRow (total width, paddings included); -1 keeps Zalo's value. */
+    public static int minWidth(View row, int mode) {
+        try {
+            Look look = activeLook(row, 0, mode);
+            return look != null && isTextRow(row) ? px(look, ChatStyle.MIN_BUBBLE_WIDTH_DP) : -1;
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "min width failed", failure);
+            return -1;
+        }
+    }
+
     /** {@code getBubbleMarginTop} of ChatRow; {@code first} starts a run. -1 keeps Zalo's value. */
     public static int marginTop(View row, int mode, boolean first) {
         try {
@@ -515,5 +528,55 @@ public final class ModernChat {
             saved[1] = color;
             paint.setColor(color);
         }
+    }
+
+    /**
+     * {@code ChatRowHasCaption.i2} stores the text width ({@code C7}); Zalo's text layout floors it at
+     * 60dp (see {@code h04.g0}). For a plain text row whose width is only that floor, the measured
+     * width of the widest line is used instead. {@code stock} is returned in every other case.
+     */
+    public static int textWidth(View row, int stock) {
+        try {
+            if (!isTextRow(row) || stock <= 0) return stock;
+            Object delegate = reflectCall(row, "getDelegate");
+            Object mode = delegate == null ? null : reflectCall(delegate, "Y0");
+            if (!(mode instanceof Integer)) return stock;
+            Look look = activeLook(row, 0, (Integer) mode);
+            if (look == null || stock > px(look, STOCK_TEXT_FLOOR_DP) + 1) return stock;
+            Object layout = reflectField(row, "A7");
+            if (!(layout instanceof Layout)) return stock;
+            Layout text = (Layout) layout;
+            float widest = 0f;
+            for (int line = 0; line < text.getLineCount(); line++) {
+                widest = Math.max(widest, text.getLineWidth(line) + text.getLineLeft(line));
+            }
+            int width = (int) Math.ceil(widest);
+            return width > 0 && width < stock ? width : stock;
+        } catch (RuntimeException | ReflectiveOperationException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "text width failed", failure);
+            return stock;
+        }
+    }
+
+    private static Object reflectCall(Object target, String name) throws ReflectiveOperationException {
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                java.lang.reflect.Method method = type.getDeclaredMethod(name);
+                method.setAccessible(true);
+                return method.invoke(target);
+            } catch (NoSuchMethodException ignored) { }
+        }
+        return null;
+    }
+
+    private static Object reflectField(Object target, String name) throws ReflectiveOperationException {
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException ignored) { }
+        }
+        return null;
     }
 }

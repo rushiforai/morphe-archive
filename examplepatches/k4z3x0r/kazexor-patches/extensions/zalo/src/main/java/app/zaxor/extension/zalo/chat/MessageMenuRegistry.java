@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.chat;
 
@@ -167,23 +163,41 @@ public final class MessageMenuRegistry {
     }
 
     public static Context extractContext(Object menuView) {
-        try {
-            Method m = findMethod(menuView.getClass(), "P5");
-            Object res = m.invoke(menuView);
-            if (res instanceof Context) return (Context) res;
-        } catch (Throwable ignored) { }
-        try {
-            Method m = findMethod(menuView.getClass(), "getContext");
-            Object res = m.invoke(menuView);
-            if (res instanceof Context) return (Context) res;
-        } catch (Throwable ignored) { }
+        if (menuView != null) {
+            try {
+                Method m = findMethod(menuView.getClass(), "P5");
+                Object res = m.invoke(menuView);
+                if (res instanceof Context) return (Context) res;
+            } catch (Throwable ignored) { }
+            try {
+                Method m = findMethod(menuView.getClass(), "getContext");
+                Object res = m.invoke(menuView);
+                if (res instanceof Context) return (Context) res;
+            } catch (Throwable ignored) { }
+            // Fallback across Zalo R8 renames (e.g. 26.12.02): scan for any Context/Activity field.
+            try {
+                for (Class<?> c = menuView.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                    for (Field f : c.getDeclaredFields()) {
+                        if (Context.class.isAssignableFrom(f.getType())) {
+                            f.setAccessible(true);
+                            Object val = f.get(menuView);
+                            if (val instanceof Context) return (Context) val;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) { }
+        }
         return ZaloEnv.appContext(Patch.CORE);
     }
 
     public static void dismissMenu(Object menuView) {
-        try {
-            findMethod(menuView.getClass(), "e6").invoke(menuView);
-        } catch (Throwable ignored) { }
+        if (menuView == null) return;
+        for (String name : new String[] { "e6", "dismiss", "close", "hide" }) {
+            try {
+                findMethod(menuView.getClass(), name).invoke(menuView);
+                return;
+            } catch (Throwable ignored) { }
+        }
     }
 
     public static String extractText(Object message) {

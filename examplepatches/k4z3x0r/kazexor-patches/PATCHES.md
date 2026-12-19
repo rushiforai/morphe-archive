@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.158.0** (`main`) · **1001 patches** across **20 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.159.0-dev.2** (`dev`) · **794 patches** across **18 apps** · back to [README](README.md)
 
 ---
 
@@ -17,21 +17,6 @@
 | **WARP Edge Trace, Tunnel Deck &amp; Pure OLED Studio** | Adds a live https://1.1.1.1/cdn-cgi/trace Edge POP/RTT Diagnostics Studio and 1-tap Split-Tunnel, Excluded Apps, DNS Logs, Trusted Wi-Fi, Families &amp; Private DNS Command Deck, paired with Pure Black OLED Canvas, Bedtime Dimmer, 120Hz, Keep Screen Awake, and Double-Back Exit Guard. |
 | **WARP Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent 1.1.1.1 WARP instance beside the stock app. |
 | **WARP Zero-Telemetry &amp; Privacy Shield** | Blocks FirebaseAnalytics and Crashlytics background telemetry while preserving stock TLS certificate pinning, plus Accidental VPN Disconnect Guard, Link Sanitizer, Anti-Phishing, Biometric Lock, Recents Privacy Veil, and Flip-to-Hide Panic. |
-
----
-
-## Amazon Music (com.amazon.mp3)
-
-<img src="https://publicmetadata.co.uk/com.amazon.mp3" width="48" height="48" alt="">
-
-| Patch | Details |
-|---|---|
-| **Amazon Music Audio DSP &amp; Power Tools** | Unlocks non-root 5-band Equalizer, BassBoost, LoudnessEnhancer, Ear Health Volume Ceiling, and Logarithmic Sleep Fade-Out Timer inside k4z3x0r Setting. |
-| **Amazon Music Command Hub &amp; Declutter Suite** | Installs the flush native 'k4z3x0r Setting' entry inside Amazon Music Settings (floating pill default OFF), Android 16 safe launcher shortcut, and live declutter controls. |
-| **Amazon Music Custom App Label &amp; Update Lock** | Sets a custom launcher name and bumps versionCode to block accidental Play Store auto-updates over your patched Amazon Music build. |
-| **Amazon Music OLED Display &amp; Hardware Studio** | Enables live OLED Pure Black Canvas, Bedtime Warm Dimmer, 120Hz High Refresh Rate lock, Keep Screen Awake, and Double-Back Exit guard inside k4z3x0r Setting. |
-| **Amazon Music Privacy, Telemetry &amp; Ad Shield** | Hooks native ad/telemetry SDKs and enables live toggles in k4z3x0r Setting for Clean Amazon Share URLs, offline anti-phishing guard, and Recents FLAG_SECURE veil. |
-| **Amazon Music Side-by-Side Clone Package** | Renames the package and authorities so you can install a second independent Amazon Music X0R instance beside the stock Play Store app. |
 
 ---
 
@@ -173,19 +158,6 @@
 
 ---
 
-## File Manager Plus (com.alphainventor.filemanager)
-
-<img src="https://publicmetadata.co.uk/com.alphainventor.filemanager" width="48" height="48" alt="">
-
-| Patch | Details |
-|---|---|
-| **File Manager Plus Display, Wake &amp; Double-Back Studio** | Enables live toggles in File Manager X0R for 120Hz High Refresh Rate lock, Keep Screen Awake during long sorting sessions, OLED Night Dimmer veil, and Double-Back Exit guard. |
-| **File Manager Plus Organizer Mode &amp; Aurora Hub** | Adds the 70/30 Organizer Mode split sorter (pinned folder rail, single-tap multi-select, drag-and-drop Move, double-tap preview, permanent top-bar Undo/Redo &amp; silent auto-rename) with Android 16 safe launcher shortcut and flush Settings entry (floating pill default OFF). Pure productivity only — zero ad/IAP bypass. |
-| **File Manager Plus Privacy &amp; Recents Shield** | Adds an optional FLAG_SECURE privacy shield toggle inside File Manager X0R to hide local files in Android Recents overview. |
-| **File Manager Plus Side-by-Side Clone Package** | Renames the package and authorities so you can install File Manager X0R side-by-side beside the stock Play Store app. |
-
----
-
 ## Google Maps (com.google.android.apps.maps)
 
 <img src="https://publicmetadata.co.uk/com.google.android.apps.maps" width="48" height="48" alt="">
@@ -297,48 +269,28 @@
 
 <img src="https://publicmetadata.co.uk/com.instagram.android" width="48" height="48" alt="">
 
-**Supported versions:** `459.0.0.47.68`
+**Supported versions:** `459.1.0.56.68`
 
 | Patch | Details |
 |---|---|
 | **Instagram 120Hz Smooth Scroll Refresh Lock** | Locks Instagram activities to the highest supported display refresh mode (90Hz/120Hz/144Hz). |
 | **Instagram AR Effects &amp; Asset Slimmer** | Blocks heavy Spark AR effect pre-fetching and background wake-up sync pings to keep storage, RAM, and battery lean. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Accidental Like, Follow &amp; Call Guard** | Adds configurable confirmation prompts before accidental Likes, Follows/Unfollows, and DM Audio/Video calls while scrolling. [Off by default, toggle live in Aurora X0R] |
-| **Instagram Allow Screen Sleep When Paused** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Anonymous Live &amp; Instants Shield** | Optionally suppresses outbound Live join presence pings and Instants seen receipts without disturbing live video streams. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Audio Clarity 5-Band EQ Studio** | Provides a live 5-band Equalizer and Voice Clarity Loudness Enhancer for Reels and Stories. |
 | **Instagram Aurora Control Hub** | Installs the exclusive Aurora v6.0 Settings Hub entry inside Instagram Settings, dynamic launcher shortcut, and opt-in floating quick-access pill (default OFF) with Safe Mode, .kxprof backup, and strictly isApplied-gated controls. |
 | **Instagram Auto Eco Mode, Cache Cleaner &amp; Pro Media HUD** | Throttles background media on cellular or low battery, clears bloated media caches, blocks Meta crash/tracker/popup endpoints, enables Shake-to-Open Hub, and shows a Codec/Bitrate/FPS HUD. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Auto-Expand Long Captions** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Auto-Scroll Home Feed** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Auto-Scroll Photo Carousels** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Auto-Scroll Reels Feed** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Back Closes Comment Media** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Background Audio &amp; Clean Live PiP** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Batch Carousel Media Saver** | Downloads every photo and video in a multi-slide Carousel post in one batch. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Bio, Comment Copy &amp; Inline Translator** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Biometric &amp; PBKDF2 PIN Lock** | Locks Instagram behind a local PBKDF2-HMAC-SHA256 PIN prompt when resuming from background. |
 | **Instagram Block Blend Visit Reporting** | Prevents reporting visits to shared Blend feeds. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Block Crash &amp; Diagnostics Uploads** | Stops background crash dumps and mobile diagnostic telemetry uploads. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Block Feed View History Pings** | Blocks outbound Home Feed seen-state telemetry endpoints. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Block Incoming VoIP Calls** | Blocks incoming Instagram audio and video call signaling requests. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Block Reels Watch History Pings** | Blocks outbound Reels watch-history logging endpoints at the Tigon layer. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Block Vanish Mode Swipe-Up** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Boost DM Voice Playback Speed** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Carousel Navigation Arrows &amp; Quick Save** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Center Contact Names in Chats** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Chat Bubbles &amp; Composer Customizer** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Chat-Only Minimalist Mode** | Transforms Instagram into a focused Direct Messages client by hiding Feed, Explore, and Reels surfaces on demand. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Circadian Eye Shield &amp; OLED Pixel-Shift** | Automatically ramps blue-light warmth from 20:00 to 00:00 while periodically micro-shifting fixed HUD chrome by +-1.5dp to prevent OLED burn-in. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Clean Share Tracking URLs** | Strips igsh, igshid, utm_*, and fbclid tracking query parameters from shared Instagram links. |
 | **Instagram Clipboard Tracking Auto-Sanitizer** | Automatically strips igsh, igshid, utm_*, and fbclid tracking query parameters whenever an Instagram URL is copied to the clipboard. [Off by default, toggle live in Aurora X0R] |
-| **Instagram Close-Friends Post Guard &amp; Smart Quiet Alerts** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Comment Search, Auto-Expand &amp; Quiet Keyboard** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Compact Active Now Strip** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Confirm Before Pull-to-Refresh** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Control Mini Reel Above Comments** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Copy Direct Links From Chat Buttons** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Copy Reels Closed Captions** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Creator 9:16 Safe-Zone Guide** | Renders a touch-transparent 9:16 Reels and Story safe-zone canvas overlay so captions, text, and subjects never get covered by Instagram UI buttons. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Custom Branding, Like FX &amp; iOS Share Style** | Customizes Home header text, like-heart animations, iOS-style shared post cards, and Aurora visual styling preferences. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Custom Font Scale &amp; Typography Studio** | Enables application-wide custom font scale (75%–140%), font weight control, built-in typeface presets, and local .ttf/.otf font picker inside Aurora Hub. [Off by default, toggle live in Aurora Hub] |
@@ -346,36 +298,18 @@
 | **Instagram Custom Typeface &amp; Apple Emoji Pack** | Enables local .ttf/.otf custom typeface loading with SFNT validation, Typeface caching, emoji/multilingual fallback, and 1-tap reset inside Aurora Hub. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Custom Version Code Override** | Overrides android:versionCode inside AndroidManifest.xml so patched builds stay protected from unintended Play Store updates.<br><sub>Options: Custom Android Version Code</sub> |
 | **Instagram DM Anti-Phishing &amp; Call Blocker Shield** | Guards against suspicious/shortened DM links, blocks unwanted Instagram VoIP calls, and prevents accidental swipe-up Vanish Mode activation. [Off by default, toggle live in Aurora Hub] |
-| **Instagram DM Message Bookmark Vault** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram DM Phishing Link Warning Guard** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram DM Quick-Reply Macros &amp; Message Bookmarks** | Provides offline /slash quick-reply macro expansion, unlimited local chat pinning, and 1-tap DM message bookmarking inside Aurora Hub. [Off by default, toggle live in Aurora Hub] |
-| **Instagram DM Scroll Anchor &amp; Media Swipe Gallery** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram DM Voice Note Speed &amp; Media Saver** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Disable Automatic Video Looping** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Disable Double-Tap Like Gesture** | Blocks accidental double-tap likes on Feed posts via the Window touch proxy. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Disable Feed Video Autoplay** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Disable Horizontal Tab Swiping** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Disable Swipe-to-Camera Gesture** | Blocks accidental left-edge swipes from launching the Story camera. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Display Profile Posts as List** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Doomscroll Timer &amp; Bedtime Curfew** | Tracks active on-device Instagram minutes and alerts when your session limit or bedtime curfew is reached. |
 | **Instagram Double-Back Exit Guard** | Requires pressing Back twice within 1.8 seconds to avoid accidentally closing Instagram. |
 | **Instagram Ear Health Safe Volume Ceiling** | Caps media volume to a configurable safe percentage whenever Instagram resumes. |
 | **Instagram Ephemeral Screenshot Alert Shield** | Suppresses ephemeral media screenshot notification pings when active. [Toggle live in Aurora X0R] |
-| **Instagram Exact Timestamps &amp; Hidden Likes Revealer** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Explore &amp; Search History Purge** | Blocks recent-search tracking pings at the Tigon network layer and declutters search recommendation clutter. [Off by default, toggle live in Aurora X0R] |
-| **Instagram Export Saved Posts to Markdown** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram External Browser &amp; Custom Share Domain** | Routes external links to your system browser instead of the in-app webview and rewrites shared URLs to custom preview domains such as vxinstagram. [Off by default, toggle live in Aurora Hub] |
-| **Instagram External Media Downloader Handoff** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Extract Reels Audio to M4A** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Feed Video Scrub Seekbar** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Filter Reels by Caption Keywords** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Filter Spam &amp; Bot Comments** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Flip-to-Hide Panic Shield** | Instantly mutes media, blacks out the screen, and arms PIN lock within 0.2s whenever you flip your phone face-down using the hardware accelerometer. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Following-First &amp; Custom Startup Tab** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Force Grouped Android Notifications** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Force SDR &amp; Anti-HDR Brightness Guard** | Enforces comfortable SDR color presentation and caps sudden HDR peak brightness boosts on Reels and feed photos. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Full Story Highlight Archiver** | Archives an entire profile Story Highlight collection into a dedicated folder. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Full-Screen Profile Avatar Viewer** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Gesture Guards &amp; Double-Tap Like Blocker** | Disables accidental double-tap likes, swipe-to-camera, tab swiping, accidental comment-tap replies, and unconfirmed pull-to-refresh. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Ghost DM Read-Receipt Blocker** | Prevents Direct Message threads from sending seen/read watermarks when active. [Toggle live in Aurora X0R] |
 | **Instagram Ghost Mode Accidental Action Lock** | Blocks accidental likes, story replies, and publishing actions while Ghost Mode is armed so stealth browsing never leaks activity. [Off by default, toggle live in Aurora Hub] |
@@ -386,170 +320,74 @@
 | **Instagram Granular Action Button &amp; Settings Row Hider** | Provides fine-grained switches to hide Like, Save, Reels Save, Share, Repost, sharesheet Group button, Audio icon, Reels 2x popup, comment GIFs/emoji row, Reels comment bar, Story reply box, DM search bar, and Settings rows. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Granular Feed, Story &amp; Profile Surface Hider** | Provides fine-grained switches to hide the Stories tray, Home feed posts, Explore grid, Highlights, Comments, Captions, Profile counts/tabs/banners, activity bubbles, and subtitle lines. [Off by default, toggle live in Aurora Hub] |
 | **Instagram HD Media, Reels, Story &amp; Avatar Saver** | Adds a clean-room scoped-storage HD downloader for Instagram photos, Reels, Stories, and profile avatars directly into Pictures/InstagramX0R and Movies/InstagramX0R. [Off by default, toggle live in Aurora X0R] |
-| **Instagram Hardware AV1 &amp; HEVC Reels Decode** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide AI-Labeled Reels** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Already-Watched Reels** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide App Store Rating Prompt** | Prevents in-app Play Store rating prompts from interrupting browsing. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Audio Icon on Posts** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Comment GIFs &amp; Emoji Row** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Community Standards Banner** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide DM Inbox Search Bar** | Hides the top search bar inside the Direct Messages inbox. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide DM Media Seen Receipts** | Prevents opened/viewed receipts on Direct Message photos and videos. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Explore Media Grid** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide Feed Like Buttons** | Hides the heart/like button beneath feed posts. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Feed Save Buttons** | Hides the bookmark/save button beneath feed posts. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Floating Activity Bubbles** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Group Button on Sharesheet** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Hidden DM Requests** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Home Feed Posts** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide Instagram Plus Upsells** | Removes Instagram Plus and Meta Verified subscription upsell cards. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Instants Read Receipts** | Prevents outbound seen receipts when viewing Instants media. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Instants Shelf** | Removes the Instants media shelf from your Instagram navigation and inbox. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Live Broadcasts in Reels** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide Live Viewer Presence** | Suppresses outbound Live join and viewer heartbeat pings without disturbing live video playback. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Low-View Reels** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Made-With-Edits Badges** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide New Message Suggestions** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide Notes Tray in Inbox** | Hides the Notes bubble tray at the top of Direct Messages. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Notes on Profile Avatars** | Hides floating Note bubbles attached to profile pictures. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Paid Partnership Reels** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Post Captions Overlay** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Post Comments Section** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide Post Repost Button** | Hides the Repost/Reshare action button on posts and Reels. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Post Share Button** | Hides the paper-plane share button on feed posts. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Profile Banners &amp; Tabs** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide Profile Follower Counts** | Hides Followers and Following numeric counters on profile headers. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Profile Highlights Tray** | Hides the Story Highlights tray on user profile screens. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Push Notification Prompts** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Hide Reels 2x Speed Popup** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Hide Reels Comment Input Bar** | Hides the bottom comment composer bar and author comment pills on Reels. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Reels Save Button** | Hides the save button inside the Reels action rail. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Stories Tray on Home** | Hides the Stories tray across the top of the Home feed. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Hide Story Reply Composer** | Hides the Send Message reply box at the bottom of the Story viewer. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Hide Subtitle Line Under Names** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram High-Res Media Upload Enabler** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Highest-Resolution Photo Loader** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Inbox-Only Lock &amp; Hidden Threads Vault** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Inline Comment Keyword Search** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Instants Gallery Saver &amp; Uploader** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Jump Profile Grid to Date** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Keep HDR on Photo Uploads** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Keep HDR on Video Uploads** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Keep Screen Awake on Reels &amp; Stories** | Prevents screen timeout while watching Reels, Stories, or Live broadcasts. |
-| **Instagram Keep Scroll Position in Home** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Keyboard GIFs &amp; Primary-General Inbox** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Launch Directly on DM Inbox** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Launch Directly on Following Feed** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Liquid Glass &amp; Material 3 Surface Theme** | Applies translucent Liquid Glass navigation and chat chrome, Material 3 accent palettes, rounded media corners, and anti-smear dark gray (#121212). [Off by default, toggle live in Aurora Hub] |
-| **Instagram Local DM Reminders Scheduler** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Local Online Activity Ledger** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Local Voice Call Recorder** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Long-Press Chat Previewer** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Long-Press Media Zoom Viewer** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Manual &amp; Post-Reply Read Receipts** | Holds Direct Message read receipts until you explicitly tap Mark Read or send a reply in that thread. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Manual DM Read Button Mode** | Requires an explicit manual action before sending DM read receipts. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Mark DM Read Only After Reply** | Holds DM read receipts until you send a reply in that conversation. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Mark View-Once Media Badges** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Mask Notification Preview Text** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Media Forensic &amp; Quote Inspector** | Passively observes loaded Instagram CDN media URLs so you can inspect CDN origin, copy clean tracking-free URLs, and save quotes offline in 1 tap. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Meta AI Surface &amp; Prompt Purge** | Hides Meta AI search prompts, floating AI buttons, and AI assistant clutter inside Instagram. [Toggle live in Aurora X0R] |
 | **Instagram MicroG &amp; Signature Trust Bridge** | Improves GmsCore/MicroG compatibility, suppresses re-signed build integrity nags, and handles x86/ARM compatibility telemetry cleanly. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Mindful 5-Second Conscious Gate** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram MobileConfig &amp; Internal Developer Lab** | Adds a live privacy-guarded MobileConfig / Quick Experiments (QE) in-memory hook bridge, flag scanner, override studio, curated hidden feature presets, and structural Internal Developer Activity launcher inside Instagram X0R Hub. [Off by default, toggle live in Aurora X0R] |
 | **Instagram Mute Heart &amp; UI Haptics** | Silences tactile vibration feedback on likes, double-taps, and UI interactions. |
 | **Instagram Navigation Bar &amp; Notes Tray Customizer** | Hides the Notes tray, Instants shelf, hidden DM requests, and empty bottom gaps while customizing navigation tabs and Saved shortcuts. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Noisy Disconnect Auto-Pause Shield** | Automatically pauses Reels/Stories playback when headphones or Bluetooth audio disconnect. |
 | **Instagram Notification Channel Customizer** | Customizes Instagram Android notification channel names, priority tiers, and smart notification grouping cleanly at runtime. [Off by default, toggle live in Aurora Hub] |
 | **Instagram OLED Bedtime Comfort Veil** | Overlays a subtle warm extra-dim filter for comfortable late-night Instagram browsing. |
-| **Instagram Offline 3x3 Profile Grid Planner** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Offline Caption &amp; Hashtag Vault** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Offline DM Contact Notes &amp; Tags** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Open Comment GIFs Fullscreen** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Open Comments Without Keyboard** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Open Reel Links Directly on Reel** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Passive Friendship &amp; Unfollower Snapshot** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Per-App HTTP &amp; SOCKS5 Proxy Router** | Routes Instagram JVM network traffic through a user-configured HTTP or SOCKS5 proxy. |
 | **Instagram Per-Session Reels Quota Limiter** | Enforces a configurable maximum Reels count per browsing session. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Pinch-to-Zoom &amp; Full-Res Photo Viewer** | Unlocks full-resolution image display, pinch/long-press zoom on feed, comments, and Reels, plus full-screen profile avatar inspection. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Play Store update shield** | Sets android:versionCode to 2147483647 so Google Play Store does not overwrite your patched Instagram. |
-| **Instagram Preserve Copied Post Captions** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Preserve EXIF GPS on Downloads** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Press-and-Hold 2x Feed Speed** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Prevent Reply on Comment Tap** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Profile Reels Sorter &amp; Date Jumper** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Profile Three-Dot &amp; Swipe Navigation Suite** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Quick Archive Active Story** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Recalled DM Vault &amp; View-Once Archive** | Preserves recalled/unsent Direct Messages and View-Once media metadata locally on-device (capped at 500 entries) with 1-tap inspection inside Instagram X0R Hub. [Off by default, toggle live in Aurora X0R] |
 | **Instagram Recents Thumbnail Privacy Shield** | Applies FLAG_SECURE to mask Instagram thumbnails in the Android Recents overview. |
-| **Instagram Reels Ambient Glow &amp; Blur Borders** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Reels Audio Track &amp; Caption Extractor** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Reels Auto-Mute &amp; Volume Guard** | Automatically starts Instagram sessions with media volume muted when toggled on in Aurora X0R so Reels never blast audio unexpectedly. [Off by default, toggle live in Aurora X0R] |
-| **Instagram Reels Double-Tap Seek &amp; Feed 2x Hold** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Reels Mini-Player, Resume &amp; Smart Sleep** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Reels Scroll Lock &amp; Session Quota Guard** | Enforces Single-Reel scroll lock or a strict per-session Reels viewing quota backed by a 5-second Conscious Gate pause. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Reels Seekbar, Speed (0.5x–2.5x) &amp; Story Freeze** | Adds custom Reels playback speed presets (0.5x–2.5x), scrub seekbar control, and Disable Story Auto-Advance so Stories never skip automatically while reading. [Off by default, toggle live in Aurora X0R] |
 | **Instagram Reels Tab &amp; Distraction Declutter** | Optionally hides the Reels navigation entry for a focused, distraction-free Instagram layout. [Toggle live in Aurora X0R] |
 | **Instagram Reels Touch Lock &amp; Volume-Key Controls** | Adds accidental touch guard and hardware volume-key control support during Reels playback. |
-| **Instagram Remember Preferred Reel Speed** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Resume Long Video Position** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Resume Reels After Scrolling** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Reveal Hidden Like Counts** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Reveal Hidden Story Mentions** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Save Comment Photos &amp; GIFs** | Downloads photos and GIFs attached to post and Reel comments. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Save DM Photos &amp; Videos** | Saves standard photos and videos shared in Direct Message conversations. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Save DM Voice Notes** | Saves Direct Message voice messages locally into scoped audio storage. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Save Instants to Device Gallery** | Exports incoming Instants photos and clips directly to Pictures/InstagramX0R. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Screenshot &amp; Flag-Secure Unlocker** | Clears WindowManager FLAG_SECURE restrictions on foreground Instagram screens when enabled so screenshots remain unrestricted. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Search Map, Full Recents &amp; Activity Select-All** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Show Contact Last Active Time** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Show Exact Post Timestamps** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Show Exact Reel Timestamps** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Show Exact Story Timestamps** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Show Mutual Follow Indicator** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Show Watch Again in Feed** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Side-by-Side Clone Package** | Renames package &amp; authorities to com.instagram.android.x0r ('Instagram X0R') so you can install alongside stock Instagram. |
 | **Instagram Single-Reel Vertical Scroll Lock** | Locks vertical Reels scrolling after opening a shared Reel link to eliminate doomscrolling. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Skip Ad Data Consent Reminder** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Skip Contacts &amp; Location Prompts** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Skip Save Collections Picker** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Smart Keyword &amp; Bot Comment Filter** | Filters Feed posts, Reels (including AI-labeled, paid partnership, and low-view clips), and spam/bot comments against user-defined offline keywords. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Smart Media Naming &amp; Batch Carousel Saver** | Saves photos, Reels, Carousels, Highlights, and comment images with clean @username_YYYYMMDD naming into per-author subfolders with external downloader handoff. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Smart Quiet Notification Hours** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Split Notes Tray Into Rows** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Sponsored Feed &amp; Reels Stripper** | Filters sponsored ad injection requests and promo surfaces across Home Feed and Reels. [Toggle live in Aurora X0R] |
-| **Instagram Start Feed Videos With Sound** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Start Media With Sound &amp; Auto-Scroll** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Start Reels With Sound** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Start Stories With Sound** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Stealth Active Status &amp; Online Ledger** | Suppresses outbound active-now presence heartbeats while recording passive local last-seen observations on-device. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Stealth DM Typing Blocker** | Suppresses outbound Direct Message typing activity indicators when active. [Toggle live in Aurora X0R] |
-| **Instagram Story Like Activity History** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Story Loop, Mentions &amp; Viewer Ledger** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Story Playback Scrub Seekbar** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Story Playback Speed Control** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Story Priority Queue &amp; Zoom-Safe Playback** | Pins VIP/close-friend accounts to the start of the Stories tray, filters muted stories, and keeps stories playing smoothly while pinch-zooming. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Story Progress Bar, Ring Size &amp; Layout Studio** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Story Viewer Change Alerts** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Strip Unused Manifest Permissions** | Removes unnecessary ad-ID, ad-services, and sensor permissions from AndroidManifest.xml at patch time for tighter privacy. |
 | **Instagram Suggested Posts &amp; Follow-Button Hider** | Hides 'Suggested for you' feed cards and distracting inline Follow/Subscribe buttons. [Toggle live in Aurora X0R] |
 | **Instagram Suppress Background Wake-Up Syncs** | Reduces idle battery drain by suppressing background sync wake-ups. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Suppress Build Expired Nag** | Suppresses build-expiration warning popups on older or patched builds. [Off by default, toggle live in Aurora Hub] |
-| **Instagram Suppress Snooze Warning Banner** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Swipe Left to Open Profile** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Swipe Through Saved Reels Feed** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Tablet Phone-Layout &amp; Persistent Bars** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Tap Feed Video to Pause** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Threads Cross-Promo Suppressor** | Hides Threads (Barcelona) cross-promotion badges, cards, and upsells across the feed. [Toggle live in Aurora X0R] |
 | **Instagram True Black OLED Surface** | Forces pure #000000 OLED window, status bar, and navigation bar chrome across Instagram. |
-| **Instagram Unlimited Local DM Chat Pinning** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Instagram Upload EXIF Stripper &amp; HDR Preservation** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Upload Instants From Gallery** | Allows selecting existing gallery photos and videos when posting Instants. [Off by default, toggle live in Aurora Hub] |
 | **Instagram VP9 Codec &amp; Playback Quality Lock** | Requests VP9 over AV1 on compatible devices, locks default streaming resolution, and enforces configurable mobile Data Saver caps. [Off by default, toggle live in Aurora Hub] |
-| **Instagram View Sent Follow Requests** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram Virtual GPS Location Spoofer** | Provides an offline coordinate preset &amp; custom latitude/longitude spoofer studio for Instagram location tagging without root or mock-location flags. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Watch &amp; Feed History Blocker** | Blocks outbound Reels watch-history, Feed view-history, and Blend visit telemetry pings at the Tigon request layer. [Off by default, toggle live in Aurora Hub] |
 | **Instagram Zero Advertising ID &amp; Telemetry Guard** | Neutralizes Google Advertising ID lookups inside Instagram for enhanced privacy hygiene. |
-| **Instagram Zoom Comment Photos Fullscreen** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
 | **Instagram custom app name** | Changes Instagram's launcher display name to a custom label. |
 
 ---
@@ -558,123 +396,60 @@
 
 <img src="https://publicmetadata.co.uk/com.locket.Locket" width="48" height="48" alt="">
 
-**Supported versions:** `2.5.2`
+**Supported versions:** `2.6.0`
 
 | Patch | Details |
 |---|---|
-| **120Hz Refresh Lock, Start Tab &amp; Mute Haptics** | Locks smooth 120Hz display refresh rate, sets your preferred initial startup tab, and optionally silences haptic vibrations.<br><sub>Options: Display refresh rate mode, Default start tab</sub> |
-| **24/7 Camera Overlays &amp; Endless Caption Studio** | Unlocks all camera overlays 24/7 with granular category filters, unlimited multi-line caption lengths, and quick caption templates.<br><sub>Options: Max caption lines, Max multiline caption length, Max single-line caption length</sub> |
-| **35mm Half-Frame Diptych &amp; 4-Shot Photobooth** | Composes Olympus Pen F 35mm half-frame side-by-side diptychs and live 4-shot burst photobooth film strips. |
-| **3D QR Friend Code, Groups Chat &amp; @Handles** | Unlocks 3D QR friend scanner, Groups chat &amp; Rollcall, displays @handles in friend lists, and adds cached @username lookup fallback. |
-| **9:16 Story Card &amp; Aesthetic Text Status Studio** | Generates share-ready 9:16 Instagram/TikTok Story Cards and minimalist gradient/clock Text-Only status moments. |
-| **AMOLED Night Dimmer for Home Widgets** | Gently dims bright white Home Screen Locket photos at night to prevent eye strain on OLED displays. |
-| **Accidental Pocket-Shutter Touch Lock** | Requires a deliberate touch confirmation when proximity or orientation indicates the phone is in a pocket. |
-| **Ad-Free History &amp; Zero-Telemetry Blocker** | Removes Nimbus history/feed ads and blocks AppsFlyer, Amplitude, Sentry, and Firebase analytics telemetry. |
-| **Adaptive Wi-Fi Video Autoplay Control** | Configures Wi-Fi-only or tap-to-play video autoplay and start-muted playback to save mobile data and battery. |
-| **Ambient Mood Aura Ring Overlays** | Frames your captured moment with a customizable pastel or neon mood aura ring before sending. |
-| **Analog 35mm Organic Film Grain Engine** | Synthesizes natural fine 35mm luminance grain onto captured moments for authentic analog film texture. |
-| **App icon studio (35 icons)** | [35 Icons] • Visual 35-Icon Launcher Picker (Gold, 3D Pastel, Neon, Waves, Flowers, Gems &amp; Year of the Horse) live inside Settings + prevents auto icon reset |
-| **Auto-Apply Apex Studio FX on Capture** | Automatically applies your active Apex Studio skin tone, Black Mist glow, and Polaroid frame right after capture. |
-| **Auto-Save Sent, VIP Friends &amp; Batch Exporter** | Auto-saves your sent moments and incoming VIP friends' moments, plus batch gallery exporter, HD avatar viewer/saver, offline chat transcripts, and account link export. |
-| **BeReal-Style Dual-Camera PiP Studio** | Captures simultaneous front-and-rear picture-in-picture moments with customizable corner placement, border style, scale, and lens swap. |
-| **Bilingual Caption Instant Translator** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Biometric App Lock &amp; Panic Privacy Blur** | Protects Locket &amp; chats with fail-closed biometric/PIN lock plus instant shake-to-lock panic screen blur. |
-| **Camera Film Styles &amp; Theme Studio** | Unlocks Locket's native camera theme gate and adds 6 curated film styles (Classic, 90s Disposable, CineStill, Pastel, Noir, Sunset). |
-| **Camera Roll Video Moment Uploader** | Expands the gallery picker to select MP4 videos up to 60 seconds and stages them cleanly into Locket's video upload flow. |
-| **Catch Up Recap Deck &amp; 24/7 Monthly Rewind** | Unlocks the Catch Up friend recap deck and keeps Monthly Rewind accessible 24/7 all month long. |
-| **CineStill 800T Halation &amp; Light Leak FX** | Applies analog CineStill 800T red halation bloom, vintage light leaks, grain, and chromatic RGB film effects. |
-| **Cinema Aspect-Ratio Viewfinder Masks** | Adds toggleable 2.39:1 Anamorphic, 16:9 Cinema, and 4:5 Portrait framing guides over the square camera preview. |
-| **Close-Friends Inner Circle Feed Filter** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Composition Grid, Horizon &amp; Outdoor HUD** | Overlays Rule-of-Thirds / Golden Ratio grids, haptic virtual horizon level, sensor telemetry, and high-contrast outdoor HUD. |
-| **Custom .cube 3D LUT Cinema Grading** | Imports and renders standard .cube 3D LUT cinema color grading files with adjustable intensity in real time. |
-| **Custom EXIF Camera Model Signature** | Writes a custom camera model tag (e.g. Leica M11, Fujifilm X100VI) into locally exported Locket photos. |
-| **Custom Friend Nickname Alias Display** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Custom Home Widget Corner Radius** | Adjusts the Home Screen Locket widget rounding cleanly between sharp 8dp cards and pill-soft 40dp frames. |
-| **Custom Image Widget Frame Uploader** | Lets you pick any custom PNG or JPG image from your gallery to wrap Locket moments and widget frames. |
-| **Custom Streak Counter Spoofer** | Overrides local streak configuration and dynamic streak badge counts with your chosen custom streak number. |
-| **Daily Creative Photo Prompt Spark** | Shows an optional daily bilingual creative photography prompt inside the Hub to inspire fresh moments. |
-| **EXIF &amp; GPS Photo Privacy Scrubber** | Automatically strips GPS coordinates and camera model EXIF metadata from outgoing moments before upload. |
-| **Exact Timestamps, Caption Copy &amp; Keep Awake** | Replaces vague relative times with exact clock/date timestamps, enables long-press caption copy, and keeps the screen awake while browsing. |
-| **Foldable Cover Screen &amp; Compact Viewfinder** | Adapts camera viewfinder spacing and control margins automatically for foldable cover screens, compact phones, and split-screen windows. |
-| **Forced-Update Skip &amp; Email Sign-In** | Skips forced version-wall prompts on patched builds and always shows the direct Email sign-in button on login. |
-| **Freehand Doodle &amp; Privacy Mosaic Editor** | Draws freehand ink annotations and pixelates sensitive faces, plates, or text with adjustable privacy mosaic blocks before sending. |
-| **Friend Birthday Countdown Ribbon** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Friend Mute, Retract Sent &amp; Secret Moment Vault** | Locally hides selected friends from feed, mutes per-friend alerts, unlocks retract/unsend on sent items, and adds offline moment search &amp; biometric vault. |
-| **Front-Camera Warm Ring-Light Fill** | Projects a soft peach-warm perimeter ring light around the front viewfinder for flattering low-light selfies. |
-| **GPU Video Filters &amp; Retro Stamp Sync** | Syncs your active GPU film filter, retro quartz date stamp, and no-crop aspect fit seamlessly onto recorded videos. |
-| **Gallery Still-Photo Upload &amp; Flash Swap** | Uploads existing still photos straight from your gallery with optional Flash-to-Gallery button swap and auto-shutter handoff. |
-| **Ghost Friends Radar &amp; Locket Wrapped Studio** | Tracks inactive friend activity offline, builds Locket Wrapped stats &amp; charts, and exports Polaroid 3x3 / 9:16 / 35mm Bestie Collage posters. |
-| **Global Custom .ttf/.otf Font Studio** | Applies 8 curated fonts or imported .ttf/.otf files, bold weight, and 85%–125% UI text scaling live across Locket Compose 2.2.3+ UI, widgets, and captions.<br><sub>Options: Default global app font, Crisp bold weight, UI text size scale (%)</sub> |
-| **Gold Accent Palette, AMOLED &amp; Backdrop Blur** | Live Native 2.2.3+ Jetpack Compose &amp; RN theming: 12 WCAG Gold/accent swatches + custom #HEX, true-black AMOLED + 10 curated dark backdrops, 5 card/chat surface styles, Android 12+ backdrop blur, and local self star badge.<br><sub>Options: Dark backdrop theme (or #RRGGBB), Card &amp; chat surface style, Gold &amp; brand accent color (or #RRGGBB)</sub> |
-| **Gradient &amp; Glass Caption Pill Studio** | Brings WebApp-style custom gradient, neon, and liquid-glass caption pills with emoji prefixes directly into Locket. |
-| **Hardware H.264 Boomerang &amp; Photo Reels** | Encodes smooth hardware H.264 boomerang loops and multi-photo kinetic slideshow reels ready to send directly to Locket. |
-| **Hide Upsells, Rollcall &amp; Streak Nudge Banners** | Declutters your feed by hiding Gold referral banners, Rollcall prompts, friend recommendation cards, and daily streak nudges. |
-| **High-Clarity Media &amp; 92% JPEG Upload** | Upgrades photo resolution, 92% JPEG clarity, 1080p video capture bitrate/duration, and forces clean JPEG encoding.<br><sub>Options: Photo upload size (px), Photo JPEG quality (%), Video recording resolution, +1 more</sub> |
-| **History Calendar Instant Date Jumper** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **History Emoji Reactions &amp; Custom Quick-React** | Restores history emoji reactions, preserves smooth reaction particle animations on Native 2.2.3+ &amp; RN, and lets you customize your pinned quick-react emoji bar.<br><sub>Options: Custom quick-react emojis</sub> |
-| **Hold-to-Torch LED &amp; Viewfinder Mic Mute** | Enables continuous hold-to-torch LED lighting on the camera icon plus a 1-tap microphone mute toggle during video capture. |
-| **Home Widget Clock &amp; Weather Mini-HUD** | Renders a compact time and temperature pill in the corner of your Home Screen Locket widget. |
-| **Home Widget Scheduler, Minimal &amp; VIP Slideshow** | Configures 1–720m widget sync interval with battery throttle, clean frameless minimal widget mode, and VIP home slideshow frames.<br><sub>Options: Widget sync interval (min), VIP Widget frame style</sub> |
-| **Instant Shutter &amp; Snapshot Fallback** | Cuts camera shutter latency, adds fast preview snapshot fallback on slow HAL devices, and prevents accidental double-shutter captures. |
-| **Integrity Attestation &amp; TLS Pinning Guard** | Provides App Check placeholder fallback on modified builds and optional OkHttp CertificatePinner bypass. |
-| **Interactive 0.5x–5x Zoom Bar &amp; Tap Stops** | Keeps the optical zoom pill always visible with hardware-clamped 0.5x–5x tap stops and a smooth interactive zoom picker.<br><sub>Options: Zoom tap stops</sub> |
-| **Interactive Sticker &amp; PNG Cutout Editor** | Places, drags, pinches, and rotates custom stickers and transparent PNG cutouts right on top of your Locket canvas. |
-| **Landscape Viewfinder &amp; Home Gallery Preview** | Unlocks smooth landscape camera orientation rotation and shows your latest camera-roll thumbnail directly on the home viewfinder. |
-| **Live Focus Peaking &amp; Sharpness Assist** | Highlights crisp in-focus edges in the camera viewfinder so close-up and night shots stay razor sharp. |
-| **Live Remote Config Flag Explorer** | Inspects and experiments with live Firebase Remote Config feature flags directly inside Locket Aurora Settings. |
-| **Live Viewfinder Pro Color Tone Lab** | Adjusts color temperature, contrast, saturation, film fade, and live LUT preview directly on the Locket camera pipeline. |
-| **Local Offline Camera Drafts Vault** | Saves unfinished photo/caption drafts locally with optional auto-archiving so you can polish and send them later. |
-| **Locket Core &amp; Aurora Hub** | Firebase Release Signature Compatibility + Aurora v5.1 Spatial Glass Hub (222+ languages, Dual When ON/OFF cards, 1-Tap Scenarios &amp; Undo, Safe Mode, Live Hook Health, Crash Flight Recorder &amp; Portable .kxprof Backup). |
-| **Locket Gold Suite &amp; Anytime Message Retract** | Unlocks Locket Gold entitlement locally and enables Undo Send for chat messages past the 24-hour window. |
-| **Locket Play Store update shield** | [Opt-In] • Sets manifest versionCode to Int.MAX_VALUE so Google Play never overwrites patched Locket while returning real versionCode in-app |
-| **Locket custom app name** | [Opt-In] • Changes Locket's home-screen launcher label (e.g. Locket Aurora / Locket Gold) without changing package ID<br><sub>Options: Launcher app name, Side-by-side clone package ID</sub> |
-| **Manual Kelvin White-Balance Tuner** | Fine-tunes camera warmth and coolness continuously from 2500K tungsten to 8500K crisp daylight. |
-| **Memories Calendar, Streak Guard &amp; Send Queue** | Browse saved moments on a visual Memories calendar with favorites, daily streak guard reminders, and a scheduled Locket send queue. |
-| **Moment Capture Timestamp Spoofer** | Lets you pin a custom HH:mm time or apply an hour offset to retro date stamps and time overlay badges. |
-| **Moment Recall Vault, Unsent Chat &amp; Screenshot** | Preserves cached deleted Moments and unsent chat messages locally, and clears FLAG_SECURE for screenshots. |
-| **Monthly Moment Archive Bundle Exporter** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Motion Photo Live-Video Extractor** | Detects Google/Samsung/Xiaomi Motion Photos picked from the gallery, extracts the embedded MP4 stream, and stages it as a video moment. |
-| **Native UI Polish &amp; Upload Size HUD** | Adds live JPEG/MP4 upload payload size HUD diagnostics and native UX polish toggles (QR tooltips, username suggestions, festive icon). |
-| **No-Crop Gallery Blur Fit &amp; Polaroid Frame** | Fits vertical and wide gallery photos cleanly inside square Locket frames with blurred backdrop padding or classic Polaroid borders. |
-| **On This Day Offline Memory Deck** | Surfaces saved Locket photos from this exact day in previous months or years offline in a scrollable memory deck. |
-| **One-Handed Reachability Shutter Shift** | Shifts the shutter and zoom bar comfortably toward the left or right thumb for effortless one-handed capture. |
-| **One-Tap Close-Friend Send Circles** | Saves named recipient circles locally so you can select close friends, partner, or family in a single tap. |
-| **One-Tap Social Story Cross-Share** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Optical 0.5x Fisheye, Bokeh &amp; Auto-HDR FX** | Simulates 0.5x fisheye wide-angle distortion, creamy optical lens bokeh, and balanced local Auto-HDR tone mapping. |
-| **Optical Lens Vignette &amp; Soft Edge Glow** | Applies subtle radial optical lens falloff and soft peripheral glow to draw focus toward the subject. |
-| **Per-Friend Custom Widget Border Palette** | Color-codes your Home Screen Locket widget border automatically based on which friend sent the latest moment. |
-| **Per-Friend Gallery Folder &amp; EXIF Organizer** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Pin Favorite Moments to Top of History** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Poll, Streak, Live Badges &amp; Music/Weather Spoofer** | Adds interactive Poll/Streak/Zodiac caption cards, live battery/love-days/music photo badges, custom Now-Playing Music &amp; 12-Zodiac spoofers, reliable Weather/Location spoofing, and offline caption/music history. |
-| **Private Only-Me Journal Posting Mode** | Adds a one-tap Only-Me privacy mode in Apex Studio to keep personal daily photo logs strictly private. |
-| **Pro Exposure EV, Focus Ring &amp; Night Boost** | Adds live viewfinder EV exposure slider, tap focus ring HUD, low-light night boost, smooth autofocus, and optical distortion correction. |
-| **Quiet-Hours Notification DND Scheduler** | Silences non-VIP Locket push chimes automatically during your configured night or study quiet hours. |
-| **Real-Time GPU Film Filters &amp; Recipe Book** | 15 real-time GPU iOS/film viewfinder filters, Fujifilm-style Film Recipe Book (8 curated looks + .kxfilm share codes), Pro-Mist glow, Leica frames, and Laplacian Best-Shot sharpness ranker.<br><sub>Options: Default live camera filter, Filter blend intensity (%)</sub> |
-| **Rear Camera Default &amp; Unmirrored Selfie** | Optionally launches directly onto the rear lens and unmirrors front-camera selfies so text reads naturally. |
-| **Recents Thumbnail &amp; Lockscreen Push Shield** | Blanks Locket previews in Android Recents and redacts sender/caption content on lockscreen push notifications. |
-| **Retro Film Date Stamp &amp; EXIF Signature** | Stamps authentic quartz film dates and real EXIF lens/focal-length/ISO camera signatures onto captured moments.<br><sub>Options: Date stamp style, Date stamp corner, Date stamp LED color</sub> |
-| **Selfie Screen Flash &amp; Viewfinder Brightness** | Adds a warm/cool soft-box front screen flash for low-light selfies and automatic viewfinder brightness boost. |
-| **Settings Contact &amp; PII Masker** | Masks personal email addresses and phone numbers in Settings and exported diagnostics so screenshots stay private. |
-| **Silent Shutter &amp; Mechanical Shutter Sounds** | Silences forced OEM shutter sounds or plays crisp mechanical film-camera shutter audio profiles (Leica / Nikon / Polaroid). |
-| **Smart Gallery Video Trimmer &amp; Compressor** | Trims long gallery videos up to 60 seconds and compresses them under Locket's 6 MiB upload budget automatically. |
-| **Smart Locket Storage Quota &amp; Auto-Cleaner** | Prunes stale temporary thumbnails older than 7 days automatically while strictly preserving login and Vaults. |
-| **Smart Quick-Fill Caption Chips** | Provides one-tap chips to insert Now Playing music, current time, battery level, or location/weather into captions. |
-| **Smart Widget Night &amp; Low-Battery Guard** | Pauses background widget refreshes during sleeping hours (00:00–06:00) or when battery drops below 15%. |
-| **Smooth Camera UI &amp; Photo Resolution Cap** | Boosts viewfinder UI frame smoothness and lets you cap high-megapixel camera captures for fast, crisp uploads. |
-| **Soft-Skin &amp; Portrait Glow Enhancer** | Applies an adjustable natural soft-skin smoothing and warm portrait lighting pass to captured Locket photos. |
-| **Split-Screen &amp; Freeform Multi-Window** | Enables Android split-screen, freeform, and foldable multi-window support across Locket activities. |
-| **Stealth Moment &amp; Chat Ghost Mode** | Views friends' Locket moments and direct chats discreetly with manual mark-as-seen control. |
-| **Synced Music Lyrics Photo Card** | Overlays live synced song lyrics onto captured Locket moments when Apple Music, Spotify, or YouTube Music is playing. |
-| **Thermal-Aware Long-Video Bitrate Shield** | Adapts 30s–60s video encoder bitrate automatically when device temperature rises to prevent frame drops. |
-| **VIP Close-Friends Quick-React Macros** | Experimental registration only. No runtime behavior or in-app switch is available in this build. |
-| **Video Slow-Mo, 2x Speed, BGM &amp; Voice FX** | Controls video export speed (slow-motion / 2x), mute audio export, fun Voice FX presets, and custom MP3/M4A background music mixing. |
-| **Vietnamese Viral &amp; Seasonal Caption Packs** | Adds curated caption presets, keeps holiday/seasonal overlays unlocked year-round, and includes the Vietnamese viral caption pack. |
-| **Volume-Key Zoom, Self-Timer &amp; Remote Shutter** | Binds hardware volume buttons to optical zoom or capture, adds a 1–60s self-timer, Bluetooth headset remote shutter, and shake gestures.<br><sub>Options: Volume rocker action, Default self-timer (s)</sub> |
-| **Watermark-Free Moment &amp; Clean Share Downloads** | Downloads any photo or MP4 video moment directly in full quality without Locket share watermarks. |
-| **Wi-Fi-Only Deferred HD Upload Guard** | Automatically steps down cellular upload bitrate on 4G/5G while preserving full HD quality over Wi-Fi. |
-| **Widget Privacy Blur, Quick Tiles &amp; Encrypted Backup** | Adds tap-to-shuffle &amp; privacy blur on home widgets, Quick Settings tiles, launcher shortcuts, and encrypted .zaxor backup. |
-| **Zero-Recrop Square Video Passthrough** | Preserves crisp square video quality without destructive double-recropping or aggressive re-compression. |
-| **iOS-Smooth History &amp; 120Hz FlashList Gallery** | Unlocks fluid iOS-style history scrolling, 120Hz FlashList grid rendering, and expanded 60-month history cache &amp; friend limits. |
+| **Locket 120Hz Refresh &amp; Awake Engine** | Locks preferred high display refresh rates, keeps the screen awake on camera, and optionally mutes haptics. |
+| **Locket AMOLED &amp; Glass Backdrop Studio** | Applies pure OLED black system bars, frosted glass surfaces, and custom gold/accent palettes. |
+| **Locket Ad-Free History &amp; Nimbus Shield** | Blocks Nimbus ad SDK initialization in Locket 2.6.0 so history and friend feeds remain ad-free. |
+| **Locket Analog Film Filters &amp; Grain Lab** | Adds curated analog film presets (Classic, CineStill, Pastel, Noir) and organic 35mm film grain. |
+| **Locket Aurora Control Hub** | Installs Firebase release signature compatibility, exclusive native Settings entry, dynamic launcher shortcut, Aurora v6.0 Hub (222+ languages &amp; .kxprof backup), and opt-in floating pill (default OFF).<br><sub>Options: Release Signing SHA-1</sub> |
+| **Locket Biometric &amp; PIN Vault Lock** | Locks Locket behind a local PIN gate when returning from background with panic blur protection. |
+| **Locket CameraX Zoom Stops &amp; Bar** | Adds customizable 0.5x–5x tap zoom stops and smooth CameraX zoom transitions. |
+| **Locket Catch-Up Deck &amp; Annual Rewind** | Unlocks Catch-Up recap decks, On This Day offline memories, and monthly/annual rewind summaries. |
+| **Locket Custom 3D LUT Color Grading** | Applies local .cube 3D LUT color grading profiles alongside Kelvin warmth and contrast tuning. |
+| **Locket Custom Launcher Label** | Changes Locket's home-screen launcher label at patch time.<br><sub>Options: Launcher label</sub> |
+| **Locket Custom Quick Emoji Reactions** | Customizes the quick-reaction emoji bar and preserves animated reaction bursts in history. |
+| **Locket Doodle Mosaic &amp; Sticker Studio** | Provides freehand doodle drawing, privacy mosaic blur brushes, and PNG sticker overlays. |
+| **Locket Dual-Lens PiP &amp; Photobooth Mode** | Combines dual-camera PiP layouts, 35mm half-frame diptychs, and 4-frame photobooth strips. |
+| **Locket EXIF &amp; GPS Metadata Scrubber** | Losslessly strips GPS coordinates, camera serials, and EXIF metadata before photo upload. |
+| **Locket Email Sign-In Unlocker** | Keeps direct Email sign-in visible alongside phone authentication on Locket login screens. |
+| **Locket Endless Captions &amp; 24/7 Overlays** | Removes local caption length ceilings and keeps weather, location, music, and mood overlays available anytime. |
+| **Locket Exact Timestamps &amp; Text Copy** | Shows exact HH:mm:ss capture timestamps on moments and enables copying any caption or bio text. |
+| **Locket Exposure EV &amp; Focus Ring HUD** | Exposes live exposure compensation controls, focus reticle feedback, and low-light boost. |
+| **Locket Forced-Update Bypass** | Skips mandatory version-wall prompts on patched Locket builds so updates never lock out the app. |
+| **Locket Friend Mute, Lookup &amp; Quiet DND** | Mutes per-friend streak nudges, schedules quiet-hours DND, and enhances @username lookup. |
+| **Locket Gallery Photo &amp; Video Importer** | Imports gallery photos, MP4 clips, and Motion Photo videos with optional no-crop framing. |
+| **Locket Global Custom Font Studio** | Applies custom .ttf/.otf typefaces and live font scaling across Locket screens. |
+| **Locket High-Clarity 92% JPEG Pipeline** | Raises capture photo clarity and preserves crisp 92% JPEG upload encoding. |
+| **Locket Instant Zero-Lag Shutter** | Reduces camera shutter response delay and guards against accidental double-taps. |
+| **Locket Landscape Capture &amp; Pocket Lock** | Allows landscape camera orientation and protects against accidental pocket shutter presses. |
+| **Locket Live Flag Lab** | Inspects and overrides local Remote Config flags live inside the Aurora Control Hub without re-patching. |
+| **Locket Local Gold &amp; Upsell Blocker** | Enables local Gold UI perks and celebrity star badge while hiding subscription upsell prompts. |
+| **Locket Minimal &amp; Privacy Blur Widget** | Adds privacy blur, AMOLED night dimming, and clean caption-free home-screen widgets. |
+| **Locket Moment Recall &amp; Deleted Vault** | Archives recalled moments and unsent chat messages locally so deleted memories stay viewable. |
+| **Locket Multi-Window &amp; Foldable Mode** | Enables Android split-screen, freeform windows, and compact foldable layouts across all Locket activities. |
+| **Locket Offline Camera Drafts Vault** | Stores unfinished camera drafts offline and queues scheduled sends locally. |
+| **Locket Play Store Update Shield** | Raises the APK versionCode so Google Play Store never auto-overwrites your patched Locket build. |
+| **Locket Quick Tile &amp; Shortcut Launcher** | Registers a Quick Settings tile and dynamic launcher shortcut for 1-tap Locket Aurora Hub access. |
+| **Locket Rear Lens Default &amp; True Selfie** | Defaults viewfinder startup to the rear camera and keeps front-camera selfies unmirrored. |
+| **Locket Recents Veil &amp; Push Privacy** | Applies FLAG_SECURE in Recent Apps and masks sender previews on lockscreen push notifications. |
+| **Locket Retro Date Stamp &amp; EXIF Badge** | Stamps vintage quartz film dates and optional camera model signatures onto captured moments. |
+| **Locket Screenshot Unblock &amp; PII Masker** | Allows screenshots cleanly and masks personal email and phone rows inside Settings. |
+| **Locket Seasonal &amp; Viral Caption Packs** | Provides quick-fill holiday, seasonal, and Vietnamese viral caption templates plus aesthetic story cards. |
+| **Locket Selfie Screen Fill Light** | Adds warm front-screen fill light for night selfies and boosts outdoor viewfinder brightness. |
+| **Locket Silent Capture &amp; Shutter Sounds** | Intercepts MediaActionSound shutter tones so captures stay silent or use subtle click profiles. |
+| **Locket Stealth Moment &amp; Chat Ghost** | Suppresses moment view and typing beacons and supports private Only-Me journal posting. |
+| **Locket TLS Pinning &amp; Integrity Guard** | Optionally bypasses OkHttp CertificatePinner and Play Integrity checks for local inspection. |
+| **Locket Torch Hold &amp; Viewfinder Mic Mute** | Keeps the rear LED torch on while framing and provides a quick microphone mute switch for video. |
+| **Locket Video Passthrough &amp; Audio FX** | Preserves square video streams without forced re-crop and adds slow-mo, 2x speed, and mute tools. |
+| **Locket Viewfinder Grid &amp; Horizon Level** | Overlays 3x3 / golden-ratio composition grids and a real-time tilt horizon indicator. |
+| **Locket Volume Shutter &amp; Self-Timer** | Maps hardware volume keys to shutter or zoom and adds 3s/5s/10s self-timer countdowns. |
+| **Locket Watermark-Free Clean Downloader** | Saves full-resolution moments, avatars, and VIP friend posts cleanly without watermarks. |
+| **Locket Wi-Fi Autoplay &amp; Storage Guard** | Defers heavy HD uploads/autoplay to Wi-Fi and provides 1-tap Coil 3 cache cleanup. |
+| **Locket Widget Refresh &amp; Battery Guard** | Throttles background home-widget refresh intervals and pauses refreshes during night/low-battery windows. |
+| **Locket Zero-Telemetry &amp; Sentry Blocker** | Disables AppsFlyer attribution, Sentry crash uploaders, and background analytics beacons. |
 
 ---
 
@@ -946,7 +721,7 @@
 | **Unlock Regional Catalog Languages** | Unlocks hidden regional audio and subtitle catalog tracks without requiring a VPN.<br><sub>Options: Default catalog locale</sub> |
 | **Watch-Time Binge Guard &amp; Sparkline** | Tracks local 7-day watch-time sparklines and provides gentle binge-session and bedtime pacer alerts.<br><sub>Options: Watch-time reminder interval</sub> |
 | **Zero-Telemetry &amp; Analytics Blocker** | Blocks Netflix telemetry beacons, AD_ID tracking, and background analytics.<br><sub>Options: Strip AD_ID &amp; Install Referrer permissions</sub> |
-| **libkxguard.so Native Launch Guard** | Widevine-L1-safe clean-room native tamper bypass and 16 KB BTI/PAC launch guard. |
+| **libkxguard.so Native Launch Guard** | Widevine-L1-safe native tamper bypass and 16 KB BTI/PAC launch guard. |
 
 ---
 
@@ -1051,7 +826,7 @@
 | **Suppress Player Upsells &amp; Block Video Ad Pre-Cache** | Turns off Now Playing promo badges, membership/paid-podcast banners, contextual upsells, and background video ad pre-caching — each toggleable inside Aurora Hub. |
 | **Suppress Spotify in-app promo modals** | Stops Spotify's in-app message platform (upsell/promo popups, banners, bottom sheets) from showing. |
 | **Track Notes, Podcast Bookmarks &amp; Anki Flashcards** | 100% offline vault inside Aurora Hub for track notes, timestamped podcast/audiobook bookmarks, and Anki-ready language study flashcards (.CSV). |
-| **True Black OLED Audio Surface** | Replaces Spotify's #121212 dark backgrounds with true black. |
+| **True Black OLED Audio Surface** | Replaces Spotify's dark grey base, elevated, drawer, settings, and sheet surfaces (#121212–#2a2a2a) with true OLED black (#000000). |
 | **Ultra-Lite Image Blocker &amp; Safe Cache Cleaner** | Combines Coil3 Data Saver image blocking with a 1-tap safe offline cache cleaner (keeps downloaded Premium music intact) — each toggleable inside Aurora Hub. |
 | **Unlock Library 20-pin capacity** | Lets Your Library show and accept more pinned items than Spotify's default limit. |
 | **Video, Lyrics &amp; Transcripts Hidden Lab** | Bundles 3 independent hidden media labs (Podcast Transcripts &amp; Video PiP, Music Videos &amp; Full-Length Switch, Multi-Language Lyrics/Stickers/Car Player) — each toggleable individually inside Aurora Hub. [Off by default] |

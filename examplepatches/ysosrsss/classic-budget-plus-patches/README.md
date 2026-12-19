@@ -2,7 +2,7 @@
 
 Classic Budget Plus brings more of the YNAB 4 desktop workflow to Android. Add transactions quickly, manage your budget and scheduled transactions, and open reports on your phone. Morphe Manager patches the original APK and installs **YNAB Plus** directly on Android, alongside the original app, without ADB.
 
-[Add to Morphe](https://morphe.software/add-source?github=ysosrsss/classic-budget-plus-patches) · [Download the v1.0.6 MPP](https://github.com/ysosrsss/classic-budget-plus-patches/releases/download/v1.0.6/classic-budget-plus-v1.0.6-production.mpp) · [Release notes](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6)
+[Add to Morphe](https://morphe.software/add-source?github=ysosrsss/classic-budget-plus-patches) · [Download the v1.0.7 MPP](https://github.com/ysosrsss/classic-budget-plus-patches/releases/download/v1.0.7/classic-budget-plus-v1.0.7-production.mpp) · [Release notes](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7)
 
 ## What it adds
 
@@ -60,7 +60,7 @@ Classic Budget Plus needs **Android 6.0 or newer**. Version 1.0.5 and earlier ne
 
 Use your own unmodified **YNAB Classic `3.4.1_classic`**, version code `27296`, package `com.youneedabudget.ynab.app.market`. The SHA-256 below identifies the exact original file used to build and test the patches.
 
-If you're looking for the file, search for `YNAB Classic 3.4.1_classic APK` and check the SHA-256 before patching.
+If you're looking for the file: a web search for the version name usually finds nothing, because YNAB Classic is no longer on Google Play. Look instead on an APK archive site that keeps older versions of apps: search there for **YNAB** or the package name `com.youneedabudget.ynab.app.market` (not `com.youneedabudget.evergreen.app`, which is the current YNAB), open its list of older versions and pick `3.4.1_classic`. Take the plain APK, not an XAPK or a bundle, and check the SHA-256 before patching: a file with any other hash is not the file the patches were built and tested on.
 
 ```text
 d49148b7c9501526c40890599d4ec4b5aad2bf57c0bd949d4649255c17f87772
@@ -79,7 +79,7 @@ Morphe Manager is the Android app that applies the `.mpp` patches to your origin
 
 ### Update an existing installation
 
-If Morphe still shows an older version, download the MPP above and use **Sources → Update** on the local Classic Budget Plus source, or add it as a local source. Apply its recommended patches to the original APK and install over your existing **YNAB Plus** using the same signing key. The updated app shows **Plus settings · 1.0.6** in its header. [Source management in Morphe](https://github.com/MorpheApp/morphe-manager/blob/v2.5.0/docs/patch-sources.md#local)
+If Morphe still shows an older version, download the MPP above and use **Sources → Update** on the local Classic Budget Plus source, or add it as a local source. Apply its recommended patches to the original APK and install over your existing **YNAB Plus** using the same signing key. The updated app shows **Plus settings · 1.0.7** in its header. [Source management in Morphe](https://github.com/MorpheApp/morphe-manager/blob/v2.5.0/docs/patch-sources.md#local)
 
 ### Choose a Dropbox folder
 
@@ -89,7 +89,7 @@ The **Sync: Koofr, WebDAV and Syncthing folder** and **Recover a device letter (
 
 ## Testing and feedback
 
-Each release is checked on Android emulators with all patches on, including an in-place update on an isolated copy of a real budget; v1.0.6 also on Android 6.0. The full path from the phone to YNAB 4 for Windows (transactions, deletions, budget amounts, notes and categories through a test Dropbox folder to a budget copy, with the desktop file matching) was last checked for v1.0.5. Back up your budget, and try new features on a separate budget copy first.
+Each release is checked on Android emulators with all patches on, including an in-place update on an isolated copy of a real budget; v1.0.7 also on Android 6.0. The full path from the phone to YNAB 4 for Windows (transactions, deletions, budget amounts, notes and categories through a test Dropbox folder to a budget copy, with the desktop file matching) was last checked for v1.0.5. Back up your budget, and try new features on a separate budget copy first.
 
 Built with help from Codex and Claude Code.
 

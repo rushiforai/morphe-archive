@@ -7,18 +7,20 @@
         pwsh -NoProfile -File scripts/phone.ps1 dump    <handle file> [text to look for]
         pwsh -NoProfile -File scripts/phone.ps1 release <handle file>
 
-    lease creates <lease folder>\<serial>.json only when nobody holds it (CreateNew, so never over another lease,
-    expired or not) and writes the serial and a fresh token to the handle file every later call names. Keep the
-    handle somewhere only you use, so two people or sessions never drive a phone through one lease.
+    lease creates <lease folder>\<serial>.json only when nobody holds it (a move that never replaces, so never over
+    another lease, expired or not) and writes the serial and a fresh token to the handle file every later call names.
+    Keep the handle somewhere only you use, so two people or sessions never drive a phone through one lease.
 
-    Every adb and dump call checks the lease still carries the handle's token, then renews it for 30 minutes. A tap,
-    swipe or key also runs walk-app.ps1's touch check first: anything in front other than Messenger or a permission
-    prompt stops it. The power and sleep keys are refused, since the phones wake with KEYCODE_WAKEUP and are never
-    put to sleep.
+    Every adb and dump call checks the lease still carries the handle's token, then renews it for 30 minutes, written
+    whole and moved into place so nobody reads half a lease. A tap, swipe or key also runs walk-app.ps1's touch check
+    first: anything in front other than Messenger or a permission prompt stops it. The power and sleep keys are
+    refused, since the phones wake with KEYCODE_WAKEUP and are never put to sleep, and so is a shell line that names
+    input along with ; & | a backtick, $( or a line break, which would get a tap past the check.
 
     dump deletes the old XML on both ends first, so a failed dump never hands back the screen before, then prints
     every focused window, whether the keyboard is up, and one line per labeled node: text | description | id |
-    bounds, with C for clickable and ON for checked. A dump is only good until the next scroll, sheet or Back.
+    bounds, with C for clickable and ON for checked. The pulled XML is deleted once read. A dump is only good until
+    the next scroll, sheet or Back.
 
     release deletes the lease and the handle once the token checks out. Release before any build or wait.
 
@@ -90,13 +92,27 @@ function Read-PhoneHandle([string]$HandlePath) {
     }
 }
 
+function Write-PhoneLeaseFile([string]$LeaseFile, [string]$Text, [bool]$Replace) {
+    # Written whole beside the lease, then moved over it, so another reader never sees a half-written lease and a
+    # failed write leaves the old one. Without -Replace the move fails when a lease exists, so nobody's is replaced.
+    $temp = "$LeaseFile.$([guid]::NewGuid().ToString('N')).tmp"
+    try {
+        [IO.File]::WriteAllText($temp, $Text, [Text.UTF8Encoding]::new($false))
+        [IO.File]::Move($temp, $LeaseFile, $Replace)
+    } finally {
+        if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+    }
+}
+
 function Assert-PhoneLease($Handle) {
-    if ((Read-PhoneLeaseToken $Handle.Lease) -cne $Handle.Token) {
+    # One read for the token and the renewal, so the lease renewed is the one whose token was checked.
+    $text = try { [IO.File]::ReadAllText($Handle.Lease) } catch { '' }
+    $token = if ($text -cmatch '"ownershipToken"\s*:\s*"([^"]+)"') { $Matches[1] } else { '' }
+    if ($token -cne $Handle.Token) {
         throw "BUSY: the lease on $($Handle.Serial) isn't this handle's any more. Nothing was sent."
     }
     $expires = [DateTime]::UtcNow.AddMinutes($PhoneLeaseMinutes).ToString('o')
-    $text = [IO.File]::ReadAllText($Handle.Lease)
-    [IO.File]::WriteAllText($Handle.Lease, ($text -creplace '"expiresUtc"\s*:\s*"[^"]*"', "`"expiresUtc`": `"$expires`""))
+    Write-PhoneLeaseFile $Handle.Lease ($text -creplace '"expiresUtc"\s*:\s*"[^"]*"', "`"expiresUtc`": `"$expires`"") $true
 }
 
 function Get-PhoneWords([string[]]$Arguments) {
@@ -112,9 +128,20 @@ function Test-PhoneRefusedKey([string[]]$Words) {
     return @($Words[($at + 1)..($Words.Count - 1)] | Where-Object { $_ -cmatch $PhoneRefusedKey }).Count -gt 0
 }
 
+function Test-PhoneChainedInput([string[]]$Arguments) {
+    # The touch check judges one input command. Chained after another command, or built by a substitution, a tap
+    # or key would skip it (input keyevent KEYCODE_WAKEUP; input tap ...), so a shell line naming input can't chain.
+    if ($Arguments.Count -lt 2 -or $Arguments[0] -cne 'shell') { return $false }
+    $command = $Arguments[1..($Arguments.Count - 1)] -join ' '
+    return $command -cmatch '(?<![\w.-])input(?![\w.-])' -and $command -cmatch '[;&|`\r\n]|\$\('
+}
+
 function Invoke-PhoneAdb($Handle, [string[]]$Arguments) {
     $words = Get-PhoneWords $Arguments
     if (Test-PhoneRefusedKey $words) { throw 'Refused: the phones wake with KEYCODE_WAKEUP and never get the power or sleep key.' }
+    if (Test-PhoneChainedInput $Arguments) {
+        throw 'Refused: a shell line that names input runs alone, with no ; & | backtick, $( or line break, so the touch check sees it. Nothing was sent.'
+    }
     Assert-PhoneLease $Handle
     $phonePackage = Get-PhoneSetting 'HUSHMESSENGER_PHONE_PACKAGE'
     if (-not $phonePackage) { $phonePackage = 'com.facebook.orca' }
@@ -149,13 +176,12 @@ function Invoke-PhoneLease([string]$PhoneSerial, [string]$HandlePath, [string]$P
         acquiredUtc = $now.ToString('o'); expiresUtc = $now.AddMinutes($PhoneLeaseMinutes).ToString('o')
         purpose = $(if ($Purpose) { $Purpose } else { 'quick device check' })
     }
-    try { $stream = [IO.File]::Open($leaseFile, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None) }
-    catch { throw "BUSY: $PhoneSerial is leased ($leaseFile). Nothing was taken." }
-    try {
-        $bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $record))
-        $stream.Write($bytes, 0, $bytes.Length)
-    } finally {
-        $stream.Dispose()
+    if (Test-Path -LiteralPath $leaseFile) { throw "BUSY: $PhoneSerial is leased ($leaseFile). Nothing was taken." }
+    # A move that never replaces: if someone leased the phone since the check above, theirs stays and this one fails.
+    try { Write-PhoneLeaseFile $leaseFile (ConvertTo-Json -InputObject $record) $false }
+    catch {
+        if (Test-Path -LiteralPath $leaseFile) { throw "BUSY: $PhoneSerial is leased ($leaseFile). Nothing was taken." }
+        throw
     }
     [IO.File]::WriteAllText($handleFile, (ConvertTo-Json -InputObject ([ordered]@{ serial = $PhoneSerial; token = $token }) -Compress))
     $handle = Read-PhoneHandle $handleFile
@@ -182,9 +208,11 @@ function Invoke-PhoneDump($Handle, [string]$Needle) {
     $keyboard = (Invoke-PhoneAdb $Handle @('shell', 'dumpsys input_method | grep -m1 mInputShown')).Lines -join ' '
     if ($keyboard -cmatch 'mInputShown=true') { 'keyboard: up, so rows under it still list but a tap there lands on the keys' }
     if (-not (Test-Path -LiteralPath $local) -or (Get-Item -LiteralPath $local).Length -eq 0) {
+        if (Test-Path -LiteralPath $local) { [IO.File]::Delete($local) }
         throw "NO DUMP: uiautomator couldn't read the screen (a playing video or a blinking cursor stops it). Nothing older was used."
     }
-    $tree = [xml][IO.File]::ReadAllText($local)
+    # Read, then gone, so no copy of the screen is left beside the handle.
+    try { $tree = [xml][IO.File]::ReadAllText($local) } finally { [IO.File]::Delete($local) }
     foreach ($node in $tree.SelectNodes('//node')) {
         $text = $node.GetAttribute('text')
         $desc = $node.GetAttribute('content-desc')

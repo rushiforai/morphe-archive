@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.patches.zalo
 
@@ -191,7 +187,7 @@ internal val enhanceVideoCallsPatch = patch {
             registerTouched(PatchId.ENHANCE_VIDEO_CALLS, match.method)
         }
 
-        // Hook WebRTC GlShader (<init>, useProgram, release) for clean-room GPU Video Call Beauty Studio.
+        // Hook WebRTC GlShader (<init>, useProgram, release) for GPU Video Call Beauty Studio.
         check(WebRtcGlShaderInitFingerprint.matchAll(1..1).size == 1)
         check(WebRtcGlShaderUseProgramFingerprint.matchAll(1..1).size == 1)
         check(WebRtcGlShaderReleaseFingerprint.matchAll(1..1).size == 1)

@@ -321,6 +321,7 @@ try {
         restore = @('PHONE1')
         models = [pscustomobject]@{ PHONE1 = 'SM-TEST'; EMU1 = 'sdk_test' }
         threads = [pscustomobject]@{ PHONE1 = '100000000000001'; EMU1 = '100000000000002' }
+        users = [pscustomobject]@{ EMU1 = '10' }
         keys = [pscustomobject]@{ default = [pscustomobject]@{ Keystore = 'walk.keystore'; KeyAlias = 'Morphe'; KeystorePassword = '' } }
     } }
     $walkLeases = Join-Path $work 'leases'
@@ -330,6 +331,7 @@ try {
         -FixtureCodes $walkFixtureCodes -ReadInstalledCode { param($candidate, $model) '346817024' }
     Assert-WalkApp ($leftBehind.Serial -ceq 'EMU1' -and -not $leftBehind.Restore) `
         "A walk-list device with no restore choice on an older build should be walked, not passed over (got $($leftBehind.Serial))."
+    Assert-WalkApp ($leftBehind.User -ceq '10') "The walk list's users entry should name the Android user the device is walked as (got '$($leftBehind.User)')."
     Assert-WalkApp (@($leftBehind.Skipped).Count -eq 1 -and $leftBehind.Skipped[0] -like 'PHONE1 has Messenger build 346817024*goes back on*') `
         "A restore device on an older build should be passed over, saying why: $($leftBehind.Skipped -join ' | ')"
     $aheadRefusal = try {

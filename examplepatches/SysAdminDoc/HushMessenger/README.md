@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.33.0"><img src="https://img.shields.io/badge/version-0.33.0-0084FF" alt="Version 0.33.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/platform-Android%209%2B%20arm64%20%7C%20armv7-3DDC84" alt="Platform Android 9 or newer, arm64 and armv7">
+  <img src="https://img.shields.io/badge/platform-Android%209%2B%20arm64-3DDC84" alt="Platform Android 9 or newer, arm64">
   <img src="https://img.shields.io/badge/Messenger-590.0.0.61.199-0084FF" alt="Messenger 590.0.0.61.199">
 </p>
 
@@ -152,11 +152,9 @@ python scripts/check_install.py --apk .\messenger-signed.apk --stock-apk .\messe
 
 ## Build from source
 
-You need JDK 21, Android SDK 36 and GitHub Packages credentials for the Morphe Gradle plugin, either in `GITHUB_ACTOR` and `GITHUB_TOKEN` as below or as `gpr.user` and `gpr.key` in your own gradle.properties. Set `ANDROID_HOME` to your SDK directory.
+You need JDK 21 and Android SDK 36, with `ANDROID_HOME` set to your SDK directory. You don't need a GitHub token. The Morphe Gradle plugin, the patcher and everything else the build pulls in come from public repositories (the Gradle Plugin Portal, Maven Central, Google and JitPack).
 
 ```powershell
-$env:GITHUB_ACTOR = gh api user --jq .login
-$env:GITHUB_TOKEN = gh auth token
 .\gradlew.bat :patches:clean :extensions:messenger:clean :patches:test :patches:check :extensions:messenger:testDebugUnitTest :extensions:messenger:lintRelease :patches:buildAndroid --no-daemon
 python -m unittest discover -s scripts/tests -v
 ```

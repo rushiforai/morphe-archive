@@ -62,7 +62,7 @@ public final class OfflineStreamBrowse {
 
             OfflineSourceStore.Source source = byId.get(row.sourceId());
             sources.add(new Source(row.sourceId(), row.title(), row.availableCount(), row.coverVideoId(),
-                    source.videoIds().size(), source.kind() == OfflineSourceStore.Kind.ALBUM,
+                    PlaylistPage.availableCount(source.videoIds()), source.kind() == OfflineSourceStore.Kind.ALBUM,
                     OfflineBrowsePages.sourceOf(row.sourceId())));
         }
         List<OfflineWatchNext.Item> songs = OfflineReplay.queueOf(SONGS);

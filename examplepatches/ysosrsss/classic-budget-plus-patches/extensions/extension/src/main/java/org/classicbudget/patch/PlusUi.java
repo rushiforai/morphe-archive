@@ -231,6 +231,39 @@ final class PlusUi {
         return b;
     }
 
+    /**
+     * The Plus look for a button made elsewhere (a plain Android button looked grey and boxy next to Plus cards):
+     * filled for the main action, outlined for the others, dimmed when disabled. Sizes and layout stay the caller's.
+     */
+    static Button style(Button b, boolean main) {
+        Context c = b.getContext();
+        boolean dark = AddonTheme.dark(c);
+        int inset = dp(c, 4);
+        GradientDrawable on = new GradientDrawable(), off = new GradientDrawable();
+        on.setCornerRadius(dp(c, 10));
+        off.setCornerRadius(dp(c, 10));
+        if (main) {
+            on.setColor(dark ? 0xFF2D6E7E : BAR);
+            off.setColor(dark ? 0xFF33413F : 0xFFDCE3E2);
+        } else {
+            on.setColor(0x00000000);
+            on.setStroke(dp(c, 1), dark ? 0xFF4F6B68 : 0xFFC9D6D4);
+            off.setColor(0x00000000);
+            off.setStroke(dp(c, 1), dark ? 0xFF3A4745 : 0xFFE3E8E7);
+        }
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{-android.R.attr.state_enabled}, new android.graphics.drawable.InsetDrawable(off, 0, inset, 0, inset));
+        states.addState(new int[]{}, new android.graphics.drawable.InsetDrawable(on, 0, inset, 0, inset));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(dark ? 0x33FFFFFF : 0x22000000), states, null));
+        b.setTextColor(new android.content.res.ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}},
+            new int[]{secondary(c), main ? 0xFFFFFFFF : AddonTheme.actionColor(c)}));
+        b.setAllCaps(false);
+        b.setStateListAnimator(null);
+        b.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
+        return b;
+    }
+
     static LinearLayout.LayoutParams buttonParams(Context context) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(context, 48));
         params.topMargin = dp(context, 8);

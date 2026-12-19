@@ -1,0 +1,360 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Do not require telephony hardware (optional)",
+      "description": "Sets android:required=\"false\" on <uses-feature android:name=\"android.hardware.telephony\" /> when it is declared.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.dialer",
+          "name": "Google Phone",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "251.0.1043207106-publicbeta-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Public beta downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "249.0.1032220020-publicbeta-pixel2026",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": "Experimental public beta for Pixel 2026 devices"
+            },
+            {
+              "version": "248.0.1033038984-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "248.0.1022333004",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Standard APK"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Handle rejected DroidGuard connection (clone crash fix)",
+      "description": "Reports a rejected DroidGuard broker connection as DEVELOPER_ERROR instead of crashing a renamed clone.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.dialer",
+          "name": "Google Phone",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "251.0.1043207106-publicbeta-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Public beta downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "249.0.1032220020-publicbeta-pixel2026",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": "Experimental public beta for Pixel 2026 devices"
+            },
+            {
+              "version": "248.0.1033038984-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "248.0.1022333004",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Standard APK"
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.dialer.morphe",
+          "name": "Google Phone (Morphe clone)",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Incoming call speed and delay reduction",
+      "description": "Bounds non-critical caller ID, spam, photo, remote flag and DroidGuard waits and caps hardcoded incoming-call delays at 50 ms where identifiable.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.dialer",
+          "name": "Google Phone",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "251.0.1043207106-publicbeta-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Public beta downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "249.0.1032220020-publicbeta-pixel2026",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": "Experimental public beta for Pixel 2026 devices"
+            },
+            {
+              "version": "248.0.1033038984-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "248.0.1022333004",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Standard APK"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material 3 in-call buttons and end-call press effect",
+      "description": "Adds safe ripple, pressed state and touch-target styling to in-call and end-call buttons, with optional pressed scale feedback.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.dialer",
+          "name": "Google Phone",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "251.0.1043207106-publicbeta-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Public beta downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "249.0.1032220020-publicbeta-pixel2026",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": "Experimental public beta for Pixel 2026 devices"
+            },
+            {
+              "version": "248.0.1033038984-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "248.0.1022333004",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Standard APK"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Optional ShizuCallRecorder gate + redirect (experimental)",
+      "description": "Enables Google Phone's existing manual recording gate and redirects the manual Record action to ShizuCallRecorder when a unique call site is found.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.dialer",
+          "name": "Google Phone",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "251.0.1043207106-publicbeta-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Public beta downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "249.0.1032220020-publicbeta-pixel2026",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": "Experimental public beta for Pixel 2026 devices"
+            },
+            {
+              "version": "248.0.1033038984-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "248.0.1022333004",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Standard APK"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Performance and UI smoothness",
+      "description": "Skips non-critical blur work, halves animation scales and durations without setting them to zero, and avoids blocking contact sync on startup.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.dialer",
+          "name": "Google Phone",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "251.0.1043207106-publicbeta-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Public beta downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "249.0.1032220020-publicbeta-pixel2026",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": "Experimental public beta for Pixel 2026 devices"
+            },
+            {
+              "version": "248.0.1033038984-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "248.0.1022333004",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Standard APK"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove dialer support library declaration (optional)",
+      "description": "Removes <uses-library android:name=\"com.google.android.dialer.support\" /> from the manifest when it is present.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.dialer",
+          "name": "Google Phone",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "251.0.1043207106-publicbeta-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Public beta downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "249.0.1032220020-publicbeta-pixel2026",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": "Experimental public beta for Pixel 2026 devices"
+            },
+            {
+              "version": "248.0.1033038984-downloadable",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Downloadable APK for non-Pixel devices"
+            },
+            {
+              "version": "248.0.1022333004",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Standard APK"
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

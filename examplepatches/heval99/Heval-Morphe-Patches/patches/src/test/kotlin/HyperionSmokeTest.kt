@@ -77,7 +77,7 @@ class HyperionSmokeTest {
     }
 
     @Test
-    fun `Enable Premium keeps the premium flow true`() {
+    fun `Enable Premium keeps the premium flow true and Disable telemetry turns Firebase off`() {
         val root = repoRoot()
         val apk = File(root, "apks/hyperion/base.apk")
 
@@ -89,8 +89,8 @@ class HyperionSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.2.20",
-            patchNames = setOf("Enable Premium"),
+            version = "2.2.22",
+            patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -164,5 +164,11 @@ class HyperionSmokeTest {
                 "App.onCreate does not load 1 into v$register before Boolean.valueOf; found ${const?.opcode}"
             )
         }
+
+        // 4. Disable telemetry: Analytics reads (deactivated TRUE, ad ID FALSE, on each read's own
+        // result register), the Crashlytics arbiter getter (the only synchronized ()Z of the class
+        // whose constructor holds the key; the log line is stripped in this build) and the Sessions
+        // override. No Performance.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = false)
     }
 }

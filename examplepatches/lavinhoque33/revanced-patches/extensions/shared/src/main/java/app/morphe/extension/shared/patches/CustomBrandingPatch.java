@@ -19,6 +19,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
@@ -695,25 +696,29 @@ public final class CustomBrandingPatch {
         return context == null ? original : getHeaderDrawable(context, originalAttribute, original);
     }
 
-    /** Returns the selected YouTube Music header while preserving the stock resource as fallback. */
+    /** Replaces only Music wordmarks and the Ringo3 icon-only toolbar logo. */
     public static int getMusicHeaderDrawableId(int original) {
-        try {
-            Context context = Utils.getContext();
-            if (context == null) return original;
+        Context context = Utils.getContext();
+        if (context == null || original == 0) return original;
 
-            String selectedIcon = SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get();
-            if ("original".equals(selectedIcon) || "youtube_music".equals(selectedIcon)) {
-                int stock = ResourceUtils.getIdentifier(
-                        "action_bar_logo", ResourceType.DRAWABLE, context);
-                return stock == 0 ? original : stock;
+        try {
+            String originalName = context.getResources().getResourceEntryName(original);
+            boolean iconOnly = "action_bar_logo_ringo3".equals(originalName);
+            if (!iconOnly && !"action_bar_logo_ringo2".equals(originalName)
+                    && !"action_bar_logo".equals(originalName)) {
+                return original;
             }
 
-            int identifier = ResourceUtils.getIdentifier(
-                    HEADER_RESOURCE_PREFIX + selectedIcon + "_action_bar_logo",
-                    ResourceType.DRAWABLE,
-                    context);
-            return identifier == 0 ? original : identifier;
-        } catch (Exception ignored) {
+            String selectedIcon = SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get();
+            int header = ResourceUtils.getIdentifier(
+                    HEADER_RESOURCE_PREFIX + selectedIcon + "_action_bar_logo", ResourceType.DRAWABLE, context);
+            if (header != 0) return header;
+
+            int wordmark = iconOnly
+                    ? ResourceUtils.getIdentifier("action_bar_logo_ringo2", ResourceType.DRAWABLE, context)
+                    : original;
+            return wordmark == 0 ? original : wordmark;
+        } catch (Resources.NotFoundException ignored) {
             return original;
         }
     }

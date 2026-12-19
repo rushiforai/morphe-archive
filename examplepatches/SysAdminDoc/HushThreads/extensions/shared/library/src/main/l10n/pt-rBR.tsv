@@ -473,3 +473,10 @@ Videos stop at the end instead of starting over.	Os vídeos param no fim em vez 
 Notification setup fix	Correção da configuração de notificações
 Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	O jeito antigo do Threads de se registrar para notificações podia travar no Android 12 e versões mais novas. Esta correção evita isso.
 the notification setup fix	a correção da configuração de notificações
+# context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
+Interest prompts in your feed	Perguntas de interesse no seu feed
+Full size photos in your feed	Fotos em tamanho original no seu feed
+Swiping from your feed into Search	Deslizar do seu feed para a pesquisa
+# context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
+Copy text, post times and post buttons	Copiar texto, horário e botões das publicações
+Copy text and the buttons on posts	Copiar texto e os botões das publicações

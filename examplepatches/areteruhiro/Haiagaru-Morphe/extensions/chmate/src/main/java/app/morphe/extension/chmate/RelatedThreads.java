@@ -20,8 +20,9 @@ public final class RelatedThreads {
     private RelatedThreads(){}
     public static void addSettings(android.widget.LinearLayout root,Activity a){
         android.widget.Switch s=new android.widget.Switch(a);s.setText("エッヂの次スレ検索に関連スレ候補も表示");
-        s.setChecked(a.getSharedPreferences(PREFS,0).getBoolean(KEY,false));root.addView(s);
-        s.setOnCheckedChangeListener((v,on)->a.getSharedPreferences(PREFS,0).edit().putBoolean(KEY,on).apply());
+        s.setChecked(a.getSharedPreferences(PREFS,0).getBoolean(KEY,false));
+        SettingsProfiles.markExternalSetting(s,"row.relatedThreads.enabled",s.isChecked(),false,false,false);root.addView(s);
+        s.setOnCheckedChangeListener((v,on)->{a.getSharedPreferences(PREFS,0).edit().putBoolean(KEY,on).apply();SettingsProfiles.observeRowValue("row.relatedThreads.enabled",on);});
         TextView note=new TextView(a);note.setText("次スレ検索を開くと、同じ板・7日以内に作成された新しいスレから、共通語を含む候補も探します。板一覧から元スレが消えている場合は「関連・次スレ候補」と表示します。候補は推測で、自動移動しません。");note.setTextSize(13);root.addView(note);
     }
     public static void onSearch(Object fragment){

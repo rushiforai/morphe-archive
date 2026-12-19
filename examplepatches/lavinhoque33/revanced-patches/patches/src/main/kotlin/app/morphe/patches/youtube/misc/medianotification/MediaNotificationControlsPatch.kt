@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3332
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.patches.youtube.misc.medianotification
@@ -21,10 +21,13 @@ import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.MEDIA_NOTIFICATION_CONTROLS
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
-import app.morphe.util.indexOfFirstInstructionOrThrow
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val EXTENSION_CLASS = "$PATCHES_PATH/MediaNotificationControlsPatch;"
 
@@ -102,22 +105,27 @@ private fun seekInsteadOfSkip(
     val skipMethod = skipFingerprint.method
     val seekMethod = seekFingerprint.match(skipFingerprint.classDef).originalMethod
 
-    // The player callback seeks a fixed amount. Use the seek length setting instead.
-    MediaSessionSeekRelativeFingerprint(
-        skipFingerprint.classDef.superclass!!,
-        seekMethod.name
-    ).method.apply {
-        val index = indexOfFirstInstructionOrThrow { this is WideLiteralInstruction }
-        val register = getInstruction<OneRegisterInstruction>(index).registerA
+    // Newer versions seek in the media session callback as well as in the delegated player callback.
+    MediaSessionSeekRelativeFingerprint(skipFingerprint.classDef.superclass!!, seekMethod.name)
+        .matchAll()
+        .forEach { match ->
+            match.method.apply {
+                val instructions = implementation!!.instructions
+                for (index in instructions.lastIndex - 1 downTo 0) {
+                    val amount = instructions[index]
+                    if (!isSeekAmount(amount, instructions[index + 1])) continue
 
-        addInstructions(
-            index + 1,
-            """
-                invoke-static { v$register, v${register + 1} }, $EXTENSION_CLASS->getSeekLength(J)J
-                move-result-wide v$register
-            """
-        )
-    }
+                    val register = (amount as OneRegisterInstruction).registerA
+                    addInstructions(
+                        index + 1,
+                        """
+                            invoke-static/range { v$register .. v${register + 1} }, $EXTENSION_CLASS->getSeekLength(J)J
+                            move-result-wide v$register
+                        """
+                    )
+                }
+            }
+        }
 
     skipMethod.addInstructionsWithLabels(
         0,
@@ -131,4 +139,26 @@ private fun seekInsteadOfSkip(
             nop
         """
     )
+}
+
+/**
+ * The seek call consumes the constant as its first argument. Flag lookups also load a long but return boolean.
+ */
+private fun isSeekAmount(amount: Instruction, call: Instruction): Boolean {
+    when (amount.opcode) {
+        Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE, Opcode.CONST_WIDE_HIGH16 -> Unit
+        else -> return false
+    }
+
+    if (call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return false
+
+    val target = (call as ReferenceInstruction).reference as MethodReference
+    if (target.returnType != "V" || target.parameterTypes.firstOrNull() != "J") return false
+
+    val register = (amount as OneRegisterInstruction).registerA
+    return when (call) {
+        is FiveRegisterInstruction -> call.registerD == register && call.registerE == register + 1
+        is RegisterRangeInstruction -> call.startRegister + 1 == register
+        else -> false
+    }
 }

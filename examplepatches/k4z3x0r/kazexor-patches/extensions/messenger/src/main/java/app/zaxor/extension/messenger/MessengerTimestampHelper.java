@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.messenger;
 
@@ -21,7 +17,7 @@ import java.util.Map;
 import java.util.TimeZone;
 
 /**
- * Clean-room exact-second ({@code HH:mm:ss}) and per-contact timezone formatter for Messenger X0R.
+ * exact-second ({@code HH:mm:ss}) and per-contact timezone formatter for Messenger X0R.
  *
  * <p>Formats exact message sent timestamps and recall timestamps down to the second, supporting
  * both device local timezone and configurable per-thread (contact) or global timezone offsets.

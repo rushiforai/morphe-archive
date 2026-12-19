@@ -42,12 +42,16 @@ val unlockPlusPatch = bytecodePatch(
             .getReference<FieldReference>()
             ?: throw PatchException("Premium status field not found")
 
-        // Force the flag to true right before the activity UI is updated,
-        // covering both fresh purchases and the cached premium path.
+        // The UI callback is an obfuscated void method that takes the new
+        // premium state as its only argument. Its name changes between builds,
+        // so match the signature instead.
+        // Force the flag to true right before the call, covering both fresh
+        // purchases and the cached premium path.
         val updateIndex = purchaseCheck.method.indexOfFirstInstructionOrThrow {
             opcode == Opcode.INVOKE_VIRTUAL &&
                     getReference<MethodReference>()?.let {
-                        it.name == "f" && it.parameterTypes.singleOrNull()?.toString() == "Z"
+                        it.returnType == "V" &&
+                                it.parameterTypes.singleOrNull()?.toString() == "Z"
                     } == true
         }
         val update = purchaseCheck.method.getInstruction<FiveRegisterInstruction>(updateIndex)

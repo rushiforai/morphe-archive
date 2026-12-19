@@ -1,0 +1,13 @@
+# What the "New issue" page offers besides the forms: a choice of contact links instead of
+# a blank issue.
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Questions and help
+    url: https://github.com/official-Arvind/Jigar-Morphe/discussions/categories/q-a
+    about: Ask a "how do I" question in Discussions; other users often answer faster than I can.
+  - name: 📣 Announcements
+    url: https://github.com/official-Arvind/Jigar-Morphe/discussions/categories/announcements
+    about: Release news, and what is coming next.
+  - name: 📖 How to use Jigar Morphe
+    url: https://github.com/official-Arvind/Jigar-Morphe#install
+    about: Adding the source to Morphe, which file and version to download, and where the Jigar Morphe menu is.

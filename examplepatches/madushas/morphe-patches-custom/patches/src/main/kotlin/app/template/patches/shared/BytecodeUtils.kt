@@ -32,15 +32,13 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.literal
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefForEach
-import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -75,8 +73,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.util.MethodUtil
-
-
 
 /**
  * Find the instruction index used for a toString() StringBuilder write of a given String name.
@@ -167,6 +163,7 @@ private fun Method.findInstructionIndexFromToString(fieldName: String, isField: 
  *
  * @param fieldName The name of the field to find. Partial matches are allowed.
  */
+context(patchContext: BytecodePatchContext)
 fun Method.findMethodFromToString(fieldName: String) : MutableMethod {
     val methodUsageIndex = findInstructionIndexFromToString(fieldName, false)
     return getInstruction(methodUsageIndex).getReference<MethodReference>()!!.getMutableMethod()
@@ -191,6 +188,7 @@ fun Method.findFieldFromToString(fieldName: String) : FieldReference {
  * @param requireMatches If true and no matches exist, an exception is thrown.
  * @param block Method iteration block. Indexes are iterated from last to first.
  */
+context(patchContext: BytecodePatchContext)
 fun InstructionFilter.matchAllMethodIndicesForEach(
     requireMatches: Boolean = true,
     block: MutableMethod.(Int) -> Unit
@@ -207,6 +205,7 @@ fun InstructionFilter.matchAllMethodIndicesForEach(
  *
  * An exception is thrown if no matches exist or more than 1 match exists.
  */
+context(patchContext: BytecodePatchContext)
 fun Fingerprint.matchSingle() = matchAll(1 .. 1).first()
 
 // TODO If this function remains unchanged for a while then move this to morphe-patcher.
@@ -221,6 +220,7 @@ fun Fingerprint.matchSingle() = matchAll(1 .. 1).first()
  * @param requireMatches If true and no matches exist, an exception is thrown.
  * @param block Method iteration block. Indexes are iterated from last to first.
  */
+context(patchContext: BytecodePatchContext)
 fun Fingerprint.matchAllMethodIndicesForEach(
     requireMatches: Boolean = true,
     block: MutableMethod.(Int) -> Unit
@@ -334,7 +334,7 @@ fun MutableMethod.addInstructionsAtControlFlowLabel(
 
     // Add patch code at same index as duplicated instruction,
     // so it uses the original instruction control flow label.
-    addInstructions(insertIndex + 1, instructions, *externalLabels)
+    addInstructionsWithLabels(insertIndex + 1, instructions, *externalLabels)
 
     // Remove original non duplicated instruction.
     removeInstruction(insertIndex)
@@ -533,7 +533,7 @@ fun Method.containsLiteralInstruction(literal: Double) = indexOfFirstLiteralInst
  * @param targetClass the class to start traversing the class hierarchy from.
  * @param callback function that is called for every class in the hierarchy.
  */
-fun traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
+fun BytecodePatchContext.traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
     callback(targetClass)
 
     targetClass.superclass ?: return
@@ -556,8 +556,9 @@ inline fun <reified T : Reference> Instruction.getReference() = (this as? Refere
 /**
  * @return The mutable method for this method call reference.
  */
+context(patchContext: BytecodePatchContext)
 fun MethodReference.getMutableMethod(): MutableMethod {
-    return mutableClassDefBy(this.definingClass).methods.first { classMethod ->
+    return patchContext.mutableClassDefBy(this.definingClass).methods.first { classMethod ->
         MethodUtil.methodSignaturesMatch(classMethod, this@getMutableMethod)
     }
 }
@@ -1114,7 +1115,7 @@ fun MutableMethod.insertLiteralOverride(literalIndexStart: Int, override: Boolea
  * Called for _all_ methods with the given literal value.
  * Method indices are iterated from last to first.
  */
-fun forEachLiteralValueInstruction(
+fun BytecodePatchContext.forEachLiteralValueInstruction(
     literal: Long,
     block: MutableMethod.(matchingIndex: Int) -> Unit,
 ) {
@@ -1147,12 +1148,14 @@ fun forEachLiteralValueInstruction(
     "Method was renamed to Method.cloneParameters()",
     replaceWith = ReplaceWith("cloneParameters()")
 )
+context(patchContext: BytecodePatchContext)
 fun Method.cloneMutableAndPreserveParameters() = cloneParameters()
 
 @Deprecated(
     "Method was renamed to Method.cloneParameters()",
     replaceWith = ReplaceWith("cloneParameters(mutableClass)")
 )
+context(patchContext: BytecodePatchContext)
 fun Method.cloneMutableAndPreserveParameters(mutableClass : MutableClass) = cloneParameters(mutableClass)
 
 
@@ -1164,8 +1167,9 @@ fun Method.cloneMutableAndPreserveParameters(mutableClass : MutableClass) = clon
  *
  * **Fingerprint match indexes will be increased positively by [numberOfParameterRegistersLogical]**.
  */
+context(patchContext: BytecodePatchContext)
 fun Method.cloneParameters() = cloneParameters(
-    mutableClassDefBy(definingClass)
+    patchContext.mutableClassDefBy(definingClass)
 )
 
 /**
@@ -1686,7 +1690,7 @@ fun MutableField.removeFlags(vararg flags: AccessFlags) {
     this.accessFlags = this.accessFlags and bitField.inv()
 }
 
-fun addStaticFieldToExtension(
+fun BytecodePatchContext.addStaticFieldToExtension(
     className: String,
     methodName: String,
     fieldName: String,
@@ -1710,7 +1714,7 @@ fun addStaticFieldToExtension(
                 ).toMutable()
             )
 
-            addInstructions(
+            addInstructionsWithLabels(
                 0,
                 """
                     sget-object v0, $objectCall
@@ -1720,6 +1724,7 @@ fun addStaticFieldToExtension(
     }
 }
 
+context(patchContext: BytecodePatchContext)
 fun setExtensionIsPatchIncluded(patchExtensionClassType: String) {
     val methodName = "isPatchIncluded"
     val returnType = "Z"

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/spotify/src/main/java/app/zaxor/extension/spotify/SpotifySettingsDialog.java
 // Java 8 / Android API 26+ / Aurora X0R v6.0 Obsidian Spatial Glass Control Hub for Spotify X0R
@@ -83,7 +79,7 @@ public final class SpotifySettingsDialog extends Dialog {
     static AuroraTokens.BrandSpec brandSpecFor(Activity activity) {
         return new AuroraTokens.BrandSpec(
                 "Spotify Aurora",
-                "Clean-Room Audio, Declutter & Privacy Suite",
+                "Audio, Declutter & Privacy Suite",
                 BuildConfig.BUNDLE_VERSION,
                 AuroraHubChrome.resolveHostVersion(activity),
                 ACCENT_SPOTIFY,
@@ -92,8 +88,8 @@ public final class SpotifySettingsDialog extends Dialog {
                 "https://github.com/K4Z3X0R/kazexor-patches",
                 new String[]{
                         "Aurora v6.0 Obsidian Spatial Glass Hub (Zero-Clip Typography, 1-Tap Restart, Themes, 200+ Languages, Safe Mode, Crash Flight Recorder & .kxprof Backup)",
-                        "47 clean-room non-root KazeXor patches for Spotify 9.2.8.2987: 4 Standalone Hidden Lab Switches (Karaoke, Podcast Transcript/Video PiP, Speed v2/Queue/Fade/EQ, AI DJ v2/Car Lossless), CMP Popup Discard, Home/Browse Proto Ad & WatchFeed Filter, Smart Sleep Timer Pro, Per-Device BT Volume, Ear Health, Audio Clarity EQ, Driving HUD, Quick-Pins, Clean Share Links, Zero Ad-ID & PBKDF2 App Lock",
-                        "Built on MorpheApp patcher framework • 100% Independent Clean-Room KazeXor Patches (GPL-3.0)"
+                        "47 non-root KazeXor patches for Spotify 9.2.8.2987: 4 Standalone Hidden Lab Switches (Karaoke, Podcast Transcript/Video PiP, Speed v2/Queue/Fade/EQ, AI DJ v2/Car Lossless), CMP Popup Discard, Home/Browse Proto Ad & WatchFeed Filter, Smart Sleep Timer Pro, Per-Device BT Volume, Ear Health, Audio Clarity EQ, Driving HUD, Quick-Pins, Clean Share Links, Zero Ad-ID & PBKDF2 App Lock",
+                        "Built on MorpheApp patcher framework • 100% Independent KazeXor Patches (GPL-3.0)"
                 }
         );
     }

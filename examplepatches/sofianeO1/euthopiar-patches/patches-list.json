@@ -1,0 +1,2027 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.55.0",
+  "patches": [
+    {
+      "name": "AI enhance",
+      "description": "Dopo HDR+ passa la foto a una rete neurale (Real-ESRGAN compatta, BSD-3) sulla GPU, che toglie il rumore residuo e rende più netti i bordi (sulla NPU Hexagon, o GPU/CPU se la NPU non va); poi la mescola con l'originale e sovrascrive la foto. Con lo zoom digitale da 3x in su ricostruisce i dettagli del ritaglio (zoom AI). Allunga l'elaborazione di qualche secondo (l'anello di \"Processing animation\" aspetta anche l'AI). Le foto migliorate perdono Ultra HDR e Motion Photo. Serve l'installazione normale.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "strength",
+          "title": "Forza del miglioramento AI",
+          "description": "Quanto del risultato AI mescolare con la foto di HDR+, da 1 a 100.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 50,
+          "values": {
+            "Leggera": 30,
+            "Media": 50,
+            "Forte": 75,
+            "Massima": 100
+          }
+        },
+        {
+          "key": "accelerator",
+          "title": "Acceleratore AI",
+          "description": "Dove far girare l'AI. Se l'acceleratore scelto non funziona si passa da solo al successivo (NPU -> GPU -> CPU). La NPU usa le librerie Qualcomm QNN già presenti nel telefono.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": {
+            "NPU Hexagon (più veloce)": 0,
+            "GPU Adreno": 1,
+            "CPU": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI frame alignment (Almond)",
+      "description": "Attiva Almond, l'allineamento AI dei fotogrammi di HDR+, con il modello per CPU/GPU invece di quello per la TPU dei Pixel. Aiuta a unire più fotogrammi quando c'è movimento (più dettaglio, meno fantasmi). È l'unica fase AI di Google per le foto che non richiede la TPU. Può allungare l'elaborazione.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow OpenCL library",
+      "description": "Dichiara nel manifest la libreria OpenCL del telefono (libOpenCL.so, GPU Adreno), così Android la rende visibile alla fotocamera e HDR+ può usare la GPU: elaborazione delle foto più veloce.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Allow unknown devices",
+      "description": "Fa avviare HDR+ anche sui telefoni non Pixel: quando non trova il profilo di tuning del telefono, la libreria usa un profilo generico invece di fermarsi (come nelle build interne ENG di Google). Risolve il crash all'avvio \"Gcam.g() on a null object reference\" / \"Unknown device code\".",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "CPU-only HDR+",
+      "description": "Fa elaborare HDR+ sulla CPU invece che sui chip Google (TPU/GXP), assenti sugli altri telefoni. Con l'opzione \"Fasi AI\" spenta disattiva anche le fasi AI (foto più semplici ma più stabili).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "aiStages",
+          "title": "Fasi AI (sperimentale)",
+          "description": "Lascia attive le fasi AI di HDR+ (riduzione rumore, nitidezza, grana, contrasto), che provano a girare sulla GPU invece che sulla TPU dei Pixel. Disattiva se la fotocamera si blocca durante lo scatto.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom branding",
+      "description": "Cambia il nome e l'icona dell'app. Non funziona con le installazioni montate (root): usa l'installazione normale.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.euthopiar",
+          "name": "Euthopiar",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E50914",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "customName",
+          "title": "App name",
+          "description": "Il nome dell'app mostrato sotto l'icona. Lascia vuoto per tenere quello originale.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "iconImage",
+          "title": "Icona (immagine)",
+          "description": "Scegli un'immagine (PNG, JPG o WEBP) da usare come icona. Meglio quadrata, almeno 512x512. Un PNG con sfondo trasparente viene messo sopra il colore di sfondo scelto qui sotto.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "iconBackground",
+          "title": "Colore di sfondo icona",
+          "description": "Il colore dietro l'immagine dell'icona.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "#140C24",
+          "values": null
+        },
+        {
+          "key": "customIcon",
+          "title": "Cartella icona (avanzato)",
+          "description": "            Alternativa all'immagine singola: una cartella con l'icona già preparata.\n            Se scegli un'immagine qui sopra, questa cartella viene ignorata.\n\n            Per prepararla a mano, la cartella deve contenere una o più di queste cartelle:\n            - mipmap-mdpi\n- mipmap-hdpi\n- mipmap-xhdpi\n- mipmap-xxhdpi\n- mipmap-xxxhdpi\n\n            Ognuna con:\n            morphe_adaptive_foreground_custom.png\n            morphe_adaptive_background_custom.png\n\n            Dimensioni:\n            - mipmap-mdpi: 108x108 px\n- mipmap-hdpi: 162x162 px\n- mipmap-xhdpi: 216x216 px\n- mipmap-xxhdpi: 324x324 px\n- mipmap-xxxhdpi: 432x432 px\n\n            Facoltativo: 'drawable/morphe_adaptive_monochrome_custom.xml' per l'icona a tema.\n            In alternativa basta un 'ic_launcher.png' in ogni cartella mipmap.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom intro",
+      "description": "Sostituisce l'animazione di avvio con l'intro animata SF.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.euthopiar",
+          "name": "Euthopiar",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E50914",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Device white balance",
+      "description": "Usa per le foto HDR+ il bilanciamento del bianco calcolato dal telefono (lo stesso della fotocamera OnePlus) invece di quello del tuning generico, che rende le foto troppo calde/gialle.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "neutral",
+          "title": "Correzione verso il neutro",
+          "description": "Quanto togliere la dominante calda (giallo-arancio) del bianco del driver, da 0 a 100. Con valori più alti le foto diventano più fredde, come quelle della fotocamera OnePlus.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 60,
+          "values": {
+            "Spenta (bianco del driver)": 0,
+            "Leggera": 30,
+            "Media": 60,
+            "Forte": 100
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exposure diagnostics",
+      "description": "Diagnostica: scrive nel log (tag EuthopiarFrame) i dati di esposizione che HDR+ riceve per ogni fotogramma (tempo di esposizione, guadagni, sensore). Serve a capire perché l'esposizione esce sbagliata.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix RAW buffers",
+      "description": "La Pixel Camera chiede i fotogrammi RAW del sensore anche come texture GPU, combinazione che il telefono rifiuta (\"Failed to allocate ... format 37\"): HDR+ non riceve fotogrammi e la foto non viene salvata. Questa patch toglie l'uso GPU solo dai buffer RAW.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force CPU frame merge",
+      "description": "Unisce i fotogrammi di HDR+ sulla CPU. Sui telefoni Qualcomm la fusione su GPU fallisce e HDR+ usa un solo fotogramma, con foto impastate e senza dettagli. Modifica libgcastartup.so (solo arm64): serve l'installazione normale, non montata.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Frame quality crash fix",
+      "description": "Evita il crash a 5x (libsmartcapture_native, thread frame-qual): i fotogrammi con il piano colore vuoto non vengono più passati al modulo Google che valuta i fotogrammi.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "ISP develop",
+      "description": "Sviluppa il RAW fuso da HDR+ sul chip d'immagine Snapdragon (Spectra ISP, servizio offline Qualcomm) con la taratura OnePlus, invece che con lo sviluppo di HDR+. Si accende da SF patches (\"Sviluppo sul chip d'immagine\"); serve il root. Per ora solo foto 1x a piena risoluzione.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Interface size",
+      "description": "Rimpicciolisce l'interfaccia della fotocamera (pulsanti, testi, cursori) se sembra troppo grande sul tuo schermo. Cambia solo la fotocamera, non il resto del telefono.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "scale",
+          "title": "Dimensione interfaccia",
+          "description": "Percentuale rispetto alla dimensione normale. Più basso = interfaccia più piccola.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 85,
+          "values": {
+            "100% (originale)": 100,
+            "90%": 90,
+            "85%": 85,
+            "80%": 80,
+            "75%": 75
+          }
+        }
+      ]
+    },
+    {
+      "name": "Large title",
+      "description": "Titolo grande in alto nella schermata Chat, come su iPhone (\"Chats\" al posto di \"WhatsApp\"). Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.whatsapp",
+          "name": "WhatsApp",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#25D366",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "titleSize",
+          "title": "Dimensione titolo",
+          "description": "Dimensione del titolo in sp.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 32,
+          "values": {
+            "Originale (23)": 23,
+            "Grande (28)": 28,
+            "Molto grande (32)": 32,
+            "Come iPhone (34)": 34
+          }
+        },
+        {
+          "key": "titleText",
+          "title": "Testo del titolo",
+          "description": "Il testo al posto di \"WhatsApp\" in alto, come su iPhone. Lascia vuoto per tenere \"WhatsApp\".",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Chats",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Material You colors",
+      "description": "Diaro usa i colori del tuo sfondo (Material You, Android 12+) per l'interfaccia e l'accento, al posto di quelli scelti nelle impostazioni. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pixelcrater.Diaro",
+          "name": "Diaro",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.30.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tintBackgrounds",
+          "title": "Colora anche sfondi e testi",
+          "description": "Anche bianco, nero e grigi prendono la tinta del tuo tema (come per WhatsApp). Spegnilo per cambiare solo i colori dell'interfaccia.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Material You colors",
+      "description": "Friend Shoulder (Ombro Amigo) usa i colori del tuo sfondo (Material You, Android 12+) al posto del verde acqua del tema predefinito. Gli altri temi dell'app restano sceglibili. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twocatsapp.ombroamigo",
+          "name": "Friend Shoulder",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#009688",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tintBackgrounds",
+          "title": "Colora tutto (anche bianco e nero)",
+          "description": "Anche sfondi, bolle della chat, testi, bianco e nero prendono la tinta del tuo tema. Restano solo i rossi e gli arancioni (errori, avvisi). Disattiva per cambiare solo il verde e gli altri colori accesi.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Material You colors",
+      "description": "Gemini (e le altre schermate dell'app Google fatte in Compose) usa i colori del tuo sfondo (Material You, Android 12+) al posto del blu. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.80.14.sa.arm64",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tintBackgrounds",
+          "title": "Colora tutto (anche bianco e nero)",
+          "description": "Anche sfondi, barre, testi, bianco e nero prendono la tinta del tuo tema. Restano solo i rossi e gli arancioni (errori, avvisi). Disattiva per cambiare solo il blu e gli altri colori accesi.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Material You colors",
+      "description": "MiXplorer usa i colori del tuo sfondo (Material You, Android 12+) al posto di quelli del tema, mantenendo chiari e scuri come sono. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mixplorer",
+          "name": "MiXplorer",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.71.14",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tintBackgrounds",
+          "title": "Colora tutto (anche bianco e nero)",
+          "description": "Anche sfondi, barre, testi, bianco e nero prendono la tinta del tuo tema. Restano solo i rossi e gli arancioni (errori, avvisi). Disattiva per cambiare solo il blu e gli altri colori accesi.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Material You colors",
+      "description": "Il Play Store usa i colori del tuo sfondo (Material You, Android 12+) al posto del verde e del blu. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.android.vending",
+          "name": "Google Play Store",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#01875F",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tintBackgrounds",
+          "title": "Colora tutto (anche bianco e nero)",
+          "description": "Anche sfondi, barre, testi, bianco e nero prendono la tinta del tuo tema. Restano solo i rossi e gli arancioni (errori, avvisi). Disattiva per cambiare solo verde e blu.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Material You colors",
+      "description": "Telegram usa i colori del tuo sfondo (Material You, Android 12+) al posto del blu e dei colori del tema, mantenendo chiari e scuri come sono, anche nelle chat con un tema. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.messenger",
+          "name": "Telegram",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AABEE",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tintBackgrounds",
+          "title": "Colora tutto (anche bianco e nero)",
+          "description": "Anche sfondi, bolle, testi, bianco e nero prendono la tinta del tuo tema. Restano solo i rossi e gli arancioni (errori, elimina, chiamate perse). Disattiva per cambiare solo il blu e gli altri colori accesi.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Material You colors",
+      "description": "Sostituisce il verde di WhatsApp con i colori del tuo sfondo (Material You, Android 12+) oppure con un colore a scelta. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.whatsapp",
+          "name": "WhatsApp",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#25D366",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "materialYou",
+          "title": "Material You",
+          "description": "Usa i colori di sistema presi dallo sfondo (Android 12 o superiore). Se lo disattivi viene usato il colore personalizzato qui sotto.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "tintBackgrounds",
+          "title": "Colora tutto (anche bianco e nero)",
+          "description": "Anche sfondi, barre, testi, bianco, nero e gli altri colori (es. il blu dei link) prendono la tinta del tuo tema. Restano solo i rossi di errore. Disattiva per cambiare solo il verde.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "customAccent",
+          "title": "Colore personalizzato",
+          "description": "Usato al posto del verde quando Material You è disattivato. Le parti chiare e scure restano chiare e scure, cambia solo la tinta.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "#7C4DFF",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "OnePlus zoom ratio",
+      "description": "Prepara lo \"zoom come OnePlus\": tutte le impostazioni delle richieste di scatto passano da un controllo che, se l'opzione è accesa in SF patches, trasforma il ritaglio dello zoom in zoom ratio (come fa l'app OnePlus), così il driver sceglie l'obiettivo e ritaglia la tele correttamente. Spenta di default: senza l'opzione attiva non cambia niente.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "OpenCL diagnostics",
+      "description": "Diagnostica: all'avvio prova a caricare OpenCL e scrive nel log (tag EuthopiarOpenCL) il motivo esatto se il telefono lo rifiuta. Se il caricamento riesce, la libreria resta disponibile per HDR+.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "OpenCL fallback",
+      "description": "Carica OpenCL (GPU Adreno) quando la fotocamera lo usa prima di averlo inizializzato, così l'elaborazione può usare la GPU. Se OpenCL non è proprio disponibile, la fotocamera continua senza invece di chiudersi (SIGSEGV a indirizzo 0). Modifica libgcastartup.so (solo arm64). Richiede l'installazione normale, non montata.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Physical camera colors",
+      "description": "HDR+ usa i dati di colore veri dell'obiettivo che scatta (principale, grandangolo o tele) invece di quelli generici della camera logica 0: matrice colore, ordine dei filtri, livelli. Toglie la dominante giallo-verde e il rosso/blu invertito della tele. Si spegne da SF patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Processing animation",
+      "description": "Toccando l'anteprima mentre la foto è ancora in elaborazione (HDR+ o AI), apre la foto in stile Google Foto con un luccichio e la scritta \"Elaborazione…\"; quando è pronta compare la versione finale con una dissolvenza. Sostituisce il toast \"Elaborazione in corso\". Richiede l'APK già patchato con le patch Pixel Camera di Akshayykadam.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "SF patches settings",
+      "description": "Aggiunge la schermata \"SF patches\" (icona nel cassetto delle app) per accendere, spegnere e regolare le patch Euthopiar senza ripatchare: AI, forza, acceleratore, zoom AI, bianco, ritaglio della tele, animazione. Si può comandare anche da shell con am start e degli extra (vedi la descrizione nel codice).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip ARM GPU import",
+      "description": "Con OpenCL attivo, HDR+ prova a passare i fotogrammi alla GPU con una funzione che esiste solo sulle GPU dei Pixel (clImportMemoryARM) e si chiude (crash in MergeThread). Questa patch la salta: l'unione dei fotogrammi torna sulla CPU, il resto può usare la GPU. Modifica libgcastartup.so (solo arm64).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip Aion check",
+      "description": "Evita la chiusura all'avvio \"aion_context ... Check failed: valid_\" sui telefoni non Pixel: senza la libreria dei buffer dei Pixel (lib_aion_buffer.so) la fotocamera continua invece di fermarsi. Modifica libgcastartup.so (solo arm64).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip missing Pixel request keys",
+      "description": "Le impostazioni fotocamera riservate ai Pixel che la Pixel Camera invia nelle richieste (stabilizzazione, AWB manuale, modalità speciali...) sugli altri telefoni non esistono: invece di chiudersi con \"Failed to start OneCamera\" (mirino nero) l'app le salta.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Snapdragon session mode",
+      "description": "Permette di aprire la fotocamera nella modalità del driver Snapdragon usata dall'app OnePlus (0x8001, modalità foto), dall'interruttore \"Sessione come OnePlus\" in SF patches. Spento di default.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Tolerate missing Pixel camera keys",
+      "description": "Le impostazioni fotocamera riservate ai Pixel (\"experimental keys\", es. bilanciamento del bianco manuale) sugli altri telefoni non esistono e restano vuote: invece di chiudersi con \"Failed to start OneCamera\" l'app le considera semplicemente non disponibili.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use logical camera results",
+      "description": "Il OnePlus riporta i risultati degli scatti con l'ID della fotocamera logica (0) invece di quello dell'obiettivo fisico usato. La fotocamera usa i dati dell'obiettivo che sta scattando (o, se non è indicato, quello principale), così HDR+ riceve i dati di calibrazione di un obiettivo vero e può elaborare e salvare le foto.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.GoogleCameraEng",
+          "name": "Pixel Camera (clone)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.3.038.1025013078.20",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "iOS header",
+      "description": "Barra in alto della schermata Chat come su iPhone: icone in alto, titolo grande sotto su una riga tutta sua, e il tasto \"Nuova chat\" diventa un \"+\" in alto. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.whatsapp",
+          "name": "WhatsApp",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#25D366",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "iOS icons",
+      "description": "Icone della barra in alto in stile iPhone: fotocamera a linee sottili e tre puntini dentro un cerchio. Le icone prendono il colore del tema. Funziona anche con l'installazione montata (root).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.whatsapp",
+          "name": "WhatsApp",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#25D366",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

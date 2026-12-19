@@ -1612,6 +1612,10 @@ public final class MobileSpeedCameras {
         if (Steer.isPublicTransportSuppressed()) {
             resetActiveNavAlert();
             clearWatcherWake();
+        } else if (!navigating && !debugNavActive && (Steer.sessionOpen() || SavedOnMap.isRouteDrawn())
+                && ON && (MAP || NAV || WATCHER)) {
+            MAIN.removeCallbacks(DIRECTIONS_UPDATED_RUNNABLE);
+            MAIN.post(DIRECTIONS_UPDATED_RUNNABLE);
         }
         invalidateMemoizedLists();
         SavedOnMap.refreshNow();
@@ -7109,8 +7113,9 @@ public final class MobileSpeedCameras {
      * active/nearby speed trap (and traps along candidate navigation routes) stays visible at all times.
      */
     static List<NavRoadMarker> mainMapVisibleRoadMarkers(MapViewport vp, int maxCount) {
-        if (!ON || navigating || debugNavActive || maxCount <= 0) return Collections.emptyList();
-        boolean routePreview = Steer.sessionOpen();
+        if (!ON || navigating || debugNavActive || maxCount <= 0
+                || Steer.isPublicTransportSuppressed()) return Collections.emptyList();
+        boolean routePreview = Steer.sessionOpen() || SavedOnMap.isRouteDrawn();
         MobileCamera wakeCam = activeWatcherWakeCam();
         if (!WATCHER && !MAP && !hasScannedInSession && wakeCam == null && !(routePreview && NAV)) {
             return Collections.emptyList();
@@ -7182,7 +7187,8 @@ public final class MobileSpeedCameras {
         if (debugNavActive) {
             return debugNavUpcomingMarkers(maxCount);
         }
-        if (!ON || !NAV || !navigating || maxCount <= 0) return Collections.emptyList();
+        if (!ON || !NAV || !navigating || maxCount <= 0
+                || Steer.isPublicTransportSuppressed()) return Collections.emptyList();
         Location l = lastLocation;
         double lat, lng;
         if (l != null) {
@@ -9371,7 +9377,8 @@ public final class MobileSpeedCameras {
                     prefetchAlongNavRouteOrHeading(cur);
                     evaluateNavigationWarning(cur, currentSpeedMs, currentHeading);
                 }
-            } else if (Steer.sessionOpen() && ON && (MAP || NAV || WATCHER)) {
+            } else if ((Steer.sessionOpen() || SavedOnMap.isRouteDrawn())
+                    && !Steer.isPublicTransportSuppressed() && ON && (MAP || NAV || WATCHER)) {
                 prefetchCandidateRoutesForPreview();
                 MobileCameraOverlay.onSettingsOrStateChanged();
             }

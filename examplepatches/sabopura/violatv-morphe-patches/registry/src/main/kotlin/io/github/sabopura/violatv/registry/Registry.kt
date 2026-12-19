@@ -331,8 +331,8 @@ object Registry {
         group = Group.ADS,
         title = Text("Block ad requests", "広告の取得を止める"),
         does = Text(
-            "Stops the app from fetching ads from Twitch's ad server, such as the banner under the video and the ads in the feeds.",
-            "アプリが Twitch の広告サーバーから広告を取るのを止めます。動画の下に出る帯の広告や、フィードの広告などです。",
+            "Stops the app from fetching ads from Twitch's and Amazon's ad servers, such as the banner under the video, video ad requests and the ads in the feeds.",
+            "アプリが Twitch や Amazon の広告サーバーから広告を取るのを止めます。動画の下に出る帯の広告や、動画の広告取得、フィードの広告などです。",
         ),
         doesNot = Text(
             "Does not block any other server, so watch time, channel points and Drops are recorded as usual.",
@@ -2154,20 +2154,20 @@ object Registry {
         title = Text("Get live streams through an ad-free proxy (advanced)", "広告のないプロキシからライブを取る（上級者向け）"),
         does = Text(
             "Fetches live streams' playlists (the list of the video's next seconds, where Twitch puts its ads) from the proxy you pick " +
-                "(Luminous or PerfProd, automatically trying the other healthy presets if the picked preset is down or also gets ads), or from your own https address, to watch without Twitch's ads. With \"Only during ads\" (the default " +
+                "(Luminous or PerfProd, automatically trying the other healthy presets if the picked preset is down or also gets ads), or from your own https address(es), to watch without Twitch's ads. With \"Only during ads\" (the default " +
                 "when \"Avoid ads in the stream\" works in the Android player), streams open directly from Twitch and the proxy is asked only " +
-                "while an ad break could not be avoided on the device; with \"Every stream open\" (or in Twitch's newer player), streams open " +
-                "through the proxy from the start. In your own address, {channel} passes only the channel's name to the proxy, {url} Twitch's " +
-                "whole address. For experienced users: when asked, the proxy sees which channels you watch and your IP address, and with {url} your playback token.",
+                "during ad breaks; with \"Every stream open\" (or in Twitch's newer player), streams open " +
+                "through the proxy from the start. In your own address, {channel} or \$channel passes only the channel's name to the proxy, {url} Twitch's " +
+                "whole address (one URL per line, tried in order). For experienced users: when asked, the proxy sees which channels you watch and your IP address, and with {url} your playback token.",
             "ライブのプレイリスト（映像の続きの一覧。Twitch が広告を入れる所）を、選んだプロキシ（Luminous か PerfProd。選んだプリセットがつながらないときや広告入りのときは、ほかの健全なプリセットも自動で試します）か、自分で入れた" +
                 " https のアドレスから取り、Twitch の広告なしで見られるようにします。「広告の間だけ」（Android 版のプレイヤーで「配信の中の広告を避ける」が効くときの既定）では、" +
-                "普段は Twitch から直接開き、端末だけで避けられない広告の間だけプロキシに頼みます。「配信を開くたび毎回」（または新しいプレイヤー）では最初からプロキシ経由で開きます。" +
-                "自分のアドレスに {channel} を入れるとチャンネル名だけを、{url} を入れると Twitch のアドレス全体をプロキシに渡します。" +
+                "普段は Twitch から直接開き、広告の間だけプロキシに頼みます。「配信を開くたび毎回」（または新しいプレイヤー）では最初からプロキシ経由で開きます。" +
+                "自分のアドレスに {channel} か \$channel を入れるとチャンネル名だけを、{url} を入れると Twitch のアドレス全体をプロキシに渡します（1 行に 1 つ、上から順に試行）。" +
                 "上級者向けです。通信したプロキシには見ているチャンネルと IP アドレスが伝わり、{url} のときは再生のトークンも渡ります。",
         ),
         doesNot = Text(
-            "A proxy that can't be reached or answers with an error is skipped for 5 minutes (falling back to another preset when using presets, or to Twitch for a custom URL). Videos and clips don't use it.",
-            "つながらないプロキシや、エラーを返すプロキシは 5 分間使わず、プリセット利用時は別のプリセットへ、カスタム URL のときは Twitch へ切り替えます。動画とクリップには使いません。",
+            "A proxy that can't be reached or answers with an error is skipped for 5 minutes (falling back to another preset when using presets, or to the next custom URL and then Twitch for custom URLs). Videos and clips don't use it.",
+            "つながらないプロキシや、エラーを返すプロキシは 5 分間使わず、プリセット利用時は別のプリセットへ、カスタム URL のときは次の行を試してから Twitch へ切り替えます。動画とクリップには使いません。",
         ),
         searchTerms = Text("playlist, Fetch playlists through a proxy", "プレイリスト、プロキシ経由"),
         destinations = listOf(
@@ -2206,7 +2206,7 @@ object Registry {
         lists = listOf(
             WordList(
                 "ads.playlist_proxy.address", Text("Custom URL", "カスタム URL"),
-                Text("https://… with {channel} or {url}", "https://…（{channel} か {url} を入れる）"),
+                Text("https://… with {channel}, \$channel, or {url} (one per line)", "https://…（{channel}・\$channel・{url} に対応、1 行に 1 つ）"),
                 onlyWhen = When("ads.playlist_proxy.server", "custom"),
             ),
         ),

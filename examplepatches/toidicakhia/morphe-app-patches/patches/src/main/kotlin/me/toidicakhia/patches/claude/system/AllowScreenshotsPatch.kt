@@ -25,7 +25,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * the enabled argument to true.
  */
 private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
-    definingClass = "Lk56/c2;",
+    definingClass = "Lk85/c3;",
     name = "J",
     parameters = listOf(
         "Landroid/app/Activity;",
@@ -43,7 +43,7 @@ private object SetRecentsScreenshotEnabledFingerprint : Fingerprint(
  * the preview toggle, which the sibling fingerprint forces on.
  */
 private object AddSecureWindowFingerprint : Fingerprint(
-    definingClass = "Lk56/c2;",
+    definingClass = "Lk85/c3;",
     name = "K",
     parameters = listOf("Landroid/app/Activity;"),
     returnType = "V",
@@ -52,16 +52,16 @@ private object AddSecureWindowFingerprint : Fingerprint(
 )
 
 /**
- * Screen-capture detection holder. Its constructor sets `D` to
+ * Screen-capture detection holder. Its constructor sets `C` to
  * `SDK_INT >= 34`; both registration paths (activity screen-capture
  * callback and the API 35 screen-recording callback) are gated on that
  * field. Forcing it false after the original store leaves the returned
  * disposables intact while never registering either callback.
  */
 private object ScreenCaptureDetectionInitFingerprint : Fingerprint(
-    definingClass = "Lj29/b6;",
+    definingClass = "Lj55/b4;",
     name = "<init>",
-    parameters = listOf("Lh32/h;"),
+    parameters = listOf("Lh44/h;"),
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
 )
@@ -90,8 +90,8 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
             opcode == Opcode.IPUT_BOOLEAN &&
                     (this as? ReferenceInstruction)?.reference.let { ref ->
                         ref is FieldReference &&
-                                ref.definingClass == "Lj29/b6;" &&
-                                ref.name == "D" &&
+                                ref.definingClass == "Lj55/b4;" &&
+                                ref.name == "C" &&
                                 ref.type == "Z"
                     }
         }
@@ -103,7 +103,7 @@ val claudeAllowScreenshotsPatch = bytecodePatch(
             storeIndex + 1,
             """
                 const/4 v$zeroRegister, 0x0
-                iput-boolean v$zeroRegister, v${storeInstruction.registerB}, Lj29/b6;->D:Z
+                iput-boolean v$zeroRegister, v${storeInstruction.registerB}, Lj55/b4;->C:Z
             """.trimIndent()
         )
     }

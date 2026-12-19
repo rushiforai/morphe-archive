@@ -11,7 +11,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
  * matches fail the patch with a [PatchException] instead of silently
  * skipping an edit. MediaInfo's app code is R8-obfuscated into short
  * class names, so the anchors are obfuscated names pinned to this exact
- * version (26.10) by the patch compatibility.
+ * version (26.12) by the patch compatibility.
  */
 internal fun BytecodePatchContext.mediaInfoMethod(
     classType: String,

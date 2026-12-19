@@ -191,7 +191,7 @@ object NativeSettingsPage {
             }
             action("support", if (en) "Support board" else "サポート板",
                 if (en) "Open the Haiagaru support thread" else "Haiagaruのサポートスレッドを開きます") {
-                host.startActivity(SettingsSupport.intent(host))
+                SettingsSupport.showGuide(host)
             }
             action("faq", if (en) "Frequently asked questions" else "よくある質問",
                 if (en) "Open the FAQ in the app" else "GitHubのFAQをアプリ内で開きます") {
@@ -214,6 +214,7 @@ object NativeSettingsPage {
     private fun showHaiagaruFromIndex(host: Activity) {
         // On 191, leaving the native page can finish its host. Launch the
         // replacement first so the host can safely remove the old index.
+        val selected = selected(host)?.source
         SettingsAppearance.openHaiagaru(host, replacingNativeIndex = true)
         if (host.intent.getIntExtra("preferenceXml", 0) == indexResource(host)) host.finish()
         else host.onBackPressed()

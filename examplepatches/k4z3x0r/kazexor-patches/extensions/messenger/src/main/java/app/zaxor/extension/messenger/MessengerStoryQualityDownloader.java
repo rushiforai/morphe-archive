@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerStoryQualityDownloader.java
-// Java / Android API 26+ / Clean-Room X0R Multi-Quality Story Downloader with Live File-Size Estimator
+// Java / Android API 26+ / X0R Multi-Quality Story Downloader with Live File-Size Estimator
 package app.zaxor.extension.messenger;
 
 import android.annotation.TargetApi;
@@ -69,7 +65,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Clean-room X0R Story Quality Downloader &amp; Live File-Size Estimator.
+ * X0R Story Quality Downloader &amp; Live File-Size Estimator.
  *
  * <p>Attaches a compact floating {@code ↓ HD} quality download button on Messenger Story viewers
  * (when {@link MessengerPatchFeature#SAVE_ANY_STORY} is active). Tapping it probes all available
@@ -213,7 +209,7 @@ public final class MessengerStoryQualityDownloader {
     }
 
     /**
-     * Issue #218: Clean-room 1-tap Story Anonymous Eye Toggle pill right on the Story viewer screen.
+     * Issue #218: 1-tap Story Anonymous Eye Toggle pill right on the Story viewer screen.
      * Slashed eye = Anonymous Story view ON (emerald glow); Open eye = Normal Story view OFF.
      */
     private static void attachFloatingStoryAnonymousEyeButton(final Object fragment, final boolean belowDownloadPill) {

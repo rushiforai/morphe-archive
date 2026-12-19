@@ -52,6 +52,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest --no-daemon
 
+      - name: Run workflow script unit tests
+        run: python3 -m unittest discover -s .github/scripts/tests -v
+
   # build-mode 'none': no build needed, so this is cheap enough to run on
   # every push, PR, and scheduled scan.
   analyze-actions:

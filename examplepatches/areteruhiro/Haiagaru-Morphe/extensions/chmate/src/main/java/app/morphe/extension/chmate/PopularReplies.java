@@ -235,10 +235,12 @@ public final class PopularReplies {
     }
     static void addSettings(android.widget.LinearLayout layout,Activity a) {
         Switch mode=new Switch(a);mode.setText("人気レスを直接返信数で判定する");mode.setChecked(directFor(a));layout.addView(mode);
+        mode.setTag(SettingLinkEntry.KEY_TAG,"popularReplyDirect");
         mode.setOnCheckedChangeListener((v,on)->{prefs(a).edit().putBoolean("popularReplyDirect",on).apply();ExtraQuickFilters.refreshPopularity();});
         TextView help=new TextView(a);help.setText("オフはChMate標準の判定です。直接返信方式では、返信への返信を数えません。表示方法は下の設定で別に選べます。");layout.addView(help);
         Switch toggle=new Switch(a);toggle.setText("人気レスをポップアップで表示する");
         toggle.setChecked(prefs(a).getBoolean("popularReplyPopup",false));
+        toggle.setTag(SettingLinkEntry.KEY_TAG,"popularReplyPopup");
         toggle.setOnCheckedChangeListener((v,on)->{
             prefs(a).edit().putBoolean("popularReplyPopup",on).apply();
             if(on)ExtraQuickFilters.refreshPopularity();

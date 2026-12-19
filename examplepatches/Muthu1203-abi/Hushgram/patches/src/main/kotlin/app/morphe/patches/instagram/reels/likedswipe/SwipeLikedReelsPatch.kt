@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.direct.reels.VIEWER_CONFIG
 import app.morphe.patches.instagram.direct.reels.VIEWER_SOURCE
 import app.morphe.patches.instagram.download.reel.rewriteStub
+import app.morphe.patches.instagram.download.mediaIdCall
 import app.morphe.patches.instagram.feed.back.enumConstantName
 import app.morphe.patches.instagram.misc.comment.arguments
 import app.morphe.patches.instagram.misc.comment.call
@@ -24,9 +25,15 @@ import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.localRegisterCount
+import app.morphe.patches.instagram.misc.extension.modelMedia
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
+import app.morphe.patches.instagram.reels.partnership.fillReelsItemMedia
+import app.morphe.patches.instagram.reels.partnership.fillStub
+import app.morphe.patches.instagram.reels.partnership.filterReelsPage
+import app.morphe.patches.instagram.reels.partnership.findReelsPage
 import app.morphe.patches.instagram.reels.savedswipe.ConfigReads
 import app.morphe.patches.instagram.reels.savedswipe.MEDIA_ID_LABEL
 import app.morphe.patches.instagram.reels.savedswipe.origin
@@ -97,10 +104,12 @@ private val FIELD_WRITES = setOf(
 /**
  * Swipe through liked reels (#1143). A tap on a reel in Your activity > Likes opens the Reels viewer
  * with only that reel's id, so every swipe after it is a reel Instagram picks. With the switch on, the
- * extension reads the reels the grid has loaded, in order, and the viewer is built instead as the one
- * Instagram pages a fixed list of reels with (TAGGED_MEDIA_VIEWER, a tagged ad's reels), on the tapped
- * reel, with the reels from it on, so the swipes go through them and stop at the last. Photos, videos
- * and carousels open as before.
+ * viewer is built instead as the one Instagram pages a fixed list of reels with (TAGGED_MEDIA_VIEWER, a
+ * tagged ad's reels), on the tapped reel alone. Near its end its pager asks for a next page, which
+ * Instagram leaves empty: the extension hands it the reels you liked before that one, see
+ * [findLikedPager], from Instagram's own request for the posts you liked, see [findLikedPosts]. The
+ * swipes stop where your likes do. Instagram answers a list of reels in an order of its own, so each
+ * page is put back in the one asked for, see [orderLikedPages]. Photos, videos and carousels open as before.
  *
  * Instagram opens a liked reel one of two ways, and the patch hooks both. The Likes grid's Bloks open
  * builds a liked viewer (FEED_LIKED) right away. Your activity's own open, which the Likes grid on 458
@@ -109,15 +118,14 @@ private val FIELD_WRITES = setOf(
  * before opening it over the activity, so the patch hands the extension the builder there, with the
  * activity and the Bloks context, and builds what it answers. The builder's source is final, so the list
  * viewer is a new builder, made with the list source, the old one's session and reel, and the reels.
- * A reel opened from another Your activity screen, and anything the extension can't read in order,
- * keeps Instagram's own builder. In the default selection with its switch off: it changes where a swipe
+ * A reel opened from another Your activity screen keeps Instagram's own builder. In the default selection with its switch off: it changes where a swipe
  * in Reels goes, so it's the user's pick.
  */
 @Suppress("unused")
 val swipeLikedReelsPatch = bytecodePatch(
     name = "Swipe through liked reels",
-    description = "A reel you open from Likes in Your activity swipes through the reels you liked, in the order Likes " +
-        "shows them, instead of ones Instagram picks, and stops at the last one it has loaded. Photos and carousels " +
+    description = "A reel you open from Likes in Your activity swipes through the reels you liked, newest first as Likes " +
+        "shows them, instead of ones Instagram picks, and stops at the last one. Photos and carousels " +
         "open as before. Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Interaction")
@@ -129,10 +137,33 @@ val swipeLikedReelsPatch = bytecodePatch(
         val opens = listOf(findLikedReelsOpen(), findActivityLikesOpen())
         val viewer = opens.first().viewer
         if (opens.any { it.viewer != viewer }) refuse("the two Likes opens build different viewers: ${opens.map { it.viewer }}")
+        val pager = findLikedPager()
+        val liked = findLikedPosts()
+        val product = likedProduct()
+        val page = findReelsPage(PATCH)
+        val mediaId = mediaIdCall(PATCH)
         opens.forEach { hookLikedReelsOpen(it) }
         writeLikedReelsBridges(viewer)
+        hookLikedPager(pager)
+        writeLikedPosts(liked, viewer.session, product)
+        orderLikedPages(page, mediaId)
         enableStatus("likedReelsSwipe")
     }
+}
+
+/** Hands each page of the Reels viewer to [LIKED_REELS_PAGE], which puts a liked one in the order it was asked for in. */
+internal fun BytecodePatchContext.orderLikedPages(page: ReelsPageSites, mediaId: String) {
+    fillReelsItemMedia(LIKED_REELS, page)
+    fillStub(
+        LIKED_REELS, "mediaId", TEXT, 1,
+        """
+            check-cast p0, $modelMedia
+            invoke-virtual { p0 }, $mediaId
+            move-result-object p0
+            return-object p0
+        """,
+    )
+    filterReelsPage(page, LIKED_REELS_PAGE)
 }
 
 private fun refuse(why: String): Nothing = throw PatchException("$PATCH: $why")

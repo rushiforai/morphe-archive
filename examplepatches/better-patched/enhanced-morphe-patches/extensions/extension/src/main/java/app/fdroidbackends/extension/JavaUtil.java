@@ -94,4 +94,28 @@ public final class JavaUtil {
     public static Object getCoroutineSuspended() {
         return kotlin.coroutines.intrinsics.CoroutineSingletons.COROUTINE_SUSPENDED;
     }
+
+    public static String formatHexColor(int argb) {
+        if (argb == 0) return "";
+        return String.format(Locale.US, "#%06X", argb & 0x00FFFFFF);
+    }
+
+    public static Integer parseHexColor(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+        if (s.startsWith("#")) s = s.substring(1).trim();
+        if (s.length() == 3) {
+            char r = s.charAt(0);
+            char g = s.charAt(1);
+            char b = s.charAt(2);
+            s = new String(new char[]{r, r, g, g, b, b});
+        }
+        if (s.length() != 6 && s.length() != 8) return null;
+        try {
+            long parsed = Long.parseLong(s, 16);
+            return 0xFF000000 | (int) (parsed & 0x00FFFFFFL);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
 }

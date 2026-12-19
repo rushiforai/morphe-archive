@@ -249,4 +249,45 @@ public class RegistryCodecTest {
         Arrays.fill(longId, 'a');
         assertFalse(Feature.isValidId(new String(longId)));
     }
+
+    @Test
+    public void pageRecordNamesItsClassAndIsNeverOn() throws IOException {
+        RegistryCodec.Result result = RegistryCodec.decode(fixture("registry-v1-pages.txt"));
+        assertTrue(result.supported);
+        assertEquals(0, result.skipped);
+        assertEquals(2, result.features.size());
+        Feature bar = result.features.get(0);
+        assertTrue(bar.isSwitch());
+        assertEquals("", bar.page);
+        Feature page = result.features.get(1);
+        assertTrue(page.isPage());
+        assertFalse(page.isSwitch());
+        assertFalse(page.isList());
+        assertFalse(page.defaultEnabled);
+        assertEquals("app.example.glass.NavigationBarPage", page.page);
+        assertEquals("sliders", page.icon);
+        assertEquals(Collections.singletonList("demo.bar"), page.dependencies);
+    }
+
+    @Test
+    public void pageRecordWithoutAValidClassIsSkipped() {
+        String header = RegistryCodec.HEADER_PREFIX + RegistryCodec.VERSION + "\n";
+        String noClass = "demo.p\tP\t\tTabs\t0\t0\t0\t\tpage\n";
+        String badClass = "demo.q\tQ\t\tTabs\t0\t0\t0\t\tpage\t\t\t\tnot a class\n";
+        String buildTime = "demo.r\tR\t\tTabs\t0\t0\t1\t\tpage\t\t\t\tapp.example.Page\n";
+        RegistryCodec.Result result = RegistryCodec.decode(header + noClass + badClass + buildTime);
+        assertEquals(0, result.features.size());
+        assertEquals(3, result.skipped);
+    }
+
+    @Test
+    public void pageClassValidation() {
+        assertTrue(Feature.isValidPageClass("app.template.extension.truecaller.glass.NavigationBarPage"));
+        assertTrue(Feature.isValidPageClass("a.B$C"));
+        assertFalse(Feature.isValidPageClass("NoPackage"));
+        assertFalse(Feature.isValidPageClass("a..B"));
+        assertFalse(Feature.isValidPageClass("a.1B"));
+        assertFalse(Feature.isValidPageClass("a.B;"));
+        assertFalse(Feature.isValidPageClass(null));
+    }
 }

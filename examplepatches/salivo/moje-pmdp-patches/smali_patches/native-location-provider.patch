@@ -1,0 +1,28 @@
+--- decoded_orig/smali/com/patloew/rxlocation/b.smali	2026-12-15 09:12:22.910122561 +0100
++++ decoded/smali/com/patloew/rxlocation/b.smali	2026-12-15 09:11:24.823034874 +0100
+@@ -75,19 +75,17 @@
+         }
+     .end annotation
+ 
+-    sget-object v5, Lh8/a;->m:Lh8/a;
++    iget-object v0, p0, Lcom/patloew/rxlocation/b;->a:Lcom/patloew/rxlocation/g;
+ 
+-    const/4 v2, 0x0
++    iget-object v0, v0, Lcom/patloew/rxlocation/g;->a:Landroid/content/Context;
+ 
+-    const/4 v3, 0x0
++    new-instance v1, Lcom/patloew/rxlocation/NativeLocation;
+ 
+-    const/4 v4, 0x0
++    invoke-direct {v1, v0}, Lcom/patloew/rxlocation/NativeLocation;-><init>(Landroid/content/Context;)V
+ 
+-    move-object v0, p0
++    sget-object v2, Lh8/a;->m:Lh8/a;
+ 
+-    move-object v1, p1
+-
+-    invoke-direct/range {v0 .. v5}, Lcom/patloew/rxlocation/b;->b(Lcom/google/android/gms/location/LocationRequest;Landroid/os/Looper;Ljava/lang/Long;Ljava/util/concurrent/TimeUnit;Lh8/a;)Lh8/d;
++    invoke-static {v1, v2}, Lh8/d;->j(Lh8/f;Lh8/a;)Lh8/d;
+ 
+     move-result-object p1
+ 

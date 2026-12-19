@@ -40,8 +40,9 @@ val restoreClassicCallLogPatch = truecallerControls.featurePatch(
         description = "Experimental: restores the classic call log.",
         category = TruecallerControlsCategory.CALL_LOG,
         restartRequired = true,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. "featureCallLogRevamp" is read in an R8-merged toggle lambda shared with other call
     // log toggles, so it is overridden in the toggle resolver itself.

@@ -876,13 +876,15 @@ $monochromeLayer                </adaptive-icon>
     )
 }
 
-/** Uses the custom launcher on in-app surfaces when the folder has no dedicated artwork. */
+/** Uses the custom launcher for splash and themed headers without dedicated artwork. */
 private fun ResourcePatchContext.addCustomIconFallbacks(config: CustomBrandingConfig) {
     val names = mutableListOf(IconResource.SPLASH.named(CUSTOM_ICON_KEY))
-    config.dynamicHeaderResourceNames.forEach { header ->
-        val base = IconResource.HEADER.named("${CUSTOM_ICON_KEY}_$header")
-        if (config.dynamicHeaderUsesThemes) names.addAll(listOf("${base}_light", "${base}_dark"))
-        else names.add(base)
+    // A launcher icon alone is not a Music wordmark; keep the stock header if no artwork was supplied.
+    if (config.dynamicHeaderUsesThemes) {
+        config.dynamicHeaderResourceNames.forEach { header ->
+            val base = IconResource.HEADER.named("${CUSTOM_ICON_KEY}_$header")
+            names.addAll(listOf("${base}_light", "${base}_dark"))
+        }
     }
     names.forEach { name ->
         if (get("res").walkTopDown().any { it.isFile && it.nameWithoutExtension == name }) {

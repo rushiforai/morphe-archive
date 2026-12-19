@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.messenger;
 
@@ -20,7 +16,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
 /**
- * Clean-room runtime helpers for Wave 6 conversation UX patches (Confirm before Like 👍).
+ * runtime helpers for Wave 6 conversation UX patches (Confirm before Like 👍).
  *
  * <p>Uses a single reference-equality re-entry token ({@link #allowOnceEvent}) with a short expiry
  * window so intercepting both the composer event bus ({@code ComposerEvent} dispatcher) and the

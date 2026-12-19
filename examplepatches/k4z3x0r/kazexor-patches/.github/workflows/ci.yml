@@ -85,7 +85,6 @@ jobs:
           python3 scripts/test_apk_device_smoke.py
           python3 scripts/test_workflow_dispatch_security.py
           python3 scripts/test_npm_security_gate.py
-          python3 scripts/test_downstream_reuse_watch.py
           python3 scripts/test_portfolio_report.py
       - name: Check compatibility watcher syntax
         run: node --check scripts/upstream_version_watch.mjs

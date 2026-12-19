@@ -46,6 +46,7 @@ public final class ActivityHooks implements Application.ActivityLifecycleCallbac
         AnimationSpeed.onActivityResumed(activity);
         SettingsRows.onResumed(activity);
         MainTabs.onResumed(activity);
+        PatchSettingsShortcut.onResumed(activity);
         KeepScreenOn.onResumed(activity);
     }
 

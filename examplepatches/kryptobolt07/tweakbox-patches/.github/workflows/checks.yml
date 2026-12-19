@@ -1,0 +1,59 @@
+name: Checks
+
+# L0 repo health and patch convention checks (docs/guides/verify-loop.md).
+# The build itself is verified by release.yml on every push.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Repo health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          # Spec freshness compares the last source and documentation commits.
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Repo health checks
+        run: npm run check:strict
+
+      - name: Tooling tests
+        run: npm run test:tooling
+
+  behavior:
+    name: Android behavior and build
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm run verify:behavior
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

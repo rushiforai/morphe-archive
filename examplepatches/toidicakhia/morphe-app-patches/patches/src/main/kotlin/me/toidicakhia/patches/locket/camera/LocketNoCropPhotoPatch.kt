@@ -26,9 +26,14 @@ package me.toidicakhia.patches.locket.camera
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
+import me.toidicakhia.patches.locket.LocketDraftMediaWriteFingerprint
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
@@ -68,6 +73,25 @@ val locketNoCropPhotoPatch = bytecodePatch(
             """
                 invoke-static {p0, p1}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->replaceCropResult(Landroid/app/Activity;Landroid/net/Uri;)Landroid/net/Uri;
                 move-result-object p1
+            """.trimIndent()
+        )
+
+        val momentMethod = LocketDraftMediaWriteFingerprint.matchSingle().method
+        val momentBody = momentMethod.instructions.toList()
+        val draftFileRead = momentBody.indexOfFirst { instruction ->
+            (instruction as? ReferenceInstruction)?.reference?.toString()
+                ?.contains("Lwa9;->c:Ljava/io/File;") == true
+        }
+        if (draftFileRead < 0) {
+            throw PatchException("Could not locate the draft photo file read in i2e.c.")
+        }
+        val draftFileRegister =
+            (momentBody[draftFileRead] as OneRegisterInstruction).registerA
+        momentMethod.addInstructions(
+            draftFileRead + 1,
+            """
+                invoke-static {v$draftFileRegister}, Lme/toidicakhia/extension/locket/camera/LocketNoCropPhoto;->prepareMomentSource(Ljava/io/File;)Ljava/io/File;
+                move-result-object v$draftFileRegister
             """.trimIndent()
         )
     }

@@ -52,15 +52,15 @@ final class RamblerProductivityDialogs {
     }
 
     private static final int[] DURATION_PRESETS = {0, 120, 180, 300, 600, 900, 1800, -1};
-    private static final String[] DURATION_LABELS = {
-            "Gboard default",
-            "2 minutes (120s)",
-            "3 minutes (180s)",
-            "5 minutes (300s)",
-            "10 minutes (600s)",
-            "15 minutes (900s)",
-            "30 minutes (1800s)",
-            "Custom duration…"
+    private static final int[] DURATION_LABEL_RES = {
+            R.string.rambler_duration_gboard_default,
+            R.string.rambler_duration_preset_2m,
+            R.string.rambler_duration_preset_3m,
+            R.string.rambler_duration_preset_5m,
+            R.string.rambler_duration_preset_10m,
+            R.string.rambler_duration_preset_15m,
+            R.string.rambler_duration_preset_30m,
+            R.string.rambler_duration_preset_custom
     };
 
     private RamblerProductivityDialogs() {
@@ -80,20 +80,22 @@ final class RamblerProductivityDialogs {
         container.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 6));
         scroll.addView(container, matchWrap());
 
-        container.addView(makeFieldLabel(activity, "Spoken trigger phrase", pal));
+        container.addView(makeFieldLabel(
+                activity, RamblerText.get(activity, R.string.rambler_prod_snippet_trigger_label), pal));
         EditText triggerInput = new EditText(activity);
-        triggerInput.setHint("e.g. my email");
+        triggerInput.setHint(RamblerText.get(activity, R.string.rambler_prod_snippet_trigger_hint));
         triggerInput.setSingleLine(true);
         triggerInput.setText(existing == null ? "" : existing.trigger);
         container.addView(triggerInput, matchWrap());
 
-        TextView expLabel = makeFieldLabel(activity, "Exact expansion text", pal);
+        TextView expLabel = makeFieldLabel(
+                activity, RamblerText.get(activity, R.string.rambler_prod_snippet_expansion_label), pal);
         LinearLayout.LayoutParams expLabelParams = matchWrap();
         expLabelParams.topMargin = dp(activity, 12);
         container.addView(expLabel, expLabelParams);
 
         EditText expansionInput = new EditText(activity);
-        expansionInput.setHint("e.g. alex@example.com or https://...");
+        expansionInput.setHint(RamblerText.get(activity, R.string.rambler_prod_snippet_expansion_hint));
         expansionInput.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -103,17 +105,27 @@ final class RamblerProductivityDialogs {
         container.addView(expansionInput, matchWrap());
 
         List<RamblerUiKit.TemplateChip> snippetTemplates = new ArrayList<RamblerUiKit.TemplateChip>();
-        snippetTemplates.add(new RamblerUiKit.TemplateChip("Email", "my email|name@example.com"));
-        snippetTemplates.add(new RamblerUiKit.TemplateChip("Phone", "my phone|+1 (555) 010-9999"));
-        snippetTemplates.add(new RamblerUiKit.TemplateChip("Calendar link", "my calendar|https://cal.com/yourname"));
-        snippetTemplates.add(new RamblerUiKit.TemplateChip("Sign-off", "email sign off|Best regards,\nYour Name"));
-        snippetTemplates.add(new RamblerUiKit.TemplateChip("Address", "my address|123 Main St, City, ST 12345"));
+        snippetTemplates.add(new RamblerUiKit.TemplateChip(
+                RamblerText.get(activity, R.string.rambler_prod_snippet_tmpl_email),
+                "my email|name@example.com"));
+        snippetTemplates.add(new RamblerUiKit.TemplateChip(
+                RamblerText.get(activity, R.string.rambler_prod_snippet_tmpl_phone),
+                "my phone|+1 (555) 010-9999"));
+        snippetTemplates.add(new RamblerUiKit.TemplateChip(
+                RamblerText.get(activity, R.string.rambler_prod_snippet_tmpl_calendar),
+                "my calendar|https://cal.com/yourname"));
+        snippetTemplates.add(new RamblerUiKit.TemplateChip(
+                RamblerText.get(activity, R.string.rambler_prod_snippet_tmpl_signoff),
+                "email sign off|Best regards,\nYour Name"));
+        snippetTemplates.add(new RamblerUiKit.TemplateChip(
+                RamblerText.get(activity, R.string.rambler_prod_snippet_tmpl_address),
+                "my address|123 Main St, City, ST 12345"));
         final String[] lastAutoFilledTrigger = {null};
         final boolean[] syncingSnippetTemplate = {false};
         RamblerUiKit.TemplateChipStrip snippetTemplateStrip = RamblerUiKit.addStarterTemplateStrip(
                 activity,
                 container,
-                "Starter templates",
+                RamblerText.get(activity, R.string.rambler_prod_starter_templates_header),
                 snippetTemplates,
                 chip -> {
                     int sep = chip.value.indexOf('|');
@@ -177,7 +189,7 @@ final class RamblerProductivityDialogs {
         });
 
         CheckBox enabledBox = new CheckBox(activity);
-        enabledBox.setText("Enabled");
+        enabledBox.setText(RamblerText.get(activity, R.string.rambler_prod_enabled_checkbox));
         enabledBox.setTextColor(pal.primary);
         enabledBox.setChecked(existing == null || existing.enabled);
         LinearLayout.LayoutParams enParams = matchWrap();
@@ -185,12 +197,18 @@ final class RamblerProductivityDialogs {
         container.addView(enabledBox, enParams);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(existing == null ? "Add voice snippet" : "Edit voice snippet")
+                .setTitle(RamblerText.get(
+                        activity,
+                        existing == null
+                                ? R.string.rambler_prod_snippet_title_add
+                                : R.string.rambler_prod_snippet_title_edit))
                 .setView(scroll)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null);
+                .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_save), null)
+                .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null);
         if (existing != null && onDelete != null) {
-            builder.setNeutralButton("Delete", (ignored, which) -> onDelete.run());
+            builder.setNeutralButton(
+                    RamblerText.get(activity, R.string.rambler_common_delete),
+                    (ignored, which) -> onDelete.run());
         }
         AlertDialog dialog = builder.create();
         dialog.setOnShowListener(d -> {
@@ -204,12 +222,18 @@ final class RamblerProductivityDialogs {
                             ? ""
                             : expansionInput.getText().toString();
                     if (trigger.isEmpty()) {
-                        Toast.makeText(activity, "Enter a spoken trigger phrase.", Toast.LENGTH_SHORT)
+                        Toast.makeText(
+                                        activity,
+                                        RamblerText.get(activity, R.string.rambler_prod_snippet_err_trigger),
+                                        Toast.LENGTH_SHORT)
                                 .show();
                         return;
                     }
                     if (expansion.isEmpty()) {
-                        Toast.makeText(activity, "Enter replacement text.", Toast.LENGTH_SHORT)
+                        Toast.makeText(
+                                        activity,
+                                        RamblerText.get(activity, R.string.rambler_prod_snippet_err_expansion),
+                                        Toast.LENGTH_SHORT)
                                 .show();
                         return;
                     }
@@ -240,28 +264,30 @@ final class RamblerProductivityDialogs {
         container.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 6));
         scroll.addView(container, matchWrap());
 
-        container.addView(makeFieldLabel(activity, "Find text (or regex)", pal));
+        container.addView(makeFieldLabel(
+                activity, RamblerText.get(activity, R.string.rambler_prod_replace_find_label), pal));
         EditText findInput = new EditText(activity);
-        findInput.setHint("e.g. g board");
+        findInput.setHint(RamblerText.get(activity, R.string.rambler_prod_replace_find_hint));
         findInput.setSingleLine(true);
         findInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         findInput.setText(existing == null ? "" : existing.find);
         container.addView(findInput, matchWrap());
 
-        TextView repLabel = makeFieldLabel(activity, "Replace with", pal);
+        TextView repLabel = makeFieldLabel(
+                activity, RamblerText.get(activity, R.string.rambler_prod_replace_with_label), pal);
         LinearLayout.LayoutParams repLabelParams = matchWrap();
         repLabelParams.topMargin = dp(activity, 12);
         container.addView(repLabel, repLabelParams);
 
         EditText replaceInput = new EditText(activity);
-        replaceInput.setHint("e.g. Gboard (leave empty to remove)");
+        replaceInput.setHint(RamblerText.get(activity, R.string.rambler_prod_replace_with_hint));
         replaceInput.setSingleLine(true);
         replaceInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         replaceInput.setText(existing == null ? "" : existing.replace);
         container.addView(replaceInput, matchWrap());
 
         CheckBox regexBox = new CheckBox(activity);
-        regexBox.setText("Use regular expression (regex)");
+        regexBox.setText(RamblerText.get(activity, R.string.rambler_prod_replace_regex_checkbox));
         regexBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         regexBox.setTextColor(pal.primary);
         regexBox.setChecked(existing != null && existing.regex);
@@ -270,20 +296,21 @@ final class RamblerProductivityDialogs {
         container.addView(regexBox, rxParams);
 
         CheckBox caseBox = new CheckBox(activity);
-        caseBox.setText("Case-sensitive");
+        caseBox.setText(RamblerText.get(activity, R.string.rambler_prod_replace_case_checkbox));
         caseBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         caseBox.setTextColor(pal.primary);
         caseBox.setChecked(existing != null && existing.caseSensitive);
         container.addView(caseBox, matchWrap());
 
         CheckBox enabledBox = new CheckBox(activity);
-        enabledBox.setText("Enabled");
+        enabledBox.setText(RamblerText.get(activity, R.string.rambler_prod_enabled_checkbox));
         enabledBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         enabledBox.setTextColor(pal.primary);
         enabledBox.setChecked(existing == null || existing.enabled);
         container.addView(enabledBox, matchWrap());
 
-        TextView scopeLabel = makeFieldLabel(activity, "App scope (optional)", pal);
+        TextView scopeLabel = makeFieldLabel(
+                activity, RamblerText.get(activity, R.string.rambler_prod_replace_scope_label), pal);
         LinearLayout.LayoutParams scopeLabelParams = matchWrap();
         scopeLabelParams.topMargin = dp(activity, 10);
         container.addView(scopeLabel, scopeLabelParams);
@@ -296,20 +323,24 @@ final class RamblerProductivityDialogs {
         scopeRow.setFocusable(true);
         Runnable syncScope = () -> {
             if (scopedPackages.isEmpty()) {
-                scopeRow.setText("All apps (tap to restrict to specific apps)");
+                scopeRow.setText(RamblerText.get(activity, R.string.rambler_prod_replace_scope_all));
                 scopeRow.setTextColor(pal.secondary);
             } else {
-                scopeRow.setText(scopedPackages.size() + " app(s): "
-                        + RamblerCustomInstructionRules.formatPackageList(
-                        scopedPackages, labelMap, 4));
+                scopeRow.setText(RamblerText.quantity(
+                        activity,
+                        R.plurals.rambler_apps_count_list,
+                        scopedPackages.size(),
+                        scopedPackages.size(),
+                        RamblerCustomInstructionRules.formatPackageList(
+                                activity, scopedPackages, labelMap, 4)));
                 scopeRow.setTextColor(pal.primary);
             }
         };
         syncScope.run();
         scopeRow.setOnClickListener(v -> RamblerAppRuleDialogs.showAppPickerDialog(
                 activity,
-                "Scope rule to apps",
-                "Leave unchecked for all apps, or choose specific apps for this find & replace rule.",
+                RamblerText.get(activity, R.string.rambler_prod_replace_scope_picker_title),
+                RamblerText.get(activity, R.string.rambler_prod_replace_scope_picker_subtitle),
                 scopedPackages,
                 installedApps,
                 picked -> {
@@ -322,12 +353,18 @@ final class RamblerProductivityDialogs {
         container.addView(scopeRow, scopeRowParams);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(existing == null ? "Add find & replace rule" : "Edit find & replace rule")
+                .setTitle(RamblerText.get(
+                        activity,
+                        existing == null
+                                ? R.string.rambler_prod_replace_title_add
+                                : R.string.rambler_prod_replace_title_edit))
                 .setView(scroll)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null);
+                .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_save), null)
+                .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null);
         if (existing != null && onDelete != null) {
-            builder.setNeutralButton("Delete", (ignored, which) -> onDelete.run());
+            builder.setNeutralButton(
+                    RamblerText.get(activity, R.string.rambler_common_delete),
+                    (ignored, which) -> onDelete.run());
         }
         AlertDialog dialog = builder.create();
         dialog.setOnShowListener(d -> {
@@ -339,7 +376,10 @@ final class RamblerProductivityDialogs {
                             ? ""
                             : replaceInput.getText().toString();
                     if (find.isEmpty()) {
-                        Toast.makeText(activity, "Enter text or pattern to find.", Toast.LENGTH_SHORT)
+                        Toast.makeText(
+                                        activity,
+                                        RamblerText.get(activity, R.string.rambler_prod_replace_err_find),
+                                        Toast.LENGTH_SHORT)
                                 .show();
                         return;
                     }
@@ -349,7 +389,10 @@ final class RamblerProductivityDialogs {
                         } catch (Throwable err) {
                             Toast.makeText(
                                             activity,
-                                            "Invalid regex: " + err.getMessage(),
+                                            RamblerText.format(
+                                                    activity,
+                                                    R.string.rambler_prod_replace_err_regex,
+                                                    err.getMessage()),
                                             Toast.LENGTH_LONG)
                                     .show();
                             return;
@@ -384,14 +427,14 @@ final class RamblerProductivityDialogs {
         root.setPadding(dp(activity, 16), dp(activity, 10), dp(activity, 16), dp(activity, 4));
 
         EditText searchInput = new EditText(activity);
-        searchInput.setHint("Search dictations or apps…");
+        searchInput.setHint(RamblerText.get(activity, R.string.rambler_prod_history_search_hint));
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         root.addView(searchInput, matchWrap());
 
         TextView hintView = new TextView(activity);
-        hintView.setText("Tap an entry to copy. Stored locally on device (last "
-                + RamblerTextPipeline.MAX_HISTORY_ENTRIES + ").");
+        hintView.setText(RamblerText.format(
+                activity, R.string.rambler_prod_history_hint, RamblerTextPipeline.MAX_HISTORY_ENTRIES));
         hintView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hintView.setTextColor(pal.secondary);
         LinearLayout.LayoutParams hintParams = matchWrap();
@@ -419,7 +462,9 @@ final class RamblerProductivityDialogs {
                 String appName = (labelMap != null && !entry.packageName.isEmpty()
                         && labelMap.containsKey(entry.packageName))
                         ? labelMap.get(entry.packageName)
-                        : (entry.packageName.isEmpty() ? "Unknown app" : entry.packageName);
+                        : (entry.packageName.isEmpty()
+                                ? RamblerText.get(activity, R.string.rambler_prod_history_unknown_app)
+                                : entry.packageName);
                 if (!query.isEmpty()
                         && !entry.text.toLowerCase(Locale.ROOT).contains(query)
                         && !appName.toLowerCase(Locale.ROOT).contains(query)
@@ -435,7 +480,11 @@ final class RamblerProductivityDialogs {
                 card.setFocusable(true);
                 card.setOnClickListener(v -> {
                     copyToClipboard(activity, entry.text);
-                    Toast.makeText(activity, "Copied to clipboard.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(
+                                    activity,
+                                    RamblerText.get(activity, R.string.rambler_prod_history_copied),
+                                    Toast.LENGTH_SHORT)
+                            .show();
                 });
 
                 LinearLayout metaRow = new LinearLayout(activity);
@@ -452,7 +501,7 @@ final class RamblerProductivityDialogs {
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
                 TextView delBtn = new TextView(activity);
-                delBtn.setText("Delete");
+                delBtn.setText(RamblerText.get(activity, R.string.rambler_common_delete));
                 delBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                 delBtn.setTypeface(Typeface.DEFAULT_BOLD);
                 delBtn.setTextColor(pal.secondary);
@@ -482,9 +531,11 @@ final class RamblerProductivityDialogs {
             }
             if (shown == 0) {
                 TextView empty = new TextView(activity);
-                empty.setText(entries.isEmpty()
-                        ? "No dictations recorded yet."
-                        : "No matching dictations.");
+                empty.setText(RamblerText.get(
+                        activity,
+                        entries.isEmpty()
+                                ? R.string.rambler_prod_history_empty
+                                : R.string.rambler_prod_history_no_matches));
                 empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 empty.setTextColor(pal.secondary);
                 empty.setPadding(dp(activity, 4), dp(activity, 14), dp(activity, 4), dp(activity, 14));
@@ -509,10 +560,10 @@ final class RamblerProductivityDialogs {
         rebuildRef[0].run();
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Dictation history (" + entries.size() + ")")
+                .setTitle(RamblerText.format(activity, R.string.rambler_prod_history_title, entries.size()))
                 .setView(root)
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Clear all", null)
+                .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_close), null)
+                .setNeutralButton(RamblerText.get(activity, R.string.rambler_prod_clear_all), null)
                 .create();
         dialog.setOnShowListener(d -> {
             View clearBtn = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
@@ -522,18 +573,25 @@ final class RamblerProductivityDialogs {
                         return;
                     }
                     new AlertDialog.Builder(activity)
-                            .setTitle("Clear dictation history?")
-                            .setMessage("Delete all " + entries.size() + " saved local dictations?")
-                            .setPositiveButton("Clear", (ignored, which) -> {
-                                RamblerTextPipeline.clearHistory(activity);
-                                entries.clear();
-                                dialog.setTitle("Dictation history (0)");
-                                if (onChanged != null) {
-                                    onChanged.run();
-                                }
-                                rebuildRef[0].run();
-                            })
-                            .setNegativeButton("Cancel", null)
+                            .setTitle(RamblerText.get(activity, R.string.rambler_prod_history_clear_title))
+                            .setMessage(RamblerText.quantity(
+                                    activity,
+                                    R.plurals.rambler_prod_history_clear_message,
+                                    entries.size(),
+                                    entries.size()))
+                            .setPositiveButton(
+                                    RamblerText.get(activity, R.string.rambler_prod_clear_action),
+                                    (ignored, which) -> {
+                                        RamblerTextPipeline.clearHistory(activity);
+                                        entries.clear();
+                                        dialog.setTitle(RamblerText.format(
+                                                activity, R.string.rambler_prod_history_title, 0));
+                                        if (onChanged != null) {
+                                            onChanged.run();
+                                        }
+                                        rebuildRef[0].run();
+                                    })
+                            .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
                             .show();
                 });
             }
@@ -550,9 +608,13 @@ final class RamblerProductivityDialogs {
                 break;
             }
         }
+        String[] durationLabels = new String[DURATION_LABEL_RES.length];
+        for (int i = 0; i < DURATION_LABEL_RES.length; i++) {
+            durationLabels[i] = RamblerText.get(activity, DURATION_LABEL_RES[i]);
+        }
         new AlertDialog.Builder(activity)
-                .setTitle("Max dictation session duration")
-                .setSingleChoiceItems(DURATION_LABELS, checked, (dialog, which) -> {
+                .setTitle(RamblerText.get(activity, R.string.rambler_prod_duration_title))
+                .setSingleChoiceItems(durationLabels, checked, (dialog, which) -> {
                     dialog.dismiss();
                     int chosen = DURATION_PRESETS[which];
                     if (chosen == -1) {
@@ -561,7 +623,7 @@ final class RamblerProductivityDialogs {
                         onSelect.accept(chosen);
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
                 .show();
     }
 
@@ -572,7 +634,7 @@ final class RamblerProductivityDialogs {
         box.setPadding(dp(activity, 20), dp(activity, 10), dp(activity, 20), dp(activity, 4));
 
         EditText input = new EditText(activity);
-        input.setHint("Seconds (30–3600, e.g. 600 for 10 min)");
+        input.setHint(RamblerText.get(activity, R.string.rambler_prod_duration_custom_hint));
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setSingleLine(true);
         if (currentSeconds > 0) {
@@ -582,9 +644,9 @@ final class RamblerProductivityDialogs {
         box.addView(input, matchWrap());
 
         new AlertDialog.Builder(activity)
-                .setTitle("Custom session duration (seconds)")
+                .setTitle(RamblerText.get(activity, R.string.rambler_prod_duration_custom_title))
                 .setView(box)
-                .setPositiveButton("Save", (ignored, which) -> {
+                .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_save), (ignored, which) -> {
                     String raw = input.getText() == null ? "" : input.getText().toString().trim();
                     try {
                         int val = Integer.parseInt(raw);
@@ -592,18 +654,21 @@ final class RamblerProductivityDialogs {
                                 || val > RamblerEnhancementsSettings.MAX_CUSTOM_SESSION_SECONDS) {
                             Toast.makeText(
                                             activity,
-                                            "Enter between 30 and 3600 seconds.",
+                                            RamblerText.get(activity, R.string.rambler_prod_duration_err_range),
                                             Toast.LENGTH_SHORT)
                                     .show();
                             return;
                         }
                         onSelect.accept(val);
                     } catch (NumberFormatException err) {
-                        Toast.makeText(activity, "Enter a valid number of seconds.", Toast.LENGTH_SHORT)
+                        Toast.makeText(
+                                        activity,
+                                        RamblerText.get(activity, R.string.rambler_prod_duration_err_invalid),
+                                        Toast.LENGTH_SHORT)
                                 .show();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
                 .show();
     }
 
@@ -620,13 +685,13 @@ final class RamblerProductivityDialogs {
         root.setPadding(dp(activity, 16), dp(activity, 10), dp(activity, 16), dp(activity, 4));
 
         EditText searchInput = new EditText(activity);
-        searchInput.setHint("Search " + words.size() + " stored words…");
+        searchInput.setHint(RamblerText.format(activity, R.string.rambler_prod_words_search_hint, words.size()));
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         root.addView(searchInput, matchWrap());
 
         TextView hintView = new TextView(activity);
-        hintView.setText("Tap Remove next to any word to delete it from MUSE_STATS.");
+        hintView.setText(RamblerText.get(activity, R.string.rambler_prod_words_hint));
         hintView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hintView.setTextColor(pal.secondary);
         LinearLayout.LayoutParams hintParams = matchWrap();
@@ -668,7 +733,7 @@ final class RamblerProductivityDialogs {
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
 
                 TextView removeBtn = new TextView(activity);
-                removeBtn.setText("Remove");
+                removeBtn.setText(RamblerText.get(activity, R.string.rambler_prod_words_remove));
                 removeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 removeBtn.setTypeface(Typeface.DEFAULT_BOLD);
                 removeBtn.setTextColor(pal.accent);
@@ -678,7 +743,8 @@ final class RamblerProductivityDialogs {
                 removeBtn.setOnClickListener(v -> onRemove.remove(word, () -> {
                     words.remove(word);
                     if (dialogRef[0] != null) {
-                        dialogRef[0].setTitle("Stored words (" + words.size() + ")");
+                        dialogRef[0].setTitle(RamblerText.format(
+                                activity, R.string.rambler_prod_words_title, words.size()));
                     }
                     rebuildRef[0].run();
                 }));
@@ -690,7 +756,11 @@ final class RamblerProductivityDialogs {
             }
             if (shown == 0) {
                 TextView empty = new TextView(activity);
-                empty.setText(words.isEmpty() ? "No words stored." : "No matching words.");
+                empty.setText(RamblerText.get(
+                        activity,
+                        words.isEmpty()
+                                ? R.string.rambler_prod_words_empty
+                                : R.string.rambler_prod_words_no_matches));
                 empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 empty.setTextColor(pal.secondary);
                 empty.setPadding(dp(activity, 4), dp(activity, 14), dp(activity, 4), dp(activity, 14));
@@ -715,9 +785,9 @@ final class RamblerProductivityDialogs {
         rebuildRef[0].run();
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Stored words (" + words.size() + ")")
+                .setTitle(RamblerText.format(activity, R.string.rambler_prod_words_title, words.size()))
                 .setView(root)
-                .setPositiveButton("Done", null)
+                .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_done), null)
                 .create();
         dialogRef[0] = dialog;
         dialog.show();
@@ -731,8 +801,7 @@ final class RamblerProductivityDialogs {
         root.setPadding(dp(activity, 16), dp(activity, 10), dp(activity, 16), dp(activity, 4));
 
         TextView hintView = new TextView(activity);
-        hintView.setText(
-                "Auto-learned after 2 consistent fixes (manual Find & Replace rules always take precedence).");
+        hintView.setText(RamblerText.get(activity, R.string.rambler_prod_learned_hint));
         hintView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hintView.setTextColor(pal.secondary);
         LinearLayout.LayoutParams hintParams = matchWrap();
@@ -761,14 +830,13 @@ final class RamblerProductivityDialogs {
 
             if (dialogRef[0] != null) {
                 dialogRef[0].setTitle(activeCount > 0
-                        ? ("Learned fixes (" + activeCount + " active)")
-                        : "Learned fixes");
+                        ? RamblerText.format(activity, R.string.rambler_prod_learned_title_active, activeCount)
+                        : RamblerText.get(activity, R.string.rambler_prod_learned_title));
             }
 
             if (learnedList.isEmpty() && trackingList.isEmpty()) {
                 TextView empty = new TextView(activity);
-                empty.setText(
-                        "No learned fixes yet.\n\nFix a misheard word twice after dictating and Rambler will learn it automatically.");
+                empty.setText(RamblerText.get(activity, R.string.rambler_prod_learned_empty));
                 empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
                 empty.setTextColor(pal.secondary);
                 empty.setPadding(dp(activity, 4), dp(activity, 18), dp(activity, 4), dp(activity, 18));
@@ -778,7 +846,10 @@ final class RamblerProductivityDialogs {
 
             if (!learnedList.isEmpty()) {
                 TextView section = makeFieldLabel(
-                        activity, "Active & paused (" + learnedList.size() + ")", pal);
+                        activity,
+                        RamblerText.format(
+                                activity, R.string.rambler_prod_learned_section_active, learnedList.size()),
+                        pal);
                 LinearLayout.LayoutParams secParams = matchWrap();
                 secParams.bottomMargin = dp(activity, 6);
                 listBox.addView(section, secParams);
@@ -806,7 +877,8 @@ final class RamblerProductivityDialogs {
 
                     TextView countBadge = new TextView(activity);
                     countBadge.setText(isPaused
-                            ? ("Paused · \u00D7" + fix.count)
+                            ? RamblerText.format(
+                                    activity, R.string.rambler_prod_learned_badge_paused, fix.count)
                             : ("\u00D7" + fix.count));
                     countBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                     countBadge.setTypeface(Typeface.DEFAULT_BOLD);
@@ -821,7 +893,11 @@ final class RamblerProductivityDialogs {
                     actParams.topMargin = dp(activity, 6);
 
                     TextView toggleBtn = new TextView(activity);
-                    toggleBtn.setText(isPaused ? "Resume" : "Pause");
+                    toggleBtn.setText(RamblerText.get(
+                            activity,
+                            isPaused
+                                    ? R.string.rambler_prod_learned_resume
+                                    : R.string.rambler_prod_learned_pause));
                     toggleBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                     toggleBtn.setTypeface(Typeface.DEFAULT_BOLD);
                     toggleBtn.setTextColor(pal.accent);
@@ -838,7 +914,7 @@ final class RamblerProductivityDialogs {
                     actions.addView(toggleBtn);
 
                     TextView deleteBtn = new TextView(activity);
-                    deleteBtn.setText("Delete");
+                    deleteBtn.setText(RamblerText.get(activity, R.string.rambler_common_delete));
                     deleteBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                     deleteBtn.setTypeface(Typeface.DEFAULT_BOLD);
                     deleteBtn.setTextColor(pal.secondary);
@@ -863,7 +939,10 @@ final class RamblerProductivityDialogs {
 
             if (!trackingList.isEmpty()) {
                 TextView section = makeFieldLabel(
-                        activity, "Tracking (1/2 fixes · " + trackingList.size() + ")", pal);
+                        activity,
+                        RamblerText.format(
+                                activity, R.string.rambler_prod_learned_section_tracking, trackingList.size()),
+                        pal);
                 LinearLayout.LayoutParams secParams = matchWrap();
                 secParams.topMargin = learnedList.isEmpty() ? 0 : dp(activity, 10);
                 secParams.bottomMargin = dp(activity, 6);
@@ -885,7 +964,7 @@ final class RamblerProductivityDialogs {
                     card.addView(pairView);
 
                     TextView subView = new TextView(activity);
-                    subView.setText("Fixed once — correct once more to auto-learn, or tap Learn now.");
+                    subView.setText(RamblerText.get(activity, R.string.rambler_prod_learned_tracking_subtitle));
                     subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
                     subView.setTextColor(pal.secondary);
                     LinearLayout.LayoutParams subParams = matchWrap();
@@ -899,7 +978,7 @@ final class RamblerProductivityDialogs {
                     actParams.topMargin = dp(activity, 6);
 
                     TextView learnBtn = new TextView(activity);
-                    learnBtn.setText("Learn now");
+                    learnBtn.setText(RamblerText.get(activity, R.string.rambler_prod_learned_learn_now));
                     learnBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                     learnBtn.setTypeface(Typeface.DEFAULT_BOLD);
                     learnBtn.setTextColor(pal.accent);
@@ -911,8 +990,11 @@ final class RamblerProductivityDialogs {
                                 activity, fixId, System.currentTimeMillis());
                         Toast.makeText(
                                         activity,
-                                        "Rambler learned: \"" + fix.heard + "\" \u2192 \""
-                                                + fix.meant + "\"",
+                                        RamblerText.format(
+                                                activity,
+                                                R.string.rambler_prod_learned_toast_promoted,
+                                                fix.heard,
+                                                fix.meant),
                                         Toast.LENGTH_SHORT)
                                 .show();
                         if (onChanged != null) {
@@ -923,7 +1005,7 @@ final class RamblerProductivityDialogs {
                     actions.addView(learnBtn);
 
                     TextView dismissBtn = new TextView(activity);
-                    dismissBtn.setText("Dismiss");
+                    dismissBtn.setText(RamblerText.get(activity, R.string.rambler_prod_learned_dismiss));
                     dismissBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                     dismissBtn.setTypeface(Typeface.DEFAULT_BOLD);
                     dismissBtn.setTextColor(pal.secondary);
@@ -948,10 +1030,10 @@ final class RamblerProductivityDialogs {
         };
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Learned fixes")
+                .setTitle(RamblerText.get(activity, R.string.rambler_prod_learned_title))
                 .setView(root)
-                .setPositiveButton("Done", null)
-                .setNeutralButton("Clear all", null)
+                .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_done), null)
+                .setNeutralButton(RamblerText.get(activity, R.string.rambler_prod_clear_all), null)
                 .create();
         dialogRef[0] = dialog;
         rebuildRef[0].run();
@@ -963,16 +1045,18 @@ final class RamblerProductivityDialogs {
                         return;
                     }
                     new AlertDialog.Builder(activity)
-                            .setTitle("Clear all learned fixes?")
-                            .setMessage("Remove all auto-learned and tracked fixes? Your manual Find & Replace rules stay intact.")
-                            .setPositiveButton("Clear", (ignored, which) -> {
-                                RamblerLearnedFixes.clearAll(activity);
-                                if (onChanged != null) {
-                                    onChanged.run();
-                                }
-                                rebuildRef[0].run();
-                            })
-                            .setNegativeButton("Cancel", null)
+                            .setTitle(RamblerText.get(activity, R.string.rambler_prod_learned_clear_title))
+                            .setMessage(RamblerText.get(activity, R.string.rambler_prod_learned_clear_message))
+                            .setPositiveButton(
+                                    RamblerText.get(activity, R.string.rambler_prod_clear_action),
+                                    (ignored, which) -> {
+                                        RamblerLearnedFixes.clearAll(activity);
+                                        if (onChanged != null) {
+                                            onChanged.run();
+                                        }
+                                        rebuildRef[0].run();
+                                    })
+                            .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
                             .show();
                 });
             }
@@ -985,7 +1069,8 @@ final class RamblerProductivityDialogs {
             ClipboardManager cm =
                     (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("Rambler dictation", text));
+                cm.setPrimaryClip(ClipData.newPlainText(
+                        RamblerText.get(context, R.string.rambler_prod_clipboard_label), text));
             }
         } catch (Throwable ignored) {
             // Safe no-op in headless tests.

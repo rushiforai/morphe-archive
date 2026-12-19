@@ -1,0 +1,146 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.3.1",
+  "patches": [
+    {
+      "name": "Open WeatherMaster",
+      "description": "Opens WeatherMaster instead of OpenWeather when long-pressing the hourly weather strip. WeatherMaster must be installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.16.41",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "weatherMasterPackage",
+          "title": "WeatherMaster package",
+          "description": "Which WeatherMaster build to open.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.pranshulgg.weather_master_app",
+          "values": {
+            "WeatherMaster (GitHub / F-Droid)": "com.pranshulgg.weather_master_app",
+            "WeatherMaster (Play Store)": "com.pranshulgg.weather_master"
+          }
+        }
+      ]
+    },
+    {
+      "name": "WeatherMaster weather broadcast",
+      "description": "Shares the default location's weather with the patched Niagara Launcher. After every refresh (background updates and in-app) a broadcast tells Niagara there is new data, and Niagara pulls it over an AIDL service. Requires the \"WeatherMaster weather source\" patch applied to Niagara Launcher.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pranshulgg.weather_master_app",
+          "name": "WeatherMaster",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.11.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.pranshulgg.weather_master",
+          "name": "WeatherMaster (Play Store)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6750A4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.11.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "WeatherMaster weather source",
+      "description": "Takes the at-a-glance weather from the patched WeatherMaster app instead of Niagara's own weather service, so no Niagara account is needed. Niagara pulls when the agenda is tapped and whenever WeatherMaster broadcasts new data. Requires the \"WeatherMaster weather broadcast\" patch applied to WeatherMaster.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.16.41",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

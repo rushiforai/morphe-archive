@@ -184,6 +184,7 @@ Adds 0.1x and 0.25x to the speed menu of reels and of feed and Watch videos, for
 Adds 2.5x and 3x to the speed menu of reels and of feed and Watch videos, for watching faster.	يضيف 2.5x و3x إلى قائمة السرعة في ريلز وفي فيديوهات الخلاصة وWatch، للمشاهدة أسرع.
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	يضيف زرًا إلى فيديوهات الخلاصة يفتح الفيديو في مشغل فيسبوك الكامل الخاص، بكل أدواته. الفيديوهات المباشرة تحصل عليه أيضًا. مع تشغيل النقر للتشغيل، يلزم أيضًا تشغيل أدوات فيديو الخلاصة المضمنة.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	يضيف زرًا إلى فيديوهات الخلاصة يعرض سرعتها. كل نقرة تنتقل إلى التالية: 1x، 1.25x، 1.5x، 2x، ثم 0.5x. الفيديوهات المباشرة والإعلانات تُبقي أدواتها. مع تشغيل النقر للتشغيل، يلزم أيضًا تشغيل أدوات فيديو الخلاصة المضمنة.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	يحصل مشغل فيسبوك بملء الشاشة عليه أيضًا، في أعلاه على اليمين. مع تشغيل الاحتفاظ بسرعة الفيديو، تبقى السرعة التي تختارها للفيديوهات التالية.
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	يضيف زر بث إلى فيديوهات الخلاصة. يسلّم الفيديو إلى تطبيق بث لديك، مثل Web Video Caster، الذي يرسله إلى تلفازك. لم يعد لفيسبوك بث خاص به.
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	يضيف زر بث إلى ريلز، تحت Download. يسلّم الريل إلى تطبيق بث لديك، مثل Web Video Caster، الذي يرسله إلى تلفازك.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	يضيف زر الوضع النظيف إلى الأزرار على جانب الريل. اضغط عليه لإخفائها، ويبقى الوضع النظيف يعمل أثناء التمرير. زر الوضع النظيف الخاص بفيسبوك يعيدها.
@@ -659,6 +660,7 @@ Friends shown	الأصدقاء المعروضون
 From day	من يوم
 Full height	ارتفاع كامل
 Full length on the seek bar	كامل الطول على شريط التقدم
+Times together on the seek bar	الأوقات معًا على شريط التقدم
 Full player button by the speaker	زر المشغل الكامل بجانب مكبر الصوت
 Full player button on feed videos	زر المشغل الكامل على فيديوهات الخلاصة
 Full report saved to %1$s	حُفظ التقرير الكامل في %1$s
@@ -866,6 +868,10 @@ Hide the skip seconds	إخفاء ثواني التخطّي
 Hide the slow connection message	إخفاء رسالة الاتصال البطيء
 Hide the speaker button on reels	إخفاء زر مكبر الصوت على ريلز
 Hide the status bar	إخفاء شريط الحالة
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	إبقاء الريلز أسفل الكاميرا
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	مع تشغيل إخفاء شريط الحالة، يتوقف تبويب الريلز أسفل كاميرا الهاتف بدل أن يمتد تحتها.
 Hide the Stories tray	إخفاء درج القصص
 Hide the Subscribe button	إخفاء زر الاشتراك
 Hide the Subscribe button on videos	إخفاء زر الاشتراك على الفيديوهات
@@ -1575,6 +1581,10 @@ Saved at %2$s, under 512 MB, to %1$s	حُفظ بـ%2$s دون 512 ميغاباي
 Saved to %1$s in lower quality	حُفظ في %1$s بجودة أقل
 Saved to the gallery	محفوظ إلى المعرض
 Saved to the gallery at %1$s, under 512 MB	حُفظ في المعرض بـ%1$s، دون 512 ميغابايت
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	حُفظ بـ%2$s بدل %3$s في %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	حُفظ في المعرض بـ%1$s بدل %2$s
 Saved to the gallery in lower quality	حُفظ في المعرض بجودة أقل
 Saved videos will be named %1$s.	الفيديوهات المحفوظة ستُسمى %1$s.
 Saved, but WhatsApp and some editors may not accept it	تم الحفظ، لكن WhatsApp وبعض المحررات قد لا تقبله
@@ -1689,6 +1699,7 @@ Show when listings went up	إظهار متى تم رفع الإعلانات
 Shows a bar along the bottom of a feed video. Drag it and let go to jump to that point. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	يُظهر شريطًا على طول حافة فيديو الخلاصة السفلية. اسحبه واتركه للقفز إلى تلك النقطة. الفيديوهات المباشرة والإعلانات تحتفظ بأدواتها. مع تشغيل النقر للتشغيل، يحتاج أدوات فيديو الخلاصة المضمنة أيضًا.
 Shows a bar along the bottom of a video story that you drag to move through it. The story waits while you drag. Progress bar at the bottom makes way for it on video stories.	يُظهر شريطًا على طول حافة قصة فيديو السفلية تسحبه للتنقل خلالها. تنتظر القصة بينما تسحب. شريط التقدم في الأسفل يترك له مكانًا على قصص الفيديو.
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	يُظهر طول فيديو الخلاصة بالكامل في الطرف الأيمن من شريط تقدمه، بدلاً من الوقت المتبقي. يحتاج تشغيل الأوقات على شريط التقدم.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	يُظهر الوقت المنقضي من فيديو الخلاصة وطوله معًا في الطرف الأيسر من شريط تقدمه، مثل 0:03 / 2:27، بدلاً من وقت في كل طرف. يحتاج تشغيل الأوقات على شريط التقدم.
 Shows a feed video's seek bar as a thin line right on its bottom edge, like Instagram's, with no dot until you drag it. Live videos get it too while they can be rewound. Let go at the far right end to go back to live. Facebook's speaker and tagged people buttons move up to sit above it. Needs Seek bar on feed videos on.	يُظهر شريط تقدم فيديو الخلاصة كخط رفيع على حافته السفلية مباشرة، كما في Instagram، دون نقطة حتى تجرّه. الفيديوهات المباشرة تحصل عليه أيضًا بينما يمكن إرجاعها. اتركه في الطرف الأيمن الأبعد للعودة إلى مباشر. أزرار مكبر الصوت والأشخاص الموسومين في فيسبوك تتحرك لأعلى لتجلس فوقه. يحتاج شريط تقدم على فيديوهات الخلاصة أن يكون مفعلًا.
 Shows a small button at the left edge of a reel or video that has the window ready. Tap it to open the window right away. Works with Picture-in-picture on.	يُظهر زرًا صغيرًا على الحافة اليسرى لرييل أو فيديو يكون النافذة جاهزة فيه. اضغط عليه لفتح النافذة فورًا. يعمل مع تشغيل الصورة داخل الصورة.
 # context: switch title under Picture-in-picture on the Playback page; on, when a reel ends in the small picture-in-picture window, the next reel plays there

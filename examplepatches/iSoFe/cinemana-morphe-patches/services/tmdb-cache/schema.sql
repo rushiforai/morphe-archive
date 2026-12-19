@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS cache (
+  key TEXT PRIMARY KEY,
+  body TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cache_expiry ON cache(expires);
+CREATE TABLE IF NOT EXISTS budget (
+  bucket TEXT PRIMARY KEY,
+  used INTEGER NOT NULL
+);

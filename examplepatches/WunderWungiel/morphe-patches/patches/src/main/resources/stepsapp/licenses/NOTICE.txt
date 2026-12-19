@@ -1,0 +1,10 @@
+Cloudy 0.7.1 / RenderScript Intrinsics Replacement Toolkit
+https://github.com/skydoves/Cloudy/tree/0.7.1
+https://github.com/android/renderscript-intrinsics-replacement-toolkit
+
+Cloudy: Copyright 2023 skydoves (Jaewoong Eum)
+RenderScript Intrinsics Replacement Toolkit: Copyright 2021 Google LLC
+Licensed under the Apache License, Version 2.0; see Apache-2.0.txt.
+
+The local StepsApp bundle carries the unmodified ARM64 toolkit library from
+com.github.skydoves:cloudy-native:0.7.1. The patch verifies its SHA-256 before use.

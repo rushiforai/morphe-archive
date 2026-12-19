@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-15T09:00:00",
+  "description": "Replaces the Moje PMDP app's Google Play Services Fused Location Provider (via its vendored RxLocation library) with the system LocationManager, so current-location search works without Play Services installed.",
+  "download_url": "https://github.com/salivo/moje-pmdp-patches/releases/download/1.0.0/patches-1.0.0.mpp",
+  "signature_download_url": "",
+  "version": "1.0.0"
+}

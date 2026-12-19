@@ -287,10 +287,10 @@ public final class HevalSettings {
     // Writes (settings screen, crash guard). Synchronous commit(), then an immediate rebuild.
     // ---------------------------------------------------------------------------------------
 
-    /** Saves a feature choice. Unknown, build-time-only and list ids are ignored (false). */
+    /** Saves a feature choice. Unknown, build-time-only, list and page ids are ignored (false). */
     public static boolean setEnabled(String featureId, boolean enabled) {
         Feature feature = Registry.get().feature(featureId);
-        if (feature == null || feature.buildTimeOnly || feature.isList()) return false;
+        if (feature == null || feature.buildTimeOnly || !feature.isSwitch()) return false;
         return write(Collections.<String, Object>singletonMap(FEATURE_PREFIX + featureId, enabled), null);
     }
 
@@ -355,7 +355,7 @@ public final class HevalSettings {
         if (switches != null) {
             for (Map.Entry<String, Boolean> entry : switches.entrySet()) {
                 Feature feature = registry.feature(entry.getKey());
-                if (feature == null || feature.buildTimeOnly || feature.isList() || entry.getValue() == null) continue;
+                if (feature == null || feature.buildTimeOnly || !feature.isSwitch() || entry.getValue() == null) continue;
                 puts.put(FEATURE_PREFIX + feature.id, entry.getValue());
             }
         }
@@ -934,7 +934,8 @@ public final class HevalSettings {
                     if (!seen.isEmpty()) options.put(feature.id, seen);
                     continue;
                 }
-                Object value = feature.buildTimeOnly ? null : values.get(FEATURE_PREFIX + feature.id);
+                // A page row is never on and has no saved choice.
+                Object value = feature.buildTimeOnly || feature.isPage() ? null : values.get(FEATURE_PREFIX + feature.id);
                 // Unknown keys in the store are never read; a wrong type falls back to the default.
                 chosen.put(feature.id, value instanceof Boolean ? (Boolean) value : feature.defaultEnabled);
             }

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Port app patches"
+  short_description: "Port patches and research to a new Android version"
+  default_prompt: "Use $port-app to port the selected app, validate its patches and refresh its documentation."

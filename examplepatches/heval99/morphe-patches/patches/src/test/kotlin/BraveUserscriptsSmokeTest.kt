@@ -52,15 +52,16 @@ class BraveUserscriptsSmokeTest {
     @Test
     fun `Userscripts hooks the app start, the page load, the menu and its click`() {
         val root = repoRoot()
-        val apk = File(root, "apks/brave/base.apk")
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        // MORPHE_BRAVE_APK: run against another 1.101.66 build too (the Play/Mono build compiles the menu differently).
+        val apk = System.getenv("MORPHE_BRAVE_APK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(root, "apks/brave/base.apk")
+        assumeTrue(apk.exists(), "skipping: Brave APK not present at ${apk.path}")
 
         var patchedApk: File? = null
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.63",
+            version = "1.101.66",
             patchNames = setOf("Userscripts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             onPatchedApk = { patchedApk = File(workDir, "kept.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
@@ -167,37 +168,65 @@ class BraveUserscriptsSmokeTest {
         assertEquals(listOf((factoryCalls[factoryCalls.size - 2] as RegisterRangeInstruction).startRegister), titleArgs,
             "titleId does not get the row's Context")
 
-        // The clone uses the registers of the stock Exit row: new row, factory arguments, result,
-        // init and list-add operands, and the menu model (its range register, source object and field) all match.
-        fun rowRegs(list: List<Instruction>, call: Instruction): List<Any> {
+        // The clone is the stock Exit row instruction for instruction (same opcodes, registers and references),
+        // except the id/icon constants' values, the title constant replaced by the titleId lookup right before the
+        // factory call, and nothing else.
+        val exitCall = factoryCalls.last() as RegisterRangeInstruction
+        val base = exitCall.startRegister
+        fun block(list: List<Instruction>, call: Instruction): List<Instruction> {
             val at = list.indexOf(call)
             val start = (0 until at).last { list[it].opcode == Opcode.NEW_INSTANCE }
             val end = (at until list.size).first { list[it].opcode == Opcode.INVOKE_VIRTUAL }
-            val block = list.subList(start, end + 1)
-            val range = call as RegisterRangeInstruction
-            val iget = block.single { it.opcode == Opcode.IGET_OBJECT } as TwoRegisterInstruction
-            val init = block.single { it.opcode == Opcode.INVOKE_DIRECT } as FiveRegisterInstruction
-            val add = list[end] as FiveRegisterInstruction
-            // Where the menu model ends up: the iget target, or (1.101.63 stock) the copy of it into the range.
-            val move = block.singleOrNull { it.opcode == Opcode.MOVE_OBJECT || it.opcode == Opcode.MOVE_OBJECT_FROM16 }
-                as TwoRegisterInstruction?
-            if (move != null) assertEquals(iget.registerA, move.registerB, "the copied register is not the iget result")
-            val model = move?.registerA ?: iget.registerA
-            return listOf(
-                (block.first() as OneRegisterInstruction).registerA,
-                range.startRegister, range.registerCount,
-                (block.single { it.opcode == Opcode.MOVE_RESULT_OBJECT } as OneRegisterInstruction).registerA,
-                init.registerCount, init.registerC, init.registerD, init.registerE,
-                add.registerCount, add.registerC, add.registerD,
-                // The iget target too: with a copy it is a temporary the clone must share with the stock row.
-                model, iget.registerA, iget.registerB, ((iget as ReferenceInstruction).reference as FieldReference).let { "${it.definingClass}->${it.name}:${it.type}" },
-            )
+            return list.subList(start, end + 1)
         }
+        fun regsOf(insn: Instruction): List<Int> = when (insn) {
+            is RegisterRangeInstruction -> (insn.startRegister until insn.startRegister + insn.registerCount).toList()
+            is FiveRegisterInstruction ->
+                listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount)
+            is TwoRegisterInstruction -> listOf(insn.registerA, insn.registerB)
+            is OneRegisterInstruction -> listOf(insn.registerA)
+            else -> emptyList()
+        }
+        val constOps = setOf(Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST_HIGH16)
+        fun shape(insn: Instruction) =
+            "${if (insn.opcode in constOps) "CONST*" else insn.opcode} ${regsOf(insn)} ${(insn as? ReferenceInstruction)?.reference}"
+        fun isConstTo(insn: Instruction, reg: Int) = insn is NarrowLiteralInstruction && insn is OneRegisterInstruction &&
+            insn.opcode in constOps && insn.registerA == reg
         val stockInsns = stockBuilder.instructions()
-        val stockExit = stockInsns.last { it.opcode == Opcode.INVOKE_STATIC_RANGE }
-        val stockRegs = rowRegs(stockInsns, stockExit)
-        assertEquals(stockRegs, rowRegs(insns, factoryCalls[factoryCalls.size - 2]), "the clone differs from the stock Exit row")
-        assertEquals(stockRegs, rowRegs(insns, factoryCalls.last()), "the Exit row itself changed")
+        val stockRow = block(stockInsns, stockInsns.last { it.opcode == Opcode.INVOKE_STATIC_RANGE })
+        val cloneRow = block(insns, factoryCalls[factoryCalls.size - 2])
+        val exitRow = block(insns, factoryCalls.last())
+        assertEquals(stockRow.map { shape(it) + ((it as? NarrowLiteralInstruction)?.narrowLiteral ?: "") },
+            exitRow.map { shape(it) + ((it as? NarrowLiteralInstruction)?.narrowLiteral ?: "") }, "the Exit row itself changed")
+        val titleAt = cloneRow.indexOf(title)
+        assertTrue(titleAt >= 0, "the titleId lookup is not inside the cloned row")
+        val titleResult = cloneRow[titleAt + 1]
+        assertTrue(titleResult.opcode == Opcode.MOVE_RESULT && (titleResult as OneRegisterInstruction).registerA == base + 3,
+            "the title is not stored in the factory's title argument v${base + 3}")
+        assertTrue(cloneRow[titleAt + 2].opcode == Opcode.INVOKE_STATIC_RANGE, "the title lookup is not right before the factory call")
+        assertEquals(
+            stockRow.filterNot { isConstTo(it, base + 3) }.map(::shape),
+            cloneRow.filterIndexed { i, _ -> i != titleAt && i != titleAt + 1 }.map(::shape),
+            "the clone differs from the stock Exit row",
+        )
+        assertEquals(menuId, (cloneRow.single { isConstTo(it, base + 2) } as NarrowLiteralInstruction).narrowLiteral, "row id")
+        assertEquals(0, (cloneRow.single { isConstTo(it, base + 4) } as NarrowLiteralInstruction).narrowLiteral, "row icon")
+        // Stock-register check: the clone writes nothing the stock Exit row reads before writing it itself.
+        val writes = setOf(Opcode.NEW_INSTANCE, Opcode.SGET_OBJECT, Opcode.IGET_OBJECT, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16,
+            Opcode.MOVE_OBJECT_16, Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16,
+            Opcode.CONST_HIGH16)
+        val stockWritten = mutableSetOf<Int>()
+        val stockInputs = mutableSetOf<Int>()
+        for (insn in stockRow) {
+            val regs = regsOf(insn)
+            val (written, read) = if (insn.opcode in writes) regs.take(1) to regs.drop(1) else emptyList<Int>() to regs
+            stockInputs += read.filter { it !in stockWritten }
+            stockWritten += written
+        }
+        val cloneWritten = cloneRow.filter { it.opcode in writes }.map { regsOf(it).first() }.toSet()
+        assertTrue((cloneWritten intersect stockInputs).isEmpty(),
+            "the clone overwrites Exit-row inputs ${cloneWritten intersect stockInputs}")
+        assertTrue(cloneWritten.all { it in stockWritten }, "the clone writes registers the Exit row does not rewrite")
 
         // 5. Resources, read from the patched binary manifest (and the stock one as the control).
         val patched = patchedApk ?: error("onPatchedApk was not called")

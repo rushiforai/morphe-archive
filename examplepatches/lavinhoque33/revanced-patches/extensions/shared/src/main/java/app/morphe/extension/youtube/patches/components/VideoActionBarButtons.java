@@ -290,9 +290,11 @@ final class VideoActionBarButtons {
             List<VideoActionBarItem> original = actionBar.getActionsList();
             List<VideoActionBarItem> shown = getShownActions(original, hidden);
             if (shown == original) return bytes;
-            VideoActionBarViewModel.Builder bar = actionBar.toBuilder().clearActions().addAllActions(shown);
-            // Minimal needs an action slot to draw the channel. An empty slot cannot open a menu.
-            if (shown.isEmpty() && actionBar.hasSubscribeButton()) {
+            VideoActionBarViewModel.Builder bar = actionBar.toBuilder().clearActions();
+            if (shown.size() > 1 || shown.size() == 1 && shown.get(0).hasContent()) {
+                bar.addAllActions(shown);
+            } else if (actionBar.hasSubscribeButton()) {
+                // Minimal still needs an action slot to draw the channel when no actions remain.
                 bar.addActions(VideoActionBarItem.getDefaultInstance());
             }
             updated = model.toBuilder().setLockupModel(lockup.toBuilder().setViewModel(

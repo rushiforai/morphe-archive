@@ -6,6 +6,9 @@ import app.template.patches.transfermarkt.ads.OUTBRAIN_FEATURE
 import app.template.patches.transfermarkt.ads.OUTBRAIN_FEATURE_OFF
 import app.template.patches.transfermarkt.ads.WWW_DIR
 import app.template.patches.transfermarkt.ads.adMethodRegex
+import app.template.patches.transfermarkt.misc.rating.RATING_CHECK_DEFINITION
+import app.template.patches.transfermarkt.misc.rating.RATING_STYLE
+import app.template.patches.transfermarkt.misc.rating.RATING_TRACKING_CATEGORY
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -91,7 +94,7 @@ class TransfermarktSmokeTest {
     }
 
     @Test
-    fun `Disable ads and Disable telemetry hook the WebView client, the ad plugins, the idfa plugin and the web app`() {
+    fun `Disable ads, Disable telemetry and Disable rating prompts hook the WebView client, the plugins and the web app`() {
         val root = repoRoot()
         val apk = File(root, "apks/transfermarkt/base.apk")
 
@@ -110,7 +113,7 @@ class TransfermarktSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "4.4.1",
-            patchNames = setOf("Disable ads", "Disable telemetry"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = classes.associateBy { it.type }
@@ -230,9 +233,15 @@ class TransfermarktSmokeTest {
         val stockIndex = String(stockWww.getValue(INDEX_HTML))
         val index = patchedIndex.readText()
 
-        // 1. The ad slot style sits right before the only </head>.
-        assertEquals(stockIndex.replace("</head>", "$AD_SLOT_STYLE</head>"), index, "index.html edit")
+        // 1. The ad slot style and the rating card style (Disable rating prompts) sit right before the
+        // only </head>, in whichever order the two asset steps ran; nothing else changed.
+        assertTrue(
+            index == stockIndex.replace("</head>", "$AD_SLOT_STYLE$RATING_STYLE</head>") ||
+                index == stockIndex.replace("</head>", "$RATING_STYLE$AD_SLOT_STYLE</head>"),
+            "index.html edit: ${index.substringBefore("</head>").takeLast(160)}",
+        )
         assertEquals(1, Regex("</head>").findAll(index).count(), "index.html </head> count")
+        assertEquals(1, Regex(Regex.escape("app-apprating{display:none!important}")).findAll(index).count(), "rating card rule")
 
         // 2-3. main.<hash>.js: each AdtagService ad method starts with return; and Outbrain is allowed nowhere.
         val bundleName = MAIN_BUNDLE_REGEX.findAll(stockIndex).single().groupValues[1]
@@ -248,11 +257,20 @@ class TransfermarktSmokeTest {
         }
         assertTrue(OUTBRAIN_FEATURE !in js, "the Outbrain feature is still allowed on transfermarkt.de")
         assertEquals(1, Regex(Regex.escape(OUTBRAIN_FEATURE_OFF)).findAll(js).count(), "Outbrain feature entry")
-        // Nothing else in main.js changed: four "return;" in, the "de" of allow:["de"] out.
-        assertEquals(stockJs.length + AD_METHODS.size * "return;".length - "\"de\"".length, js.length, "main.js length")
+        // Disable rating prompts: the rating service's checkAppRatingStatus (the only place that sets
+        // the card visible) returns at once; the service is the one with the rating tracking category.
+        assertEquals(1, Regex(Regex.escape(RATING_TRACKING_CATEGORY)).findAll(stockJs).count(), "rating service in main.js")
+        assertEquals(1, RATING_CHECK_DEFINITION.findAll(stockJs).count(), "stock checkAppRatingStatus(){ definitions")
+        val ratingCheck = RATING_CHECK_DEFINITION.findAll(js).single()
+        val ratingBody = js.substring(ratingCheck.range.last + 1)
+        assertTrue(ratingBody.startsWith("return;this.preferencesService.get(\"appRatingStatus\")"), "checkAppRatingStatus does not return at once: ${ratingBody.take(60)}")
+        // The AppRate bridge and requestRating stay as they are (only the hidden card's button reaches them).
+        assertTrue("requestRating(Z){const H=this;D.setPreferences(" in js, "requestRating was changed")
+        // Nothing else in main.js changed: five "return;" in, the "de" of allow:["de"] out.
+        assertEquals(stockJs.length + (AD_METHODS.size + 1) * "return;".length - "\"de\"".length, js.length, "main.js length")
         var expectedJs = stockJs.replace(OUTBRAIN_FEATURE, OUTBRAIN_FEATURE_OFF)
-        for (name in AD_METHODS) {
-            val bodyStart = adMethodRegex(name).find(expectedJs)!!.range.last + 1
+        for (definition in AD_METHODS.map(::adMethodRegex) + RATING_CHECK_DEFINITION) {
+            val bodyStart = definition.find(expectedJs)!!.range.last + 1
             expectedJs = expectedJs.substring(0, bodyStart) + "return;" + expectedJs.substring(bodyStart)
         }
         assertEquals(expectedJs, js, "main.js edits")

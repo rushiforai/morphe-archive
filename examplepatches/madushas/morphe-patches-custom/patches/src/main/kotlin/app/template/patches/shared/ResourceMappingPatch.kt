@@ -30,17 +30,12 @@ import app.morphe.patcher.InstructionLocation
 import app.morphe.patcher.LiteralFilter
 import app.morphe.patcher.OpcodesFilter
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.decode
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import org.w3c.dom.Element
-
-
 
 enum class ResourceType(val value: String) {
     ANIM("anim"),
@@ -148,13 +143,13 @@ fun resourceLiteral(
 ) = ResourceLiteralFilter(type, name, exceptionIfResourceNotFound, location)
 
 
-val resourceMappingPatch = patch(
+val resourceMappingPatch = resourcePatch(
     default = false
 ) {
     execute {
         // Use a stream of the file, since no modifications are done
         // and using a File parameter causes the file to be re-written when closed.
-        document(resourceFile("res/values/public.xml").inputStream()).use { document ->
+        document(get("res/values/public.xml").inputStream()).use { document ->
             val resources = document.documentElement.childNodes
             val resourcesLength = resources.length
             resourceMappings = HashMap(2 * resourcesLength)

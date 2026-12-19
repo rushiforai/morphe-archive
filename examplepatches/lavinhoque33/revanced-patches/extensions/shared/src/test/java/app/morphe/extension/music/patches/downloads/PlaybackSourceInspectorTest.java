@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-22.
  * Written by lavinhoque33, 2026-11-22.
@@ -57,7 +58,7 @@ public class PlaybackSourceInspectorTest {
         String id = "active_pair";
         var served = new StreamSwapSources.Served(StreamSwapSources.KIND_VIDEO_AUDIO, new File("audio"),
                 140, 400, "digest", 1);
-        var media = new StreamSwapSources.Source(id, served, null, "file-token");
+        var media = new StreamSwapSources.Source(id, "saved_video", served, null, "file-token");
         var pairAudio = new LocalFormat(CACHED_VIDEO_AUDIO, 140, media);
         Playback playback = new TestPlayback("playing-a-local-pair");
         selectPlayback(coordinator, playback);

@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/fblite/feed/FbLiteWave4ApexPatches.kt
-// Kotlin / Morphe Patcher / 5 Clean-Room Wave 4 Apex patches (Recalled Message Vault, Force SDR Anti-HDR, Shelf Hider, Anti-Phishing, Flip-to-Hide)
+// Kotlin / Morphe Patcher / 5 Wave 4 Apex patches (Recalled Message Vault, Force SDR Anti-HDR, Shelf Hider, Anti-Phishing, Flip-to-Hide)
 
 package app.zaxor.patches.fblite.feed
 

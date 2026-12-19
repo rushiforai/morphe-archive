@@ -1,0 +1,69 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Moto Launcher support",
+      "description": "Makes an icon pack work with Motorola's stock launcher (Personalize → Icon packs). Adds what the launcher needs and is missing: its intent filter, an icon_config.xml and adaptive versions of icons that are not adaptive. Packs that support Moto Launcher already keep their own config. Optionally assigns icons to apps of your choice. The pack keeps working with other launchers.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "plateColor",
+          "title": "Background plate color",
+          "description": "Color behind icons that are not adaptive. Moto Launcher draws transparent areas as black, so a solid plate keeps line and translucent icons readable. Use #RRGGBB or #AARRGGBB.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#1C1C1E",
+          "values": {
+            "Dark glass": "#1C1C1E",
+            "Black": "#000000",
+            "White": "#FFFFFF",
+            "Material dark grey": "#303030"
+          }
+        },
+        {
+          "key": "inset",
+          "title": "Icon inset",
+          "description": "How far, in percent from 5 to 45, the artwork is shrunk inside the adaptive icon. Larger values give smaller icons; about 24% keeps square artwork inside circle masks.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 24,
+          "values": {
+            "Small icons (30%)": 30,
+            "Default (24%)": 24,
+            "Large icons (16%)": 16
+          }
+        },
+        {
+          "key": "packName",
+          "title": "Icon pack name",
+          "description": "Optional. A new name for the pack in Moto Launcher's icon pack picker and in the app drawer, e.g. \"Pix (custom)\". Useful when the same pack is installed twice with Clone app. Leave empty to keep the pack's own name.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "hideAppIcon",
+          "title": "Hide the pack's app icon",
+          "description": "Removes the icon pack's own app from the app drawer and home screen. The icons keep working in Moto Launcher, but the pack's app (wallpapers, icon requests, its icon list) can no longer be opened. Patch again without this option to get it back.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "customMappings",
+          "title": "Custom icon mappings",
+          "description": "Optional. Type a mapping into the box and tap + to add it; no file is needed.\nAdd one mapping per entry, or several in one entry separated by ; or ,\n\nEach mapping is:  app package = icon name\n\n• App package: the app's package name, e.g. com.whatsapp. Find it in the app's\n  Play Store link (…?id=com.whatsapp) or in Settings → Apps → the app → App info.\n• Icon name: the name of an icon in this pack. Most pack apps show it when you tap\n  or long-press an icon in their icon list. If the name is wrong, the patch log\n  lists similar names to pick from.\n\nExample:\ncom.whatsapp = whatsapp_alt\ncom.google.android.apps.photos = gallery\n\nA mapping themes an app the pack misses, or swaps the icon the pack chose for it.",
+          "required": false,
+          "type": "kotlin.collections.List<kotlin.String>",
+          "default": null,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

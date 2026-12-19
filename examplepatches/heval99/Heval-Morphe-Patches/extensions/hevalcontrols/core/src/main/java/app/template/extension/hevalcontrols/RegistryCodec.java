@@ -41,6 +41,11 @@ import java.util.Set;
  * <p>An optional twelfth field is the calm-mode flag (added 2026-11-09): {@code 1} marks a switch
  * that the "Calm mode" preset turns on; empty, missing or anything else is not calm.
  *
+ * <p>A page row (added 2026-12-17) has the kind {@code page} and a thirteenth field, the fully
+ * qualified class that builds the page (see {@link Feature#page}); fields ten to twelve are written
+ * as for any record. A page record without a valid class, or marked buildTimeOnly, is malformed and
+ * skipped. Registries without pages are byte-for-byte what they were before.
+ *
  * <p>The decoder never throws: a malformed record is skipped, an unknown header version yields an
  * empty, unsupported registry (every hook then answers stock).
  */
@@ -56,6 +61,8 @@ public final class RegistryCodec {
     private static final int CHOICE_FIELD = 10;
     /** Index of the optional calm-mode flag field. */
     private static final int CALM_FIELD = 11;
+    /** Index of the page class field of a page record. */
+    private static final int PAGE_FIELD = 12;
 
     /** Result of {@link #decode(String)}. */
     public static final class Result {
@@ -126,6 +133,9 @@ public final class RegistryCodec {
         if (defaultOn < 0 || restart < 0 || buildTime < 0 || !Feature.isValidId(id)) return null;
         boolean list = fields.length > KIND_FIELD && Feature.KIND_LIST.equals(fields[KIND_FIELD]);
         if (list && buildTime == 1) return null;
+        boolean page = fields.length > KIND_FIELD && Feature.KIND_PAGE.equals(fields[KIND_FIELD]);
+        String pageClass = page && fields.length > PAGE_FIELD ? unescape(fields[PAGE_FIELD]) : "";
+        if (page && (buildTime == 1 || !Feature.isValidPageClass(pageClass))) return null;
 
         List<String> dependencies = new ArrayList<>();
         if (!fields[7].isEmpty()) {
@@ -142,7 +152,8 @@ public final class RegistryCodec {
         if (choice == null) choice = "";
         boolean calm = fields.length > CALM_FIELD && "1".equals(fields[CALM_FIELD]);
         return new Feature(id, name, description, category, defaultOn == 1, restart == 1, buildTime == 1, dependencies,
-                list ? Feature.KIND_LIST : Feature.KIND_SWITCH, icon, choice, calm);
+                list ? Feature.KIND_LIST : page ? Feature.KIND_PAGE : Feature.KIND_SWITCH, icon, choice, calm,
+                pageClass);
     }
 
     private static int flag(String field) {

@@ -237,7 +237,7 @@ public final class PayeePlaceEditorActivity extends Activity {
     }
 
     private Button button(LinearLayout page, String label, Runnable action) {
-        Button button = new Button(this);
+        Button button = PlusUi.style(new Button(this), false);
         button.setText(label);
         button.setOnClickListener(view -> action.run());
         page.addView(button);

@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramSystemAndChatEngine.java
-// Java / Android API 26+ / Clean-Room GPS Spoofer, AR Slimmer, MicroG Bridge, Chat-Only & Call Recorder Engine
+// Java / Android API 26+ / GPS Spoofer, AR Slimmer, MicroG Bridge, Chat-Only & Call Recorder Engine
 
 package app.zaxor.extension.instagram;
 
@@ -26,7 +22,7 @@ import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Clean-room runtime engine backing Instagram Wave 4 System, GPS Spoofer, Chat-Only & DM Call tools.
+ * runtime engine backing Instagram Wave 4 System, GPS Spoofer, Chat-Only & DM Call tools.
  */
 public final class InstagramSystemAndChatEngine {
 

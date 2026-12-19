@@ -39,6 +39,7 @@ public final class CameraActivity extends Activity {
     static final long KEEP_MS = 10 * 60 * 1000L;
     /** The name of the photo last handed back to the chat, the only one Messenger's copy checks let through. */
     static volatile String handedBack;
+    private static final java.security.SecureRandom NAMES = new java.security.SecureRandom();
 
     File photo;
     /** The Photo or Video choice while it's up, so a rotation puts it back. */
@@ -120,10 +121,8 @@ public final class CameraActivity extends Activity {
         try {
             File folder = CameraProvider.directory(this);
             removeLeftovers(folder, System.currentTimeMillis());
-            if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("No camera folder");
-            long now = System.currentTimeMillis();
-            File next = new File(folder, video ? "VID_" + now + ".mp4" : "IMG_" + now + ".jpg");
-            if (!next.createNewFile()) throw new IOException("The photo file already exists");
+            if (!folder.mkdirs() && !folder.isDirectory()) throw new IOException("No camera folder");
+            File next = freshFile(folder, video);
             photo = next;
             Uri uri = CameraProvider.uriFor(this, next);
             Intent camera = new Intent(video ? MediaStore.ACTION_VIDEO_CAPTURE : MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
@@ -136,6 +135,19 @@ public final class CameraActivity extends Activity {
             Settings.hookFailedPrivately(KEY, "Can't open the phone's camera app", error);
             give("camera_failed");
         }
+    }
+
+    /**
+     * A new empty capture file in [folder] under a random name. A name from the clock could be guessed and made first, and
+     * two captures in the same millisecond would want the same one.
+     */
+    static File freshFile(File folder, boolean video) throws IOException {
+        for (int tries = 0; tries < 8; tries++) {
+            long number = NAMES.nextLong() & Long.MAX_VALUE;
+            File next = new File(folder, (video ? CameraProvider.VIDEO : "IMG_") + number + (video ? ".mp4" : ".jpg"));
+            if (next.createNewFile()) return next;
+        }
+        throw new IOException("No free name for the photo");
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
@@ -155,14 +167,20 @@ public final class CameraActivity extends Activity {
         } else if (resultCode == RESULT_OK && taken != null && taken.getName().startsWith(CameraProvider.VIDEO) && saved != null) {
             // Some camera apps save a video to their own gallery and only say where. That one comes back like a gallery pick.
             if (!taken.delete() && taken.exists()) Log.w("HushMessenger", "Can't remove an empty camera video");
-            String type = null;
-            try {
-                type = getContentResolver().getType(saved);
-            } catch (RuntimeException unreadable) {
-                Log.w("HushMessenger", "Can't read the camera video's type", unreadable);
+            if (!OutsideContent.fromAnotherApp(this, saved)) {
+                // The chat reads it with Messenger's own access, so a file path or one of this app's own files stays out.
+                Log.w("HushMessenger", "The camera app's video isn't one it can hand over");
+                setResult(RESULT_CANCELED);
+            } else {
+                String type = null;
+                try {
+                    type = getContentResolver().getType(saved);
+                } catch (RuntimeException unreadable) {
+                    Log.w("HushMessenger", "Can't read the camera video's type", unreadable);
+                }
+                setResult(RESULT_OK, new Intent().setDataAndType(saved, type != null && type.startsWith("video/") ? type : "video/mp4")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
             }
-            setResult(RESULT_OK, new Intent().setDataAndType(saved, type != null && type.startsWith("video/") ? type : "video/mp4")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         } else {
             if (taken != null && !taken.delete() && taken.exists()) Log.w("HushMessenger", "Can't remove an empty camera photo");
             setResult(RESULT_CANCELED);

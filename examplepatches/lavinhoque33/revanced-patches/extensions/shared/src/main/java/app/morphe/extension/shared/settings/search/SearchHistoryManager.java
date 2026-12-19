@@ -19,11 +19,11 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Deque;
-import java.util.LinkedList;
 
 import app.morphe.extension.shared.settings.preference.BulletPointPreference;
 import app.morphe.extension.shared.ui.CustomDialog;
@@ -80,7 +80,7 @@ public class SearchHistoryManager {
     SearchHistoryManager(Context context, FrameLayout overlayContainer,
                          OnSelectHistoryItemListener onSelectHistoryItemAction) {
         this.context = context;
-        this.searchHistory = new LinkedList<>();
+        this.searchHistory = new ArrayDeque<>();
 
         // Create search history container.
         this.searchHistoryContainer = new LinearLayout(context);
@@ -149,7 +149,7 @@ public class SearchHistoryManager {
     }
 
     private void refreshSearchHistory() {
-        loadSharedHistory();
+        loadSharedHistory(searchHistory);
 
         // Find all view elements.
         TextView emptyHistoryTitle = searchHistoryContainer.findViewById(ID_EMPTY_HISTORY_TITLE);
@@ -176,44 +176,41 @@ public class SearchHistoryManager {
     /**
      * Saves a search query to the history, maintaining the size limit.
      */
-    public void saveSearchQuery(String query) {
+    static void saveSearchQuery(String query) {
         if (!isSearchHistoryEnabled()) return;
 
-        loadSharedHistory();
-        searchHistory.remove(query); // Remove if already exists to update position.
-        searchHistory.addFirst(query); // Add to the most recent.
+        Deque<String> history = new ArrayDeque<>();
+        loadSharedHistory(history);
+        history.remove(query);
+        history.addFirst(query);
 
-        // Remove extra old entries.
-        while (searchHistory.size() > MAX_HISTORY_SIZE) {
-            searchHistory.removeLast();
+        while (history.size() > MAX_HISTORY_SIZE) {
+            history.removeLast();
         }
 
-        saveSearchHistory();
+        saveSearchHistory(history);
     }
 
     /** Other settings pages may have searched since this window last displayed its history. */
-    private void loadSharedHistory() {
-        searchHistory.clear();
+    private static void loadSharedHistory(Deque<String> history) {
+        history.clear();
         String entries = SETTINGS_SEARCH_ENTRIES.get();
         if (!entries.isBlank()) {
-            searchHistory.addAll(Arrays.asList(entries.split("\n")));
+            Collections.addAll(history, entries.split("\n"));
         }
     }
 
-    /**
-     * Saves the search history to shared preferences.
-     */
-    protected void saveSearchHistory() {
-        SETTINGS_SEARCH_ENTRIES.save(String.join("\n", searchHistory));
+    private static void saveSearchHistory(Deque<String> history) {
+        SETTINGS_SEARCH_ENTRIES.save(String.join("\n", history));
     }
 
     /**
      * Removes a search query from the history.
      */
     public void removeSearchQuery(String query) {
-        loadSharedHistory();
+        loadSharedHistory(searchHistory);
         searchHistory.remove(query);
-        saveSearchHistory();
+        saveSearchHistory(searchHistory);
     }
 
     /**
@@ -221,7 +218,7 @@ public class SearchHistoryManager {
      */
     public void clearAllSearchHistory() {
         searchHistory.clear();
-        saveSearchHistory();
+        saveSearchHistory(searchHistory);
         searchHistoryAdapter.clear();
         searchHistoryAdapter.notifyDataSetChanged();
         refreshSearchHistory();
@@ -230,7 +227,7 @@ public class SearchHistoryManager {
     /**
      * Checks if search history feature is enabled.
      */
-    public boolean isSearchHistoryEnabled() {
+    private static boolean isSearchHistoryEnabled() {
         if (SETTINGS_SEARCH_HISTORY.get()) return true;
 
         SETTINGS_SEARCH_ENTRIES.resetToDefault();

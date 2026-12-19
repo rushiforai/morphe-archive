@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSettingsDialog.java
 // Java / Android API 26+ / Bilingual (VI/EN) Aurora X0R v2 Pinwheel Prism Control Hub for Photos X0R
@@ -88,7 +84,7 @@ public final class PhotosSettingsDialog extends Dialog {
                 new String[]{
                         "Aurora v5.0 Spatial Glass UI (14 Themes, API 31+ Backdrop Blur, Kinetic Spring Sheets, Dual ON/OFF Explanations, 222+ Languages, 17 RTL & Adaptive 120Hz)",
                         "35 consolidated non-root Studio & Feature patches (56 live controls) for Google Photos 8.3.0: Auto Pixel XL 4K Profile Engine (Media3/ExoPlayer isolation), 3-Layer Play Protect Guard, Smart Backup Grace Window, Quick Share Profiles, Filename-to-EXIF Restorer, Immich/WebDAV NAS Bridge, Screenshot Auto-Expiry, Restore Creations Archive, Proactive AI & MDD Prefetcher, Floating Pill Dock & Story Typography, External SD & USB OTG Bridge, Pro AI Video Boost & Relighting, Local Face Clustering, RAW Retention & Locked Folder Guard, Storage Hygiene, Timeline Filter v2, MX Viewer Gestures, Live EXIF HUD, 6 Vector Icons & App Lock",
-                        "Built on MorpheApp patcher framework \u2022 Clean-room KazeXor Patches (GPL-3.0)"
+                        "Built on MorpheApp patcher framework \u2022 KazeXor Patches (GPL-3.0)"
                 }
         );
     }
@@ -400,9 +396,10 @@ public final class PhotosSettingsDialog extends Dialog {
                                 ? "Chưa đồng bộ CSDL Photos (mở lưới ảnh để cập nhật)"
                                 : "Photos DB syncing (open main grid to refresh)");
                     }
+                    String pendingPrefix = delta.exactMatch ? "" : "~";
                     subStat.setText(vi
-                            ? ("Trên máy: " + delta.localTotal + " mục · Chưa sao lưu: ~" + delta.estimatedUnbacked + " · Chạm xem chi tiết")
-                            : ("On device: " + delta.localTotal + " items · Pending: ~" + delta.estimatedUnbacked + " · Tap for details"));
+                            ? ("Trên máy: " + delta.localTotal + " mục · Chưa sao lưu: " + pendingPrefix + delta.estimatedUnbacked + " · Chạm xem chi tiết")
+                            : ("On device: " + delta.localTotal + " items · Pending: " + pendingPrefix + delta.estimatedUnbacked + " · Tap for details"));
                 });
             } catch (Throwable ignored) {
             }
@@ -2179,7 +2176,7 @@ public final class PhotosSettingsDialog extends Dialog {
         }
         PhotosAuroraModal.showChoices(host,
                 PhotosI18n.t("Adaptive Launcher Icons", "Đổi biểu tượng ứng dụng"),
-                PhotosI18n.t("6 clean-room adaptive vector icons", "6 biểu tượng vector thích ứng không cần root"),
+                PhotosI18n.t("6 adaptive vector icons", "6 biểu tượng vector thích ứng không cần root"),
                 labels, cur, which -> {
                     if (!hasAliases) {
                         Toast.makeText(host,

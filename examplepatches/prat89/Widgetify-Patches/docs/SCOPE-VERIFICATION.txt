@@ -1,0 +1,9 @@
+PASS: eight public patches, six production modules and manifests, no excluded direct references or APK/key files
+01 General Android 16+ compatibility true
+01 General Clone package false
+01 General Modern Android compatibility false
+01 General Remove ads true
+01 General Secure WebView false
+02 Appearance Enhanced widget appearance false
+02 Appearance Modern UI true
+02 Appearance Start screen cleanup true

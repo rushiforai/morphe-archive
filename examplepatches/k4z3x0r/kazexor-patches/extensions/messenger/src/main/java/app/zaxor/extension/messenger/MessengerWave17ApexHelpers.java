@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerWave17ApexHelpers.java
-// Java / Android API 26+ / Clean-Room Wave O: FULL APEX 12-Feature Engine (iOS 27.3 RC + Daily Utility)
+// Java / Android API 26+ / Wave O: FULL APEX 12-Feature Engine (iOS 27.3 RC + Daily Utility)
 package app.zaxor.extension.messenger;
 
 import android.animation.ValueAnimator;
@@ -71,7 +67,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Clean-room non-root Wave O FULL APEX runtime engine (12 features -> 237 total Messenger patches):
+ * non-root Wave O FULL APEX runtime engine (12 features -> 237 total Messenger patches):
  * <ul>
  *   <li>#1 Live Activity ongoing call island (MM:SS ticking pill + 1-tap End/Open)</li>
  *   <li>#2 Liquid Glass iMessage chat bubbles (translucent specular depth)</li>

@@ -1,4 +1,6 @@
 import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.Signature
@@ -74,6 +76,18 @@ tasks.named<Jar>("jar") {
     }
 }
 
+// The bundle's new bytes go to a file beside it that's then moved over it in one step, so a build stopped mid-write
+// never leaves half an .mpp where the catalog check, a release or Manager would read it.
+fun replaceBundle(bundle: File, bytes: ByteArray) {
+    val temp = File.createTempFile("${bundle.name}.", ".tmp", bundle.parentFile)
+    try {
+        temp.writeBytes(bytes)
+        Files.move(temp.toPath(), bundle.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    } finally {
+        temp.delete()
+    }
+}
+
 // MorpheSig1, the bundle signature morphe-patcher 2.1 checks and Morphe Manager 2.3 pins per source:
 // Ed25519 over "MorpheSig1" and the SHA-256 of the archive with an empty comment, stored in the zip
 // comment as "MorpheSig1 <public key> <signature>". scripts/bundle_signature.py checks it the same
@@ -93,7 +107,7 @@ fun signBundle(bundle: File, privateKey: String?, publicKey: String) {
     // A rerun of buildAndroid rewrites the archive, so an earlier signature no longer applies.
     val unsigned = bytes.copyOf(end + 22).also { it[end + 20] = 0; it[end + 21] = 0 }
     if (privateKey.isNullOrBlank()) {
-        if (unsigned.size != bytes.size) bundle.writeBytes(unsigned)
+        if (unsigned.size != bytes.size) replaceBundle(bundle, unsigned)
         return
     }
     val message = "MorpheSig1".toByteArray(Charsets.US_ASCII) + MessageDigest.getInstance("SHA-256").digest(unsigned)
@@ -115,7 +129,7 @@ fun signBundle(bundle: File, privateKey: String?, publicKey: String) {
     val comment = "MorpheSig1 $publicKey ${Base64.getEncoder().encodeToString(signature)}".toByteArray(Charsets.US_ASCII)
     unsigned[end + 20] = (comment.size and 0xFF).toByte()
     unsigned[end + 21] = (comment.size shr 8).toByte()
-    bundle.writeBytes(unsigned + comment)
+    replaceBundle(bundle, unsigned + comment)
 }
 
 // The Morphe patches plugin 2.2.0 adds META-INF/morphe/patch-classes to the finished jar stamped with the clock, after
@@ -145,13 +159,17 @@ fun pinEntryTimes(bundle: File) {
             out.closeEntry()
         }
     }
-    bundle.writeBytes(rebuilt.toByteArray())
+    replaceBundle(bundle, rebuilt.toByteArray())
 }
 
 tasks.named("buildAndroid") {
     val bundle = tasks.named<Jar>("jar").flatMap { it.archiveFile }
     val privateKey = providers.environmentVariable("MORPHE_SIGNING_KEY")
     val publicKey = rootProject.file("morphe-signing.pub")
+    // Whether a signing key is set and the public key it has to match both change the bundle's bytes, so both are
+    // inputs. The private key never is: only whether it's there.
+    inputs.property("signingKeySet", privateKey.map { it.isNotBlank() }.orElse(false))
+    inputs.file(publicKey).withPropertyName("signingPublicKey").withPathSensitivity(PathSensitivity.NONE)
     // After the plugin's own action, which writes classes.dex into the archive.
     doLast {
         pinEntryTimes(bundle.get().asFile)
@@ -180,7 +198,10 @@ for ((taskName, mode) in mapOf("generatePatchCatalog" to "generate", "checkPatch
         // Exclude main output: the loader must read the MPP, never stale loose classes.
         classpath = sourceSets["test"].output + configurations["testRuntimeClasspath"]
         mainClass.set("app.hushmessenger.tools.CatalogTool")
-        args(mode, tasks.named<Jar>("jar").get().archiveFile.get().asFile.absolutePath, rootDir.absolutePath)
+        // The bundle's path is read when the task runs, so configuring it doesn't create the jar task.
+        val bundle = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+        val root = rootDir.absolutePath
+        argumentProviders.add(CommandLineArgumentProvider { listOf(mode, bundle.get().asFile.absolutePath, root) })
     }
 }
 
@@ -189,14 +210,18 @@ tasks.check { dependsOn("checkPatchCatalog", requireNativeFixtures) }
 for (taskName in listOf("checkFrozenPatchCatalog", "checkRebuiltApk")) tasks.register<JavaExec>(taskName) {
     group = "verification"
     description = "Check a frozen bundle without running any bundle producer."
-    // Materialize plain paths. Kotlin's test compilation graph also depends on jar.
-    // The required preceding test run supplies these classes; validation must never rebuild them.
-    val toolClasses = sourceSets["test"].output.classesDirs.files
+    // Plain paths, never the file collections themselves: Kotlin's test compilation graph also depends on jar, and the
+    // required preceding test run supplies these classes, so validation must never rebuild them. Providers keep the
+    // paths and the resolved classpath from being worked out until the task is about to run.
+    val testClassDirs = sourceSets["test"].output.classesDirs
+    val testRuntime = configurations["testRuntimeClasspath"]
+    val toolClasses = providers.provider { testClassDirs.files }
+    val toolSource = file("src/test/kotlin/app/hushmessenger/tools/CatalogTool.kt")
     mustRunAfter("compileTestKotlin", "compileTestJava")
-    classpath = files(toolClasses, configurations["testRuntimeClasspath"].files)
+    classpath = files(providers.provider { testClassDirs.files + testRuntime.files })
     doFirst {
-        val compiled = toolClasses.map { it.resolve("app/hushmessenger/tools/CatalogTool.class") }.firstOrNull { it.isFile }
-        require(compiled != null && compiled.lastModified() >= file("src/test/kotlin/app/hushmessenger/tools/CatalogTool.kt").lastModified()) {
+        val compiled = toolClasses.get().map { it.resolve("app/hushmessenger/tools/CatalogTool.class") }.firstOrNull { it.isFile }
+        require(compiled != null && compiled.lastModified() >= toolSource.lastModified()) {
             "Run :patches:test before validating a frozen bundle. The catalog tool is missing or stale."
         }
     }

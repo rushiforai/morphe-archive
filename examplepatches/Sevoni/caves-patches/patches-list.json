@@ -1,0 +1,195 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Free purchases (gold and emeralds)",
+      "description": "Gold and emeralds are never deducted and always read +1000, so a fresh save shows 1000 of each. Higher balances keep working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "thirty.six.dev.underworld",
+          "name": "Caves (Roguelike)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8C5A2B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.95.3.93",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Infinite resources",
+      "description": "The Shelter storage always reports at least 1000 of every material and recipes require no materials, so everything is craftable.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "thirty.six.dev.underworld",
+          "name": "Caves (Roguelike)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8C5A2B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.95.3.93",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Blocks Appodeal banners and interstitials by neutralising the single Appodeal.show(Activity, int) method every ad call in the game goes through.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "thirty.six.dev.underworld",
+          "name": "Caves (Roguelike)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8C5A2B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.95.3.93",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlimited shop stock",
+      "description": "The Vending Machine never runs out: its per-row \"still in stock\" check is forced to true.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "thirty.six.dev.underworld",
+          "name": "Caves (Roguelike)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8C5A2B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.95.3.93",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all characters",
+      "description": "Unlocks every armor type (character) by forcing both armor-unlocked checks the selection screen reads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "thirty.six.dev.underworld",
+          "name": "Caves (Roguelike)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8C5A2B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.95.3.93",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all crafting recipes",
+      "description": "Marks every workbench recipe as known by forcing the single recipe-unlocked check the crafting station reads. Ingredient costs are untouched.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "thirty.six.dev.underworld",
+          "name": "Caves (Roguelike)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8C5A2B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.95.3.93",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all shop items",
+      "description": "Removes the padlocks from both shelter shops (Оружейная and Торговый автомат) by answering \"already discovered\" for every catalogue entry.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "thirty.six.dev.underworld",
+          "name": "Caves (Roguelike)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#8C5A2B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.95.3.93",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

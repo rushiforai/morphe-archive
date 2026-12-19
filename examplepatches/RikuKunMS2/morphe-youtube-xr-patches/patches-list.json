@@ -1,0 +1,758 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "App name",
+      "description": "Changes the app name shown in the headset's library and in app info. The stock name is just \"YouTube\", which is easy to confuse with the store app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Shown in the headset library and in app info. A distinct name makes the patched app easy to tell apart from the store one.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "YouTube XR (patched)",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Bypass package verification",
+      "description": "Keeps the app playing when Play services refuses this build's signature. A patched clone is signed differently from Google's build, and YouTube's client treats that refusal as a crash. With this patch it costs only the Play-services-backed extras, like on devices without Play services.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default video quality",
+      "description": "Starts every video at one resolution instead of the app's per-video choice; a resolution the video lacks falls back to its highest available (8K included when the stream spoof provides it). Changeable in the headset's Patch settings; Auto keeps the app's own behaviour.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "videoQuality",
+          "title": "Default video quality",
+          "description": "Seeds the in-headset setting on first launch; the Patch settings row governs from the first change there.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "highest",
+          "values": {
+            "Highest available (the video's best, 8K included)": "highest",
+            "8K (4320p)": "4320",
+            "4K (2160p)": "2160",
+            "1440p": "1440",
+            "1080p (Full HD)": "1080",
+            "720p HD": "720",
+            "480p": "480",
+            "360p": "360",
+            "Auto (the app's own per-video choice)": "auto"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Extension",
+      "description": "Injects the extension the other patches run through: its streaming spoof is what removes the pre-roll (ad-free playback) and provides the 8K format support. Turning this patch off restores ads.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "enableStreamSpoof",
+          "title": "Ad-free streaming spoof (legacy/optional)",
+          "description": "Legacy stream spoofing for unauthenticated installs. Disabled by default since authenticated Daydream VR tokens natively stream ad-free via the hardware SABR/UMP pipeline.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "enableDiagnostics",
+          "title": "Verbose diagnostics (development only)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "forceVerboseLogging",
+          "title": "Force verbose logging (development builds)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "forceFallback",
+          "title": "Force the native fallback (development only)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "enableIdentityMatrix",
+          "title": "Probe identity matrix (~14 requests; needs Verbose diagnostics)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "enableNativeFormats",
+          "title": "Native formats without SABR (retired experiment)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "enable8k",
+          "title": "8K: accept the AV1 8K HDR tier as SDR (experiment)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide ads",
+      "description": "Hides video ads, including the pre-roll when the streaming spoof is unavailable and the app falls back to its own player response.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Install as clone",
+      "description": "Installs the patched app as a separate app by default, so it sits alongside the store's YouTube XR instead of replacing it. Replace mode keeps the official package name: the store copy has to be removed to satisfy the signing difference, the system then treats this build as the YouTube XR app (a restore prompt, and a warning on every reboot), and a store update will collide with it because this build is signed differently.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Clone installs a second app under its own package name and leaves the store app untouched (recommended). Replace keeps com.google.android.apps.youtube.xr: the store app must be uninstalled first, the system then warns on every reboot, and the next store update fails on the signature mismatch.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe.android.ytvr",
+          "values": {
+            "Clone — separate app next to the store app (recommended)": "app.morphe.android.ytvr",
+            "Replace the official app — removes the store copy; the store then treats this build as YouTube XR": "com.google.android.apps.youtube.xr"
+          }
+        },
+        {
+          "key": "updatePermissions",
+          "title": "Update permissions",
+          "description": "Update custom permissions declared by the app. Fixes installation conflicts, but can break features in certain apps.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "updateProviders",
+          "title": "Update providers",
+          "description": "Update provider names declared by the app. Fixes installation conflicts, but can break features in certain apps.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Patch settings",
+      "description": "Builds the in-headset \"Patch settings\" hub and the SponsorBlock settings screen. The resource half of the SponsorBlock patch, which mines what this patch restructures the XML with.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "QUIC (HTTP/3)",
+      "description": "Adds the in-headset switch for QUIC, the transport under HTTP/3: TLS over UDP, used for this app's API and media requests. Leave it on unless playback stalls on a network that blocks or throttles UDP 443 (corporate Wi-Fi, many VPNs), where turning it off forces TCP/TLS. A change applies after the app restarts.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "enableQuic",
+          "title": "QUIC (HTTP/3)",
+          "description": "Seeds the in-headset switch on first launch; the Patch settings row governs from the first change there. Off forces TCP/TLS for every request.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove viewer discretion dialog",
+      "description": "Removes the dialog that appears when opening a video that has been age-restricted by accepting it automatically. This does not bypass the age restriction.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "SponsorBlock",
+      "description": "Automatically skips SponsorBlock segments (sponsors, self-promos, intros, ...). On by default (sponsors: skip once); configure per-category behaviour below or in the headset's Patch settings screen.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "sponsorBlockApi",
+          "title": "SponsorBlock API base",
+          "description": "A self-hosted SponsorBlock instance works too. Must be the bare origin (scheme, host, optional port), no path.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "https://sponsor.ajay.app",
+          "values": null
+        },
+        {
+          "key": "sponsorCategory",
+          "title": "Sponsor",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "skip-once",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "selfpromoCategory",
+          "title": "Self-promotion",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "manual-skip",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "interactionCategory",
+          "title": "Interaction reminder",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "manual-skip",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "introCategory",
+          "title": "Intermission/intro",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "manual-skip",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "outroCategory",
+          "title": "Outro/endcards",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "manual-skip",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "previewCategory",
+          "title": "Preview/recap",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "ignore",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "hookCategory",
+          "title": "Hook (padding after intro)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "ignore",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "fillerCategory",
+          "title": "Filler tangent",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "ignore",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "musicOfftopicCategory",
+          "title": "Music: non-music",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "manual-skip",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        },
+        {
+          "key": "poiHighlightCategory",
+          "title": "Highlight (jump to point)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "manual-skip",
+          "values": {
+            "Skip automatically (a backwards seek skips it again)": "skip",
+            "Skip automatically once (a backwards seek stays)": "skip-once",
+            "Show a Skip button in the player (nothing is skipped until it is pressed)": "manual-skip",
+            "Show on the seekbar only (never skips)": "seekbar-only",
+            "Leave alone": "ignore"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Spoof app version",
+      "description": "Adds an option to trick the app into thinking you are running a different version; the option ships set to the app's current version, so selecting the patch alone changes nothing.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "spoofedVersionName",
+          "title": "Spoofed version name",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "1.91.10",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof package name in User-Agent",
+      "description": "Adds an option to report a different app package name in the Cronet User-Agent; the option ships set to the original package name, so selecting the patch alone changes nothing.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "spoofedPackageName",
+          "title": "Spoofed package name",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "com.google.android.apps.youtube.xr",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Use microG GmsCore",
+      "description": "Routes Play-services binds to ReVanced MicroG (app.revanced.android.gms), which does not refuse this build's signature. Requires that microG installed. The device's real Play services stays untouched for everything else.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use microG GmsCore (manifest)",
+      "description": "Adds the ReVanced microG spoofing metadata (spoofed Google package name + certificate hash, default: the Daydream YouTube VR pair bound to ANDROID_VR client 28 that Google's token endpoint accepts) so microG issues this build real tokens. Pair with 'Use microG GmsCore'.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "spoofedPackageName",
+          "title": "Spoofed Google package name",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "com.google.android.apps.youtube.vr",
+          "values": null
+        },
+        {
+          "key": "spoofedSignature",
+          "title": "Spoofed Google signature (SHA-1)",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "0cf9830f4b0d65703d4160d4e90e708ee8262a2e",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Use microG accounts",
+      "description": "Points the app's Google-account handling at the account type its MicroG registers (app.revanced), so a microG account shows the app as signed in even beside real Play services, whose own accounts are hidden from a re-signed clone. Pair with the 'Use microG GmsCore' patches.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "microG identity probe (diagnostic)",
+      "description": "Development-only: logs the app's persisted identity state, every auth scope op, the sign-in controller, the gated accounts_list fetcher, the identity store and whether the accounts_list RPC is built. Never enable for a shipped build.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.xr",
+          "name": "YouTube XR",
+          "description": "The Android XR build of YouTube (Snapdragon XR devices). These patches aim to make playback ad-free, add SponsorBlock and a starting video quality, and install as a clone beside the installed app.",
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.91.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

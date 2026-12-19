@@ -13,7 +13,7 @@ Morphe patch bundle for **VPN Gate** (`com.giamping.sevpn`).
 
 | App | Package | Versions | Patches |
 | --- | --- | --- | --- |
-| VPN Gate | `com.giamping.sevpn` | `20262028` | Enable premium, Remove anti-robot prompt, Mark used servers |
+| VPN Gate | `com.giamping.sevpn` | `20270101` | Enable premium, Remove anti-robot prompt, Mark used servers |
 
 ## Install
 
@@ -57,7 +57,7 @@ change the app's own entitlement checks and ad calls.
 ## Compatibility
 
 - Morphe Manager 2.8+ (dex bundle) and Morphe Desktop.
-- VPN Gate `20262028`.
+- VPN Gate `20270101`.
 
 When VPN Gate updates, add the new version to `SUPPORTED_VERSIONS` in
 [`Constants.kt`](patches/src/main/kotlin/app/v1b3harshal/patches/vpngate/shared/Constants.kt)

@@ -132,10 +132,21 @@ public final class TimelineFilter {
     /**
      * Tags Tumblr suggests you follow: the cards of a carousel ("Check out these tags", "Related
      * tags", "Explore more #tag"). They count only as a carousel's first item, since a page of them
-     * alone is the carousel loading more of its own. A {@code FOLLOWED_TAG_CAROUSEL_CARD} isn't one,
-     * it's a tag you follow, and the cards of a search's Tags tab are its results.
+     * alone is the carousel loading more of its own. A {@link #FOLLOWED_TAG_CARD} isn't one, and the
+     * cards of a search's Tags tab are its results.
      */
     static final Set<String> TAG_TYPES = Collections.singleton("TAG_CAROUSEL_CARD");
+
+    /**
+     * The card of the row a feed shows under a heading the server words several ways ("Have you seen
+     * these lately?", "Need more? Try these" and more), with cards like Changes on Tumblr, Staff Picks
+     * and Trending (#31): the server's {@code followed_tag_carousel_card}. Matched by kind, never by
+     * the heading's words.
+     * Hide suggested tags leaves it. Hide the followed tags row takes a carousel whose first item is
+     * one, with its heading, and only from a page {@link PageSource} knows for a feed. Like a tag
+     * card, it counts only as a carousel's first item.
+     */
+    static final String FOLLOWED_TAG_CARD = "FOLLOWED_TAG_CAROUSEL_CARD";
 
     /**
      * A row of tags under a label the server sends with it ("Have a look around"), which Tumblr puts
@@ -285,6 +296,8 @@ public final class TimelineFilter {
         final boolean blogs;
         final boolean communities;
         final boolean tags;
+        /** Whether Hide the followed tags row takes the row of followed tag cards from a feed. */
+        final boolean followedTags;
         final boolean watchIt;
         /** Whether Hide More posts like this takes the related posts under an opened post. */
         final boolean morePosts;
@@ -303,13 +316,14 @@ public final class TimelineFilter {
         @Nullable
         private Boolean amongPosts;
 
-        private Rules(boolean ads, boolean keepBlaze, boolean blogs, boolean communities, boolean tags, boolean watchIt,
-                      boolean morePosts, boolean featured, boolean mutes, @Nullable PostRules posts) {
+        private Rules(boolean ads, boolean keepBlaze, boolean blogs, boolean communities, boolean tags, boolean followedTags,
+                      boolean watchIt, boolean morePosts, boolean featured, boolean mutes, @Nullable PostRules posts) {
             this.ads = ads;
             this.keepBlaze = keepBlaze;
             this.blogs = blogs;
             this.communities = communities;
             this.tags = tags;
+            this.followedTags = followedTags;
             this.watchIt = watchIt;
             this.morePosts = morePosts;
             this.featured = featured;
@@ -332,6 +346,8 @@ public final class TimelineFilter {
                         Settings.HIDE_SUGGESTED_COMMUNITIES);
                 reading = FamilyNames.HIDE_SUGGESTED_TAGS;
                 boolean tags = on(PatchFamily.Capability.SUGGESTED_TAG_CARDS, reading, Settings.HIDE_SUGGESTED_TAGS);
+                reading = FamilyNames.HIDE_FOLLOWED_TAGS_ROW;
+                boolean followedTags = on(PatchFamily.Capability.FOLLOWED_TAGS_ROW, reading, Settings.HIDE_FOLLOWED_TAGS_ROW);
                 reading = FamilyNames.HIDE_WATCH_IT_ROWS;
                 boolean watchIt = on(PatchFamily.Capability.WATCH_IT_ROWS, reading, Settings.HIDE_WATCH_IT_ROWS);
                 reading = FamilyNames.HIDE_MORE_POSTS_LIKE_THIS;
@@ -343,8 +359,10 @@ public final class TimelineFilter {
                 PostRules posts = PostRules.now();
                 reading = FamilyNames.MUTE_ROOT_POSTS;
                 boolean mutes = RootPostMutes.active();
-                return ads || blogs || communities || tags || watchIt || morePosts || featured || mutes || posts != null
-                        ? new Rules(ads, keepBlaze, blogs, communities, tags, watchIt, morePosts, featured, mutes, posts)
+                return ads || blogs || communities || tags || followedTags || watchIt || morePosts || featured || mutes
+                        || posts != null
+                        ? new Rules(ads, keepBlaze, blogs, communities, tags, followedTags, watchIt, morePosts, featured, mutes,
+                                posts)
                         : null;
             } catch (Throwable failure) {
                 HookStatus.threw(reading, "switch read", failure);
@@ -375,6 +393,7 @@ public final class TimelineFilter {
             if (blogs) return FamilyNames.HIDE_SUGGESTED_BLOGS;
             if (communities) return FamilyNames.HIDE_SUGGESTED_COMMUNITIES;
             if (tags) return FamilyNames.HIDE_SUGGESTED_TAGS;
+            if (followedTags) return FamilyNames.HIDE_FOLLOWED_TAGS_ROW;
             if (watchIt) return FamilyNames.HIDE_WATCH_IT_ROWS;
             if (morePosts) return FamilyNames.HIDE_MORE_POSTS_LIKE_THIS;
             return null;
@@ -421,6 +440,19 @@ public final class TimelineFilter {
         private boolean suggests(String owner) {
             int from = source();
             return from == PageSource.FEED || from == PageSource.RESULTS && amongPosts(owner);
+        }
+
+        /**
+         * [family] when this page is one {@link PageSource} knows for a feed, the only place the
+         * row of followed tag cards goes. Otherwise it stays, a search's Posts tab included, and the
+         * report says why.
+         */
+        @Nullable
+        private String inAFeed(String family) {
+            int from = source();
+            if (from == PageSource.FEED) return family;
+            HookStatus.counted(family, from == PageSource.RESULTS ? KEPT_RESULT : KEPT_UNKNOWN);
+            return null;
         }
 
         /** Whether this page holds a post, read once a page. */
@@ -480,6 +512,7 @@ public final class TimelineFilter {
             if (tags && SIGNPOST.equals(kind)) {
                 return amongPosts(FamilyNames.HIDE_SUGGESTED_TAGS) ? suggestion(FamilyNames.HIDE_SUGGESTED_TAGS) : null;
             }
+            if (followedTags && FOLLOWED_TAG_CARD.equals(kind)) return inAFeed(FamilyNames.HIDE_FOLLOWED_TAGS_ROW);
             if (watchIt && WATCH_IT_TYPES.contains(kind)) return FamilyNames.HIDE_WATCH_IT_ROWS;
             if (morePosts && MORE_POSTS_TYPES.contains(kind)) return FamilyNames.HIDE_MORE_POSTS_LIKE_THIS;
             return null;
@@ -611,7 +644,7 @@ public final class TimelineFilter {
                 Object first = children.get(0);
                 if (modelFor(first, owner) == null) return null;
                 kind = found.typeOf(first);
-            } else if (TAG_TYPES.contains(kind)) {
+            } else if (TAG_TYPES.contains(kind) || FOLLOWED_TAG_CARD.equals(kind)) {
                 return null;
             }
             if (BUTTON.equals(kind) && !followsABlog(payload)) return null;

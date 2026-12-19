@@ -1,5 +1,88 @@
 # Changelog
 
+## 1.2.7
+
+### Removed
+
+- **Spotify from BYD Multi Patcher** (`com.spotify.musia`, 9.1.82 and 8.9.76) is no longer supported. Spotify is supported only as Spotify 9.2.14 with [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer).
+
+## 1.2.6
+
+### Changed
+
+- **Live card: Now playing support:** the patched YouTube Music and Spotify do much less work for the lyrics: they look again just as the next line starts, instead of five times a second, so the line also changes right on time. Patch them again to get this.
+- Tidier code inside the Live card.
+
+## 1.2.5
+
+### Fixed
+
+- **Live card:** Maps no longer keeps its closed screen in memory.
+- Unused code removed.
+
+## 1.2.4
+
+### New
+
+- **Live card: Now playing** shows **Spotify's own lyrics** (Spotify 9.2.14), scrolling with the song when Spotify has them timed. Patch Spotify again with **Live card: Now playing support**: it asks Spotify's own lyrics service (no sign-in or token needed) and passes the lyrics to Maps. The card's lyrics button works as for YouTube Music.
+
+## 1.2.3
+
+### Changed
+
+- The Spotify 9.2.14 patches (**Package name**, **Sign-in on head units**, **Song on the BYD instrument cluster**, **Player location**) moved to their own patch source: [spotify-for-byd-destroyer](https://github.com/darkfakinaway69/spotify-for-byd-destroyer). Add it in Morphe Manager. **Live card: Now playing support** and **Assistant autoplay** stay here.
+
+## 1.2.2
+
+### Changed
+
+- **Spotify:** all settings are chosen in Morphe Manager again. **Spotify BYD Settings** (its own icon in the app list) is gone.
+  - **Player location:** left (default) or right, in the patch's options.
+  - **Song on the BYD instrument cluster:** select the patch to turn it on.
+
+### Fixed
+
+- **Live card: Now playing support** with Spotify 9.2.14: Spotify 9.2 doesn't serve Google Maps any more, so Maps now connects to it as Waze. Patch Spotify again with this patch.
+- **Live card: Now playing:** with several patched Spotifys on the head unit (an older one left installed), Maps follows the newest.
+
+## 1.2.1
+
+### Changed
+
+- The patch settings in Maps are now called **BYD Settings** (Settings → BYD Settings, just above About & help).
+
+## 1.2.0
+
+### New
+
+- **Spotify 9.2.14** (`com.spotify.music`, APKM), patches based on [BYD Multi Patcher](https://github.com/AR-D-R/BYD-Multi-Patcher):
+  - **Package name:** renames Spotify so it installs next to another one, as Morphe's Clone app does (`com.spotify.music.morphe` by default).
+  - **Sign-in on head units** (experimental): turns off reCAPTCHA and Google sign-in services, which can't work on a head unit.
+  - **Song on the BYD instrument cluster:** the song, play / pause and its progress on the cluster.
+  - **Player location:** the player and its side panel on the left (default) or the right.
+  - **Spotify BYD Settings:** a settings screen with its own icon in the app list, for player location and the instrument cluster.
+- **Live card: Now playing support** and **Assistant autoplay** also work with Spotify 9.2.14.
+
+## 1.1.13
+
+### Improved
+
+- **BYD Settings** is neatly organized like BYD Destroyer Assistant's: a short list of Voice, Live cards, GPS and Display, each on its own page with its settings in groups.
+- **Live cards** lists the cards in their order. Tap one for its page: whether it's shown, its layout and its lyrics.
+- Choices such as the card size, layout, lyrics and density are buttons side by side instead of a list on another page.
+
+### Fixed
+
+- The last row of a long settings page was cut off.
+
+## 1.1.12
+
+### Improved
+
+- **BYD Settings** is one page in groups: Voice, Live cards, GPS and Display. Switches are right on it, and nothing is more than one page deeper.
+- **Cards shown** has the cards' order on the same page, and each music app's page has its layouts and lyrics together.
+- **Card size** is one choice: small and large, small only, or large only.
+
 ## 1.1.11
 
 **For psi or kPa, also update BYD Destroyer Services to 1.3.2.**
@@ -46,7 +129,7 @@ Everything new since 1.0.0.
 
 ### New
 
-- **Car info card:** battery, fuel, range, fuel use, distance, doors, windows and tyres, right on the map. Swipe the Live card sideways to switch between music and Car info. Turn it on in Morphe BYD Settings → Live cards → Cards shown.
+- **Car info card:** battery, fuel, range, fuel use, distance, doors, windows and tyres, right on the map. Swipe the Live card sideways to switch between music and Car info. Turn it on in BYD Settings → Live cards → Cards shown.
 - **Your car, drawn from above (BYD Destroyer 05):** doors, hood and trunk open on the drawing when they open on the car. Choose your colour (Cosmos Black, Arctic White, Harbour Grey or Quartz Blue) and sunroof.
 - **Headlights** on the drawing follow the car's lights.
 - **Tyre pressure** in psi with two decimals, and **tyre temperature** in °C.
@@ -120,12 +203,12 @@ Everything new since 1.0.0.
 
 - New patch **Live card: Car info**: battery, fuel, combined range, fuel use, distance, doors, windows and tyre
   pressure on the Live card. Swipe the card sideways to go between music and Car info. It needs the BYD Destroyer
-  Services app 1.1.0 or newer, where you allow Maps once. Turn it on in Morphe BYD Settings → Live cards → Cards shown.
+  Services app 1.1.0 or newer, where you allow Maps once. Turn it on in BYD Settings → Live cards → Cards shown.
 - On a BYD Destroyer 05, and only there: tyre pressure on a drawing of the car (Cosmos Black, Arctic White, Harbour Grey
   or Quartz Blue, with or without a sunroof), the fuel in litres with the tank's total (or in percent), a switch for each
-  kind of information, and their order. These are in Morphe BYD Settings → Live cards → Car info.
+  kind of information, and their order. These are in BYD Settings → Live cards → Car info.
 - The card only shows whole sections: scroll to see the ones that don't fit.
-- Choose the order of the Live cards: Morphe BYD Settings → Live cards → Cards shown → Order. Swiping now goes round:
+- Choose the order of the Live cards: BYD Settings → Live cards → Cards shown → Order. Swiping now goes round:
   after the last card comes the first.
 - Doors, windows and tyre pressure aren't confirmed on a car yet, and the card says so. What the car doesn't report is
   left out.

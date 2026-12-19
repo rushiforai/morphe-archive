@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosViewerMoverAndWatchdogEngine.java
 // Java / Android API 26+ / Viewer Quick Folder Mover, Hybrid 0-MB Quota Watchdog & Batch Geo-Preserving Space Optimizer
@@ -32,7 +28,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 100% clean-room runtime ops &amp; quota-safety suite:
+ * runtime ops &amp; quota-safety suite:
  * <ul>
  *   <li><b>#7 Viewer Quick Folder Mover:</b> 1-tap in-place folder relocation via Android API 29+
  *       {@code MediaStore.MediaColumns.RELATIVE_PATH} + API 30+ {@code MediaStore.createWriteRequest}

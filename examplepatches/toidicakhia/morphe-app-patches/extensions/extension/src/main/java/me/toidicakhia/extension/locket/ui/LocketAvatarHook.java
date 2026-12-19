@@ -60,6 +60,7 @@ public final class LocketAvatarHook {
     private static volatile ComposeBridge cachedBridge;
     private static volatile boolean bridgeResolutionFailed;
     private static volatile boolean loggedReflectionWarning;
+    private static volatile boolean loggedAttach;
 
     private LocketAvatarHook() {
     }
@@ -86,6 +87,10 @@ public final class LocketAvatarHook {
         if (sanitized == null) {
             return modifier;
         }
+        if (!loggedAttach) {
+            loggedAttach = true;
+            LocketLogger.d(LOG_TAG, "Avatar long-press attached");
+        }
         ModifierChainer testChainer = modifierChainerOverride;
         if (testChainer != null) {
             return testChainer.chain(modifier, sanitized);
@@ -106,8 +111,28 @@ public final class LocketAvatarHook {
      * Wraps {@code modifier} for {@code gv9.e} only when {@code tag} identifies an avatar image
      * (e.g. {@code "group-byline-avatar"}, {@code "group-avatar-upload"}).
      */
+
+    /**
+     * Locket's friend-row and profile composables draw real profile pictures through the
+     * generic remote image composable without an avatar tag. Restrict the tag-less fallback to
+     * Firebase Storage paths under {@code users/.../profile_pic*} so moments and chat media do
+     * not gain the avatar viewer.
+     */
+    private static boolean isProfileAvatarUrl(String url) {
+        if (LocketAvatarDialog.sanitizeAvatarUrl(url) == null) {
+            return false;
+        }
+        String lower = url.toLowerCase(Locale.ROOT);
+        boolean underUsers = lower.contains("/o/users%2f") || lower.contains("/o/users/");
+        boolean profilePic = lower.contains("profile_pic") || lower.contains("profile-picture")
+                || lower.contains("profile_picture");
+        return underUsers && profilePic;
+    }
+
     public static Object wrapTaggedImageModifier(String url, String tag, Object modifier) {
-        if (tag == null || !tag.toLowerCase(Locale.ROOT).contains("avatar")) {
+        boolean avatarTag = tag != null && tag.toLowerCase(Locale.ROOT).contains("avatar");
+        boolean avatarUrl = isProfileAvatarUrl(url);
+        if (!avatarTag && !avatarUrl) {
             return modifier;
         }
         return wrapAvatarModifier(url, modifier);
@@ -218,6 +243,7 @@ public final class LocketAvatarHook {
         }
         Activity activity = currentActivity.get();
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            LocketLogger.w(LOG_TAG, "Long press ignored: no foreground activity");
             return false;
         }
         try {
@@ -232,6 +258,7 @@ public final class LocketAvatarHook {
             }
         } catch (Throwable ignored) {
         }
+        LocketLogger.d(LOG_TAG, "Long press opened avatar preview");
         LocketAvatarDialog.showForUrl(activity, sanitizedUrl);
         return true;
     }

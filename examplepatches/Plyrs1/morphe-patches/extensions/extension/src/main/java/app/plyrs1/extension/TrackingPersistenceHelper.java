@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
@@ -25,6 +26,11 @@ public final class TrackingPersistenceHelper {
     private static final String ACTION_NOTIFICATION_DISMISSED = "app.plyrs1.gajihub.ACTION_NOTIFICATION_DISMISSED";
     private static final String TARGET_SERVICE_CLASS = "com.asterinet.react.bgactions.RNBackgroundActionsTask";
     private static final long RESUME_RECOVERY_DELAY_MS = 500L;
+    private static final long DEFAULT_TRACKING_INTERVAL_MS = 600_000L;
+    private static final long WATCHDOG_POLL_MS = 30_000L;
+    private static final long WATCHDOG_MIN_STALE_MS = 20 * 60_000L;
+    private static final long WATCHDOG_MAX_STALE_MS = 60 * 60_000L;
+    private static final long RECOVERY_RETRY_COOLDOWN_MS = 5 * 60_000L;
 
     private static volatile boolean patchActive = false;
     private static volatile Context appContext = null;
@@ -35,11 +41,18 @@ public final class TrackingPersistenceHelper {
     private static volatile boolean pendingResetEmit = false;
     private static volatile boolean appForeground = false;
     private static volatile Notification lastBuiltNotification = null;
+    private static volatile Intent lastServiceIntent = null;
+    private static volatile long trackingIntervalMs = DEFAULT_TRACKING_INTERVAL_MS;
+    private static volatile long lastTrackingRequestAt = 0L;
+    private static volatile long lastRecoveryAt = 0L;
+    private static volatile boolean watchdogPaused = false;
+    private static volatile boolean recoveryInProgress = false;
     private static volatile boolean receiverRegistered = false;
     private static volatile boolean lifecycleRegistered = false;
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final Runnable FLUSH_RESET_RUNNABLE = TrackingPersistenceHelper::flushPendingReset;
+    private static final Runnable TRACKING_WATCHDOG_RUNNABLE = TrackingPersistenceHelper::runTrackingWatchdog;
 
     private TrackingPersistenceHelper() {}
 
@@ -194,15 +207,21 @@ public final class TrackingPersistenceHelper {
                 }
             } catch (Throwable ignored) {}
         }
+        readTaskOptions(optionsMapObj);
     }
 
     public static void onExplicitStop(Context context) {
         patchActive = true;
         expectedStop = true;
         serviceRunning = false;
+        recoveryInProgress = false;
+        watchdogPaused = false;
+        lastServiceIntent = null;
+        lastTrackingRequestAt = 0L;
         pendingResetEmit = false;
         lastBuiltNotification = null;
         MAIN_HANDLER.removeCallbacks(FLUSH_RESET_RUNNABLE);
+        MAIN_HANDLER.removeCallbacks(TRACKING_WATCHDOG_RUNNABLE);
         cancelNotification(context);
         TrackingControlHelper.onExplicitStop(context);
     }
@@ -215,6 +234,7 @@ public final class TrackingPersistenceHelper {
         if (intent == null) {
             return;
         }
+        lastServiceIntent = new Intent(intent);
         Bundle extras = intent.getExtras();
         if (extras != null) {
             String name = extras.getString("taskName");
@@ -223,8 +243,31 @@ public final class TrackingPersistenceHelper {
             }
             serviceRunning = true;
             expectedStop = false;
+            recoveryInProgress = false;
+            watchdogPaused = false;
             pendingResetEmit = false;
+            lastTrackingRequestAt = SystemClock.elapsedRealtime();
+            scheduleTrackingWatchdog();
         }
+    }
+
+    public static void onTrackingRequestStarted() {
+        if (serviceRunning && !expectedStop) {
+            lastTrackingRequestAt = SystemClock.elapsedRealtime();
+            recoveryInProgress = false;
+        }
+    }
+
+    public static void onManualTrackingSubmit() {
+        onTrackingRequestStarted();
+    }
+
+    public static void onTrackingPaused(boolean paused) {
+        watchdogPaused = paused;
+        if (!paused) {
+            lastTrackingRequestAt = SystemClock.elapsedRealtime();
+        }
+        scheduleTrackingWatchdog();
     }
 
     public static void onServiceDestroy(Service service) {
@@ -239,10 +282,89 @@ public final class TrackingPersistenceHelper {
         // Only schedule recovery when the OS/battery optimizer stops the service while backgrounded.
         // Foreground stops (e.g. clock-out / break) finish HeadlessJsTask before BackgroundActionsModule.stop() runs
         // and must NEVER trigger a restart.
-        if (!expectedStop && !appForeground) {
+        if (!expectedStop && !recoveryInProgress && !appForeground) {
             Log.i(TAG, "RNBackgroundActionsTask destroyed while backgrounded; scheduling JS recovery on resume");
             pendingResetEmit = true;
         }
+    }
+
+
+    private static void readTaskOptions(Object optionsMapObj) {
+        if (optionsMapObj == null) return;
+        try {
+            Method hasKey = optionsMapObj.getClass().getMethod("hasKey", String.class);
+            if (!(Boolean) hasKey.invoke(optionsMapObj, "parameters")) return;
+            Method getMap = optionsMapObj.getClass().getMethod("getMap", String.class);
+            Object parameters = getMap.invoke(optionsMapObj, "parameters");
+            if (parameters == null) return;
+            Method parameterHasKey = parameters.getClass().getMethod("hasKey", String.class);
+            if (!(Boolean) parameterHasKey.invoke(parameters, "delay")) return;
+            Method getDouble = parameters.getClass().getMethod("getDouble", String.class);
+            double delay = (Double) getDouble.invoke(parameters, "delay");
+            if (Double.isFinite(delay) && delay > 0) {
+                trackingIntervalMs = Math.max(1_000L, Math.min((long) delay, 30 * 60_000L));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void scheduleTrackingWatchdog() {
+        MAIN_HANDLER.removeCallbacks(TRACKING_WATCHDOG_RUNNABLE);
+        if (serviceRunning && !expectedStop) {
+            MAIN_HANDLER.postDelayed(TRACKING_WATCHDOG_RUNNABLE, WATCHDOG_POLL_MS);
+        }
+    }
+
+    private static long watchdogStaleTimeoutMs() {
+        long heartbeat = Math.max(trackingIntervalMs, Math.min(trackingIntervalMs * 3, 1_800_000L));
+        return Math.min(Math.max(heartbeat * 2, WATCHDOG_MIN_STALE_MS), WATCHDOG_MAX_STALE_MS);
+    }
+
+    private static void runTrackingWatchdog() {
+        if (!serviceRunning || expectedStop) return;
+        long now = SystemClock.elapsedRealtime();
+        if (!watchdogPaused && !recoveryInProgress
+                && lastTrackingRequestAt > 0
+                && now - lastTrackingRequestAt >= watchdogStaleTimeoutMs()
+                && now - lastRecoveryAt >= RECOVERY_RETRY_COOLDOWN_MS) {
+            restartTrackingService(now);
+        }
+        scheduleTrackingWatchdog();
+    }
+
+    private static void restartTrackingService(long now) {
+        Context ctx = safeAppContext(appContext);
+        Intent savedIntent = lastServiceIntent;
+        if (ctx == null || savedIntent == null) {
+            Log.w(TAG, "Tracking watchdog detected a stalled worker but has no restart intent");
+            return;
+        }
+        recoveryInProgress = true;
+        lastRecoveryAt = now;
+        Intent restartIntent = new Intent(savedIntent);
+        Log.w(TAG, "Tracking watchdog restarting stalled JS worker");
+        MAIN_HANDLER.post(() -> {
+            if (!recoveryInProgress || expectedStop || watchdogPaused) return;
+            try {
+                ctx.stopService(restartIntent);
+            } catch (Throwable t) {
+                recoveryInProgress = false;
+                Log.e(TAG, "Tracking watchdog failed to stop stalled service", t);
+                return;
+            }
+            MAIN_HANDLER.postDelayed(() -> {
+                if (!recoveryInProgress || expectedStop || watchdogPaused) return;
+                try {
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        ctx.startForegroundService(restartIntent);
+                    } else {
+                        ctx.startService(restartIntent);
+                    }
+                } catch (Throwable t) {
+                    recoveryInProgress = false;
+                    Log.e(TAG, "Tracking watchdog failed to restart stalled service", t);
+                }
+            }, RESUME_RECOVERY_DELAY_MS);
+        });
     }
 
     private static void cancelNotification(Context context) {

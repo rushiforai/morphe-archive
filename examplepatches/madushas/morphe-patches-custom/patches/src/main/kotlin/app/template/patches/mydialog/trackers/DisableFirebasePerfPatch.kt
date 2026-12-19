@@ -3,8 +3,14 @@ package app.template.patches.mydialog.trackers
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.mydialog.FirebasePerfInstrument
+import app.template.patches.mydialog.HOOKS
+import app.template.patches.mydialog.MyDialogKeys
 import app.template.patches.mydialog.VerifyInstallerId
+import app.template.patches.mydialog.insertBooleanGate
+import app.template.patches.mydialog.markMyDialogStatus
+import app.template.patches.mydialog.settings.myDialogSettingsPatch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
+import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import app.template.patches.shared.clearBody
 import app.template.patches.shared.ensureRegisters
 
@@ -28,16 +34,16 @@ val myDialogDisableFirebasePerfPatch = bytecodePatch(
     default = true,
 ) {
     category("Privacy")
-    compatibleWith(MYDIALOG_COMPATIBILITY)
+    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
+    dependsOn(myDialogSettingsPatch)
 
     execute {
+        markMyDialogStatus(MyDialogKeys.FIREBASE_PERFORMANCE)
         // instrument(URLConnection) -> the same connection, untraced.
         // (Static method: its single parameter is p0.)
         val instrument = FirebasePerfInstrument.method
-        instrument.ensureRegisters(1)
-        instrument.clearBody()
-        instrument.addInstructions(
-            0,
+        instrument.insertBooleanGate(
+            "$HOOKS->disableFirebasePerformance()Z",
             """
             return-object p0
             """.trimIndent(),

@@ -23,8 +23,9 @@ internal const val HIDE_UPGRADE_CATEGORY_LABEL = "shouldHideUpgradeCategory"
 /** Label of the flag that shows the status card's Upgrade button when true. */
 internal const val UPGRADE_BUTTON_ENABLED_LABEL = "isUpgradeButtonEnabled"
 
-// A Heval Controls feature, off by default in the patch list like the other hide patches and on in
-// Patch settings. The state is built each time Settings > Premium opens, so no restart is needed.
+// A Heval Controls feature, selected by default in the patch list and off in Patch settings until the
+// user turns it on (#254). The state is built each time Settings > Premium opens, so no restart is
+// needed.
 @Suppress("unused")
 val hideSubscriptionOffersPatch = truecallerControls.featurePatch(
     HevalFeature(
@@ -32,8 +33,9 @@ val hideSubscriptionOffersPatch = truecallerControls.featurePatch(
         name = "Hide subscription offers",
         description = "Hides the plan purchase buttons in Premium settings.",
         category = TruecallerControlsCategory.PROMOTIONS,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // The Upgrade category (plan purchase buttons) is hidden when its flag is true; the status
     // card's Upgrade button is shown only while its flag is true. Subscription management rows

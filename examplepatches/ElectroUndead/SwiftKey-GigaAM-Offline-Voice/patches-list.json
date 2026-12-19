@@ -1,6 +1,6 @@
 {
   "NOTE": "Generated from the compiled MPP by :catalog:generatePatchesList. Do not edit manually.",
-  "version": "0.7.11",
+  "version": "0.7.14",
   "patches": [
     {
       "name": "English (US) по умолчанию",
@@ -619,33 +619,6 @@
       "name": "Хранить историю буфера обмена всегда",
       "description": "Хранит локальные записи буфера обмена дольше одного часа, пока вы сами их не удалите. Закрепление и ручное удаление сохранены, сортировка записей спустя недели исправлена. Искусственного лимита числа записей не добавляется; хранилище и память конечны. Облачную историю буфера не продлевает и уже истёкшие записи не восстанавливает.",
       "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.touchtype.swiftkey",
-          "name": "Microsoft SwiftKey",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": "#00A4EF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.13.21.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Цифровая панель 123 (типографика, ударение, BB-коды)",
-      "description": "Добавляет в «Настройки мода» переключатель (выключен по умолчанию) для цифровой и символьной панелей 123 / ¿↔ из мода kureichyk: цифры по центру, кнопка неразрывного пробела, знак ударения по долгому нажатию на точку, полный набор тире/кавычек/валют и шаблоны BB-кодов для 4PDA.",
-      "default": false,
       "category": null,
       "compatiblePackages": [
         {

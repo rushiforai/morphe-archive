@@ -23,7 +23,7 @@ import android.widget.Toast;
 import app.frostedglass.extension.hub.UniversalHub;
 
 /**
- * Builds the "Glass" tab view inside UniversalHub and handles the zero-permission
+ * Builds the "Liquid Glass" tab view inside UniversalHub and handles the zero-permission
  * Lock Screen wallpaper image picker.
  */
 final class FrostedGlassControls {
@@ -40,7 +40,7 @@ final class FrostedGlassControls {
 
         // 1. Enable switch
         Switch enableSwitch = new Switch(activity);
-        enableSwitch.setText("Enable frosted glass");
+        enableSwitch.setText("Enable iOS Liquid Glass");
         enableSwitch.setChecked(FrostedGlassPrefs.isEnabled(activity));
         enableSwitch.setPadding(0, smallGap / 2, 0, smallGap / 2);
         enableSwitch.setOnCheckedChangeListener((btn, checked) -> {
@@ -49,9 +49,9 @@ final class FrostedGlassControls {
         });
         root.addView(enableSwitch);
 
-        // 1b. One-Tap Presets row
+        // 1b. Authentic iOS 26 One-Tap Presets
         TextView presetLabel = new TextView(activity);
-        presetLabel.setText("Quick presets");
+        presetLabel.setText("iOS Liquid Glass presets");
         presetLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         presetLabel.setPadding(0, smallGap / 2, 0, Math.round(4f * density));
         root.addView(presetLabel);
@@ -63,10 +63,10 @@ final class FrostedGlassControls {
         presetScroll.addView(presetRow);
         root.addView(presetScroll);
 
-        // 2. Blur level slider (0 - 160 px)
+        // 2. Backdrop Blur slider (0 - 160 px)
         int initialBlur = FrostedGlassPrefs.getBlurRadius(activity);
         TextView blurLabel = new TextView(activity);
-        blurLabel.setText("Blur level: " + initialBlur + " px");
+        blurLabel.setText("Backdrop blur: " + initialBlur + " px");
         blurLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         blurLabel.setPadding(0, smallGap, 0, Math.round(4f * density));
         root.addView(blurLabel);
@@ -77,7 +77,7 @@ final class FrostedGlassControls {
         blurSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                blurLabel.setText("Blur level: " + progress + " px");
+                blurLabel.setText("Backdrop blur: " + progress + " px");
                 if (fromUser) {
                     FrostedGlassPrefs.setBlurRadius(activity, progress);
                     onSettingsChanged.run();
@@ -89,10 +89,62 @@ final class FrostedGlassControls {
         });
         root.addView(blurSeek);
 
-        // 3. Surface opacity slider (0 - 100%)
+        // 2b. Optical Lens Refraction slider (0 - 100%)
+        int initialRefract = FrostedGlassPrefs.getRefractionPercent(activity);
+        TextView refractLabel = new TextView(activity);
+        refractLabel.setText("Lens refraction: " + initialRefract + "%");
+        refractLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        refractLabel.setPadding(0, smallGap, 0, Math.round(4f * density));
+        root.addView(refractLabel);
+
+        SeekBar refractSeek = new SeekBar(activity);
+        refractSeek.setMax(100);
+        refractSeek.setProgress(initialRefract);
+        refractSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                refractLabel.setText("Lens refraction: " + progress + "%");
+                if (fromUser) {
+                    FrostedGlassPrefs.setRefractionPercent(activity, progress);
+                    onSettingsChanged.run();
+                }
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        root.addView(refractSeek);
+
+        // 2c. Specular Fresnel Rim Glow slider (0 - 100%)
+        int initialSpecular = FrostedGlassPrefs.getSpecularPercent(activity);
+        TextView specularLabel = new TextView(activity);
+        specularLabel.setText("Specular rim glow: " + initialSpecular + "%");
+        specularLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        specularLabel.setPadding(0, smallGap, 0, Math.round(4f * density));
+        root.addView(specularLabel);
+
+        SeekBar specularSeek = new SeekBar(activity);
+        specularSeek.setMax(100);
+        specularSeek.setProgress(initialSpecular);
+        specularSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                specularLabel.setText("Specular rim glow: " + progress + "%");
+                if (fromUser) {
+                    FrostedGlassPrefs.setSpecularPercent(activity, progress);
+                    onSettingsChanged.run();
+                }
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        });
+        root.addView(specularSeek);
+
+        // 3. Surface tint density slider (0 - 100%)
         int initialOpacity = FrostedGlassPrefs.getOpacityPercent(activity);
         TextView opacityLabel = new TextView(activity);
-        opacityLabel.setText("Surface opacity: " + initialOpacity + "%");
+        opacityLabel.setText("Surface tint density: " + initialOpacity + "%");
         opacityLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         opacityLabel.setPadding(0, smallGap, 0, Math.round(4f * density));
         root.addView(opacityLabel);
@@ -103,7 +155,7 @@ final class FrostedGlassControls {
         opacitySeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                opacityLabel.setText("Surface opacity: " + progress + "%");
+                opacityLabel.setText("Surface tint density: " + progress + "%");
                 if (fromUser) {
                     FrostedGlassPrefs.setOpacityPercent(activity, progress);
                     onSettingsChanged.run();
@@ -142,9 +194,9 @@ final class FrostedGlassControls {
         });
         root.addView(dimmerSeek);
 
-        // 4. Glass tint swatches
+        // 4. Glass material tint swatches
         TextView tintLabel = new TextView(activity);
-        tintLabel.setText("Glass tint");
+        tintLabel.setText("Liquid glass material tint");
         tintLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         tintLabel.setPadding(0, smallGap, 0, Math.round(6f * density));
         root.addView(tintLabel);
@@ -162,19 +214,19 @@ final class FrostedGlassControls {
                 int color = FrostedGlassPrefs.TINT_COLORS[i];
                 GradientDrawable gd = new GradientDrawable();
                 gd.setShape(GradientDrawable.OVAL);
-                int previewColor = (color == 0) ? 0x22FFFFFF : ((0xCC << 24) | (color & 0x00FFFFFF));
+                int previewColor = (i == 0) ? 0x55FFFFFF : ((0xCC << 24) | (color & 0x00FFFFFF));
                 gd.setColor(previewColor);
                 boolean isSelected = (!autoAcc && color == selected);
                 gd.setStroke(
                         Math.round((isSelected ? 2.5f : 1f) * density),
-                        isSelected ? 0xFF64B5F6 : 0x66FFFFFF
+                        isSelected ? 0xFF60A5FA : 0x80FFFFFF
                 );
                 swatchViews[i].setBackground(gd);
             }
         };
 
         Switch autoAccentSwitch = new Switch(activity);
-        autoAccentSwitch.setText("Dynamic wallpaper accent tint");
+        autoAccentSwitch.setText("Adaptive wallpaper accent tint");
         autoAccentSwitch.setChecked(FrostedGlassPrefs.isAutoAccent(activity));
         autoAccentSwitch.setPadding(0, smallGap, 0, smallGap / 2);
         autoAccentSwitch.setOnCheckedChangeListener((btn, checked) -> {
@@ -184,7 +236,7 @@ final class FrostedGlassControls {
         });
 
         int swatchSize = Math.round(32f * density);
-        int swatchMargin = Math.round(6f * density);
+        int swatchMargin = Math.round(8f * density);
         for (int i = 0; i < FrostedGlassPrefs.TINT_COLORS.length; i++) {
             final int color = FrostedGlassPrefs.TINT_COLORS[i];
             View swatch = new View(activity);
@@ -205,19 +257,40 @@ final class FrostedGlassControls {
         refreshSwatches.run();
         root.addView(autoAccentSwitch);
 
-        // 4b. Frosted grain & glass borders switches
-        Switch grainSwitch = new Switch(activity);
-        grainSwitch.setText("Frosted acrylic grain texture");
-        grainSwitch.setChecked(FrostedGlassPrefs.isGrainEnabled(activity));
-        grainSwitch.setPadding(0, smallGap / 2, 0, smallGap / 2);
-        grainSwitch.setOnCheckedChangeListener((btn, checked) -> {
-            FrostedGlassPrefs.setGrainEnabled(activity, checked);
+        // 4b. Liquid Glass Optics & Coverage Switches
+        Switch allSurfacesSwitch = new Switch(activity);
+        allSurfacesSwitch.setText("Cover all surfaces (cards, lists, buttons, dialogs)");
+        allSurfacesSwitch.setChecked(FrostedGlassPrefs.isAllSurfacesEnabled(activity));
+        allSurfacesSwitch.setPadding(0, smallGap / 2, 0, smallGap / 2);
+        allSurfacesSwitch.setOnCheckedChangeListener((btn, checked) -> {
+            FrostedGlassPrefs.setAllSurfacesEnabled(activity, checked);
             onSettingsChanged.run();
         });
-        root.addView(grainSwitch);
+        root.addView(allSurfacesSwitch);
+
+        Switch dispersionSwitch = new Switch(activity);
+        dispersionSwitch.setText("Prismatic chromatic edge dispersion");
+        dispersionSwitch.setChecked(FrostedGlassPrefs.isDispersionEnabled(activity));
+        dispersionSwitch.setPadding(0, smallGap / 2, 0, smallGap / 2);
+        dispersionSwitch.setOnCheckedChangeListener((btn, checked) -> {
+            FrostedGlassPrefs.setDispersionEnabled(activity, checked);
+            onSettingsChanged.run();
+        });
+        root.addView(dispersionSwitch);
+
+        Switch tiltSwitch = new Switch(activity);
+        tiltSwitch.setText("Dynamic tilt specular lighting");
+        tiltSwitch.setChecked(FrostedGlassPrefs.isTiltMotionEnabled(activity));
+        tiltSwitch.setPadding(0, smallGap / 2, 0, smallGap / 2);
+        tiltSwitch.setOnCheckedChangeListener((btn, checked) -> {
+            FrostedGlassPrefs.setTiltMotionEnabled(activity, checked);
+            LiquidGlassMotion.setEnabled(activity, checked);
+            onSettingsChanged.run();
+        });
+        root.addView(tiltSwitch);
 
         Switch bordersSwitch = new Switch(activity);
-        bordersSwitch.setText("Glass edge highlights on bars");
+        bordersSwitch.setText("Fresnel specular edge highlights");
         bordersSwitch.setChecked(FrostedGlassPrefs.isGlassBorders(activity));
         bordersSwitch.setPadding(0, smallGap / 2, 0, smallGap / 2);
         bordersSwitch.setOnCheckedChangeListener((btn, checked) -> {
@@ -226,21 +299,40 @@ final class FrostedGlassControls {
         });
         root.addView(bordersSwitch);
 
-        // Sync helper for presets and clipboard import
+        Switch grainSwitch = new Switch(activity);
+        grainSwitch.setText("Micro-grain frosted texture");
+        grainSwitch.setChecked(FrostedGlassPrefs.isGrainEnabled(activity));
+        grainSwitch.setPadding(0, smallGap / 2, 0, smallGap / 2);
+        grainSwitch.setOnCheckedChangeListener((btn, checked) -> {
+            FrostedGlassPrefs.setGrainEnabled(activity, checked);
+            onSettingsChanged.run();
+        });
+        root.addView(grainSwitch);
+
+        // Sync helper for presets, clipboard import, and reset
         Runnable syncAllUi = () -> {
             enableSwitch.setChecked(FrostedGlassPrefs.isEnabled(activity));
             int b = FrostedGlassPrefs.getBlurRadius(activity);
             blurSeek.setProgress(b);
-            blurLabel.setText("Blur level: " + b + " px");
+            blurLabel.setText("Backdrop blur: " + b + " px");
+            int r = FrostedGlassPrefs.getRefractionPercent(activity);
+            refractSeek.setProgress(r);
+            refractLabel.setText("Lens refraction: " + r + "%");
+            int sp = FrostedGlassPrefs.getSpecularPercent(activity);
+            specularSeek.setProgress(sp);
+            specularLabel.setText("Specular rim glow: " + sp + "%");
             int o = FrostedGlassPrefs.getOpacityPercent(activity);
             opacitySeek.setProgress(o);
-            opacityLabel.setText("Surface opacity: " + o + "%");
+            opacityLabel.setText("Surface tint density: " + o + "%");
             int d = FrostedGlassPrefs.getDimmerPercent(activity);
             dimmerSeek.setProgress(d - FrostedGlassPrefs.MIN_DIMMER);
             dimmerLabel.setText("Wallpaper brightness: " + (d > 0 ? "+" : "") + d + "%");
             autoAccentSwitch.setChecked(FrostedGlassPrefs.isAutoAccent(activity));
-            grainSwitch.setChecked(FrostedGlassPrefs.isGrainEnabled(activity));
+            allSurfacesSwitch.setChecked(FrostedGlassPrefs.isAllSurfacesEnabled(activity));
+            dispersionSwitch.setChecked(FrostedGlassPrefs.isDispersionEnabled(activity));
+            tiltSwitch.setChecked(FrostedGlassPrefs.isTiltMotionEnabled(activity));
             bordersSwitch.setChecked(FrostedGlassPrefs.isGlassBorders(activity));
+            grainSwitch.setChecked(FrostedGlassPrefs.isGrainEnabled(activity));
             refreshSwatches.run();
         };
 
@@ -250,6 +342,15 @@ final class FrostedGlassControls {
             presetBtn.setText(FrostedGlassPrefs.PRESET_NAMES[i]);
             presetBtn.setAllCaps(false);
             presetBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    Math.round(36f * density)
+            );
+            plp.setMargins(0, 0, Math.round(6f * density), 0);
+            presetBtn.setLayoutParams(plp);
+            presetBtn.setPadding(Math.round(12f * density), 0, Math.round(12f * density), 0);
+            presetBtn.setBackground(FrostedGlassManager.createHubGlassDrawable(
+                    activity, presetBtn, LiquidGlassDrawable.SurfaceKind.BUTTON, 18f, true, 0));
             presetBtn.setOnClickListener(v -> {
                 FrostedGlassPrefs.applyPreset(activity, presetIdx);
                 syncAllUi.run();
@@ -260,7 +361,7 @@ final class FrostedGlassControls {
 
         // 5. Lock screen wallpaper switch
         Switch lockscreenSwitch = new Switch(activity);
-        lockscreenSwitch.setText("Use lock screen wallpaper (Smooth)");
+        lockscreenSwitch.setText("Use lock screen wallpaper (Zero-Lag)");
         lockscreenSwitch.setChecked(FrostedGlassPrefs.isUseLockscreenWallpaper(activity));
         lockscreenSwitch.setPadding(0, smallGap / 2, 0, smallGap / 2);
         lockscreenSwitch.setOnCheckedChangeListener((btn, checked) -> {
@@ -313,8 +414,8 @@ final class FrostedGlassControls {
             try {
                 ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("FrostedGlassConfig", FrostedGlassPrefs.exportConfig(activity)));
-                    Toast.makeText(activity, "Config copied!", Toast.LENGTH_SHORT).show();
+                    cm.setPrimaryClip(ClipData.newPlainText("LiquidGlassConfig", FrostedGlassPrefs.exportConfig(activity)));
+                    Toast.makeText(activity, "Liquid Glass config copied!", Toast.LENGTH_SHORT).show();
                 }
             } catch (Throwable ignored) {
             }
@@ -333,9 +434,9 @@ final class FrostedGlassControls {
                         syncAllUi.run();
                         lockscreenSwitch.setChecked(FrostedGlassPrefs.isUseLockscreenWallpaper(activity));
                         onSettingsChanged.run();
-                        Toast.makeText(activity, "Config applied!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, "Liquid Glass config applied!", Toast.LENGTH_SHORT).show();
                     } else {
-                        Toast.makeText(activity, "No valid FG1 config in clipboard", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, "No valid LG2/FG1 config in clipboard", Toast.LENGTH_SHORT).show();
                     }
                 }
             } catch (Throwable ignored) {
@@ -359,7 +460,7 @@ final class FrostedGlassControls {
 
         // 6. Floating button toggle (shared across UniversalHub)
         Switch pillSwitch = new Switch(activity);
-        pillSwitch.setText("Show floating controls button");
+        pillSwitch.setText("Show floating Liquid Glass button");
         pillSwitch.setChecked(UniversalHub.isShowFloatingButton(activity));
         pillSwitch.setPadding(0, smallGap / 2, 0, Math.round(4f * density));
         pillSwitch.setOnCheckedChangeListener((btn, checked) -> UniversalHub.setShowFloatingButton(activity, checked));
@@ -421,7 +522,7 @@ final class FrostedGlassControls {
                         if (onPicked != null) {
                             onPicked.run();
                         }
-                        Toast.makeText(act, "Frosted glass wallpaper updated", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(act, "Liquid Glass wallpaper updated", Toast.LENGTH_SHORT).show();
                     }
                 }
             } catch (Throwable ignored) {

@@ -5,7 +5,6 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboardAccessibilityLayoutFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.accesspointsmenu.gboardAccessPointsMenuFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsEntryPatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboardBluetoothMicrophoneFlagValuePatch
@@ -13,7 +12,6 @@ import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gbo
 import dev.jason.gboardpatches.patches.gboard.features.closeproactivesuggestions.gboardCloseProactiveSuggestionsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.emojifont.gboardEmojiFontPatch
-import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertySoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.expressivekeyboard.gboardExpressiveKeyboardSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFlagValuePatch
@@ -23,7 +21,6 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeySha
 import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.quickinsert.gboardQuickInsertFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
@@ -50,7 +47,7 @@ class GboardPortProductCatalogContractTest {
     @Test
     fun catalogIsDeterministicAndDeclaresSelectedOnlyZeroSelectionComposition() {
         assertEquals("gboard-port-product-catalog.v1", catalog["format"].asString)
-        assertEquals("1.24.0", catalog["catalog_version"].asString)
+        assertEquals("1.26.0", catalog["catalog_version"].asString)
         val composition = catalog.getAsJsonObject("composition")
         assertEquals(
             setOf("selected_only_call_chain", "runtime_feature_mask"),
@@ -165,7 +162,7 @@ class GboardPortProductCatalogContractTest {
                 StandardCharsets.UTF_8,
             ),
         ).asJsonObject
-        assertEquals("18.5.4", bindingProfile["target_version"].asString)
+        assertEquals("18.8.3", bindingProfile["target_version"].asString)
         val authoritativeKeys = bindingProfile.getAsJsonObject("bindings").keySet()
         val authoritativeKinds = bindingProfile.getAsJsonObject("bindings").entrySet()
             .associate { (key, binding) -> key to binding.asJsonObject["kind"].asString }
@@ -186,7 +183,7 @@ class GboardPortProductCatalogContractTest {
                 }
         }.toSet()
 
-        assertEquals(237, authoritativeKeys.size)
+        assertEquals(231, authoritativeKeys.size)
         assertEquals(authoritativeKeys, requiredKeys)
         assertEquals(
             authoritativeKinds,
@@ -195,7 +192,7 @@ class GboardPortProductCatalogContractTest {
     }
 
     @Test
-    fun flagFamilyDeclaresNineteenSelectedOnlyComposerCallsInCanonicalOrder() {
+    fun flagFamilyDeclaresEighteenSelectedOnlyComposerCallsInCanonicalOrder() {
         val flagContributions = features().flatMap { feature ->
             feature.getAsJsonArray("contributions")
                 .map { contribution -> contribution.asJsonObject }
@@ -205,18 +202,18 @@ class GboardPortProductCatalogContractTest {
                 .map { contribution -> feature["feature_id"].asString to contribution }
         }.sortedBy { (_, contribution) -> contribution["order"].asInt }
 
-        assertEquals(19, flagContributions.size)
+        assertEquals(18, flagContributions.size)
         assertEquals(
             listOf(
-                5, 10, 20, 30, 40, 100, 200, 300, 400,
-                500, 600, 700, 800, 900, 1000, 1200, 1300, 1400, 1500,
+                5, 10, 20, 30, 40, 200, 300,
+                500, 600, 700, 800, 900, 1000, 1300, 1400, 1500, 1600, 1700,
             ),
             flagContributions.map { (_, contribution) -> contribution["order"].asInt },
         )
         val runtimeCalls = flagContributions.map { (_, contribution) ->
             contribution.getAsJsonArray("runtime_calls").first().asString
         }
-        assertEquals(19, runtimeCalls.distinct().size)
+        assertEquals(18, runtimeCalls.distinct().size)
         assertFalse("FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE" in runtimeCalls)
         flagContributions.forEach { (featureId, contribution) ->
             assertEquals(
@@ -606,12 +603,10 @@ class GboardPortProductCatalogContractTest {
         val EXPECTED_MIGRATION_SCOPES = mapOf(
             "language_model_versions" to "version-sensitive",
             "access_point_count" to "version-sensitive",
-            "access_points_menu_style" to "version-sensitive",
             "add_gboard_signature_bypass" to "version-sensitive",
             "advanced_voice_typing" to "version-sensitive",
             "ai_writing_tools" to "version-sensitive",
             "backup_restore" to "version-sensitive",
-            "change_emoji_size" to "version-sensitive",
             "clipboard_custom_character_limit" to "version-sensitive",
             "clipboard_enhancements" to "version-sensitive",
             "close_proactive_suggestions" to "version-sensitive",
@@ -620,6 +615,7 @@ class GboardPortProductCatalogContractTest {
             "custom_theme" to "version-sensitive",
             "developer_options" to "version-sensitive",
             "editing_access_points" to "version-sensitive",
+            "emoji_kitchen_browse" to "version-sensitive",
             "emojis_stickers_gifs_tab_order" to "version-sensitive",
             "enable_accessibility_layout" to "version-sensitive",
             "enable_cursor_trackpad_mode" to "version-sensitive",
@@ -641,7 +637,6 @@ class GboardPortProductCatalogContractTest {
             "latin_globe_key_ignore_interval" to "version-sensitive",
             "long_press_editing_shortcuts" to "version-sensitive",
             "package_rename" to "generic",
-            "quick_insert" to "version-sensitive",
             "rounded_keyboard_panel" to "version-sensitive",
             "settings_homepage_override" to "version-sensitive",
             "shift_backspace_forward_delete" to "version-sensitive",
@@ -653,6 +648,14 @@ class GboardPortProductCatalogContractTest {
             "web_clipboard" to "version-sensitive",
         )
         val FLAG_FEATURE_CONTRACTS = listOf(
+            FlagFeatureContract(
+                "emoji_kitchen_browse",
+                GboardFlagFamilyFeature.EMOJI_KITCHEN_BROWSE,
+                dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFlagValuePatch,
+                "gboardEmojiKitchenBrowseFlagValuePatch",
+                FEATURE_ROOT + "emojikitchenbrowse/GboardEmojiKitchenBrowseFlagValuePatch.kt",
+                FEATURE_ROOT + "emojikitchenbrowse/GboardEmojiKitchenBrowseFeatureMarkerPatch.kt",
+            ),
             FlagFeatureContract(
                 "keypress_haptics",
                 GboardFlagFamilyFeature.KEYPRESS_HAPTICS,
@@ -678,14 +681,6 @@ class GboardPortProductCatalogContractTest {
                 FEATURE_ROOT + "accesspointcount/GboardAccessPointCountFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
-                "access_points_menu_style",
-                GboardFlagFamilyFeature.ACCESS_POINTS_MENU_STYLE,
-                gboardAccessPointsMenuFlagValuePatch,
-                "gboardAccessPointsMenuFlagValuePatch",
-                FEATURE_ROOT + "accesspointsmenu/GboardAccessPointsMenuFlagValuePatch.kt",
-                FEATURE_ROOT + "accesspointsmenu/GboardAccessPointsMenuFeatureMarkerPatch.kt",
-            ),
-            FlagFeatureContract(
                 "advanced_voice_typing",
                 GboardFlagFamilyFeature.ADVANCED_VOICE_TYPING,
                 gboardAdvancedVoiceFlagValuePatch,
@@ -700,14 +695,6 @@ class GboardPortProductCatalogContractTest {
                 "gboardAiWritingToolsFlagValuePatch",
                 FEATURE_ROOT + "writingtools/GboardAiWritingToolsFlagValuePatch.kt",
                 FEATURE_ROOT + "writingtools/GboardAiWritingToolsPatchConstants.kt",
-            ),
-            FlagFeatureContract(
-                "change_emoji_size",
-                GboardFlagFamilyFeature.CHANGE_EMOJI_SIZE,
-                gboardEmojiSizeFlagValuePatch,
-                "gboardEmojiSizeFlagValuePatch",
-                FEATURE_ROOT + "emojisize/GboardEmojiSizeFlagValuePatch.kt",
-                FEATURE_ROOT + "emojisize/GboardEmojiSizeFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
                 "clipboard_custom_character_limit",
@@ -782,14 +769,6 @@ class GboardPortProductCatalogContractTest {
                 "gboardKeyShapeSelectionFlagValuePatch",
                 FEATURE_ROOT + "featureflags/GboardFeatureFlagsBytecodePatch.kt",
                 FEATURE_ROOT + "featureflags/GboardKeyShapeSelectionFeatureMarkerPatch.kt",
-            ),
-            FlagFeatureContract(
-                "quick_insert",
-                GboardFlagFamilyFeature.QUICK_INSERT,
-                gboardQuickInsertFlagValuePatch,
-                "gboardQuickInsertFlagValuePatch",
-                FEATURE_ROOT + "quickinsert/GboardQuickInsertFlagValuePatch.kt",
-                FEATURE_ROOT + "quickinsert/GboardQuickInsertFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
                 "use_bluetooth_microphone",

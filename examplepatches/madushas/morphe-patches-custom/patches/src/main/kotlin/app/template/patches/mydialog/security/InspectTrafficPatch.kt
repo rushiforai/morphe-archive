@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.template.patches.mydialog.isRebuiltNative
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
+import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import app.template.patches.shared.clearBody
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.ensureRegisters
@@ -37,7 +38,7 @@ val myDialogInspectTrafficPatch = bytecodePatch(
     default = false,
 ) {
     category("Utility")
-    compatibleWith(MYDIALOG_COMPATIBILITY)
+    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
 
     val proxyHost by stringOption(key = "Proxy host", default = "127.0.0.1")
     val proxyPort by stringOption(key = "Proxy port", default = "8080")

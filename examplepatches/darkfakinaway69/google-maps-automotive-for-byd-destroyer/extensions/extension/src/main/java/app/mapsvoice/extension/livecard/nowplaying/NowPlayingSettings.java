@@ -16,18 +16,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Morphe BYD Settings → "Live cards". Settings for every card first (which apps' cards appear, size, tap to resize,
+ * BYD Settings → "Live cards". Settings for every card first (which apps' cards appear, size, tap to resize,
  * moving the map aside), then a page per app with that app's own settings (its Layouts, and lyrics for YouTube Music).
  * The card listens to all of them, so it changes at once.
  */
 @SuppressWarnings("unused")
 public final class NowPlayingSettings {
     public static final String TITLE = "Live cards";
-    private static final String[] SIZE_LABELS = {
-            "Small: song and buttons",
-            "Large: also the album art and lyrics",
-    };
-
     /** The driving side setting before 1.14.1 ("left" or "right"): only read, for the card's first side. */
     static final String OLD_DRIVE_KEY = "drive";
 
@@ -49,7 +44,7 @@ public final class NowPlayingSettings {
         }
     }
 
-    /** Turned on by the Live card patch: its settings are in Morphe BYD Settings. */
+    /** Turned on by the Live card patch: its settings are in BYD Settings. */
     public static boolean patched() {
         return false;
     }
@@ -60,151 +55,104 @@ public final class NowPlayingSettings {
         return on[0] && on[1] ? "Small and large" : on[0] ? "Small only" : "Large only";
     }
 
-    /** The Live cards page: settings for every card, then one row per app. */
+    /** The Live cards page. */
     public static void openPage(Activity host) {
-        final SharedPreferences preferences = prefs(host);
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
-            rows.add(SettingsPage.Row.open("Cards shown", LiveApps.summary(preferences), () -> openApps(host)));
-            rows.add(SettingsPage.Row.open("Card size", sizesText(preferences), () -> openSizes(host)));
-            rows.add(SettingsPage.Row.toggle("Tap to change size",
-                    "A tap on the card switches between small and large", TapResize.on(preferences),
-                    on -> preferences.edit().putBoolean(TapResize.KEY, on).apply()));
-            rows.add(SettingsPage.Row.toggle("Move the map aside",
-                    MapCentre.enabled(preferences) ? "The car stays in view beside the card"
-                            : "The card can cover the car", MapCentre.enabled(preferences),
-                    on -> preferences.edit().putBoolean(MapCentre.KEY, on).apply()));
-            for (final String app : LiveApps.ALL) {
-                rows.add(SettingsPage.Row.open(LiveApps.label(app), appSummary(preferences, app),
-                        () -> openApp(host, app)));
-            }
-            if (CarInfo.patched()) {
-                rows.add(SettingsPage.Row.open(CarInfo.TITLE, CarInfo.on(preferences)
-                        ? "What the card shows, and your car's look" : "Card not shown", () -> {
-                    Typeface font = NowPlayingCard.mapsFont(host);
-                    CarInfoSettings.open(host, preferences, NowPlayingCard.weighted(font, NowPlayingCard.REGULAR),
-                            NowPlayingCard.weighted(font, NowPlayingCard.MEDIUM));
+            addRows(host, rows);
+            return rows;
+        });
+    }
+
+    private static final String[] SIZES = {"Small and large", "Small", "Large"};
+
+    /**
+     * Live cards (owner, 2026-12-18, like BYD Destroyer Assistant's settings): the cards in their order, each opening its
+     * own page with its on/off; then the settings of every card.
+     */
+    public static void addRows(Activity host, List<SettingsPage.Row> rows) {
+        final SharedPreferences preferences = prefs(host);
+        rows.add(SettingsPage.Row.header("Cards"));
+        List<String> order = LiveApps.order(preferences);
+        for (int i = 0; i < order.size(); i++) {
+            final String card = order.get(i);
+            rows.add(SettingsPage.Row.move(LiveApps.label(card),
+                    preferences.getBoolean(LiveApps.key(card), false) ? "Shown" : "Not shown",
+                    i == 0 ? null : () -> LiveApps.move(preferences, card, -1),
+                    i == order.size() - 1 ? null : () -> LiveApps.move(preferences, card, 1)).opens(() -> openCard(host, card)));
+        }
+        rows.add(SettingsPage.Row.note("Tap a card for its settings. The arrows set the order you swipe through them in."));
+        rows.add(SettingsPage.Row.header("Every card"));
+        boolean[] on = Styles.enabled(preferences);
+        rows.add(SettingsPage.Row.segmented("Size", null, SIZES, on[0] && on[1] ? 0 : on[0] ? 1 : 2,
+                which -> Styles.save(preferences, new boolean[]{which != 2, which != 1})));
+        rows.add(SettingsPage.Row.toggle("Tap to change size",
+                "A tap on the card switches between small and large", TapResize.on(preferences),
+                value -> preferences.edit().putBoolean(TapResize.KEY, value).apply()));
+        rows.add(SettingsPage.Row.toggle("Move the map aside",
+                MapCentre.enabled(preferences) ? "The car stays in view beside the card" : "The card can cover the car",
+                MapCentre.enabled(preferences), value -> preferences.edit().putBoolean(MapCentre.KEY, value).apply()));
+    }
+
+    /** One card's page: shown or not first, then its own settings. */
+    private static void openCard(Activity host, String card) {
+        final SharedPreferences preferences = prefs(host);
+        SettingsPage.open(host, null, LiveApps.label(card), () -> {
+            List<SettingsPage.Row> rows = new ArrayList<>();
+            boolean car = CarInfo.KEY.equals(card);
+            rows.add(SettingsPage.Row.toggle("Show this card",
+                    car ? "Battery, fuel and more from the car (needs the BYD Destroyer Services app)" : LiveApps.description(card),
+                    preferences.getBoolean(LiveApps.key(card), false),
+                    value -> preferences.edit().putBoolean(LiveApps.key(card), value).apply()));
+            if (car) {
+                rows.add(SettingsPage.Row.open("What it shows", "Its sections, your car's colour and sunroof", () -> {
+                    Typeface font = MapsFont.mapsFont(host);
+                    CarInfoSettings.open(host, preferences, MapsFont.weighted(font, MapsFont.REGULAR),
+                            MapsFont.weighted(font, MapsFont.MEDIUM));
                 }));
+                return rows;
             }
-            return rows;
-        });
-    }
-
-    private static String appSummary(SharedPreferences preferences, String app) {
-        if (!LiveApps.on(preferences, app)) return "Card not shown";
-        String text = "Layout: " + Layouts.label(Layouts.defaultFor(preferences, app));
-        if (LiveApps.YOUTUBE_MUSIC.equals(app)) text += " · lyrics: " + Lyrics.label(Lyrics.source(preferences)).toLowerCase();
-        return text;
-    }
-
-    /** Which apps' cards may appear (all off by default: Maps looks for an app only once its card is on). */
-    private static void openApps(Activity host) {
-        final SharedPreferences preferences = prefs(host);
-        SettingsPage.open(host, null, "Cards shown", () -> {
-            List<SettingsPage.Row> rows = new ArrayList<>();
-            for (final String app : LiveApps.ALL) {
-                rows.add(SettingsPage.Row.toggle(LiveApps.label(app), LiveApps.description(app),
-                        LiveApps.on(preferences, app), on -> LiveApps.set(preferences, app, on)));
+            // Layouts: one of them, or both (the layout button then switches between them, from the one chosen).
+            rows.add(SettingsPage.Row.header("Layout"));
+            List<String> layouts = Layouts.enabled(preferences, card);
+            boolean both = layouts.size() > 1;
+            String[] names = {Layouts.label(Layouts.BACKDROP), Layouts.label(Layouts.COVER), "Both"};
+            rows.add(SettingsPage.Row.segmented("Large card", Layouts.description(both
+                            ? Layouts.defaultFor(preferences, card) : layouts.get(0)), names,
+                    both ? 2 : Layouts.COVER.equals(layouts.get(0)) ? 1 : 0, which -> {
+                        if (which == 2) {
+                            for (String l : Layouts.ALL) Layouts.set(preferences, card, l, true);
+                            return;
+                        }
+                        String keep = which == 0 ? Layouts.BACKDROP : Layouts.COVER;
+                        Layouts.set(preferences, card, keep, true);
+                        for (String l : Layouts.ALL) if (!l.equals(keep)) Layouts.set(preferences, card, l, false);
+                        Layouts.setDefault(preferences, card, keep);
+                    }));
+            if (both) {
+                rows.add(SettingsPage.Row.segmented("Opens in", "The layout button next to the lyrics button switches",
+                        new String[]{names[0], names[1]}, Layouts.COVER.equals(Layouts.defaultFor(preferences, card)) ? 1 : 0,
+                        which -> Layouts.setDefault(preferences, card, which == 0 ? Layouts.BACKDROP : Layouts.COVER)));
             }
-            if (CarInfo.patched()) {
-                rows.add(SettingsPage.Row.toggle(CarInfo.TITLE,
-                        "Battery, fuel and more from the car (needs the BYD Destroyer Services app)",
-                        CarInfo.on(preferences), on -> preferences.edit().putBoolean(CarInfo.KEY, on).apply()));
-            }
-            rows.add(SettingsPage.Row.open("Order", LiveApps.orderText(preferences), () -> openOrder(host)));
-            rows.add(SettingsPage.Row.info("Switching cards",
-                    "With more than one card, swipe the " + (CarInfo.patched() ? "" : "large ")
-                            + "card sideways: after the last comes the first (the pill at its top shows which one)"));
-            return rows;
-        });
-    }
-
-    /** Which card comes after which when the card is swiped. */
-    private static void openOrder(Activity host) {
-        final SharedPreferences preferences = prefs(host);
-        SettingsPage.open(host, null, "Order", () -> {
-            List<SettingsPage.Row> rows = new ArrayList<>();
-            List<String> order = LiveApps.order(preferences);
-            for (int i = 0; i < order.size(); i++) {
-                final String card = order.get(i);
-                rows.add(SettingsPage.Row.move(LiveApps.label(card),
-                        preferences.getBoolean(LiveApps.key(card), false) ? null : "Card not shown",
-                        i == 0 ? null : () -> LiveApps.move(preferences, card, -1),
-                        i == order.size() - 1 ? null : () -> LiveApps.move(preferences, card, 1)));
-            }
-            return rows;
-        });
-    }
-
-    /** One app's settings: its Layouts, and where YouTube Music's lyrics come from. */
-    private static void openApp(Activity host, String app) {
-        final SharedPreferences preferences = prefs(host);
-        SettingsPage.open(host, null, LiveApps.label(app), () -> {
-            List<SettingsPage.Row> rows = new ArrayList<>();
-            rows.add(SettingsPage.Row.open("Layouts", Layouts.summary(preferences, app), () -> openLayouts(host, app)));
-            if (LiveApps.YOUTUBE_MUSIC.equals(app)) {
-                rows.add(SettingsPage.Row.open("Lyrics", Lyrics.label(Lyrics.source(preferences)), () -> {
-                    String[] labels = new String[Lyrics.SOURCES.length];
-                    int chosen = 0;
-                    for (int i = 0; i < labels.length; i++) {
-                        labels[i] = Lyrics.description(Lyrics.SOURCES[i]);
-                        if (Lyrics.SOURCES[i].equals(Lyrics.source(preferences))) chosen = i;
-                    }
-                    SettingsPage.choose(host, null, "Lyrics", labels, chosen,
-                            which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply());
-                }));
+            rows.add(SettingsPage.Row.header("Lyrics"));
+            if (LiveApps.YOUTUBE_MUSIC.equals(card)) {
+                String source = Lyrics.source(preferences);
+                int chosen = 0;
+                String[] labels = new String[Lyrics.SOURCES.length];
+                for (int i = 0; i < labels.length; i++) {
+                    labels[i] = Lyrics.label(Lyrics.SOURCES[i]).replace(" lyrics", "");
+                    if (Lyrics.SOURCES[i].equals(source)) chosen = i;
+                }
+                rows.add(SettingsPage.Row.segmented("From", Lyrics.description(source).split(": ", 2)[1], labels, chosen,
+                        which -> preferences.edit().putString(Lyrics.KEY, Lyrics.SOURCES[which]).apply()));
+            } else if (LiveApps.SPOTIFY.equals(card)) {
+                rows.add(SettingsPage.Row.info("From Spotify", "Spotify's own lyrics, timed when Spotify has them, "
+                        + "for Spotify 9.2.14 patched with Live card: Now playing support. Without lyrics, the large "
+                        + "card shows the album art"));
             } else {
-                rows.add(SettingsPage.Row.info("No lyrics", LiveApps.label(app)
+                rows.add(SettingsPage.Row.info("No lyrics", LiveApps.label(card)
                         + " sends no lyrics: the large card shows the album art instead"));
             }
-            return rows;
-        });
-    }
-
-    /** An app's Layouts: which ones the layout button goes through (at least one), and the one the card opens in. */
-    private static void openLayouts(Activity host, String app) {
-        final SharedPreferences preferences = prefs(host);
-        SettingsPage.open(host, null, "Layouts", () -> {
-            List<SettingsPage.Row> rows = new ArrayList<>();
-            final List<String> on = Layouts.enabled(preferences, app);
-            rows.add(SettingsPage.Row.open("Default layout", Layouts.label(Layouts.defaultFor(preferences, app)),
-                    () -> {
-                        List<String> choices = Layouts.enabled(preferences, app);
-                        String[] labels = new String[choices.size()];
-                        int chosen = 0;
-                        for (int i = 0; i < labels.length; i++) {
-                            labels[i] = Layouts.label(choices.get(i)) + ": " + Layouts.description(choices.get(i));
-                            if (choices.get(i).equals(Layouts.defaultFor(preferences, app))) chosen = i;
-                        }
-                        SettingsPage.choose(host, null, "Default layout", labels, chosen,
-                                which -> Layouts.setDefault(preferences, app, choices.get(which)));
-                    }));
-            for (final String layout : Layouts.ALL) {
-                rows.add(SettingsPage.Row.toggle(Layouts.label(layout), Layouts.description(layout),
-                        on.contains(layout), value -> Layouts.set(preferences, app, layout, value)));
-            }
-            rows.add(SettingsPage.Row.info("Layout button",
-                    "With two or more layouts on, the button next to the lyrics button switches between them"));
-            return rows;
-        });
-    }
-
-    /** Which sizes the card has: at least one. */
-    private static void openSizes(Activity host) {
-        final SharedPreferences preferences = prefs(host);
-        SettingsPage.open(host, null, "Card size", () -> {
-            final boolean[] on = Styles.enabled(preferences);
-            List<SettingsPage.Row> rows = new ArrayList<>();
-            for (int i = 0; i < SIZE_LABELS.length; i++) {
-                final int index = i;
-                String[] parts = SIZE_LABELS[i].split(": ", 2);
-                rows.add(SettingsPage.Row.toggle(parts[0], parts[1], on[i], value -> {
-                    boolean[] next = on.clone();
-                    next[index] = value;
-                    if (any(next)) Styles.save(preferences, next);   // at least one size
-                }));
-            }
-            rows.add(SettingsPage.Row.info("Tap the card to switch", "At least one size stays on"));
             return rows;
         });
     }
@@ -219,11 +167,6 @@ public final class NowPlayingSettings {
         static boolean on(SharedPreferences preferences) {
             return preferences.getBoolean(KEY, true);
         }
-    }
-
-    private static boolean any(boolean[] on) {
-        for (boolean b : on) if (b) return true;
-        return false;
     }
 
     /** Where the card's lyrics come from (kept in the card's preferences). */
@@ -278,12 +221,6 @@ public final class NowPlayingSettings {
 
         static void move(SharedPreferences preferences, String card, int step) {
             preferences.edit().putString(ORDER_KEY, Order.moved(order(preferences), card, step)).apply();
-        }
-
-        static String orderText(SharedPreferences preferences) {
-            StringBuilder text = new StringBuilder();
-            for (String card : order(preferences)) text.append(text.length() == 0 ? "" : ", ").append(label(card));
-            return text.toString();
         }
 
         /** The preference that turns [card] on. */

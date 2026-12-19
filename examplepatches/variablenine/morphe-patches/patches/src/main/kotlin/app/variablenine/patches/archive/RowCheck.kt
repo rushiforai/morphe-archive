@@ -29,8 +29,8 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *    reports it as missing (a const-string directly followed by an invoke-static that
  *    takes the reader and that string and returns nothing).
  *
- * What this patch writes is listed in the extension (Written.java), read from there and
- * compared.
+ * What is written is listed in the extension (Written.java), part by part, read from
+ * there and compared.
  *
  * The check only ever says no on evidence. Reading code that cannot be found, because
  * the app's build put it together differently, says nothing, and the patch is applied.
@@ -39,9 +39,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val OURS = "Lapp/variablenine/archive/"
 private const val WRITTEN = "Lapp/variablenine/archive/gql/Written;"
-
-/** The names under which the app asks for the two lists this patch fills. */
-private val OPERATIONS = listOf("SubmittedPostsFeedSdui", "SubmittedComments")
 
 /** One line of the extension's list. */
 internal class Kind(
@@ -71,18 +68,22 @@ internal class RowCheck(
     val problems: List<String>,
 )
 
-internal fun checkRows(): RowCheck {
+/**
+ * @param part       the part of the extension a patch stands for, as the extension's list names it
+ * @param operations the names under which the app asks for what that part changes
+ */
+internal fun checkRows(part: String, operations: List<String>): RowCheck {
     val problems = ArrayList<String>()
 
-    // An app that asks for a profile's lists under other names never gets to this patch's
-    // code. The patch would be applied and do nothing, without a word.
-    for (operation in OPERATIONS) {
+    // An app that asks under other names never gets to this patch's code. The patch
+    // would be applied and do nothing, without a word.
+    for (operation in operations) {
         if (classDefByStrings(operation).none { !it.type.startsWith(OURS) }) {
             problems += "it no longer asks for a list named $operation"
         }
     }
 
-    val kinds = kinds()
+    val kinds = kinds(part)
     if (kinds.isEmpty()) problems += "the patch's own list of what it writes is missing"
 
     val readings = kinds.map { kind ->
@@ -105,15 +106,15 @@ internal fun checkRows(): RowCheck {
     return RowCheck(readings, problems)
 }
 
-/** The extension's list, read from the extension as it is part of the app by now. */
-private fun kinds(): List<Kind> {
+/** The lines of the extension's list for one part, read from the extension as it is part of the app by now. */
+private fun kinds(part: String): List<Kind> {
     val list = classDefByOrNull(WRITTEN) ?: return emptyList()
     return names(list).mapNotNull { line ->
         val parts = line.split(" | ")
-        if (parts.size != 3) return@mapNotNull null
+        if (parts.size != 4 || parts[0].trim() != part) return@mapNotNull null
         fun words(text: String) = text.split(' ').filter { it.isNotEmpty() }.toCollection(LinkedHashSet())
-        val foundBy = words(parts[1])
-        if (foundBy.isEmpty()) null else Kind(parts[0].trim(), foundBy, words(parts[2]))
+        val foundBy = words(parts[2])
+        if (foundBy.isEmpty()) null else Kind(parts[1].trim(), foundBy, words(parts[3]))
     }
 }
 

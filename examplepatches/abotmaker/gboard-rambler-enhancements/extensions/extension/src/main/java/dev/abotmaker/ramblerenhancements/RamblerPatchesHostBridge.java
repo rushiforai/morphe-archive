@@ -240,7 +240,7 @@ public final class RamblerPatchesHostBridge {
         container.setLayoutParams(containerParams);
 
         TextView sectionTitle = new TextView(activity);
-        sectionTitle.setText(SECTION_TITLE);
+        sectionTitle.setText(RamblerText.get(activity, R.string.rambler_enhancements_entry_title));
         sectionTitle.setTextColor(colors.accent);
         sectionTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         sectionTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -292,14 +292,14 @@ public final class RamblerPatchesHostBridge {
         textParams.gravity = Gravity.CENTER_VERTICAL;
 
         TextView titleView = new TextView(activity);
-        titleView.setText(CARD_TITLE);
+        titleView.setText(RamblerText.get(activity, R.string.rambler_host_card_title));
         titleView.setTextColor(colors.textPrimary);
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
         titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         textColumn.addView(titleView);
 
         TextView summaryView = new TextView(activity);
-        summaryView.setText(CARD_SUMMARY);
+        summaryView.setText(RamblerText.get(activity, R.string.rambler_host_card_summary));
         summaryView.setTextColor(colors.textSecondary);
         summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         LinearLayout.LayoutParams summaryParams = new LinearLayout.LayoutParams(

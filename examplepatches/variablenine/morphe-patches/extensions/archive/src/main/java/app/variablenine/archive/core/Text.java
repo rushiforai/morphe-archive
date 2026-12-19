@@ -50,7 +50,7 @@ public final class Text {
     }
 
     /** Reddit hands out text with these five characters written as HTML entities, and so does the archive. */
-    private static String unescape(String text) {
+    public static String unescape(String text) {
         if (text.indexOf('&') < 0) return text;
         return text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
                 .replace("&#39;", "'").replace("&#x200B;", "").replace("&nbsp;", " ").replace("&amp;", "&");

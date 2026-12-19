@@ -29,7 +29,7 @@
     its launcher activity, and the chat by -Thread, the user id of a chat on the signed-in account. The chat goes first: opening it by its
     link gets past the "Restore your Facebook chats" prompt Messenger shows after an update. A prompt
     in front of a later screen is never tapped either. It gets stepped around the same way: the chat
-    link, then the step opened again (the inbox by reordering its launcher activity to the front). The settings pages open through SettingsActivity with the page extra the restart button uses.
+    link, then the step opened again (the inbox by reordering its launcher activity to the front). The settings pages open through SettingsEntry, which hands SettingsActivity the page extra the restart button uses.
 
     Device safety: the walk takes an exclusive serial lease in the shared lease folder and gives it
     back when it's done. It stops on a lock screen instead of unlocking, wakes the screen with
@@ -44,7 +44,7 @@
     there stops the walk as PARTIAL with its receipt. -RestoreApp keeps a copy of the installed Messenger first and
     puts it back after the walk, with its overlay and notification grants as they were. Without
     -Serial the walk takes the first free device on HushMessenger's walk list in HUSH_RELEASE_CONFIG,
-    with that device's key, model, chat and restore choice from the same file. It passes over one
+    with that device's key, model, chat, Android user and restore choice from the same file. It passes over one
     whose Messenger build has no stock APK in HUSH_NATIVE_FIXTURES and says so, except a device with
     no restore choice whose build is older than every fixture (a retarget left it behind): that one
     gets the newest fixture, installed over its build in place. -ListedSerial walks one device off
@@ -61,7 +61,12 @@
 param(
     [string]$Serial,
     [string]$ExpectedModel = $env:HUSHMESSENGER_EXPECTED_DEVICE_MODEL,
-    [string]$Package = 'com.facebook.orca',
+    # It goes into remote shell lines, so only an Android package name is taken.
+    [ValidatePattern('^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$')][string]$Package = 'com.facebook.orca',
+    # The Android user Messenger is installed for, passed to every am, pm, appops and install as --user. Unset, the
+    # walk list's users entry for the device, else the device's own default. A phone that keeps Messenger only in a
+    # work profile needs that profile's user (often 10), or the walk opens and installs for the wrong one.
+    [ValidatePattern('^\d*$')][string]$AndroidUser,
     # The bundle to patch with, named in the receipt. Unset, the one Gradle built for this checkout's version.
     [string]$Bundle,
     # Stock Messenger to patch. Unset, the messenger-*-<code>.apk in HUSH_NATIVE_FIXTURES of the build the
@@ -82,7 +87,7 @@ param(
     [switch]$RestoreApp,
     # The release config whose HushMessenger walk list picks the device when -Serial isn't given.
     [string]$ReleaseConfig = $env:HUSH_RELEASE_CONFIG,
-    # Without -Serial: walk this device from the walk list, with its key, model, chat and restore choice.
+    # Without -Serial: walk this device from the walk list, with its key, model, chat, Android user and restore choice.
     [string]$ListedSerial,
     [int]$SettleSeconds = 4,
     [string]$OutDir = (Join-Path ([IO.Path]::GetTempPath()) 'hushmessenger-walk'),
@@ -110,7 +115,8 @@ class WalkBusyException : Exception { WalkBusyException([string]$Message) : base
 # The Messenger screens that open by link: its own settings (where the HushMessenger row sits) and its
 # story and contact settings. The inbox opens through its launcher activity, the chat by -Thread.
 $WalkDefaultScreens = [string[]]@($WalkSteps | Where-Object { $_.Kind -ceq 'link' } | ForEach-Object { $_.Link })
-$WalkSettingsActivity = 'app.hushmessenger.extension.SettingsActivity'
+# SettingsActivity isn't exported, so adb opens it through the entry other apps use, which passes on the two extras below.
+$WalkSettingsEntry = 'app.hushmessenger.extension.SettingsEntry'
 $WalkPageExtra = 'app.hushmessenger.page'
 # SettingsActivity.OPEN_EXTRA: settings sections start closed, so a sheet step opens the one holding its button.
 $WalkSectionExtra = 'app.hushmessenger.open'
@@ -308,11 +314,38 @@ function Read-WalkGrantState {
     return $state
 }
 
+function ConvertTo-WalkShellWord([string]$Value) {
+    # adb shell joins its arguments into one line for the device's sh, so a link with & ; | $ or a space would
+    # run as shell syntax. In single quotes it reaches am as one word; a quote inside closes, escapes and reopens.
+    return "'" + $Value.Replace("'", "'\''") + "'"
+}
+
+function Select-WalkUserLines {
+    <#
+    .SYNOPSIS
+        The lines of dumpsys package that belong to -AndroidUser's "User N:" block, so a grant read for one user
+        never takes another user's line. With no -AndroidUser, every line.
+    #>
+    param([string[]]$Lines = @(), [string]$AndroidUser)
+    if (-not $AndroidUser) { return $Lines }
+    # The block ends at the next "User N:" or at the first line indented no deeper than its header.
+    $inside = $false
+    $depth = 0
+    foreach ($line in $Lines) {
+        $indent = $line.Length - $line.TrimStart().Length
+        if ($line -cmatch '^(\s*)User (\d+):') {
+            $inside = $Matches[2] -ceq $AndroidUser
+            $depth = $Matches[1].Length
+        } elseif ($inside -and $line.Trim() -and $indent -le $depth) { $inside = $false }
+        if ($inside) { $line }
+    }
+}
+
 function Select-WalkDevice {
     <#
     .SYNOPSIS
         The first device on -Config's HushMessenger walk list that adb has attached and no one leases, with the key,
-        model, chat and restore choice the config gives it, or a throw naming why each one was passed over.
+        model, chat, Android user (users) and restore choice the config gives it, or a throw naming why each one was passed over.
         With -FixtureCodes and -ReadInstalledCode it also passes over a device whose installed Messenger build has
         no stock APK to patch, and -OnlySerial keeps the list to that one device. Skipped lists each one passed over.
     #>
@@ -347,7 +380,7 @@ function Select-WalkDevice {
         }
         $key = if ($entry.keys.$candidate) { $entry.keys.$candidate } else { $entry.keys.default }
         return [pscustomobject]@{
-            Serial = $candidate; Model = $model; Thread = [string]$entry.threads.$candidate
+            Serial = $candidate; Model = $model; Thread = [string]$entry.threads.$candidate; User = [string]$entry.users.$candidate
             Keystore = [string]$key.Keystore; KeyAlias = [string]$key.KeyAlias; KeystorePassword = [string]$key.KeystorePassword
             Restore = @($entry.restore) -ccontains $candidate; Skipped = @($reasons)
         }
@@ -601,9 +634,12 @@ function Invoke-WalkApp {
         [string]$Serial, [string]$ExpectedModel, [string]$Package, [string]$BundlePath, [string]$StockApk,
         [string]$Thread, [string[]]$Visit, [bool]$SkipPatch, [bool]$SkipSettings, [int]$SettleSeconds,
         [string]$OutDir, [string]$KeystorePath, [string]$Alias, [string]$StorePassword,
-        [string]$Jar, [string]$JavaExe, [string]$AdbExe, [string]$LeaseDirectory, [bool]$RestoreApp
+        [string]$Jar, [string]$JavaExe, [string]$AdbExe, [string]$LeaseDirectory, [bool]$RestoreApp, [string]$AndroidUser
     )
     if (-not $Serial) { throw 'Name the device to walk with -Serial.' }
+    if ($AndroidUser -cnotmatch '^\d*$') { throw "-AndroidUser takes an Android user id (a number), not '$AndroidUser'." }
+    # Every am, pm, appops and install names the user, so a phone with Messenger in a work profile walks that copy.
+    [string[]]$asUser = if ($AndroidUser) { @('--user', $AndroidUser) } else { @() }
     if (-not $ExpectedModel) { throw 'Set -ExpectedModel (or HUSHMESSENGER_EXPECTED_DEVICE_MODEL) so the walk confirms the device.' }
     if (-not (Test-Path -LiteralPath $BundlePath -PathType Leaf)) { throw "No bundle at $BundlePath. Build it first (:patches:buildAndroid through the build wrapper)." }
     $bundleSha256 = (Get-FileHash -LiteralPath $BundlePath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -650,13 +686,16 @@ function Invoke-WalkApp {
             return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Stdout = $output }
         }
         function Read-WalkGrants {
-            $read = Invoke-WalkAdb @('shell', "appops get $Package SYSTEM_ALERT_WINDOW; dumpsys package $Package | grep -m1 'POST_NOTIFICATIONS: granted'")
-            return Read-WalkGrantState $read.Stdout
+            # dumpsys package lists POST_NOTIFICATIONS once for each user, so only the walked user's block is read.
+            $overlay = Invoke-WalkAdb (@('shell', 'appops', 'get') + $asUser + @($Package, 'SYSTEM_ALERT_WINDOW'))
+            $packageLines = (Invoke-WalkAdb @('shell', 'dumpsys', 'package', $Package)).Stdout
+            $notifications = @(Select-WalkUserLines -Lines $packageLines -AndroidUser $AndroidUser | Where-Object { $_ -cmatch 'POST_NOTIFICATIONS: granted' }) | Select-Object -First 1
+            return Read-WalkGrantState (@($overlay.Stdout) + @($notifications | Where-Object { $_ }))
         }
         function Save-WalkInstalledApp {
             # The build the phone's owner runs, kept so the walk can put it back, with the grants an install could
             # reset: the overlay chat heads draw in, and whether Messenger may post notifications.
-            $paths = @((Invoke-WalkAdb @('shell', 'pm', 'path', $Package)).Stdout | Where-Object { $_ -clike 'package:*.apk' } |
+            $paths = @((Invoke-WalkAdb (@('shell', 'pm', 'path') + $asUser + @($Package))).Stdout | Where-Object { $_ -clike 'package:*.apk' } |
                 ForEach-Object { $_.Substring(8).Trim() })
             if ($paths.Count -eq 0) { return $null }
             $folder = Join-Path $OutDir 'prewalk'
@@ -677,27 +716,27 @@ function Invoke-WalkApp {
             return $saved
         }
         function Restore-WalkInstalledApp($Saved) {
-            $installedPath = @((Invoke-WalkAdb @('shell', 'pm', 'path', $Package)).Stdout | Where-Object { $_ -clike 'package:*base.apk' })[0]
+            $installedPath = @((Invoke-WalkAdb (@('shell', 'pm', 'path') + $asUser + @($Package))).Stdout | Where-Object { $_ -clike 'package:*base.apk' })[0]
             $now = if ($installedPath) { Read-WalkSha256 @((Invoke-WalkAdb @('shell', 'sha256sum', $installedPath.Substring(8).Trim())).Stdout) } else { '' }
             if ($now -cne $Saved.Sha256) {
                 $verb = if ($Saved.Files.Count -gt 1) { 'install-multiple' } else { 'install' }
-                $put = Invoke-WalkAdb (@($verb, '-r') + $Saved.Files)
+                $put = Invoke-WalkAdb (@($verb) + $asUser + @('-r') + $Saved.Files)
                 if ($put.ExitCode -ne 0) { throw "The earlier Messenger wouldn't go back on: $($put.Stdout -join ' '). Its APKs are in $(Split-Path -Parent $Saved.Files[0])." }
             }
             $before = $Saved.Grants
             $after = Read-WalkGrants
             if ($before.overlay -and $after.overlay -cne $before.overlay) {
-                [void](Invoke-WalkAdb @('shell', 'appops', 'set', $Package, 'SYSTEM_ALERT_WINDOW', $before.overlay))
+                [void](Invoke-WalkAdb (@('shell', 'appops', 'set') + $asUser + @($Package, 'SYSTEM_ALERT_WINDOW', $before.overlay)))
             }
             $permission = 'android.permission.POST_NOTIFICATIONS'
             if ($before.notifications -and $after.notifications -cne $before.notifications) {
-                [void](Invoke-WalkAdb @('shell', 'pm', $(if ($before.notifications -ceq 'true') { 'grant' } else { 'revoke' }), $Package, $permission))
+                [void](Invoke-WalkAdb (@('shell', 'pm', $(if ($before.notifications -ceq 'true') { 'grant' } else { 'revoke' })) + $asUser + @($Package, $permission)))
             }
             foreach ($flag in 'USER_SET', 'USER_FIXED') {
                 $had = $before.flags -ccontains $flag
                 if ($before.notifications -and $had -ne ($after.flags -ccontains $flag)) {
                     $name = $flag.ToLowerInvariant().Replace('_', '-')
-                    [void](Invoke-WalkAdb @('shell', 'pm', $(if ($had) { 'set-permission-flags' } else { 'clear-permission-flags' }), $Package, $permission, $name))
+                    [void](Invoke-WalkAdb (@('shell', 'pm', $(if ($had) { 'set-permission-flags' } else { 'clear-permission-flags' })) + $asUser + @($Package, $permission, $name)))
                 }
             }
             $final = Read-WalkGrants
@@ -726,7 +765,7 @@ function Invoke-WalkApp {
 
             $appVersion = @((Invoke-WalkAdb @('shell', 'dumpsys', 'package', $Package)).Stdout |
                 Where-Object { $_ -match 'versionName=(.+)$' } | ForEach-Object { $Matches[1].Trim() }) | Select-Object -First 1
-            $apkPath = @((Invoke-WalkAdb @('shell', 'pm', 'path', $Package)).Stdout | Where-Object { $_ -like 'package:*base.apk' }) | Select-Object -First 1
+            $apkPath = @((Invoke-WalkAdb (@('shell', 'pm', 'path') + $asUser + @($Package))).Stdout | Where-Object { $_ -like 'package:*base.apk' }) | Select-Object -First 1
             $installedSha = ''
             if ($apkPath) { $installedSha = Read-WalkSha256 @((Invoke-WalkAdb @('shell', 'sha256sum', $apkPath.Substring(8))).Stdout) }
             $apkProblem = Get-WalkApkProblem -Installed $installedSha -Patched $patchedSha
@@ -769,15 +808,15 @@ function Invoke-WalkApp {
         if ($installApk) {
             if ($RestoreApp) { $kept = Save-WalkInstalledApp }
             Write-Host "[walk] installing $(Split-Path -Leaf $installApk) on $Serial"
-            $installed = Invoke-WalkAdb @('install', '-r', $installApk)
+            $installed = Invoke-WalkAdb (@('install') + $asUser + @('-r', $installApk))
             if ($installed.ExitCode -ne 0) {
                 throw ("The build wouldn't install on $Serial, so nothing was walked: $($installed.Stdout -join ' '). " +
                     'If the signature clashes, patch with the key the installed Messenger uses (-Keystore). Messenger and its data were left alone.')
             }
         }
-        [void](Invoke-WalkAdb @('shell', 'am', 'force-stop', $Package))
+        [void](Invoke-WalkAdb (@('shell', 'am', 'force-stop') + $asUser + @($Package)))
         # Messenger's own launcher entry first, so each link lands in a running app, not a cold start.
-        [void](Invoke-WalkAdb @('shell', 'am', 'start', '-W', '-n', "$Package/.auth.StartScreenActivity"))
+        [void](Invoke-WalkAdb (@('shell', 'am', 'start') + $asUser + @('-W', '-n', "$Package/.auth.StartScreenActivity")))
         Start-Sleep -Seconds $SettleSeconds
 
         $dumpOnDevice = '/sdcard/hush-walk.xml'
@@ -865,7 +904,7 @@ function Invoke-WalkApp {
             return $false
         }
         function Start-WalkSettings([string]$Page, [string]$Section = '') {
-            $start = @('shell', 'am', 'start', '-W', '--activity-clear-task', '-n', "$Package/$WalkSettingsActivity", '--es', $WalkPageExtra, $Page)
+            $start = @('shell', 'am', 'start') + $asUser + @('-W', '--activity-clear-task', '-n', "$Package/$WalkSettingsEntry", '--es', $WalkPageExtra, $Page)
             if ($Section) { $start += @('--es', $WalkSectionExtra, $Section) }
             return Invoke-WalkAdb $start
         }
@@ -874,16 +913,16 @@ function Invoke-WalkApp {
             # A cold start for every link: a running Messenger hands the link to whatever screen it already shows (a Hush
             # settings window, the chat, its own settings), so each step would only photograph the one before it. Crashes
             # are read from the crash buffer, which a force-stop doesn't write to.
-            [void](Invoke-WalkAdb @('shell', 'am', 'force-stop', $Package))
+            [void](Invoke-WalkAdb (@('shell', 'am', 'force-stop') + $asUser + @($Package)))
             Start-Sleep -Seconds 1
-            return Invoke-WalkAdb @('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', $Uri, '-p', $Package)
+            return Invoke-WalkAdb (@('shell', 'am', 'start') + $asUser + @('-W', '-a', 'android.intent.action.VIEW', '-d', (ConvertTo-WalkShellWord $Uri), '-p', $Package))
         }
         function Start-WalkMessenger($Definition, [string]$Uri) {
             # The inbox has no link 584.1 routes from outside, so it gets the same cold start through its launcher activity.
             if ($Definition.Kind -cne 'inbox') { return Start-WalkLink $Uri }
-            [void](Invoke-WalkAdb @('shell', 'am', 'force-stop', $Package))
+            [void](Invoke-WalkAdb (@('shell', 'am', 'force-stop') + $asUser + @($Package)))
             Start-Sleep -Seconds 1
-            return Invoke-WalkAdb @('shell', 'am', 'start', '-W', '-n', "$Package/$WalkInboxActivity")
+            return Invoke-WalkAdb (@('shell', 'am', 'start') + $asUser + @('-W', '-n', "$Package/$WalkInboxActivity"))
         }
 
         $plannedSteps = Get-WalkPlan -SkipSettings $SkipSettings -Thread $Thread -Visit $Visit -AppliedPatches $applied
@@ -912,7 +951,7 @@ function Invoke-WalkApp {
                 [void](Start-WalkLink "fb-messenger://user-thread/$Thread")
                 Start-Sleep -Seconds $SettleSeconds
                 $launch = if ($definition.Kind -ceq 'inbox') {
-                    Invoke-WalkAdb @('shell', 'am', 'start', '-W', '--activity-reorder-to-front', '-n', "$Package/$WalkInboxActivity")
+                    Invoke-WalkAdb (@('shell', 'am', 'start') + $asUser + @('-W', '--activity-reorder-to-front', '-n', "$Package/$WalkInboxActivity"))
                 } else { Start-WalkMessenger $definition $uri }
                 Start-Sleep -Seconds $SettleSeconds
             }
@@ -972,7 +1011,7 @@ function Invoke-WalkApp {
         [void](Invoke-WalkAdb @('shell', 'rm', '-f', $dumpOnDevice, $shotOnDevice))
         Remove-Item -LiteralPath (Join-Path $OutDir 'walk-probe.xml') -Force -ErrorAction SilentlyContinue
         # Back to the inbox, so the phone is left on Messenger's home screen.
-        [void](Invoke-WalkAdb @('shell', 'am', 'start', '-W', '-n', "$Package/.auth.StartScreenActivity"))
+        [void](Invoke-WalkAdb (@('shell', 'am', 'start') + $asUser + @('-W', '-n', "$Package/.auth.StartScreenActivity")))
         return (Complete-WalkReceipt)
     } catch [WalkBusyException] {
         # The steps before the stop stand. The one it interrupted is dropped, and the walk is PARTIAL.
@@ -1023,6 +1062,7 @@ if ($MyInvocation.InvocationName -ne '.') {
             $Keystore = $pick.Keystore; $KeyAlias = $pick.KeyAlias; $KeystorePassword = $pick.KeystorePassword
         }
         if (-not $PSBoundParameters.ContainsKey('RestoreApp')) { $RestoreApp = [switch]$pick.Restore }
+        if (-not $PSBoundParameters.ContainsKey('AndroidUser') -and $pick.User) { $AndroidUser = $pick.User }
         Write-Host "[walk] walking on $Serial, the first free device on the walk list$(if ($RestoreApp) { ', and putting its own Messenger back after' })"
     }
     if ($Thread -and $Thread -notmatch '^\d+$') { throw "-Thread takes a chat's numeric user id, not '$Thread'." }
@@ -1051,7 +1091,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     $receiptPath = Invoke-WalkApp -Serial $Serial -ExpectedModel $ExpectedModel -Package $Package -BundlePath $Bundle -StockApk $Apk `
         -Thread $Thread -Visit $Visit -SkipPatch:$SkipPatch -SkipSettings:$SkipSettings -SettleSeconds $SettleSeconds `
         -OutDir $OutDir -KeystorePath $Keystore -Alias $KeyAlias -StorePassword $KeystorePassword `
-        -Jar $DesktopJar -JavaExe $Java -AdbExe $Adb -LeaseDirectory $LeaseDirectory -RestoreApp:$RestoreApp
+        -Jar $DesktopJar -JavaExe $Java -AdbExe $Adb -LeaseDirectory $LeaseDirectory -RestoreApp:$RestoreApp -AndroidUser $AndroidUser
     $receiptPath
     exit (Get-WalkExitCode (Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json).result)
 }

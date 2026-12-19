@@ -37,7 +37,8 @@ import app.morphe.extension.shared.utils.Utils;
 
 /**
  * Supplies playable phone search results while retaining YTM's local Library search and caller checks.
- * Delays query submission by 250 ms so further typing can replace it.
+ * Delays query submission by 250 ms so further typing can replace it. Downloaded songs answer offline
+ * and fall back for failed online searches.
  */
 @SuppressWarnings("unused")
 public final class AndroidAutoSearchPatch {
@@ -81,9 +82,10 @@ public final class AndroidAutoSearchPatch {
         if (previous != null) previous.takeDelivery();
     }
 
-    /** Injection point before either path. A native local search runs even without a network. */
+    /** Starts the offline lookup even if YTM never reaches the hook after its caller checks. */
     public static void onSearchRequest(SearchRequest request) {
         SearchLoad previous;
+        AndroidAutoSearchFallback<MediaBrowserCompat.MediaItem> fallback;
         synchronized (AndroidAutoSearchPatch.class) {
             SearchCompletion completion = searchCompletions.computeIfAbsent(request, ignored -> new SearchCompletion());
             if (completion.claimed || completion.deadline != null) return;
@@ -95,19 +97,57 @@ public final class AndroidAutoSearchPatch {
             }
 
             completion.startDeadline(request, false);
+            fallback = completion.fallback(request);
         }
+        fallback.start();
+
         // Clearing the query can return through YTM's local-search path before handleSearch runs.
         if (previous != null) previous.finish(Collections.emptyList());
     }
 
-    /** Injection point before YTM delivers results. Keeps late native callbacks from completing a request twice. */
-    public static synchronized boolean onSearchResult(SearchRequest request) {
-        SearchCompletion completion = searchCompletions.computeIfAbsent(request, ignored -> new SearchCompletion());
-        if (completion.delivered) return false;
-        completion.delivered = true;
-        completion.claimed = true;
-        completion.cancelDeadline();
-        return true;
+    /** Keeps late callbacks from delivering twice, and lets downloaded songs replace a failed native answer. */
+    public static boolean onSearchResult(SearchRequest request, @Nullable List<MediaBrowserCompat.MediaItem> items) {
+        SearchCompletion completion;
+        AndroidAutoSearchFallback<MediaBrowserCompat.MediaItem> fallback;
+        synchronized (AndroidAutoSearchPatch.class) {
+            completion = searchCompletions.computeIfAbsent(request, ignored -> new SearchCompletion());
+            if (completion.delivered) return false;
+            if (completion.deliveryThread == Thread.currentThread()) return completion.accept();
+
+            fallback = completion.fallback(request);
+        }
+        if (!fallback.nativeAnswer(items)) return false;
+
+        synchronized (AndroidAutoSearchPatch.class) {
+            return completion.accept();
+        }
+    }
+
+    private static void serverFailed(SearchRequest request) {
+        AndroidAutoSearchFallback<MediaBrowserCompat.MediaItem> fallback;
+        synchronized (AndroidAutoSearchPatch.class) {
+            fallback = searchCompletions.computeIfAbsent(request, ignored -> new SearchCompletion()).fallback(request);
+        }
+        fallback.serverFailed();
+    }
+
+    /** Routes prepared results through YTM's delivery method without applying fallback a second time. */
+    private static void deliverOwn(SearchRequest request, @Nullable List<MediaBrowserCompat.MediaItem> items) {
+        SearchCompletion completion;
+        synchronized (AndroidAutoSearchPatch.class) {
+            completion = searchCompletions.computeIfAbsent(request, ignored -> new SearchCompletion());
+            if (completion.delivered) return;
+            completion.deliveryThread = Thread.currentThread();
+        }
+        try {
+            request.patch_deliverSearchResults(items);
+        } catch (Exception ex) {
+            Logger.printException(() -> "Could not deliver Android Auto search results", ex);
+        } finally {
+            synchronized (AndroidAutoSearchPatch.class) {
+                completion.deliveryThread = null;
+            }
+        }
     }
 
     /** Guarded by AndroidAutoSearchPatch.class. Weak request keys outlive the timers to reject late callbacks. */
@@ -116,7 +156,27 @@ public final class AndroidAutoSearchPatch {
         boolean delivered;
         boolean onlineDeadline;
         @Nullable
+        Thread deliveryThread;
+        @Nullable
         AndroidAutoDeadline deadline;
+        @Nullable
+        private AndroidAutoSearchFallback<MediaBrowserCompat.MediaItem> fallback;
+
+        AndroidAutoSearchFallback<MediaBrowserCompat.MediaItem> fallback(SearchRequest request) {
+            if (fallback == null) {
+                fallback = new AndroidAutoSearchFallback<>(new LocalSongs(request), AndroidAutoRequestWait.TIMER);
+            }
+            return fallback;
+        }
+
+        boolean accept() {
+            if (delivered) return false;
+
+            delivered = true;
+            claimed = true;
+            cancelDeadline();
+            return true;
+        }
 
         void startDeadline(SearchRequest request, boolean needsNetwork) {
             WeakReference<SearchRequest> reference = new WeakReference<>(request);
@@ -130,8 +190,7 @@ public final class AndroidAutoSearchPatch {
                     claimed = true;
                     deadline = null;
                 }
-                try { pending.patch_deliverSearchResults(null); }
-                catch (Exception ex) { Logger.printException(() -> "Could not finish Android Auto search", ex); }
+                serverFailed(pending);
             };
             onlineDeadline = needsNetwork;
             deadline = AndroidAutoRequestWait.create(needsNetwork, expire);
@@ -141,6 +200,42 @@ public final class AndroidAutoSearchPatch {
         void cancelDeadline() {
             if (deadline != null) deadline.cancel();
             deadline = null;
+        }
+    }
+
+    private static final class LocalSongs implements AndroidAutoSearchFallback.Host<MediaBrowserCompat.MediaItem> {
+        private final WeakReference<SearchRequest> request;
+        private final long generation = serviceGeneration;
+
+        LocalSongs(SearchRequest request) {
+            this.request = new WeakReference<>(request);
+        }
+
+        @Override public boolean offline() {
+            return AndroidAutoRequestWait.offline();
+        }
+
+        @Override public List<MediaBrowserCompat.MediaItem> localResults() {
+            SearchRequest pending = request.get();
+            if (pending == null || generation != serviceGeneration) return List.of();
+
+            try {
+                return AndroidAutoLocalSearch.search(pending.patch_query());
+            } catch (RuntimeException ex) {
+                Logger.printException(() -> "Could not search the downloaded songs for Android Auto", ex);
+                return List.of();
+            }
+        }
+
+        @Override public void background(Runnable task) {
+            BACKGROUND_EXECUTOR.execute(task);
+        }
+
+        @Override public void deliver(@Nullable List<MediaBrowserCompat.MediaItem> items) {
+            mainHandler.post(() -> {
+                SearchRequest pending = request.get();
+                if (pending != null && generation == serviceGeneration) deliverOwn(pending, items);
+            });
         }
     }
 
@@ -229,7 +324,7 @@ public final class AndroidAutoSearchPatch {
 
             List<SearchResult> available = availableResults();
             if (available == null) {
-                postResults(null);
+                serverFailed();
                 return;
             }
 
@@ -240,8 +335,16 @@ public final class AndroidAutoSearchPatch {
                 } catch (Exception ex) {
                     Logger.printException(() -> "Could not finish Android Auto search", ex);
                 }
-                postResults(playableResults);
+                if (playableResults == null) serverFailed();
+                else postResults(playableResults);
             });
+        }
+
+        private void serverFailed() {
+            if (generation != serviceGeneration) return;
+
+            // takeDelivery() detached this load under the search lock, so no requests can join it now.
+            for (SearchRequest request : requests) AndroidAutoSearchPatch.serverFailed(request);
         }
 
         void finish(@Nullable List<MediaBrowserCompat.MediaItem> playableResults) {
@@ -268,13 +371,7 @@ public final class AndroidAutoSearchPatch {
 
         void deliver(@Nullable List<MediaBrowserCompat.MediaItem> playableResults) {
             if (generation != serviceGeneration) return;
-            for (SearchRequest request : requests) {
-                try {
-                    request.patch_deliverSearchResults(playableResults);
-                } catch (Exception ex) {
-                    Logger.printException(() -> "Could not deliver Android Auto search results", ex);
-                }
-            }
+            for (SearchRequest request : requests) deliverOwn(request, playableResults);
         }
 
         private void request(boolean uploaded, @Nullable String params, CompletableFuture<List<SearchResult>> results) {

@@ -1,10 +1,8 @@
 package app.template.patches.pdb.branding
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import org.w3c.dom.Element
-
 
 /**
  * Restores a visible launcher icon.
@@ -22,7 +20,7 @@ import org.w3c.dom.Element
  * aliases at runtime.
  */
 @Suppress("unused")
-val pdbFixAppIconPatch = patch(
+val pdbFixAppIconPatch = resourcePatch(
     name = "Fix app icon",
     description = "Gives the default launcher icon a real foreground. The base APK ships an " +
         "adaptive icon with a null foreground (the visible icon normally comes from a theme " +
@@ -30,7 +28,6 @@ val pdbFixAppIconPatch = patch(
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
-    category("Interface")
 
     execute {
         for (path in listOf(

@@ -22,6 +22,9 @@
  * Modified for Heval's Morphe Patches on 2026-12-14 from hxreborn/morphe-patches (commit 55f4dc7),
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/GlassSurface.java:
  * package renamed; dp conversion and night mode through the local GlassUnits helper.
+ * 2026-12-18: Navigation bar page looks: rounded ends or corners, Light/Dark tint colour, edge
+ * refraction strength, and shine and grain (GlassSheen).
+ * 2026-12-18: hasChosenTint() and inkBackground() for the tab colours on Light or Dark glass (GlassInk).
  */
 package app.template.extension.truecaller.glass;
 
@@ -54,6 +57,14 @@ public final class GlassSurface extends ViewOutlineProvider {
     private static final int FALLBACK_TINT_ALPHA = 224;
 
     private static final int CORNER_RADIUS_DP = 50;
+
+    /** Corner radius when Rounded ends is off (the corner radius of Morphe's glass bar). */
+    private static final int SQUARE_CORNER_RADIUS_DP = 18;
+
+    /** Glass colours of the Light and Dark tint choices (Morphe's glass bar colours). */
+    private static final int LIGHT_GLASS_COLOR = GlassInk.LIGHT_GLASS;
+
+    private static final int DARK_GLASS_COLOR = GlassInk.DARK_GLASS;
 
     private static final int SHADOW_RADIUS_DP = 10;
 
@@ -107,9 +118,20 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     private final Context context;
 
-    private final boolean dark;
+    private final boolean nightTheme;
 
-    private final float maxRadius;
+    private boolean dark;
+
+    private float maxRadius;
+
+    private float shapedRadius = Float.NaN;
+
+    private boolean shapedDark;
+
+    private final GlassSheen sheen;
+
+    /** The Light or Dark tint colour, drawn instead of the app's bar colour; null on Auto. */
+    private Drawable tintOverride;
 
     private float edgeStrength = 1f;
 
@@ -131,9 +153,11 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     private final Rect tintReach = new Rect();
 
-    private final float edgeRefraction;
+    private final float shippedEdgeRefraction;
 
-    private final GlassRim rim;
+    private float edgeRefraction;
+
+    private GlassRim rim;
 
     private RadialGradient glow;
 
@@ -159,20 +183,65 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     public GlassSurface(Context context, int blurStrengthDp) {
         this.context = context;
-        this.dark = GlassUnits.isNight(context);
-        final float shadowRadius = dpExact(context, SHADOW_RADIUS_DP);
-        final int shadowColor = this.dark ? DARK_SHADOW_COLOR : LIGHT_SHADOW_COLOR;
-        this.shadowPaint.setColor(shadowColor);
-        this.shadowPaint.setShadowLayer(shadowRadius, 0, 0, shadowColor);
+        this.nightTheme = GlassUnits.isNight(context);
         this.edgePaint.setStyle(Paint.Style.STROKE);
         this.edgePaint.setStrokeWidth(dpExact(context, EDGE_WIDTH_DP));
         this.maxRadius = dpExact(context, CORNER_RADIUS_DP);
-        this.edgeRefraction = dpExact(context, EDGE_REFRACTION_DP);
+        this.shippedEdgeRefraction = dpExact(context, EDGE_REFRACTION_DP);
+        this.edgeRefraction = this.shippedEdgeRefraction;
         this.glowPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.ADD));
-        this.rim = GlassShaders.isSupported() ? GlassRim.create(context, this.edgePaint.getStrokeWidth(),
-                this.dark ? DARK_RIM_STROKE : LIGHT_RIM_STROKE, this.dark ? DARK_RIM_GLINT : LIGHT_RIM_GLINT,
-                RIM_LIGHT_X, RIM_LIGHT_Y) : null;
+        this.sheen = new GlassSheen(dpExact(context, 1));
+        applyDark(this.nightTheme);
         setBlurStrengthDp(blurStrengthDp);
+    }
+
+    /** Shadow and rim colours for light or dark glass. */
+    private void applyDark(boolean dark) {
+        this.dark = dark;
+        final float shadowRadius = dpExact(this.context, SHADOW_RADIUS_DP);
+        final int shadowColor = dark ? DARK_SHADOW_COLOR : LIGHT_SHADOW_COLOR;
+        this.shadowPaint.setColor(shadowColor);
+        this.shadowPaint.setShadowLayer(shadowRadius, 0, 0, shadowColor);
+        this.rim = GlassShaders.isSupported() ? GlassRim.create(this.context, this.edgePaint.getStrokeWidth(),
+                dark ? DARK_RIM_STROKE : LIGHT_RIM_STROKE, dark ? DARK_RIM_GLINT : LIGHT_RIM_GLINT,
+                RIM_LIGHT_X, RIM_LIGHT_Y) : null;
+    }
+
+    /** Fully round ends (as shipped) or rounded corners. */
+    void setRoundEnds(boolean roundEnds) {
+        this.maxRadius = dpExact(this.context, roundEnds ? CORNER_RADIUS_DP : SQUARE_CORNER_RADIUS_DP);
+    }
+
+    /** The Tint colour choice: Auto keeps the app's bar colour and theme, Light or Dark replace them. */
+    void setTintColor(String tint) {
+        final boolean dark = GlassChoice.isDarkGlass(tint, this.nightTheme);
+        if (dark != this.dark) {
+            applyDark(dark);
+        }
+        if (GlassChoice.LIGHT.equals(tint) || GlassChoice.DARK.equals(tint)) {
+            this.tintOverride = new ColorDrawable(dark ? DARK_GLASS_COLOR : LIGHT_GLASS_COLOR);
+            this.tintOverride.setBounds(0, 0, this.width, this.height);
+        } else {
+            this.tintOverride = null;
+        }
+    }
+
+    /** Edge refraction relative to the shipped strength (1 = as shipped). */
+    void setRefraction(float fraction) {
+        this.edgeRefraction = this.shippedEdgeRefraction * Math.max(0f, fraction);
+        if (this.backdrop != null) {
+            this.backdrop.setEdgeRefraction(this.edgeRefraction);
+        }
+    }
+
+    /** Shine and grain strengths, 0-100 (0 is off). */
+    void setSheen(int shinePercent, int grainPercent) {
+        this.sheen.set(shinePercent, grainPercent, this.dark);
+    }
+
+    /** The corner radius of the bar shape for a height (half the height with round ends). */
+    float cornerRadius(int height) {
+        return radius(height);
     }
 
     public void setEdgeStrength(float edgeStrength) {
@@ -200,6 +269,10 @@ public final class GlassSurface extends ViewOutlineProvider {
         this.tint.setBounds(0, 0, this.width, this.height);
     }
 
+    private Drawable activeTint() {
+        return (this.tintOverride != null) ? this.tintOverride : this.tint;
+    }
+
     void resolveBackdropColor(View view) {
         this.backdropColor = windowColor(view) | OPAQUE_ALPHA;
     }
@@ -214,14 +287,20 @@ public final class GlassSurface extends ViewOutlineProvider {
     }
 
     public void setSize(int width, int height) {
-        if (width != this.width || height != this.height || this.edgeStrength != this.shapedEdgeStrength) {
+        if (width != this.width || height != this.height || this.edgeStrength != this.shapedEdgeStrength
+                || this.maxRadius != this.shapedRadius || this.dark != this.shapedDark) {
             this.width = width;
             this.height = height;
             this.shapedEdgeStrength = this.edgeStrength;
+            this.shapedRadius = this.maxRadius;
+            this.shapedDark = this.dark;
             buildShapes(width, height);
         }
         if (this.tint != null) {
             this.tint.setBounds(0, 0, width, height);
+        }
+        if (this.tintOverride != null) {
+            this.tintOverride.setBounds(0, 0, width, height);
         }
         this.bounds.set(0, 0, width, height);
         if (this.backdrop != null) {
@@ -249,6 +328,22 @@ public final class GlassSurface extends ViewOutlineProvider {
         return this.dark;
     }
 
+    /** Whether the Tint colour choice (Light or Dark) replaces the app's bar colour and theme. */
+    boolean hasChosenTint() {
+        return this.tintOverride != null;
+    }
+
+    /**
+     * What the tabs sit on with a chosen tint, approximated for GlassInk: the Light or Dark glass
+     * colour at the opacity it rests at, over the window colour (the glass alone until the window
+     * colour is known). A frosted bar really shows the blurred page; the window colour stands for it.
+     */
+    int inkBackground() {
+        final boolean translucent = this.backdrop != null || (GlassBackdrop.isSupported() && !this.blurRequested);
+        final int alpha = translucent ? this.tintAlpha : Math.max(this.tintAlpha, FALLBACK_TINT_ALPHA);
+        return GlassInk.glassOver(this.dark, alpha, this.backdropColor);
+    }
+
     int indicatorInk() {
         return this.dark ? DARK_INDICATOR_INK : LIGHT_INDICATOR_INK;
     }
@@ -273,6 +368,7 @@ public final class GlassSurface extends ViewOutlineProvider {
             this.backdrop.draw(canvas, source, bar, this.backdropColor);
         }
         drawTint(canvas);
+        this.sheen.drawSurface(canvas, this.width, this.height, radius(this.height));
         canvas.restoreToCount(save);
     }
 
@@ -296,13 +392,14 @@ public final class GlassSurface extends ViewOutlineProvider {
     }
 
     private void drawTint(Canvas canvas, Rect area, int alpha) {
-        if (this.tint == null) {
+        final Drawable tint = activeTint();
+        if (tint == null) {
             return;
         }
-        this.tint.setBounds(area);
-        this.tint.setAlpha(alpha);
-        this.tint.draw(canvas);
-        this.tint.setBounds(0, 0, this.width, this.height);
+        tint.setBounds(area);
+        tint.setAlpha(alpha);
+        tint.draw(canvas);
+        tint.setBounds(0, 0, this.width, this.height);
     }
 
     private float scaleCovering(RectF lens, float pivot) {
@@ -345,14 +442,16 @@ public final class GlassSurface extends ViewOutlineProvider {
         } else {
             canvas.drawPath(this.edge, this.edgePaint);
         }
+        this.sheen.drawRim(canvas, this.width, this.height, radius(this.height));
     }
 
     private void drawTint(Canvas canvas) {
-        if (this.tint == null) {
+        final Drawable tint = activeTint();
+        if (tint == null) {
             return;
         }
-        this.tint.setAlpha(restingTintAlpha());
-        this.tint.draw(canvas);
+        tint.setAlpha(restingTintAlpha());
+        tint.draw(canvas);
     }
 
     private int restingTintAlpha() {

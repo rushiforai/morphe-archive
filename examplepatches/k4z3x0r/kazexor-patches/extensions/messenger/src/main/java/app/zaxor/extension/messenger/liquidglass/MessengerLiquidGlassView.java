@@ -1,10 +1,28 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * Derived from Liquid-Glass-Android (https://github.com/QWEA0/Liquid-Glass-Android)
  *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
+ * MIT License
+ *
+ * Copyright (c) 2025-2026 pandadog
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/liquidglass/MessengerLiquidGlassView.java
 // Java / Android API 26+ / Independent KazeXor Aurora Glass Surface (RenderNode + RenderEffect API 31+, frosted fallback API 26-30)
@@ -43,7 +61,7 @@ import java.util.List;
 import app.zaxor.aurora.AuroraGraphics;
 
 /**
- * Clean-room KazeXor Aurora Glass container for Messenger floating docks and chat bars.
+ * KazeXor Aurora Glass container for Messenger floating docks and chat bars.
  *
  * <p>Uses standard Android {@link RenderNode} + {@link RenderEffect} GPU blur on API 31+
  * (guarded via {@link AuroraGraphics#isGpuBlurOperational()}) and a multi-stop translucent

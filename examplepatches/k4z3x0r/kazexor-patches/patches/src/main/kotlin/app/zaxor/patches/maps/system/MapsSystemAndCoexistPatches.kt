@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsSystemAndCoexistPatches.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / 100% Clean-Room Side-by-Side Clone, MicroG-RE Bridge, Original Vector Adaptive Icon Studio, Update Lock & User CA Trust
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Side-by-Side Clone, MicroG-RE Bridge, Original Vector Adaptive Icon Studio, Update Lock & User CA Trust
 
 package app.zaxor.patches.maps.system
 
@@ -59,7 +55,7 @@ private fun qualifyClass(raw: String, oldPkg: String): String = when {
 }
 
 // ---------------------------------------------------------------------------
-// 1. Clean-Room Side-by-Side Clone Package (default = true for Pixel / A18!)
+// 1. Side-by-Side Clone Package (default = true for Pixel / A18!)
 // ---------------------------------------------------------------------------
 private val clonePackageOption = stringOption(
     key = "packageName",
@@ -72,7 +68,7 @@ private val clonePackageOption = stringOption(
 @Suppress("unused")
 val mapsCleanRoomClonePackagePatch = patch(
     name = "Maps Side-by-Side Clone Package",
-    description = "[3 Features] • 100% Clean-Room Coexistence Alongside Preinstalled System Google Maps (Essential on Pixel / Android 15–18) • Relocates Package, Authorities, Custom Permissions, Process Names, Activity-Aliases & Android 13–18 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION • Rewrites Matching Authority String Literals in DEX",
+    description = "[3 Features] Coexistence Alongside Preinstalled System Google Maps (Essential on Pixel / Android 15–18) • Relocates Package, Authorities, Custom Permissions, Process Names, Activity-Aliases & Android 13–18 DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION • Rewrites Matching Authority String Literals in DEX",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -258,7 +254,7 @@ val mapsCleanRoomClonePackagePatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 2. Clean-Room GmsCore / MicroG-RE & Original MicroG ROM Bridge (Opt-In)
+// 2. GmsCore / MicroG-RE & Original MicroG ROM Bridge (Opt-In)
 // ---------------------------------------------------------------------------
 private val microgVariantOption = stringOption(
     key = "microgVariant",
@@ -276,7 +272,7 @@ private val microgVariantOption = stringOption(
 @Suppress("unused")
 val mapsCleanRoomMicrogBridgePatch = patch(
     name = "Maps GmsCore / MicroG-RE Compatibility Bridge",
-    description = "[6 Features] • Complete Clean-Room MicroG-RE / Morphe GmsCore Router (Account Type com.google, 60+ Verified Auth/Location/Places/Phenotype/Clearcut Services & Content URIs) • Injects SPOOFED_PACKAGE_NAME, Official Maps SHA-1 SPOOFED_PACKAGE_SIGNATURE & Scoped <queries> • Relaxes GoogleSignatureVerifier, GooglePlayServicesUtilLight & Phenotype FLAG_SYSTEM for Non-Root Sign-In • Supports Original MicroG Signature-Spoofing ROMs (Opt-in)",
+    description = "[6 Features] • Complete MicroG-RE / Morphe GmsCore Router (Account Type com.google, 60+ Verified Auth/Location/Places/Phenotype/Clearcut Services & Content URIs) • Injects SPOOFED_PACKAGE_NAME, Official Maps SHA-1 SPOOFED_PACKAGE_SIGNATURE & Scoped <queries> • Relaxes GoogleSignatureVerifier, GooglePlayServicesUtilLight & Phenotype FLAG_SYSTEM for Non-Root Sign-In • Supports Original MicroG Signature-Spoofing ROMs (Opt-in)",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -404,7 +400,7 @@ val mapsCleanRoomMicrogBridgePatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 3. Clean-Room Custom App Name & 6 Original Vector Adaptive Launcher Icons
+// 3. Custom App Name & 6 Original Vector Adaptive Launcher Icons
 // ---------------------------------------------------------------------------
 private data class VectorIconTheme(
     val bgHex: String,
@@ -543,7 +539,7 @@ val mapsCustomBrandingVectorIconPatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 4. Clean-Room Play Store Auto-Update Version Lock (Opt-In)
+// 4. Play Store Auto-Update Version Lock (Opt-In)
 // ---------------------------------------------------------------------------
 private val lockVersionCodeOption = stringOption(
     key = "versionCode",
@@ -576,7 +572,7 @@ val mapsVersionLockPatch = patch(
 }
 
 // ---------------------------------------------------------------------------
-// 5. Clean-Room HTTPS Proxy & User CA Certificate Trust (Opt-In)
+// 5. HTTPS Proxy & User CA Certificate Trust (Opt-In)
 // ---------------------------------------------------------------------------
 @Suppress("unused")
 val mapsUserCaTrustPatch = patch(

@@ -144,10 +144,61 @@ val modernAudioPatch = bytecodePatch(
                     it.opcode == Opcode.NEW_INSTANCE && it.refString() == "Landroid/media/SoundPool;"
                 }
                 val reg = getInstruction<com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction>(created).registerA
-                // keep the instruction count: new-instance -> static call, <init> -> move-result
+                if (ctor != created + 3) throw PatchException("Unexpected SoundPool construction shape")
+                // The two slots between new-instance and <init> must be the
+                // const loads of the legacy (maxStreams, 3, 0) arguments;
+                // anything else means the shape changed and overwriting
+                // them could corrupt a live register.
+                val constRegisters = listOf(created + 1, created + 2).map { slot ->
+                    val instruction = implementation!!.instructions[slot]
+                    if (instruction.opcode != Opcode.CONST_4 &&
+                        instruction.opcode != Opcode.CONST_16
+                    ) {
+                        throw PatchException(
+                            "Unexpected SoundPool argument load at $slot: ${instruction.opcode}"
+                        )
+                    }
+                    (instruction as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+                }
+                // Those registers are overwritten/nopped below; neither may
+                // be mentioned again in the constructor. Conservative scan:
+                // any later mention fails the patch loudly.
+                val instructions = implementation!!.instructions
+                for (index in ctor + 1 until instructions.size) {
+                    val instruction = instructions[index]
+                    // Most-specific first: ThreeRegisterInstruction extends
+                    // TwoRegisterInstruction extends OneRegisterInstruction.
+                    val mentioned = when (instruction) {
+                        is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction ->
+                            listOf(
+                                instruction.registerA, instruction.registerB,
+                                instruction.registerC
+                            )
+                        is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction ->
+                            listOf(instruction.registerA, instruction.registerB)
+                        is com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction ->
+                            listOf(instruction.registerA)
+                        is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction ->
+                            listOf(
+                                instruction.registerC, instruction.registerD,
+                                instruction.registerE, instruction.registerF,
+                                instruction.registerG
+                            ).take(instruction.registerCount)
+                        is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction ->
+                            (instruction.startRegister until
+                                instruction.startRegister + instruction.registerCount).toList()
+                        else -> emptyList()
+                    }
+                    if (mentioned.any { it in constRegisters }) {
+                        throw PatchException(
+                            "SoundPool argument register read after construction at $index"
+                        )
+                    }
+                }
+                // Keep the instruction count: new-instance -> static call,
+                // first const slot -> move-result, second const and <init> -> nop.
                 replaceInstruction(created, "invoke-static {p1}, $M->fbxPool(I)Landroid/media/SoundPool;")
                 replaceInstruction(created + 1, "move-result-object v$reg")
-                if (ctor != created + 3) throw PatchException("Unexpected SoundPool construction shape")
                 replaceInstruction(created + 2, "nop")
                 replaceInstruction(ctor, "nop")
             }
@@ -156,6 +207,9 @@ val modernAudioPatch = bytecodePatch(
         // Scale left / right volume right before SoundPool.play.
         mutableClassDefBy(SOUND).requireMethod("d").apply {
             val play = requireFirstIndex { it.refString() == "Landroid/media/SoundPool;->play(IFFIIF)I" }
+            if (implementation!!.instructions[play].opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                throw PatchException("SoundPool.play is not a range invoke")
+            }
             val range = getInstruction<RegisterRangeInstruction>(play)
             val left = range.startRegister + 2
             val right = range.startRegister + 3

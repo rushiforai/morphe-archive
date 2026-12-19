@@ -158,7 +158,7 @@ final class WhatsNew {
                 "The first time, pick the app to use. Picked media joins the selection; send it as usual.")
             .step("gallery", "Nhấn giữ nút này để đổi app.", "Long-press this button to change the app.");
 
-        add(new Entry("modern_ui", "chat", "modern_ui_chat", Mock.FILE_CHAT,
+        add(new Entry("modern_ui", "chat", "modern_ui", Mock.FILE_CHAT,
             "Modern UI", "Modern UI",
             "Giao diện chat gọn và hiện đại hơn: header phẳng, khung tin nhắn bo tròn, ô nhập dạng viên.",
             "A cleaner chat screen: flat header, rounded bubbles, a pill-shaped message field."))

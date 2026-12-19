@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-17T23:16:07",
-  "description": "## [0.5.13](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.12...v0.5.13) (2026-12-17)\n\n### 🚀 Updated App Support\n\n* support Anytype 0.50.7\n\n\n",
-  "download_url": "https://github.com/zimza1abim/blue-morphe-patches/releases/download/v0.5.13/patches-0.5.13.mpp",
+  "created_at": "2026-12-18T23:15:37",
+  "description": "## [0.5.15](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.5.14...v0.5.15) (2026-12-18)\n\n### 🚀 Updated App Support\n\n* support Bare 2.1.1, Titanium 159.0.8154.112\n\n\n",
+  "download_url": "https://github.com/zimza1abim/blue-morphe-patches/releases/download/v0.5.15/patches-0.5.15.mpp",
   "signature_download_url": "",
-  "version": "0.5.13",
+  "version": "0.5.15",
   "public_key": "9Yt2+vsECbAZcF9+N7nm446RsMM40WTDQq0kg4RiK30="
 }

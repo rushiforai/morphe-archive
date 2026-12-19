@@ -13,6 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
+import app.morphe.patches.youtube.utils.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.playservice.is_20_21_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_26_or_greater
@@ -37,6 +38,7 @@ internal val fixPagePaddingPatch = bytecodePatch(
 ) {
     dependsOn(
         sharedExtensionPatch,
+        engagementPanelHookPatch,
         versionCheckPatch
     )
     compatibleWith(COMPATIBILITY_YOUTUBE)
@@ -54,9 +56,8 @@ internal val fixPagePaddingPatch = bytecodePatch(
         }
 
         // With the edge-to-edge/translucent navigation bar, the keyboard shrinks the layout that holds
-        // the page and the navigation bar to the top of the keyboard, so the navigation bar is moved above
-        // the keyboard. The keyboard height is replaced with no margin (0), so the navigation bar stays
-        // at the bottom behind the keyboard, except while the legacy miniplayer is shown.
+        // the page and the navigation bar to the top of the keyboard. The extension keeps the
+        // navigation bar behind the keyboard without removing room for engagement panel inputs.
         if (is_21_46_or_greater) {
             PageBottomMarginFingerprint.let {
                 it.method.apply {

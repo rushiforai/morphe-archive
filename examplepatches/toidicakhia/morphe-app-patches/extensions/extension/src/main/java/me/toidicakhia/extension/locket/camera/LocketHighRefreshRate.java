@@ -23,7 +23,6 @@ package me.toidicakhia.extension.locket.camera;
 import android.app.Activity;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
-import android.util.Log;
 import android.view.Display;
 import android.view.Window;
 import android.view.WindowManager;
@@ -89,8 +88,6 @@ public final class LocketHighRefreshRate {
             }
             attributes.preferredDisplayModeId = best.getModeId();
             window.setAttributes(attributes);
-            Log.i("LocketExtra", "Preferred display mode " + best.getModeId()
-                    + " at " + best.getRefreshRate() + " Hz");
         }
     }
 }

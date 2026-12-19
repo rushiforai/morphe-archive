@@ -62,7 +62,7 @@ public final class BackendChooserActivity extends Activity {
             layout.addView(localFolder);
         }
         if (locked) {
-            Button change = new Button(this);
+            Button change = PlusUi.style(new Button(this), false);
             change.setText(alternate ? tr("Change sync method…", "Zmień synchronizację…") : tr("Change Dropbox folder…", "Zmień folder Dropbox…"));
             change.setContentDescription("chooser-switch-sync");
             change.setOnClickListener(v -> startActivity(alternate ? new Intent(this, SyncSwitchActivity.class) : SyncSwitchActivity.dropboxFolderIntent(this)));
@@ -81,7 +81,7 @@ public final class BackendChooserActivity extends Activity {
     static String label(String kind) { return BackendSelector.DROPBOX.equals(kind) ? "Dropbox" : BackendSelector.FOLDER.equals(kind) ? "Folder (Syncthing)" : "WebDAV / Koofr"; }
 
     private void add(LinearLayout layout, final String kind, String text, boolean enabled, String desc, final boolean koofr) {
-        Button button = new Button(this); button.setText(text); button.setEnabled(enabled);
+        Button button = PlusUi.style(new Button(this), false); button.setText(text); button.setEnabled(enabled);
         button.setContentDescription(desc);
         button.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pick(kind, koofr); } });
         layout.addView(button);

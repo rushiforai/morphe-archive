@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -13,7 +12,7 @@ import android.view.View;
 /**
  * A Live card's page indicator (Material 3 Expressive): a small tonal pill of dots, the current one longer.
  * <ul>
- * <li>Vertical: which Live card shows (one per card: Now playing, Weather...), with the card's icon on top. It sits
+ * <li>Vertical: which Live card shows (one per card: Now playing, Car info...). It sits
  * on the card's inside edge (the side facing the map), within the card's padding, so it covers none of its
  * contents.</li>
  * <li>Horizontal: which layout of the card shows (Now playing: picture behind, or album cover), at the top middle of
@@ -32,7 +31,6 @@ public final class PageDots extends View {
     private final RectF r = new RectF();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable hide = () -> fade(0f);
-    private Drawable icon;
     private int count = 1, index;
     /** 0 = hidden, 1 = shown. */
     private final Spring shown;
@@ -62,15 +60,6 @@ public final class PageDots extends View {
     public void setColors(int pillColor, int dotColor) {
         pill.setColor(pillColor);
         dot.setColor(dotColor);
-        if (icon != null) icon.setColorFilter(new android.graphics.PorterDuffColorFilter(dotColor, android.graphics.PorterDuff.Mode.SRC_IN));
-        invalidate();
-    }
-
-    /** The vertical indicator's icon (the card's kind), or null. */
-    public void setIcon(Drawable icon) {
-        this.icon = icon;
-        if (icon != null) icon.setColorFilter(new android.graphics.PorterDuffColorFilter(dot.getColor(), android.graphics.PorterDuff.Mode.SRC_IN));
-        requestLayout();
         invalidate();
     }
 
@@ -114,12 +103,12 @@ public final class PageDots extends View {
     }
 
     // Dots 6 dp, the current one 16 dp long, 4 dp apart, in a pill with 5 dp around them.
-    private static final float DOT = 6, CURRENT = 16, GAP = 4, PAD = 5, ICON = 14;
+    private static final float DOT = 6, CURRENT = 16, GAP = 4, PAD = 5;
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        float along = PAD * 2 + (count - 1) * (DOT + GAP) + CURRENT + (vertical && icon != null ? ICON + GAP : 0);
-        float across = vertical && icon != null ? ICON + PAD * 2 - 2 : DOT + PAD * 2;
+        float along = PAD * 2 + (count - 1) * (DOT + GAP) + CURRENT;
+        float across = DOT + PAD * 2;
         int w = dp(vertical ? across : along), h = dp(vertical ? along : across);
         setMeasuredDimension(w, h);
     }
@@ -131,13 +120,6 @@ public final class PageDots extends View {
         float round = Math.min(w, h) / 2f;
         canvas.drawRoundRect(r, round, round, pill);
         float start = dp(PAD);
-        if (vertical && icon != null) {
-            int size = dp(ICON);
-            int left = Math.round((w - size) / 2f);
-            icon.setBounds(left, Math.round(start), left + size, Math.round(start) + size);
-            icon.draw(canvas);
-            start += dp(ICON + GAP);
-        }
         float current = at.value();
         float pos = start;
         int full = dot.getAlpha();

@@ -245,6 +245,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_suggested_tags", FALSE);
 
     /**
+     * The row of tag cards (Changes on Tumblr, Staff Picks, Trending) a feed shows under a heading the
+     * server words several ways ("Have you seen these lately?", "Need more? Try these" and more), and
+     * its heading, come out of each page (#31,
+     * {@link app.hushtumblr.extension.tumblr.timeline.TimelineFilter}). Off to start.
+     */
+    public static final BooleanSetting HIDE_FOLLOWED_TAGS_ROW =
+            new BooleanSetting("hushtumblr_hide_followed_tags_row", FALSE);
+
+    /**
      * Tumblr TV's "Watch it" rows and video hub cards, and their headings, come out of each page
      * ({@link app.hushtumblr.extension.tumblr.timeline.TimelineFilter}). Off to start.
      */
@@ -487,6 +496,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_FOR_YOU_TAB =
             new BooleanSetting("hushtumblr_hide_for_you_tab", FALSE, true);
+
+    /**
+     * The dashboard's row of tabs is hidden, whatever tabs it holds, and its button to change them
+     * with it (#32, {@link app.hushtumblr.extension.tumblr.ui.DashboardTabRow}). The pages still
+     * swipe. The row is hidden as the dashboard's view is made, so a change shows after a restart.
+     */
+    public static final BooleanSetting HIDE_DASHBOARD_TAB_ROW =
+            new BooleanSetting("hushtumblr_hide_dashboard_tab_row", FALSE, true);
 
     /**
      * The bottom bar doesn't show the Explore tab's button; the tab itself stays in Tumblr's list

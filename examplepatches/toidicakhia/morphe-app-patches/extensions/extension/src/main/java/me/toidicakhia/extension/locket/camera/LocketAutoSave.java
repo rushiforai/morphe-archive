@@ -51,9 +51,11 @@ public final class LocketAutoSave {
             }
             File source = path.toFile();
             String name = source.getName();
-            boolean mainUpload = name.contains("-main.");
+            File parent = source.getParentFile();
+            boolean mainUpload = name.contains("-main.")
+                    || (parent != null && "media".equals(parent.getName())
+                    && !name.toLowerCase(Locale.US).contains("thumbnail"));
             if (!mainUpload) {
-
                 return;
             }
             Context context = LocketPreferences.getAppContext();
@@ -62,7 +64,8 @@ public final class LocketAutoSave {
             }
             Uri saved = saveToGallery(context, source);
             LocketLogger.d("LocketAutoSave", "Saved sent moment "
-                    + name + (saved != null ? " to " + saved : " (already present)"));
+                    + name + " size=" + source.length()
+                    + (saved != null ? " to " + saved : " (already present)"));
         } catch (Throwable error) {
             LocketLogger.e("LocketAutoSave", "Failed to auto-save sent moment", error);
         }

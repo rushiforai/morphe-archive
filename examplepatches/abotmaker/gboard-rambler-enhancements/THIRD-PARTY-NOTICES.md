@@ -60,7 +60,9 @@ were inspired by and adapted from **`nl-morphe-patches`**:
 ## 3. GboardWu (`jasonwu1994/Gboard-patches`)
 
 Designed to patch cleanly alongside upstream **GboardWu** (`Advanced Voice Typing`, `Package Rename`,
-etc.) without modifying GboardWu's flag-getter composition (`oki.g()`) or Rambler selector wrapper:
+etc.) without modifying GboardWu's flag-getter composition (`oki.g()`) or Rambler selector wrapper.
+The `settings-text/` XML + Gradle codegen localization layer was also modeled after GboardWu's
+`settings-text/` approach:
 
 - Repository: https://github.com/jasonwu1994/Gboard-patches
 - License: **GNU General Public License v3.0**

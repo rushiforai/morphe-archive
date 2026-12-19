@@ -1,6 +1,6 @@
 # Confluence
 
-Patches for the Confluence app (`com.atlassian.android.confluence.core`, versions `5.26.1.1` and `5.27.0.26`, APKM from APKMirror).
+Patches for the Confluence app (`com.atlassian.android.confluence.core`, versions `5.26.1.1`, `5.27.0.26` and `5.28.1.3`, APKM from APKMirror or APKS from APKCube).
 
 ## Patches
 
@@ -26,10 +26,10 @@ otherwise Android asks you to uninstall first.
 With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs Java 21):
 
 ```bash
-java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o confluence-patched.apk <confluence-5.27.0.26>.apkm
+java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o confluence-patched.apk <confluence-5.28.1.3>.apks
 ```
 
 ## Getting the APK
 
-Download the `5.27.0.26` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
+Download the `5.28.1.3` APKS from APKCube, or the `5.27.0.26` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
 so it can take you to that page.

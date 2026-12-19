@@ -2425,3 +2425,21 @@
 - **Files Modified**:
   - `Version.md` (Appended)
 - **Status**: 100% (All GitHub Actions Green & v4.7.0 Released)
+
+## [2026-12-19 01:21:00 IST] - Upstream Sync v5.1.0 (Gboard 18.8.3) & All CI Green
+- **Action**: Merged upstream `jasonwu1994/Gboard-patches` through `v5.1.0` (`b699763`: `1067ea8`, `4eedbb7`, `b699763`) into `main`, resolving all 68 conflicts while preserving all custom fork enhancements.
+- **Resolutions & Fixes**:
+  - Kept 17 Zhuyin + 12 non-English locale XML deletions (English-only fork scope); accepted upstream removal of 7 deprecated `accesspointsmenu`/`emojisize`/`quickinsert` files.
+  - Preserved all 5 fork invariants (`custom_emoji_font`, `expressive_keyboard`, English US + India Rambler / `UniversalSupportedLocaleSet`, persistent AI Writing Tools, permanent Cursor Trackpad, dual attribution) and English patch/Web Clipboard copy.
+  - `b912112`: Inlined `MODELESS_SMART_EDIT_REGEX_VERSION_FLAG` (`nga_lab_modeless_smartedit_regex_version`) in `GboardAiWritingToolsRuntime.java`.
+  - `c6d4e54`: Removed 6 unused bindings (`gesture_dispatcher_type`, 5 `zhuyin_toggle_*`) and updated 231-binding canonical SHA-256 (`4b22e7fe62d3218cb17f46f8fb976c190408a4e8a32fc12cb83b1e333f493feb`).
+  - `a0b1244`: Removed orphaned patch block in `GboardPatchRegistry.kt`.
+  - `94df7fd`: Realigned `GboardSettingsSearchIndexData.java` snapshot (`expressive` group 0, `emoji_font` group 30, `developer_options` group 47) and updated `GboardSpacebarLogoSourceContractTest.java` stub classes to `qdz`/`qey`.
+  - `c9ef8f3`: Updated `SoftKeyDef` ASM stub method from `g` to `a` for Gboard `18.8.3`.
+  - `22cfee5`: Removed duplicate `@Test` annotation in `GboardPortProductCatalogContractTest.kt`.
+  - `ee202aa`: Updated `RUNTIME_JAVA_SHA256` in `GboardWebClipboardRuntimePreservationTest.kt` to `9A7D76FFA1EDC76CDF178D624106E961755B6FE143B72AFDB33E5EE845DBDE77`.
+- **Verified Pre-Merge CI Run**:
+  - `Unit Tests & Invariants` (`ci-tests.yml`, Run `50375076886` on `ee202aa`): `success` — all 5 invariants, extension tests, lint, capability wiring, and patch tests passed.
+- **Files Modified**:
+  - `Version.md` (Appended)
+- **Status**: Merged & Pushed to `main`; Awaiting `release.yml` (`v5.1.0`) & `upstream-sync.yml` Green Confirmation

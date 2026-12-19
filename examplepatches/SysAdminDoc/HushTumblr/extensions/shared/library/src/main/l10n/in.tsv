@@ -304,6 +304,9 @@ Hide suggested communities	Sembunyikan komunitas yang disarankan
 Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Menghapus komunitas yang disarankan Tumblr untuk kamu ikuti, beserta judulnya, dari dasbor dan feed lainnya.
 Hide suggested tags	Sembunyikan tag yang disarankan
 Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Menghapus tag yang disarankan Tumblr untuk kamu ikuti, beserta judulnya, dari dasbor dan feed lainnya.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	Sembunyikan baris tag yang diikuti
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	Menghapus baris kartu tag seperti Staff Picks dan Trending beserta judulnya dari dasbor. Tumblr memberi baris itu judul yang berbeda-beda.
 Hide Watch it rows	Sembunyikan baris Watch it
 Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Menghapus baris Watch it dan kartu video hub dari Tumblr TV, beserta judulnya, dari dasbor dan feed lainnya.
 # context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
@@ -639,6 +642,9 @@ Open replies without the keyboard	Buka balasan tanpa keyboard
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Membuka balasan postingan tanpa memunculkan keyboard. Ketuk kotak balasan saat kamu ingin mengetik.
 Hide the For you tab	Sembunyikan tab Untuk Anda
 Takes For you out of the tabs at the top of your dashboard.	Menghapus Untuk Anda dari tab di bagian atas dasbor.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	Sembunyikan baris tab dasbor
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	Menghapus baris tab di bagian atas dasbor. Kamu tetap bisa menggeser ke samping untuk pindah tab.
 Hide the HushTumblr shortcut	Sembunyikan pintasan HushTumblr
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Menghapus pengaturan HushTumblr dari menu yang terbuka saat kamu menekan lama ikon Tumblr. Logo Tumblr, tab Beranda, dan pengaturan Tumblr tetap membuka layar ini.
 Hide people shortcuts	Sembunyikan pintasan orang

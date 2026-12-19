@@ -355,6 +355,22 @@ internal object CaptionTracksManagerTranslationSourceFingerprint : Fingerprint(
     )
 )
 
+/** Finds the audio-track list where the caption manager initializes its selected audio track. */
+internal class CaptionTracksManagerAudioListFingerprint(
+    metadataType: String,
+    audioTrack: FieldReference,
+) : Fingerprint(
+    classFingerprint = CaptionTracksManagerDirectTracksFingerprint,
+    name = "<init>",
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = metadataType),
+        methodCall(name = "get", parameters = listOf("I"), returnType = "Ljava/lang/Object;",
+            location = MatchAfterImmediately()),
+        checkCast(audioTrack.type, location = MatchAfterWithin(4)),
+        fieldAccess(reference = audioTrack, opcode = Opcode.IPUT_OBJECT, location = MatchAfterImmediately())
+    )
+)
+
 /**
  * Calls of the caption tracks manager auto-translate getter inside the subtitle manager.
  */

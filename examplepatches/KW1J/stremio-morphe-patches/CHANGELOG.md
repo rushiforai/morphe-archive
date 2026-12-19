@@ -1,3 +1,50 @@
+## [1.10.0](https://github.com/KW1J/stremio-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-18)
+
+### Bug Fixes
+
+* **exoplayer:** remove the local ASS cue-track fix and recommend mpv for .ass files [skip ci] ([6df40fa](https://github.com/KW1J/stremio-morphe-patches/commit/6df40fa206e5f51b8c4120ede0e9d94bd3be9551))
+* **exoplayer:** render each ASS cue track with its own libass track [skip ci] ([0b220db](https://github.com/KW1J/stremio-morphe-patches/commit/0b220dbf525b6903b7c8585ca8b5f144606ca848))
+* **exoplayer:** stop serializing ASS parses if the lock is ever stuck [skip ci] ([e416aaa](https://github.com/KW1J/stremio-morphe-patches/commit/e416aaa00801be34c61b48ad822afbdb964e0585))
+* **subs:** re-attach VLC video after the subtitle file picker [skip ci] ([605d662](https://github.com/KW1J/stremio-morphe-patches/commit/605d662e35f6c1c1be29eeb68c1230ff5c00f849))
+* **subs:** show Load from device messages in English on non-Korean devices [skip ci] ([c5f260e](https://github.com/KW1J/stremio-morphe-patches/commit/c5f260e1d60c56c76140bb39afef0cf68d69f680))
+* **subtitles:** pass Stremio's text style to the Settings description so Settings no longer crashes ([40e43f7](https://github.com/KW1J/stremio-morphe-patches/commit/40e43f7faaa26eef569e8ddc12834f79134f7d27))
+
+### New Features
+
+* **subs:** subtitle font folder for ASS/SSA (mpv, ExoPlayer libass, VLC) [skip ci] ([eec18e7](https://github.com/KW1J/stremio-morphe-patches/commit/eec18e7ecb1cf8ce13bc7281546a8d36d14fb5fd))
+* **subs:** translate remaining On/Off, file errors and picker message [skip ci] ([4568ab7](https://github.com/KW1J/stremio-morphe-patches/commit/4568ab7760d788de2b9e44dcdcb524ebd78be87a))
+* **subs:** translate subtitle font folder and Load from device UI (ja, zh-Hans, zh-Hant, es, ru) [skip ci] ([947d5b4](https://github.com/KW1J/stremio-morphe-patches/commit/947d5b42c6909fc9164c323540e4c1e257f5236c))
+* **subtitles:** describe the font folder under its Stremio Settings row in seven languages ([38e9fd7](https://github.com/KW1J/stremio-morphe-patches/commit/38e9fd78e893724e8545b6d3c02c1b577c5780bd))
+
+## [1.10.0-dev.7](https://github.com/KW1J/stremio-morphe-patches/compare/v1.10.0-dev.6...v1.10.0-dev.7) (2026-12-18)
+
+### Bug Fixes
+
+* **subtitles:** pass Stremio's text style to the Settings description so Settings no longer crashes ([40e43f7](https://github.com/KW1J/stremio-morphe-patches/commit/40e43f7faaa26eef569e8ddc12834f79134f7d27))
+
+## [1.10.0-dev.6](https://github.com/KW1J/stremio-morphe-patches/compare/v1.10.0-dev.5...v1.10.0-dev.6) (2026-12-18)
+
+### Bug Fixes
+
+* **exoplayer:** remove the local ASS cue-track fix and recommend mpv for .ass files [skip ci] ([6df40fa](https://github.com/KW1J/stremio-morphe-patches/commit/6df40fa206e5f51b8c4120ede0e9d94bd3be9551))
+
+### New Features
+
+* **subtitles:** describe the font folder under its Stremio Settings row in seven languages ([38e9fd7](https://github.com/KW1J/stremio-morphe-patches/commit/38e9fd78e893724e8545b6d3c02c1b577c5780bd))
+
+## [1.10.0-dev.5](https://github.com/KW1J/stremio-morphe-patches/compare/v1.10.0-dev.4...v1.10.0-dev.5) (2026-12-18)
+
+### Bug Fixes
+
+* **exoplayer:** render each ASS cue track with its own libass track [skip ci] ([0b220db](https://github.com/KW1J/stremio-morphe-patches/commit/0b220dbf525b6903b7c8585ca8b5f144606ca848))
+* **exoplayer:** stop serializing ASS parses if the lock is ever stuck [skip ci] ([e416aaa](https://github.com/KW1J/stremio-morphe-patches/commit/e416aaa00801be34c61b48ad822afbdb964e0585))
+
+## [1.10.0-dev.4](https://github.com/KW1J/stremio-morphe-patches/compare/v1.10.0-dev.3...v1.10.0-dev.4) (2026-12-18)
+
+### Bug Fixes
+
+* **subs:** re-attach VLC video after the subtitle file picker [skip ci] ([605d662](https://github.com/KW1J/stremio-morphe-patches/commit/605d662e35f6c1c1be29eeb68c1230ff5c00f849))
+
 ## [1.10.0-dev.3](https://github.com/KW1J/stremio-morphe-patches/compare/v1.10.0-dev.2...v1.10.0-dev.3) (2026-12-18)
 
 ### New Features

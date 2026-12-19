@@ -24,6 +24,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import java.io.File;
 import java.io.IOException;
@@ -36,6 +37,7 @@ import java.util.List;
 import app.morphe.extension.hushthreads.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /** What path Threads uploads, and what it reads from a photo, with the switch on and off. */
 @RunWith(RobolectricTestRunner.class)
@@ -145,6 +147,32 @@ public class PhotoMetadataTest {
         assertCounted(PhotoMetadata.NOTHING_TO_STRIP, 1);
         assertCounted(PhotoMetadata.UNREADABLE, 1);
         assertCounted(PhotoMetadata.COPY_FAILED, 1);
+    }
+
+    /** A photo that can't be read is logged by the failure's kind; its message names the path. */
+    @Test
+    public void aCopyThatFailsLogsNoPath() {
+        Settings.STRIP_PHOTO_METADATA.save(true);
+        BaseSettings.DEBUG.save(true);
+        try {
+            ShadowLog.clear();
+            String missing = new File(RuntimeEnvironment.getApplication().getFilesDir(), "private-gone.jpg").getPath();
+
+            assertSame(missing, PhotoMetadata.uploadPath(missing));
+
+            List<ShadowLog.LogItem> lines = ShadowLog.getLogsForTag("morphe: PhotoMetadata");
+            boolean found = false;
+            for (ShadowLog.LogItem line : lines) {
+                assertFalse("the log never carries the photo's path: " + line.msg, line.msg.contains("private-gone"));
+                if (line.msg.contains("sending the original")) {
+                    found = true;
+                    assertTrue(line.msg, line.msg.endsWith("FileNotFoundException"));
+                }
+            }
+            assertTrue(lines.toString(), found);
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
     }
 
     @Test

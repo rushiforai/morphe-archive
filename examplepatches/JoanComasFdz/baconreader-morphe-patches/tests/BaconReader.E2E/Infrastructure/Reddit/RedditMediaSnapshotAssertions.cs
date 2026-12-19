@@ -37,6 +37,14 @@ public static class RedditMediaSnapshotAssertions
         return that;
     }
 
+    /// <summary>Reddit served the file twice: two requests for it were answered 200.</summary>
+    public static AssertingThat<RedditMediaFileRequestsSnapshot> ServedTwice(this AssertingThat<RedditMediaFileRequestsSnapshot> that)
+    {
+        var media = that.InstanceToAssert;
+        Assert.True(media.Requests.Count(request => request.Status == 200) == 2, $"Reddit was asked for {media.What} {Asked(media)}, but served it twice was expected.");
+        return that;
+    }
+
     /// <summary>Reddit served the file on the third request, after failing the first two: BaconReader asked again.</summary>
     public static AssertingThat<RedditMediaFileRequestsSnapshot> ServedOnTheThirdRequest(this AssertingThat<RedditMediaFileRequestsSnapshot> that)
     {

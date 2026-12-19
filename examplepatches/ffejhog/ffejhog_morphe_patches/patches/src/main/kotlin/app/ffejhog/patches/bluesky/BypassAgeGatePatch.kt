@@ -1,8 +1,10 @@
 package app.ffejhog.patches.bluesky
 
-import app.morphe.patcher.patch.RawResourcePatch
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.ResourcePatch
+import app.morphe.patcher.patch.resourcePatch
 import java.security.MessageDigest
+import org.w3c.dom.Document
+import org.w3c.dom.Element
 
 /** Path of the React Native / Hermes bytecode bundle inside the APK. */
 private const val JS_BUNDLE_PATH = "assets/index.android.bundle"
@@ -10,42 +12,45 @@ private const val JS_BUNDLE_PATH = "assets/index.android.bundle"
 /** The Hermes bytecode file ends with a 20-byte SHA-1 footer that the runtime verifies on load. */
 private const val HBC_SHA1_FOOTER_SIZE = 20
 
-/**
- * The 12 bytes of the age gate comparison in the app shell, anchored on the two preceding
- * instructions so that the sequence is unique inside the ~33 MB bundle:
- *
- * ```
- * ... 78 8d 45 0c 0c 1a 7b d0 | d4 3b 12 0c
- *         (GetById operand tails)  JStrictEqual 0x3b r18 r12
- * ```
- *
- * `JStrictEqual` (0xD4) jumps to the branch that renders `<NoAccessScreen/>` when
- * `state.access === AgeAssuranceAccess.None`.
- */
-private val GATE_PATTERN: ByteArray = byteArrayOf(
-    0x78, 0x8d.toByte(), 0x45, 0x0c,
-    0x0c, 0x1a, 0x7b, 0xd0.toByte(),
-    0xd4.toByte(), 0x3b, 0x12, 0x0c,
-)
+/** Manifest metadata key that turns Expo Updates (and Bluesky's OTA JS updates) on or off. */
+private const val EXPO_UPDATES_ENABLED = "expo.modules.updates.ENABLED"
 
 /**
- * Same instruction layout with the branch removed: `Eq` (0x16) instead of `JStrictEqual`.
+ * The 12 bytes around the age gate branch in the app shell, anchored on the two preceding
+ * `GetById` instructions so that the sequence is unique inside the ~33 MB bundle.
  *
- * `Eq r21 = r18 == r12` is three bytes long just like the jump, so every following instruction
- * keeps its address and all jump offsets stay valid.
+ * Known builds:
+ * ```
+ * 1.137.0: 78 8d 45 0c 0c 1a 7b d0 | d4 3b 12 0c   JStrictEqual 0x3b r18 r12
+ * 1.139.1: a3 8b 45 0c 0c 1b ae cf | d4 3b 11 0c   JStrictEqual 0x3b r17 r12
+ * ```
  *
- * The destination register must be one that is written before it is ever read, because `Eq`
- * stores a value where `JStrictEqual` did not. `r21` qualifies: its first write in the
- * fall-through is a `NewObject` at a later address, so it carries no live value across the
- * comparison. Writing there is harmless and execution falls through to the normal app
- * instead of jumping to the age gate screen. (Do not use `r11`: it holds the global object,
- * and `r12` still holds `Access.None`, both of which the surrounding code reads.)
+ * `null` entries are wildcards: the string ids of `Access` and `None`, the operand byte of the
+ * first `GetById`, and the compared `Access.None` register can move between releases without
+ * changing the shape of this branch. The fixed bytes are the `GetById` opcode/register tail, the
+ * `JStrictEqual` opcode (`0xD4`) and its branch offset (`0x3B`, the jump to `<NoAccessScreen/>`).
  */
-private val GATE_REPLACEMENT: ByteArray = byteArrayOf(
-    0x78, 0x8d.toByte(), 0x45, 0x0c,
-    0x0c, 0x1a, 0x7b, 0xd0.toByte(),
-    0x16, 0x15, 0x12, 0x0c,
+private val GATE_PATTERN: List<Int?> = listOf(
+    null, null, 0x45, 0x0c, 0x0c, null, null, null,
+    0xd4, 0x3b, null, null,
 )
+
+/** Index of the `JStrictEqual` opcode inside [GATE_PATTERN]. */
+private const val GATE_JUMP_OPCODE_INDEX = 8
+
+/** Index of the `JStrictEqual` target offset inside [GATE_PATTERN]. */
+private const val GATE_JUMP_OFFSET_INDEX = 9
+
+/**
+ * Offset that makes the gate `JStrictEqual` jump to the next instruction.
+ *
+ * Hermes jump offsets are relative to the start of the jump instruction, and `JStrictEqual` is
+ * four bytes long, so an offset of 4 targets the instruction right after it. Whether the compared
+ * values are equal or not, execution then continues at the normal `<RoutesContainer/>` branch,
+ * making the `<NoAccessScreen/>` branch unreachable without writing any register or changing the
+ * instruction length (so every following address and jump offset stays valid).
+ */
+private const val GATE_FALLTHROUGH_OFFSET = 0x04
 
 /**
  * Removes the client-side age verification wall from Bluesky.
@@ -62,16 +67,19 @@ private val GATE_REPLACEMENT: ByteArray = byteArrayOf(
  * else                                        -> <RoutesContainer/>    <- the app
  * ```
  *
- * The patch replaces the conditional jump of the third branch with a non-branching comparison,
+ * The patch redirects the conditional jump of the third branch to the following instruction,
  * making the gate branch unreachable so the shell always renders the app. The rest of the age
  * assurance state (`AgeAssuranceAccess`, per-region flags) is untouched, so content restrictions
  * that apply to unverified users are preserved; only the blocking screen is bypassed.
  *
- * This is a [RawResourcePatch] because the bundle is an opaque binary asset: it is extracted
- * as-is, modified byte for byte, and written back into the patched APK.
+ * The patch also disables Expo Updates in the manifest. Bluesky's JS has its own OTA updater
+ * (`useOTAUpdates`) that checks `updates.bsky.app` while the home screen is open and applies the
+ * downloaded, unpatched bundle above the embedded one on a later launch. With Expo Updates
+ * disabled the embedded patched bundle is always the one loaded, instead of the age gate coming
+ * back after closing and reopening the app.
  */
 @Suppress("unused")
-val bypassAgeGatePatch: RawResourcePatch = rawResourcePatch(
+val bypassAgeGatePatch: ResourcePatch = resourcePatch(
     name = "Bypass age verification gate",
     description = "Removes the full-screen age verification wall that blocks the app in regions " +
         "requiring age assurance. Content restrictions for unverified users are unchanged.",
@@ -81,8 +89,31 @@ val bypassAgeGatePatch: RawResourcePatch = rawResourcePatch(
 
     execute {
         val bundle = this[JS_BUNDLE_PATH]
-
         bundle.writeBytes(bundle.readBytes().withAgeGateBypassed())
+
+        document("AndroidManifest.xml").use { manifest ->
+            manifest.disableExpoUpdates()
+        }
+    }
+}
+
+/**
+ * Turns off Expo Updates in the decoded manifest so the embedded patched bundle is always loaded
+ * and Bluesky's OTA updater cannot replace it with an unpatched bundle later.
+ */
+internal fun Document.disableExpoUpdates() {
+    val metaData = getElementsByTagName("meta-data")
+    var found = false
+    for (i in 0 until metaData.length) {
+        val element = metaData.item(i) as? Element ?: continue
+        if (element.getAttribute("android:name") == EXPO_UPDATES_ENABLED) {
+            element.setAttribute("android:value", "false")
+            found = true
+        }
+    }
+    check(found) {
+        "Could not find <meta-data android:name=\"$EXPO_UPDATES_ENABLED\"> in AndroidManifest.xml. " +
+            "This app version is not supported."
     }
 }
 
@@ -106,9 +137,8 @@ internal fun ByteArray.withAgeGateBypassed(): ByteArray {
 
     val patched = copyOf()
     val instructionOffset = matches.single()
-    for (i in 0 until GATE_REPLACEMENT.size) {
-        patched[instructionOffset + i] = GATE_REPLACEMENT[i]
-    }
+    check((patched[instructionOffset + GATE_JUMP_OPCODE_INDEX].toInt() and 0xff) == 0xd4)
+    patched[instructionOffset + GATE_JUMP_OFFSET_INDEX] = GATE_FALLTHROUGH_OFFSET.toByte()
 
     // The runtime verifies the SHA-1 footer, so it must be recomputed after the edit.
     val bodyLength = patched.size - HBC_SHA1_FOOTER_SIZE
@@ -122,12 +152,16 @@ internal fun ByteArray.withAgeGateBypassed(): ByteArray {
     return patched
 }
 
-/** Every start index at which [pattern] occurs in this array. */
-private fun ByteArray.indicesOf(pattern: ByteArray): List<Int> {
+/** Every start index at which [pattern] occurs in this array; `null` entries match any byte. */
+private fun ByteArray.indicesOf(pattern: List<Int?>): List<Int> {
     val haystack = this
     return buildList {
         for (start in 0..haystack.size - pattern.size) {
-            if (pattern.indices.all { haystack[start + it] == pattern[it] }) add(start)
+            val matches = pattern.indices.all { index ->
+                val expected = pattern[index]
+                expected == null || (haystack[start + index].toInt() and 0xff) == expected
+            }
+            if (matches) add(start)
         }
     }
 }

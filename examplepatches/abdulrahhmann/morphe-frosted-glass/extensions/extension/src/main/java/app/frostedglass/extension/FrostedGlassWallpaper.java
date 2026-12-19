@@ -4,12 +4,15 @@ import android.app.WallpaperManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -21,23 +24,28 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 
 /**
- * Loads the Lock Screen wallpaper (or a user-picked wallpaper image) and renders it ONCE
- * into a cached frosted-glass Bitmap with:
- * - Fast O(n) StackBlur
- * - Saturation boost (1.3x) so colors stay vibrant like iOS/HyperOS glass
- * - Independent Brightness / Dimmer control (-60% to +30%)
- * - Dynamic dominant accent color extraction
- * - Optional procedural frosted micro-grain texture (0% runtime overhead)
+ * Loads the Lock Screen wallpaper (or a user-picked wallpaper image) and caches:
+ * 1. A vibrant, softly blurred full-screen backdrop for the Activity window.
+ * 2. A screen-space aligned refraction map BitmapShader (moderately blurred so curved
+ *    iOS 26 Liquid Glass rims visibly bend luminous bokeh & chromatic dispersion).
+ * 3. Dominant vibrant accent color & ambient luminance for adaptive glass contrast.
  */
 final class FrostedGlassWallpaper {
 
     private static final String CUSTOM_WALLPAPER_FILE = "frosted_glass_wallpaper.jpg";
-    private static final int MAX_DECODE_DIM = 360;
-    private static final float SATURATION_BOOST = 1.32f;
+    private static final int MAX_DECODE_DIM = 540;
+    private static final float SATURATION_BOOST = 1.44f;
 
     private static Bitmap cachedSource;
     private static int cachedAccentColor = 0;
+    private static float cachedSourceLuminance = 0.35f;
+
     private static Bitmap cachedBlurred;
+    private static Bitmap cachedRefractionBmp;
+    private static BitmapShader cachedRefractionShader;
+    private static int cachedRefractionScreenW = -1;
+    private static int cachedRefractionScreenH = -1;
+
     private static int cachedBlurRadius = -1;
     private static int cachedTintColor = 0;
     private static int cachedDimmer = Integer.MIN_VALUE;
@@ -51,7 +59,12 @@ final class FrostedGlassWallpaper {
     static void invalidateCache() {
         cachedSource = null;
         cachedAccentColor = 0;
+        cachedSourceLuminance = 0.35f;
         cachedBlurred = null;
+        cachedRefractionBmp = null;
+        cachedRefractionShader = null;
+        cachedRefractionScreenW = -1;
+        cachedRefractionScreenH = -1;
         cachedBlurRadius = -1;
         cachedDimmer = Integer.MIN_VALUE;
         triedSystemLockWallpaper = false;
@@ -59,6 +72,19 @@ final class FrostedGlassWallpaper {
 
     static boolean hasCustomWallpaper(Context context) {
         return getCustomWallpaperFile(context).exists();
+    }
+
+    static int getCachedAccentColor() {
+        return cachedAccentColor;
+    }
+
+    static boolean isSceneDark(int tintColor) {
+        float tintAlpha = Color.alpha(tintColor) / 255f;
+        float tintLuma = (0.299f * Color.red(tintColor)
+                + 0.587f * Color.green(tintColor)
+                + 0.114f * Color.blue(tintColor)) / 255f;
+        float combined = cachedSourceLuminance * (1f - tintAlpha) + tintLuma * tintAlpha;
+        return combined < 0.54f;
     }
 
     static boolean saveCustomWallpaper(Context context, Uri uri) {
@@ -79,7 +105,7 @@ final class FrostedGlassWallpaper {
             }
             invalidateCache();
             cachedSource = decoded;
-            cachedAccentColor = extractVibrantAccent(decoded);
+            analyzeWallpaperStats(decoded);
             return true;
         } catch (Throwable ignored) {
             return false;
@@ -98,10 +124,71 @@ final class FrostedGlassWallpaper {
     }
 
     /**
-     * Returns a ready-to-draw blurred, saturated, dimmed, grained & tinted BitmapDrawable
+     * Returns a ready-to-draw blurred, vibrant, dimmed & tinted BitmapDrawable
      * of the lock screen wallpaper (or picked image), or null if neither is accessible.
      */
     static Drawable getBlurredBackdropDrawable(
+            Context context,
+            int blurRadiusPx,
+            int tintColor,
+            int dimmerPercent,
+            boolean grainEnabled,
+            boolean autoAccent
+    ) {
+        Bitmap backdrop = ensureBitmaps(context, blurRadiusPx, tintColor, dimmerPercent, grainEnabled, autoAccent);
+        if (backdrop == null || backdrop.isRecycled()) {
+            return null;
+        }
+        return new BitmapDrawable(context.getResources(), backdrop);
+    }
+
+    /**
+     * Returns a screen-space aligned BitmapShader for real-time AGSL / Canvas optical edge refraction.
+     * The shader maps window pixel coordinates (0..screenW, 0..screenH) center-cropped onto the
+     * vibrant refraction bitmap.
+     */
+    static BitmapShader getRefractionShader(
+            Context context,
+            int screenW,
+            int screenH,
+            int blurRadiusPx,
+            int tintColor,
+            int dimmerPercent,
+            boolean grainEnabled,
+            boolean autoAccent
+    ) {
+        if (screenW <= 0 || screenH <= 0) {
+            return null;
+        }
+        Bitmap backdrop = ensureBitmaps(context, blurRadiusPx, tintColor, dimmerPercent, grainEnabled, autoAccent);
+        if (backdrop == null || cachedRefractionBmp == null || cachedRefractionBmp.isRecycled()) {
+            return null;
+        }
+        if (cachedRefractionShader != null
+                && cachedRefractionScreenW == screenW
+                && cachedRefractionScreenH == screenH) {
+            return cachedRefractionShader;
+        }
+
+        BitmapShader shader = new BitmapShader(
+                cachedRefractionBmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        Matrix matrix = new Matrix();
+        float bw = cachedRefractionBmp.getWidth();
+        float bh = cachedRefractionBmp.getHeight();
+        float scale = Math.max(screenW / bw, screenH / bh);
+        float dx = (screenW - bw * scale) * 0.5f;
+        float dy = (screenH - bh * scale) * 0.5f;
+        matrix.setScale(scale, scale);
+        matrix.postTranslate(dx, dy);
+        shader.setLocalMatrix(matrix);
+
+        cachedRefractionShader = shader;
+        cachedRefractionScreenW = screenW;
+        cachedRefractionScreenH = screenH;
+        return shader;
+    }
+
+    private static Bitmap ensureBitmaps(
             Context context,
             int blurRadiusPx,
             int tintColor,
@@ -114,27 +201,29 @@ final class FrostedGlassWallpaper {
             return null;
         }
 
-        int scaledRadius = Math.max(0, Math.min(40, Math.round(blurRadiusPx * 0.25f)));
+        int scaledRadius = Math.max(0, Math.min(48, Math.round(blurRadiusPx * 0.30f)));
 
         if (cachedBlurred != null
                 && !cachedBlurred.isRecycled()
+                && cachedRefractionBmp != null
+                && !cachedRefractionBmp.isRecycled()
                 && cachedBlurRadius == scaledRadius
                 && cachedTintColor == tintColor
                 && cachedDimmer == dimmerPercent
                 && cachedGrain == grainEnabled
                 && cachedAutoAccent == autoAccent) {
-            return new BitmapDrawable(context.getResources(), cachedBlurred);
+            return cachedBlurred;
         }
 
-        Bitmap working = Bitmap.createBitmap(source.getWidth(), source.getHeight(), Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(working);
-
-        // 1. Draw source with saturation boost + brightness/dimmer adjustment.
+        // 1. Render vibrant saturated + brightness-adjusted base bitmap.
+        Bitmap vibrantBase = Bitmap.createBitmap(
+                source.getWidth(), source.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas baseCanvas = new Canvas(vibrantBase);
         Paint basePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         ColorMatrix cm = new ColorMatrix();
         cm.setSaturation(SATURATION_BOOST);
         if (dimmerPercent != 0) {
-            float scale = Math.max(0.35f, Math.min(1.35f, 1.0f + (dimmerPercent / 100f)));
+            float scale = Math.max(0.35f, Math.min(1.38f, 1.0f + (dimmerPercent / 100f)));
             ColorMatrix bright = new ColorMatrix(new float[]{
                     scale, 0, 0, 0, 0,
                     0, scale, 0, 0, 0,
@@ -144,46 +233,60 @@ final class FrostedGlassWallpaper {
             cm.postConcat(bright);
         }
         basePaint.setColorFilter(new ColorMatrixColorFilter(cm));
-        canvas.drawBitmap(source, 0, 0, basePaint);
+        baseCanvas.drawBitmap(source, 0, 0, basePaint);
 
-        // 2. Blur cleanly with fast O(n) StackBlur.
+        // 2. Build refraction map with gentler blur so curved glass rims bend vivid color gradients.
+        Bitmap refractBmp = vibrantBase.copy(Bitmap.Config.ARGB_8888, true);
+        int refractRadius = scaledRadius <= 2 ? scaledRadius : Math.max(3, Math.round(scaledRadius * 0.45f));
+        if (refractRadius > 0) {
+            stackBlur(refractBmp, refractRadius);
+        }
+
+        // 3. Build full-screen dreamy backdrop bitmap.
+        Bitmap working = vibrantBase;
         if (scaledRadius > 0) {
             stackBlur(working, scaledRadius);
         }
 
-        // 3. Apply glass tint (or Dynamic Accent extracted from the wallpaper).
+        // 4. Apply glass tint (or Dynamic Accent extracted from the wallpaper).
         int effectiveTint = tintColor;
         if (autoAccent && cachedAccentColor != 0) {
-            int alpha = Color.alpha(tintColor) > 0 ? Color.alpha(tintColor) : 0x38;
+            int alpha = Color.alpha(tintColor) > 0 ? Color.alpha(tintColor) : 0x2C;
             effectiveTint = (alpha << 24) | (cachedAccentColor & 0x00FFFFFF);
         }
         if (Color.alpha(effectiveTint) > 0) {
             Paint tintPaint = new Paint();
             tintPaint.setColor(effectiveTint);
-            canvas.drawRect(new Rect(0, 0, working.getWidth(), working.getHeight()), tintPaint);
+            Canvas c = new Canvas(working);
+            c.drawRect(new Rect(0, 0, working.getWidth(), working.getHeight()), tintPaint);
         }
 
-        // 4. Bake subtle procedural frosted micro-grain directly into the cached bitmap.
+        // 5. Optional subtle micro-grain directly baked into the cached backdrop bitmap.
         if (grainEnabled) {
             applyFrostedGrain(working);
         }
 
         cachedBlurred = working;
+        cachedRefractionBmp = refractBmp;
+        cachedRefractionShader = null;
+        cachedRefractionScreenW = -1;
+        cachedRefractionScreenH = -1;
         cachedBlurRadius = scaledRadius;
         cachedTintColor = tintColor;
         cachedDimmer = dimmerPercent;
         cachedGrain = grainEnabled;
         cachedAutoAccent = autoAccent;
-        return new BitmapDrawable(context.getResources(), working);
+        return working;
     }
 
     /**
-     * Extracts a harmonious vibrant accent color from the wallpaper bitmap by sampling
-     * pixels and weighting higher-saturation pixels.
+     * Extracts dominant vibrant accent color and average luminance from the wallpaper bitmap.
      */
-    private static int extractVibrantAccent(Bitmap bmp) {
+    private static void analyzeWallpaperStats(Bitmap bmp) {
         if (bmp == null || bmp.isRecycled()) {
-            return 0;
+            cachedAccentColor = 0;
+            cachedSourceLuminance = 0.35f;
+            return;
         }
         int w = bmp.getWidth();
         int h = bmp.getHeight();
@@ -191,32 +294,37 @@ final class FrostedGlassWallpaper {
         int stepY = Math.max(1, h / 24);
         float[] hsv = new float[3];
         double rSum = 0, gSum = 0, bSum = 0, weightSum = 0;
+        double lumaSum = 0;
+        int sampleCount = 0;
 
         for (int y = 0; y < h; y += stepY) {
             for (int x = 0; x < w; x += stepX) {
                 int pixel = bmp.getPixel(x, y);
+                int r = Color.red(pixel);
+                int g = Color.green(pixel);
+                int b = Color.blue(pixel);
+                lumaSum += (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+                sampleCount++;
+
                 Color.colorToHSV(pixel, hsv);
-                // Favor colorful mid-tone pixels over pure black/white.
-                float weight = 0.2f + (hsv[1] * 2.0f) * (1.0f - Math.abs(hsv[2] - 0.55f));
-                rSum += Color.red(pixel) * weight;
-                gSum += Color.green(pixel) * weight;
-                bSum += Color.blue(pixel) * weight;
+                float weight = 0.2f + (hsv[1] * 2.2f) * (1.0f - Math.abs(hsv[2] - 0.55f));
+                rSum += r * weight;
+                gSum += g * weight;
+                bSum += b * weight;
                 weightSum += weight;
             }
         }
-        if (weightSum <= 0) {
-            return 0;
+        if (sampleCount > 0) {
+            cachedSourceLuminance = (float) (lumaSum / sampleCount);
         }
-        int r = Math.min(255, Math.max(0, (int) Math.round(rSum / weightSum)));
-        int g = Math.min(255, Math.max(0, (int) Math.round(gSum / weightSum)));
-        int b = Math.min(255, Math.max(0, (int) Math.round(bSum / weightSum)));
-        return Color.rgb(r, g, b);
+        if (weightSum > 0) {
+            int r = Math.min(255, Math.max(0, (int) Math.round(rSum / weightSum)));
+            int g = Math.min(255, Math.max(0, (int) Math.round(gSum / weightSum)));
+            int b = Math.min(255, Math.max(0, (int) Math.round(bSum / weightSum)));
+            cachedAccentColor = Color.rgb(r, g, b);
+        }
     }
 
-    /**
-     * Adds subtle deterministic frosted acrylic micro-grain (+/- 6 RGB) directly into the
-     * cached bitmap pixels so there is zero runtime shader/overdraw cost.
-     */
     private static void applyFrostedGrain(Bitmap bitmap) {
         int w = bitmap.getWidth();
         int h = bitmap.getHeight();
@@ -228,7 +336,7 @@ final class FrostedGlassWallpaper {
             seed ^= (seed << 13);
             seed ^= (seed >>> 17);
             seed ^= (seed << 5);
-            int delta = (seed & 15) - 7; // -7 .. +8 subtle frosted grain
+            int delta = (seed & 15) - 7;
             int p = pix[i];
             int r = clampByte(((p >> 16) & 0xFF) + delta);
             int g = clampByte(((p >> 8) & 0xFF) + delta);
@@ -255,7 +363,7 @@ final class FrostedGlassWallpaper {
                 Bitmap bmp = decodeSampledFile(customFile);
                 if (bmp != null) {
                     cachedSource = bmp;
-                    cachedAccentColor = extractVibrantAccent(bmp);
+                    analyzeWallpaperStats(bmp);
                     return bmp;
                 }
             } catch (Throwable ignored) {
@@ -270,7 +378,7 @@ final class FrostedGlassWallpaper {
             }
             if (lockBmp != null) {
                 cachedSource = lockBmp;
-                cachedAccentColor = extractVibrantAccent(lockBmp);
+                analyzeWallpaperStats(lockBmp);
                 return lockBmp;
             }
         }

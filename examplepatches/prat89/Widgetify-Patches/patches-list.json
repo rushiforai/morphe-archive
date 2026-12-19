@@ -1,0 +1,262 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Android 16+ compatibility",
+      "description": "Restores widget pinning and refresh on Android 16+; uses direct RemoteCollectionItems for scroll widgets and replaces nested views without a null update.",
+      "default": true,
+      "category": "01 General",
+      "compatiblePackages": [
+        {
+          "packageName": "com.binarysmith.webclipwidget.ad",
+          "name": "Widgetify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9955FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.28.10a",
+              "versionCodes": {
+                "ARM64_V8A": 2810,
+                "ARMEABI_V7A": 2810,
+                "X86_64": 2810,
+                "X86": 2810
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clone package",
+      "description": "Installs Widgetify beside the original with separate app data and widget providers.",
+      "default": false,
+      "category": "01 General",
+      "compatiblePackages": [
+        {
+          "packageName": "com.binarysmith.webclipwidget.ad",
+          "name": "Widgetify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9955FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.28.10a",
+              "versionCodes": {
+                "ARM64_V8A": 2810,
+                "ARMEABI_V7A": 2810,
+                "X86_64": 2810,
+                "X86": 2810
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enhanced widget appearance",
+      "description": "Adds optional per-widget subtitle format, alignment, background, size, rounded clipping and border on Android 12+, preserving native capture and widget actions.",
+      "default": false,
+      "category": "02 Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.binarysmith.webclipwidget.ad",
+          "name": "Widgetify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9955FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.28.10a",
+              "versionCodes": {
+                "ARM64_V8A": 2810,
+                "ARMEABI_V7A": 2810,
+                "X86_64": 2810,
+                "X86": 2810
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Modern Android compatibility",
+      "description": "Migrates Widgetify to target SDK 35 with data-sync foreground services, timeout handling, private runtime-receiver fallback and system-bar insets. Requires runtime regression testing.",
+      "default": false,
+      "category": "01 General",
+      "compatiblePackages": [
+        {
+          "packageName": "com.binarysmith.webclipwidget.ad",
+          "name": "Widgetify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9955FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.28.10a",
+              "versionCodes": {
+                "ARM64_V8A": 2810,
+                "ARMEABI_V7A": 2810,
+                "X86_64": 2810,
+                "X86": 2810
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Modern UI",
+      "description": "Applies the Midnight Aurora palette and globe-and-scissors app icon; restyles widget and global menus, Settings and Default Settings with compact Midnight Aurora surfaces, native preference controls, Widget Manager, View Logs, main screen toolbar, native overflow menus, shared confirmation and preference dialogs, WebView prompts, snackbars, Add New button and safe empty banner spacing.",
+      "default": true,
+      "category": "02 Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.binarysmith.webclipwidget.ad",
+          "name": "Widgetify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9955FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.28.10a",
+              "versionCodes": {
+                "ARM64_V8A": 2810,
+                "ARMEABI_V7A": 2810,
+                "X86_64": 2810,
+                "X86": 2810
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Blocks native IronSource banner loading and ad lifecycle calls without changing screen layout or startup providers.",
+      "default": true,
+      "category": "01 General",
+      "compatiblePackages": [
+        {
+          "packageName": "com.binarysmith.webclipwidget.ad",
+          "name": "Widgetify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9955FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.28.10a",
+              "versionCodes": {
+                "ARM64_V8A": 2810,
+                "ARMEABI_V7A": 2810,
+                "X86_64": 2810,
+                "X86": 2810
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Secure WebView",
+      "description": "Rejects invalid TLS certificates and saved SSL overrides, blocks mixed content and local file/content access, denies automatic web permissions and Safe Browsing overrides. Optional strict policy; may affect some sites.",
+      "default": false,
+      "category": "01 General",
+      "compatiblePackages": [
+        {
+          "packageName": "com.binarysmith.webclipwidget.ad",
+          "name": "Widgetify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9955FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.28.10a",
+              "versionCodes": {
+                "ARM64_V8A": 2810,
+                "ARMEABI_V7A": 2810,
+                "X86_64": 2810,
+                "X86": 2810
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Start screen cleanup",
+      "description": "Opens a native widget hub instead of the manual, keeps offline help, and replaces the obsolete Google Play badge with the APKPure listing.",
+      "default": true,
+      "category": "02 Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.binarysmith.webclipwidget.ad",
+          "name": "Widgetify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9955FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.9.28.10a",
+              "versionCodes": {
+                "ARM64_V8A": 2810,
+                "ARMEABI_V7A": 2810,
+                "X86_64": 2810,
+                "X86": 2810
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

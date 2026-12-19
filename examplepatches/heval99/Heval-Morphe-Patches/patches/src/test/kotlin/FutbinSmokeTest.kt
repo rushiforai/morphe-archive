@@ -4,6 +4,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,7 +26,7 @@ class FutbinSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable ads patch turns off the ad switch, app ad paths, Anzu and GMA`() {
+    fun `Disable ads turns off the ad switch, app ad paths, Anzu and GMA, Disable telemetry turns off Firebase and comScore`() {
         val root = repoRoot()
         val apk = File(root, "apks/futbin/base.apk")
 
@@ -37,8 +38,8 @@ class FutbinSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "27.19",
-            patchNames = setOf("Disable ads"),
+            version = "27.20",
+            patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -121,5 +122,37 @@ class FutbinSmokeTest {
         val starts = klass(GMA + "appopen/AppOpenAdPreloader;").methods.filter { it.name == "start" && it.returnType == "Z" }
         assertTrue(starts.isNotEmpty(), "AppOpenAdPreloader has no start(...)")
         starts.forEach { assertForcedBoolean(it, expected = false, label = "AppOpenAdPreloader.start(${it.parameterTypes.size})") }
+
+        // Disable telemetry 1. Firebase Analytics (deactivated TRUE, ad ID FALSE) and the Crashlytics
+        // arbiter getter (false); Sessions and Performance are not in the dex.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = false, performance = false)
+
+        // 2. The comScore starter (publisher ID "7161055", getConfiguration + start(Context)) returns at
+        // once; behind the return-void it is the stock body.
+        val comScoreStarters = appMethods.filter { m ->
+            m.returnType == "V" && m.parameterTypes.isEmpty() && "7161055" in m.strings() &&
+                m.instructions().any { insn ->
+                    val call = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    call?.definingClass == "Lcom/comscore/Analytics;" && call.name == "start"
+                }
+        }
+        assertEquals(1, comScoreStarters.size, "comScore starters: ${comScoreStarters.map { "${it.definingClass}->${it.name}" }}")
+        val comScore = comScoreStarters.single()
+        assertReturnsEarlyVoid(comScore, label = "comScore starter ${comScore.definingClass}->${comScore.name}")
+        val stockComScore = StockMethods.find(comScore) ?: error("stock comScore starter not found")
+        assertEquals(stockComScore.code(), comScore.code().drop(1), "comScore starter: the stock body behind the return changed")
+        // The comScore SDK itself and the consent callback that enables Analytics stay stock.
+        val comScoreSdk = klass("Lcom/comscore/Analytics;").methods.filter { it.name == "start" && it.implementation != null }
+        assertTrue(comScoreSdk.isNotEmpty(), "no concrete comScore Analytics.start")
+        comScoreSdk.forEach { assertEquals(StockMethods.find(it)?.code(), it.code(), "comScore Analytics.start changed") }
+        val consent = appMethods.filter { m ->
+            m.strings().any { it.startsWith("OneTrust -> setupCrashlytics() ") }
+        }.also { assertTrue(it.isNotEmpty(), "no OneTrust -> setupCrashlytics() method") }
+        consent.forEach { assertEquals(StockMethods.find(it)?.code(), it.code(), "${it.definingClass}->${it.name} changed") }
+    }
+
+    // Opcode and reference of every instruction: equal lists mean the stock code.
+    private fun Method.code(): List<String> = instructions().map { insn ->
+        "${insn.opcode} ${(insn as? ReferenceInstruction)?.reference}"
     }
 }

@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	บันทึกลงแกลเลอ
 Saved at %2$s, under 512 MB, to %1$s	บันทึกที่ %2$s ไม่เกิน 512 MB ไปยัง %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	บันทึกลงแกลเลอรีที่ %1$s ไม่เกิน 512 MB
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	บันทึก %2$s แทน %3$s ไปยัง %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	บันทึกลงแกลเลอรีเป็น %1$s แทน %2$s
 Saved. Restart Facebook to see the change.	บันทึกแล้ว เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	บันทึกการตั้งค่าสวิตช์และตัวเลือกการดาวน์โหลดของคุณลงในไฟล์ เพื่อสำรองข้อมูลหรือคัดลอกไปยังโทรศัพท์เครื่องอื่น ทั้งนี้จะไม่รวมการหยุดชั่วคราว การบันทึกข้อมูลดีบัก และการตรวจสอบการอัปเดต
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -2095,6 +2099,10 @@ Comments will open at half height.	ความคิดเห็นจะเป
 Comments will open where Facebook stops them.	ความคิดเห็นจะเปิดที่ความสูงที่ Facebook กำหนด
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	ซ่อนแถบสถานะ
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	ให้ Reels อยู่ใต้กล้อง
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	เมื่อเปิดซ่อนแถบสถานะ แท็บ Reels จะหยุดอยู่ใต้กล้องของโทรศัพท์ ไม่เลื่อนขึ้นไปซ้อนกับกล้อง
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	นำแถบสถานะของโทรศัพท์ที่มีเวลาและแบตเตอรี่ออกจากหน้าจอหลักของ Facebook เพื่อให้แอปใช้พื้นที่ได้เต็มหน้าจอ ปัดลงจากขอบด้านบนเพื่อดูแถบสถานะชั่วคราว
 Center the feed on big screens	จัดฟีดไว้ตรงกลางบนหน้าจอขนาดใหญ่
@@ -2362,9 +2370,12 @@ Ahead 10 seconds	ไปข้างหน้า 10 วินาที
 Playback speed	ความเร็วในการเล่น
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	เพิ่มปุ่มในวิดีโอบนฟีดที่ข้ามย้อนกลับหรือไปข้างหน้า 10 วินาที เช่นเดียวกับโปรแกรมเล่นของ Facebook เอง วิดีโอถ่ายทอดสดและโฆษณาจะยังคงใช้การควบคุมของตัวเอง หากเปิด "แตะเพื่อเล่น" ไว้ จะต้องเปิด "การควบคุมวิดีโอในฟีด" ด้วยเช่นกัน
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	เพิ่มปุ่มในวิดีโอบนฟีดเพื่อแสดงความเร็ว การแตะแต่ละครั้งจะเปลี่ยนเป็นระดับถัดไป: 1x, 1.25x, 1.5x, 2x แล้วตามด้วย 0.5x วิดีโอถ่ายทอดสดและโฆษณาจะยังคงใช้การควบคุมของตัวเอง หากเปิด "แตะเพื่อเล่น" ไว้ จะต้องเปิด "การควบคุมวิดีโอในฟีด" ด้วยเช่นกัน
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	เครื่องเล่นแบบเต็มหน้าจอของ Facebook ก็มีปุ่มนี้ด้วย ที่มุมขวาบน หากเปิด "คงความเร็ววิดีโอไว้" ความเร็วที่คุณเลือกจะคงอยู่สำหรับวิดีโอถัดไป
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	แสดงเวลาที่เล่นไปแล้วของวิดีโอบนฟีดที่ด้านซ้ายของแถบเลื่อน และเวลาที่เหลืออยู่ที่ด้านขวา จำเป็นต้องเปิด "แถบเลื่อนในวิดีโอบนฟีด"
 Full length on the seek bar	ความยาวทั้งหมดบนแถบเลื่อน
+Times together on the seek bar	เวลารวมกันบนแถบเลื่อน
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	แสดงความยาวทั้งหมดของวิดีโอบนฟีดที่ด้านขวาของแถบเลื่อน แทนเวลาที่เหลืออยู่ จำเป็นต้องเปิด "เวลาบนแถบเลื่อน"
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	แสดงเวลาที่เล่นไปแล้วและความยาวของวิดีโอบนฟีดรวมกันที่ด้านซ้ายของแถบเลื่อน เช่น 0:03 / 2:27 แทนการแสดงที่ปลายแต่ละด้าน จำเป็นต้องเปิด "เวลาบนแถบเลื่อน"
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	เพิ่มปุ่มในวิดีโอบนฟีดเพื่อเปิดวิดีโอในโปรแกรมเล่นแบบเต็มของ Facebook พร้อมการควบคุมทั้งหมด วิดีโอถ่ายทอดสดจะได้รับปุ่มนี้ด้วยเช่นกัน หากเปิด "แตะเพื่อเล่น" ไว้ จะต้องเปิด "การควบคุมวิดีโอในฟีด" ด้วยเช่นกัน
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	ปุ่มโปรแกรมเล่นแบบเต็มข้างลำโพง

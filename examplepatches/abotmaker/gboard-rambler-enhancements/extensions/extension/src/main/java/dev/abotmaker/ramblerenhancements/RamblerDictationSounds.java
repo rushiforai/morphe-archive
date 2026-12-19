@@ -96,48 +96,60 @@ public final class RamblerDictationSounds {
     }
 
     static String displayStyleName(String style) {
+        return displayStyleName(null, style);
+    }
+
+    static String displayStyleName(Context context, String style) {
         String normalized = RamblerEnhancementsSettings.normalizeDictationSoundsStyle(style);
         if (RamblerEnhancementsSettings.SOUND_STYLE_CLICK.equals(normalized)) {
-            return "Click";
+            return RamblerText.get(context, R.string.rambler_sound_style_click);
         }
         if (RamblerEnhancementsSettings.SOUND_STYLE_WOOD.equals(normalized)) {
-            return "Wood";
+            return RamblerText.get(context, R.string.rambler_sound_style_wood);
         }
         if (RamblerEnhancementsSettings.SOUND_STYLE_THOCK.equals(normalized)) {
-            return "Thock";
+            return RamblerText.get(context, R.string.rambler_sound_style_thock);
         }
         if (RamblerEnhancementsSettings.SOUND_STYLE_CLASSIC.equals(normalized)) {
-            return "Classic";
+            return RamblerText.get(context, R.string.rambler_sound_style_classic);
         }
-        return "Soft";
+        return RamblerText.get(context, R.string.rambler_sound_style_soft);
     }
 
     static String describeStyle(String style) {
+        return describeStyle(null, style);
+    }
+
+    static String describeStyle(Context context, String style) {
         String normalized = RamblerEnhancementsSettings.normalizeDictationSoundsStyle(style);
         if (RamblerEnhancementsSettings.SOUND_STYLE_CLICK.equals(normalized)) {
-            return "Crisp mechanical micro-click, zero melody.";
+            return RamblerText.get(context, R.string.rambler_sound_style_click_desc);
         }
         if (RamblerEnhancementsSettings.SOUND_STYLE_WOOD.equals(normalized)) {
-            return "Organic muted woodblock & kalimba tap.";
+            return RamblerText.get(context, R.string.rambler_sound_style_wood_desc);
         }
         if (RamblerEnhancementsSettings.SOUND_STYLE_THOCK.equals(normalized)) {
-            return "Deep keycap thud with warm double-thock commit.";
+            return RamblerText.get(context, R.string.rambler_sound_style_thock_desc);
         }
         if (RamblerEnhancementsSettings.SOUND_STYLE_CLASSIC.equals(normalized)) {
-            return "Clean dual-tone pip for clear eyes-free feedback.";
+            return RamblerText.get(context, R.string.rambler_sound_style_classic_desc);
         }
-        return "Warm muted sine-bell with gentle commit bloom.";
+        return RamblerText.get(context, R.string.rambler_sound_style_soft_desc);
     }
 
     static String displayVolumeName(String volume) {
+        return displayVolumeName(null, volume);
+    }
+
+    static String displayVolumeName(Context context, String volume) {
         String normalized = RamblerEnhancementsSettings.normalizeDictationSoundsVolume(volume);
         if (RamblerEnhancementsSettings.SOUND_VOLUME_LOUD.equals(normalized)) {
-            return "Loud";
+            return RamblerText.get(context, R.string.rambler_sound_volume_loud);
         }
         if (RamblerEnhancementsSettings.SOUND_VOLUME_MEDIUM.equals(normalized)) {
-            return "Medium";
+            return RamblerText.get(context, R.string.rambler_sound_volume_medium);
         }
-        return "Subtle";
+        return RamblerText.get(context, R.string.rambler_sound_volume_subtle);
     }
 
     static void playCue(Cue cue) {

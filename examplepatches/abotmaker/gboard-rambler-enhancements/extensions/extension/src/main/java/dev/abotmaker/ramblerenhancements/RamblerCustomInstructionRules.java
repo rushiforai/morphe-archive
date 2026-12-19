@@ -166,7 +166,13 @@ public final class RamblerCustomInstructionRules {
         }
 
         public String displayName() {
-            return name.isEmpty() ? "App rule" : name;
+            return displayName(null);
+        }
+
+        public String displayName(Context context) {
+            return name.isEmpty()
+                    ? RamblerText.get(context, R.string.rambler_rules_default_app_rule_name)
+                    : name;
         }
 
         public boolean hasBehaviorOverrides() {
@@ -176,22 +182,44 @@ public final class RamblerCustomInstructionRules {
         }
 
         public String formatBehaviorOverrideBadges() {
+            return formatBehaviorOverrideBadges(null);
+        }
+
+        public String formatBehaviorOverrideBadges(Context context) {
             StringBuilder sb = new StringBuilder();
-            appendOverrideBadge(sb, "Append-only", appendOnlyOverride);
-            appendOverrideBadge(sb, "App context", appContextOverride);
-            appendOverrideBadge(sb, "No trailing period", stripTrailingPeriodOverride);
+            appendOverrideBadge(
+                    context,
+                    sb,
+                    RamblerText.get(context, R.string.rambler_rules_badge_append_only),
+                    appendOnlyOverride);
+            appendOverrideBadge(
+                    context,
+                    sb,
+                    RamblerText.get(context, R.string.rambler_rules_badge_app_context),
+                    appContextOverride);
+            appendOverrideBadge(
+                    context,
+                    sb,
+                    RamblerText.get(context, R.string.rambler_rules_badge_no_trailing_period),
+                    stripTrailingPeriodOverride);
             return sb.toString();
         }
     }
 
-    private static void appendOverrideBadge(StringBuilder sb, String label, int override) {
+    private static void appendOverrideBadge(
+            Context context, StringBuilder sb, String label, int override) {
         if (override == OVERRIDE_INHERIT) {
             return;
         }
         if (sb.length() > 0) {
             sb.append(" · ");
         }
-        sb.append(label).append(": ").append(override == OVERRIDE_ON ? "ON" : "OFF");
+        String state = RamblerText.get(
+                context,
+                override == OVERRIDE_ON
+                        ? R.string.rambler_rules_state_on
+                        : R.string.rambler_rules_state_off);
+        sb.append(label).append(": ").append(state);
     }
 
     public static int normalizeOverride(int value) {
@@ -202,13 +230,17 @@ public final class RamblerCustomInstructionRules {
     }
 
     public static String formatOverrideLabel(int value) {
+        return formatOverrideLabel(null, value);
+    }
+
+    public static String formatOverrideLabel(Context context, int value) {
         if (value == OVERRIDE_ON) {
-            return "Force ON";
+            return RamblerText.get(context, R.string.rambler_rules_override_on);
         }
         if (value == OVERRIDE_OFF) {
-            return "Force OFF";
+            return RamblerText.get(context, R.string.rambler_rules_override_off);
         }
-        return "Default";
+        return RamblerText.get(context, R.string.rambler_rules_override_default);
     }
 
     public static final class AppEntry {
@@ -286,9 +318,13 @@ public final class RamblerCustomInstructionRules {
     }
 
     public static String formatLocaleDisplayLabel(String localeTag) {
+        return formatLocaleDisplayLabel(null, localeTag);
+    }
+
+    public static String formatLocaleDisplayLabel(Context context, String localeTag) {
         String tag = normalizeLocaleTag(localeTag);
         if (tag.isEmpty()) {
-            return "Language";
+            return RamblerText.get(context, R.string.rambler_rules_locale_fallback);
         }
         try {
             Locale locale = Locale.forLanguageTag(tag);
@@ -917,8 +953,16 @@ public final class RamblerCustomInstructionRules {
 
     public static String formatPackageList(
             Collection<String> packages, Map<String, String> labelMap, int maxShown) {
+        return formatPackageList(null, packages, labelMap, maxShown);
+    }
+
+    public static String formatPackageList(
+            Context context,
+            Collection<String> packages,
+            Map<String, String> labelMap,
+            int maxShown) {
         if (packages == null || packages.isEmpty()) {
-            return "No apps selected";
+            return RamblerText.get(context, R.string.rambler_rules_no_apps_selected);
         }
         List<String> display = new ArrayList<String>(packages.size());
         for (String pkg : packages) {
@@ -935,7 +979,8 @@ public final class RamblerCustomInstructionRules {
             sb.append(display.get(i));
         }
         if (display.size() > limit) {
-            sb.append(" (+").append(display.size() - limit).append(" more)");
+            sb.append(RamblerText.format(
+                    context, R.string.rambler_rules_more_apps, display.size() - limit));
         }
         return sb.toString();
     }

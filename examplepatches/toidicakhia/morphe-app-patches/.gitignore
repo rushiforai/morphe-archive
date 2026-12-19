@@ -131,3 +131,11 @@ local.properties
 
 # Kotlin compiler session data
 .kotlin/
+
+# Python bytecode from .github/scripts and the version report artifact
+__pycache__/
+*.pyc
+app-version-report.json
+
+# APKMirror cookie jar persisted by the app version check workflow
+.cache/

@@ -32,7 +32,6 @@ public final class YouTubeAddonSettings {
     public static final String RESET_KEY_TSB = "morphe_yt_tsb_reset";
     public static final String RESET_KEY_FULLSCREEN_BLACK_BAR = "morphe_yt_fullscreen_black_bar_reset";
     public static final String RESET_KEY_SCROLL_TOOLBAR = "morphe_yt_scroll_toolbar_reset";
-    public static final String RESET_KEY_LIBRARY_ICON = "morphe_yt_library_icon_reset";
     public static final String RESET_KEY_TABLET_WATCH = "morphe_yt_tablet_watch_reset";
     public static final String RESET_KEY_UNIFIED_MENUS = "morphe_yt_unified_menus_reset";
     public static final String RESET_KEY_NAV_ICON_SHADOW = "morphe_yt_nav_icon_shadow_reset";
@@ -124,23 +123,7 @@ public final class YouTubeAddonSettings {
                     Setting.parent(SCROLL_TOOLBAR_ENABLED));
 
     // -------------------------------------------------------------------------
-    // 5. Swap profile photo with Library icon (Navigation -> Navigation bar)
-    // -------------------------------------------------------------------------
-    public static final BooleanSetting LIBRARY_ICON_ENABLED =
-            new BooleanSetting("morphe_yt_library_icon_enabled", false, false);
-    // "PERSON", "LIBRARY", "FOLDER"
-    public static final StringSetting LIBRARY_ICON_STYLE =
-            new StringSetting("morphe_yt_library_icon_style", "PERSON", false,
-                    Setting.parent(LIBRARY_ICON_ENABLED));
-    public static final BooleanSetting LIBRARY_ICON_MATCH_SIZE =
-            new BooleanSetting("morphe_yt_library_icon_match_size", true, false,
-                    Setting.parent(LIBRARY_ICON_ENABLED));
-    public static final BooleanSetting LIBRARY_ICON_HIDE_RING =
-            new BooleanSetting("morphe_yt_library_icon_hide_ring", true, false,
-                    Setting.parent(LIBRARY_ICON_ENABLED));
-
-    // -------------------------------------------------------------------------
-    // 6. Tablet landscape watch layout (Player)
+    // 5. Tablet landscape watch layout (Player)
     // -------------------------------------------------------------------------
     public static final BooleanSetting TABLET_WATCH_ENABLED =
             new BooleanSetting("morphe_yt_tablet_watch_enabled", false, false);
@@ -434,13 +417,6 @@ public final class YouTubeAddonSettings {
                 restartNeeded |= resetSetting(SCROLL_PAUSE_IN_SEARCH);
                 YouTubeScrollToolbarHelper.refreshFromSettings();
                 break;
-            case RESET_KEY_LIBRARY_ICON:
-                restartNeeded |= resetSetting(LIBRARY_ICON_ENABLED);
-                restartNeeded |= resetSetting(LIBRARY_ICON_STYLE);
-                restartNeeded |= resetSetting(LIBRARY_ICON_MATCH_SIZE);
-                restartNeeded |= resetSetting(LIBRARY_ICON_HIDE_RING);
-                YouTubeLibraryIconHelper.refreshFromSettings();
-                break;
             case RESET_KEY_TABLET_WATCH:
                 restartNeeded |= resetSetting(TABLET_WATCH_ENABLED);
                 restartNeeded |= resetSetting(TABLET_WATCH_AUTO_OPEN_COMMENTS);
@@ -516,6 +492,7 @@ public final class YouTubeAddonSettings {
                 if (model.isHidden(YouTubeFullscreenLayoutModel.ElementId.CHANNEL) != hideChannel) {
                     model.setHidden(YouTubeFullscreenLayoutModel.ElementId.CHANNEL, hideChannel);
                     FULLSCREEN_LAYOUT_DATA.save(model.serialize());
+                    return;
                 }
             }
             YouTubeFullscreenLayoutHelper.refreshFromSettings();
@@ -523,8 +500,6 @@ public final class YouTubeAddonSettings {
             YouTubeFullscreenFilter.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_scroll_")) {
             YouTubeScrollToolbarHelper.refreshFromSettings();
-        } else if (key.startsWith("morphe_yt_library_icon_")) {
-            YouTubeLibraryIconHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_tablet_watch_")) {
             YouTubeTabletWatchLayout.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_unified_menus_")) {
@@ -540,7 +515,6 @@ public final class YouTubeAddonSettings {
     private static String[] getFallbackScreenKeys(String key) {
         if (key.startsWith("morphe_yt_glass_")
                 || key.startsWith("morphe_yt_scroll_toolbar_")
-                || key.startsWith("morphe_yt_library_icon_")
                 || key.startsWith("morphe_yt_nav_icon_shadow_")) {
             return new String[]{
                     "morphe_navigation_bar_screen",

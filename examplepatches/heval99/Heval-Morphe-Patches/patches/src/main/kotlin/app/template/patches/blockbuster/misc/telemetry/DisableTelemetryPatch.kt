@@ -3,7 +3,6 @@ package app.template.patches.blockbuster.misc.telemetry
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_BLOCKBUSTER
 import app.template.patches.shared.addInstructionsChecked
 import org.w3c.dom.Element
@@ -50,12 +49,11 @@ private val disableTelemetryManifestPatch = resourcePatch {
 }
 
 /**
- * Blockbuster reports usage through @react-native-firebase/analytics and errors through the Sentry
- * RN SDK (auto-init is already off in the stock manifest, so the JS SDK starts it). The patch
- * forces the analytics module's setAnalyticsCollectionEnabled argument to Boolean.FALSE, so the
- * consent flow cannot switch collection back on, and makes every SentryAndroid.init overload return
- * at once, which is where both SentryInitProvider and RNSentryStart end up. Firebase Messaging and
- * the Play Billing purchase flow are untouched.
+ * Blockbuster reports usage through @react-native-firebase/analytics. The patch forces the
+ * analytics module's setAnalyticsCollectionEnabled argument to Boolean.FALSE, so the consent flow
+ * cannot switch collection back on. 7.1.29 dropped the Sentry SDK (no io.sentry classes, native
+ * libraries or JS bundle references), so the earlier SentryAndroid.init step is gone. Firebase
+ * Messaging and the Play Billing purchase flow are untouched.
  */
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
@@ -72,13 +70,5 @@ val disableTelemetryPatch = bytecodePatch(
         val register = switch.implementation!!.registerCount - switch.parameterTypes.size
         val const = if (register < 16) "const/4" else "const/16"
         switch.addInstructionsChecked(0, "$const v$register, 0x0")
-
-        // 2. Sentry: every public init overload returns at once.
-        val sentry = mutableClassDefBy(SENTRY_ANDROID)
-        val inits = sentry.methods.filter {
-            it.name == "init" && it.returnType == "V" && it.implementation != null
-        }
-        if (inits.size < 4) throw PatchException("$SENTRY_ANDROID has ${inits.size} init overloads, expected 4")
-        inits.forEach { it.returnEarly() }
     }
 }

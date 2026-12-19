@@ -1,0 +1,19 @@
+{
+  "name": "SF Public Domain",
+  "version": "1.0.0",
+  "description": "Film di pubblico dominio da Internet Archive (legali e gratuiti).",
+  "author": "sofianeO1",
+  "scrapers": [
+    {
+      "id": "sf-publicdomain",
+      "name": "Internet Archive (pubblico dominio)",
+      "description": "Classici di pubblico dominio dalle collezioni di film di Internet Archive.",
+      "version": "1.0.0",
+      "filename": "publicdomain.js",
+      "supportedTypes": ["movie"],
+      "enabled": true,
+      "contentLanguage": ["en", "it"],
+      "formats": ["mp4"]
+    }
+  ]
+}

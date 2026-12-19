@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.messenger;
 
@@ -58,7 +54,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Clean-room runtime engine for KazeXor Messenger X0R Wave B A-Tier features:
+ * runtime engine for KazeXor Messenger X0R Wave B A-Tier features:
  * <ol>
  *   <li>Scheduled Dispatch Queue ({@code x0r_scheduled_dispatch})</li>
  *   <li>Thread Time-Machine Jump ({@code x0r_thread_time_jump})</li>

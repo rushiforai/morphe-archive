@@ -5,7 +5,7 @@
   "repositories_probed": 400,
   "active_external_providers": 67,
   "portfolio_apps_count": 18,
-  "total_live_kazexor_patches": 1001,
+  "total_live_kazexor_patches": 794,
   "total_unique_external_candidates": 375,
   "global_status_counts": {
     "ALREADY_IMPLEMENTED": 317,
@@ -209,26 +209,6 @@
     }
   ],
   "applications": {
-    "com.amazon.mp3": {
-      "app_name": "Amazon Music",
-      "package_name": "com.amazon.mp3",
-      "target_version": null,
-      "target_version_code": null,
-      "our_patch_count": 6,
-      "external_providers_count": 0,
-      "external_providers": [],
-      "candidates": []
-    },
-    "com.alphainventor.filemanager": {
-      "app_name": "File Manager Plus",
-      "package_name": "com.alphainventor.filemanager",
-      "target_version": null,
-      "target_version_code": null,
-      "our_patch_count": 4,
-      "external_providers_count": 0,
-      "external_providers": [],
-      "candidates": []
-    },
     "com.cloudflare.onedotonedotonedotone": {
       "app_name": "1.1.1.1 WARP",
       "package_name": "com.cloudflare.onedotonedotonedotone",
@@ -1441,7 +1421,7 @@
       "target_version": "459.0.0.47.68",
       "target_version_code": 386513489,
       "apk_sha256": "d12d15e633ce9d76ccf903eec5f950e99404c2ca28d62d8ac2c99b89e58c79d3",
-      "our_patch_count": 250,
+      "our_patch_count": 116,
       "external_providers_count": 4,
       "external_providers": [],
       "candidates": [
@@ -1458,14 +1438,12 @@
         },
         {
           "external_patch_name": "[cand-ig-02] Instants / QuickSnap Visible Gallery Upload & Save Triggers (#205) + Persistent Granular Declutter + Dynamic HUD Version",
-          "status": "ALREADY_IMPLEMENTED",
+          "status": "EXCLUDED",
           "primary_provider": "Morphe / Meta Ecosystem Research Corpus",
           "primary_commit_sha": "2026-12-15-omega",
           "license": "GPL-3.0",
-          "kazexor_patch_names": [
-            "Instagram Instants Gallery Saver & Uploader"
-          ],
-          "rationale": "Clean-room engineered for Instagram 459.0.0.47.68 (modified_by=0). Spec: Surfaces visible Save Instant to Gallery & Upload Instant from Gallery action pills on QuickSnap/Instants screens when toggled ON, persists Granular Surface/Button Hider selections in SharedPreferences, wires atomic Wave 4 sub-switches to Tigon/view-tree engines, and replaces hardcoded '458.0' in Pro Media HUD with live PackageInfo.versionName."
+          "kazexor_patch_names": [],
+          "rationale": "Removed unimplemented DEFERRED_REGISTRATION stub patch ('Instagram Instants Gallery Saver & Uploader') during 2026-12-18 full-repository remediation."
         },
         {
           "external_patch_name": "[cand-ig-03] Friends Map Privacy Hider & Custom Notes Bubble Theme Studio",
@@ -1486,7 +1464,7 @@
       "target_version": "2.5.1",
       "target_version_code": 680,
       "apk_sha256": "629722200af00a0bb5a86c0769e7971cc984a96e0e74db35bb400a5c9b8eb035",
-      "our_patch_count": 113,
+      "our_patch_count": 50,
       "external_providers_count": 4,
       "external_providers": [
         {
@@ -1516,7 +1494,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Auto-Save Sent, VIP Friends & Batch Exporter"
+            "Locket Watermark-Free Clean Downloader"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Account data export & profile link copy' in patches-list.json."
         },
@@ -1535,7 +1513,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Hold-to-Torch LED & Viewfinder Mic Mute"
+            "Locket Torch Hold & Viewfinder Mic Mute"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Continuous hold-to-torch LED' in patches-list.json."
         },
@@ -1554,7 +1532,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Gold Accent Palette, AMOLED & Backdrop Blur"
+            "Locket AMOLED & Glass Backdrop Studio"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'True-black & curated backdrop themes' in patches-list.json."
         },
@@ -1590,7 +1568,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Biometric App Lock & Panic Privacy Blur"
+            "Locket Biometric & PIN Vault Lock"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Biometric vault lock for app & chats' in patches-list.json."
         },
@@ -1609,7 +1587,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Auto-Save Sent, VIP Friends & Batch Exporter"
+            "Locket Watermark-Free Clean Downloader"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Automatic local backup of sent moments' in patches-list.json."
         },
@@ -1625,7 +1603,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Instant Shutter & Snapshot Fallback"
+            "Locket Instant Zero-Lag Shutter"
           ],
           "rationale": "Equivalent duplicate shutter & photo fallback guards already implemented"
         },
@@ -1644,7 +1622,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Auto-Save Sent, VIP Friends & Batch Exporter"
+            "Locket Watermark-Free Clean Downloader"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Batch moment gallery exporter' in patches-list.json."
         },
@@ -1663,7 +1641,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket Core & Aurora Hub"
+            "Locket Aurora Control Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Skip mandatory version upgrade gates' in patches-list.json."
         },
@@ -1679,7 +1657,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "3D QR Friend Code, Groups Chat & @Handles"
+            "Locket Friend Mute, Lookup & Quiet DND"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Cached username lookup fallback' in patches-list.json."
         },
@@ -1729,7 +1707,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Composition Grid, Horizon & Outdoor HUD"
+            "Locket Viewfinder Grid & Horizon Level"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Viewfinder composition guide grid' in patches-list.json."
         },
@@ -1748,7 +1726,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Landscape Viewfinder & Home Gallery Preview"
+            "Locket Landscape Capture & Pocket Lock"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Landscape & portrait viewfinder rotation' in patches-list.json."
         },
@@ -1767,7 +1745,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Landscape Viewfinder & Home Gallery Preview"
+            "Locket Landscape Capture & Pocket Lock"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Home viewfinder gallery thumbnail' in patches-list.json."
         },
@@ -1783,7 +1761,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive 0.5x–5x Zoom Bar & Tap Stops"
+            "Locket CameraX Zoom Stops & Bar"
           ],
           "rationale": "Equivalent interactive zoom picker bar already implemented"
         },
@@ -1802,7 +1780,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Smooth Camera UI & Photo Resolution Cap"
+            "Locket High-Clarity 92% JPEG Pipeline"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Configurable photo capture resolution cap' in patches-list.json."
         },
@@ -1821,7 +1799,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Auto-Save Sent, VIP Friends & Batch Exporter"
+            "Locket Watermark-Free Clean Downloader"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Offline chat transcript exporter' in patches-list.json."
         },
@@ -1837,7 +1815,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive 0.5x–5x Zoom Bar & Tap Stops"
+            "Locket CameraX Zoom Stops & Bar"
           ],
           "rationale": "Equivalent HybridCameraController.setZoom hardware [minZoom, maxZoom] clamp already implemented in ZoomTapStopsPatch.kt"
         },
@@ -1856,7 +1834,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Global Custom .ttf/.otf Font Studio"
+            "Locket Global Custom Font Studio"
           ],
           "rationale": "Wave O: Cleanly implemented and verified on live APK as 'Global custom app font' (zero Redex hardcodes, 100% policy-clean)."
         },
@@ -1875,7 +1853,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Emoji Reactions & Custom Quick-React"
+            "Locket Custom Quick Emoji Reactions"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Configurable quick-react emoji bar' in patches-list.json."
         },
@@ -1894,7 +1872,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Rear Camera Default & Unmirrored Selfie"
+            "Locket Rear Lens Default & True Selfie"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Launch viewfinder on rear lens' in patches-list.json."
         },
@@ -1910,7 +1888,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Emoji Reactions & Custom Quick-React"
+            "Locket Custom Quick Emoji Reactions"
           ],
           "rationale": "Equivalent quick reaction customization already implemented"
         },
@@ -1929,7 +1907,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "120Hz Refresh Lock, Start Tab & Mute Haptics"
+            "Locket 120Hz Refresh & Awake Engine"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Choose initial startup screen' in patches-list.json."
         },
@@ -1945,7 +1923,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Rear Camera Default & Unmirrored Selfie"
+            "Locket Rear Lens Default & True Selfie"
           ],
           "rationale": "Equivalent default back camera already implemented"
         },
@@ -1961,7 +1939,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free History & Zero-Telemetry Blocker"
+            "Locket Ad-Free History & Nimbus Shield"
           ],
           "rationale": "Equivalent telemetry blocker already implemented"
         },
@@ -1980,7 +1958,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "120Hz Refresh Lock, Start Tab & Mute Haptics"
+            "Locket 120Hz Refresh & Awake Engine"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Silence tactile vibration feedback' in patches-list.json."
         },
@@ -1996,7 +1974,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free History & Zero-Telemetry Blocker"
+            "Locket Ad-Free History & Nimbus Shield"
           ],
           "rationale": "Equivalent ads removal already implemented"
         },
@@ -2015,7 +1993,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free History & Zero-Telemetry Blocker"
+            "Locket Ad-Free History & Nimbus Shield"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Block telemetry & analytics SDKs' in patches-list.json."
         },
@@ -2031,7 +2009,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Mute, Retract Sent & Secret Moment Vault"
+            "Locket Moment Recall & Deleted Vault"
           ],
           "rationale": "Equivalent unsend message patch already implemented"
         },
@@ -2050,7 +2028,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Exact Timestamps, Caption Copy & Keep Awake"
+            "Locket Exact Timestamps & Text Copy"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Precise clock & date timestamps' in patches-list.json."
         },
@@ -2069,7 +2047,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Interactive 0.5x–5x Zoom Bar & Tap Stops"
+            "Locket CameraX Zoom Stops & Bar"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Multi-step optical zoom presets' in patches-list.json."
         },
@@ -2085,7 +2063,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Vietnamese Viral & Seasonal Caption Packs"
+            "Locket Seasonal & Viral Caption Packs"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Expanded curated caption packs' in patches-list.json."
         },
@@ -2104,7 +2082,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Instant Shutter & Snapshot Fallback"
+            "Locket Instant Zero-Lag Shutter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Low-latency instant camera shutter' in patches-list.json."
         },
@@ -2123,7 +2101,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Instant Shutter & Snapshot Fallback"
+            "Locket Instant Zero-Lag Shutter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Quick preview snapshot capture fallback' in patches-list.json."
         },
@@ -2142,7 +2120,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Emoji Reactions & Custom Quick-React"
+            "Locket Custom Quick Emoji Reactions"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Restore emoji reactions in History' in patches-list.json."
         },
@@ -2161,7 +2139,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Poll, Streak, Live Badges & Music/Weather Spoofer"
+            "Locket Endless Captions & 24/7 Overlays"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Reliable Weather & Location caption data' in patches-list.json."
         },
@@ -2180,7 +2158,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "High-Clarity Media & 92% JPEG Upload"
+            "Locket High-Clarity 92% JPEG Pipeline"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'High-clarity JPEG upload encoder' in patches-list.json."
         },
@@ -2199,7 +2177,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Silent Shutter & Mechanical Shutter Sounds"
+            "Locket Silent Capture & Shutter Sounds"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Silent shutter capture mode' in patches-list.json."
         },
@@ -2218,7 +2196,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Gold Accent Palette, AMOLED & Backdrop Blur"
+            "Locket AMOLED & Glass Backdrop Studio"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Translucent frosted backdrop blur' in patches-list.json."
         },
@@ -2237,7 +2215,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Auto-Save Sent, VIP Friends & Batch Exporter"
+            "Locket Watermark-Free Clean Downloader"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'HD profile avatar inspector & saver' in patches-list.json."
         },
@@ -2256,7 +2234,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Moment & Chat Ghost Mode"
+            "Locket Stealth Moment & Chat Ghost"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Stealth moment viewing mode' in patches-list.json."
         },
@@ -2272,7 +2250,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Moment & Chat Ghost Mode"
+            "Locket Stealth Moment & Chat Ghost"
           ],
           "rationale": "Equivalent chat ghost mode already implemented"
         },
@@ -2288,7 +2266,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Stealth Moment & Chat Ghost Mode"
+            "Locket Stealth Moment & Chat Ghost"
           ],
           "rationale": "Equivalent Locket ghost mode already implemented"
         },
@@ -2307,7 +2285,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Gold Accent Palette, AMOLED & Backdrop Blur"
+            "Locket AMOLED & Glass Backdrop Studio"
           ],
           "rationale": "Equivalent Locket Gold palette selector already implemented"
         },
@@ -2326,7 +2304,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Hide Upsells, Rollcall & Streak Nudge Banners"
+            "Locket Local Gold & Upsell Blocker"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hide friend recommendation cards' in patches-list.json."
         },
@@ -2345,7 +2323,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Recents Thumbnail & Lockscreen Push Shield"
+            "Locket Recents Veil & Push Privacy"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Blur app preview in Recents switcher' in patches-list.json."
         },
@@ -2364,7 +2342,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Hide Upsells, Rollcall & Streak Nudge Banners"
+            "Locket Local Gold & Upsell Blocker"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hide Rollcall prompt banners' in patches-list.json."
         },
@@ -2383,7 +2361,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Hide Upsells, Rollcall & Streak Nudge Banners"
+            "Locket Local Gold & Upsell Blocker"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hide upsell & referral banners' in patches-list.json."
         },
@@ -2402,8 +2380,8 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "120Hz Refresh Lock, Start Tab & Mute Haptics",
-            "iOS-Smooth History & 120Hz FlashList Gallery"
+            "Locket 120Hz Refresh & Awake Engine",
+            "Locket 120Hz Refresh & Awake Engine"
           ],
           "rationale": "Equivalent 120Hz & FlashList fast gallery already implemented"
         },
@@ -2422,7 +2400,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "High-Clarity Media & 92% JPEG Upload"
+            "Locket High-Clarity 92% JPEG Pipeline"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'High-bitrate photo & video capture' in patches-list.json."
         },
@@ -2469,7 +2447,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Vietnamese Viral & Seasonal Caption Packs"
+            "Locket Seasonal & Viral Caption Packs"
           ],
           "rationale": "k4z3x0r/kazexor-patches (clean-room)"
         },
@@ -2485,7 +2463,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "History Emoji Reactions & Custom Quick-React"
+            "Locket Custom Quick Emoji Reactions"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Preserve smooth reaction particle motion' in patches-list.json."
         },
@@ -2504,7 +2482,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Exact Timestamps, Caption Copy & Keep Awake"
+            "Locket Exact Timestamps & Text Copy"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Prevent display sleep while viewing' in patches-list.json."
         },
@@ -2537,7 +2515,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Mute, Retract Sent & Secret Moment Vault"
+            "Locket Moment Recall & Deleted Vault"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hide selected friends from feed' in patches-list.json."
         },
@@ -2573,7 +2551,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Exact Timestamps, Caption Copy & Keep Awake"
+            "Locket Exact Timestamps & Text Copy"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hold caption text to copy' in patches-list.json."
         },
@@ -2592,7 +2570,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Zero-Recrop Square Video Passthrough"
+            "Locket Video Passthrough & Audio FX"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Zero-recrop square video passthrough' in patches-list.json."
         },
@@ -2611,7 +2589,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Hold-to-Torch LED & Viewfinder Mic Mute"
+            "Locket Torch Hold & Viewfinder Mic Mute"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'On-viewfinder video mic mute toggle' in patches-list.json."
         },
@@ -2630,7 +2608,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Home Widget Scheduler, Minimal & VIP Slideshow"
+            "Locket Widget Refresh & Battery Guard"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Clean frameless home widget layout' in patches-list.json."
         },
@@ -2646,7 +2624,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Rear Camera Default & Unmirrored Selfie"
+            "Locket Rear Lens Default & True Selfie"
           ],
           "rationale": "Equivalent front camera mirror control already implemented"
         },
@@ -2665,7 +2643,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Catch Up Recap Deck & 24/7 Monthly Rewind"
+            "Locket Catch-Up Deck & Annual Rewind"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Always-accessible Monthly Rewind' in patches-list.json."
         },
@@ -2684,7 +2662,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Poll, Streak, Live Badges & Music/Weather Spoofer"
+            "Locket Endless Captions & 24/7 Overlays"
           ],
           "rationale": "Equivalent Now Playing music caption already implemented"
         },
@@ -2703,8 +2681,8 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "No-Crop Gallery Blur Fit & Polaroid Frame",
-            "GPU Video Filters & Retro Stamp Sync"
+            "Locket Gallery Photo & Video Importer",
+            "Locket Analog Film Filters & Grain Lab"
           ],
           "rationale": "Equivalent No-Crop photo & video pipeline already implemented"
         },
@@ -2720,8 +2698,8 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Instant Shutter & Snapshot Fallback",
-            "Smooth Camera UI & Photo Resolution Cap"
+            "Locket Instant Zero-Lag Shutter",
+            "Locket High-Clarity 92% JPEG Pipeline"
           ],
           "rationale": "Equivalent async CameraConfigModule.setCaptureOverrides & applyCaptureOverrides HBC96 patch already implemented in SmoothCameraRenderPatch.kt"
         },
@@ -2740,7 +2718,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Recents Thumbnail & Lockscreen Push Shield"
+            "Locket Recents Veil & Push Privacy"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Lockscreen push notification redactor' in patches-list.json."
         },
@@ -2759,7 +2737,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Mute, Retract Sent & Secret Moment Vault"
+            "Locket Moment Recall & Deleted Vault"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Selective per-friend alert mute' in patches-list.json."
         },
@@ -2778,7 +2756,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Instant Shutter & Snapshot Fallback"
+            "Locket Instant Zero-Lag Shutter"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Debounce accidental double-shutter taps' in patches-list.json."
         },
@@ -2797,7 +2775,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Pro Exposure EV, Focus Ring & Night Boost"
+            "Locket Exposure EV & Focus Ring HUD"
           ],
           "rationale": "Equivalent Pro EV & focus ring already implemented"
         },
@@ -2813,7 +2791,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "3D QR Friend Code, Groups Chat & @Handles"
+            "Locket Friend Mute, Lookup & Quiet DND"
           ],
           "rationale": "Equivalent QR scanner already implemented"
         },
@@ -2829,8 +2807,8 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Zero-Recrop Square Video Passthrough",
-            "Video Slow-Mo, 2x Speed, BGM & Voice FX"
+            "Locket Video Passthrough & Audio FX",
+            "Locket Video Passthrough & Audio FX"
           ],
           "rationale": "Equivalent video camera & upload pipeline already implemented"
         },
@@ -2849,7 +2827,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket Core & Aurora Hub"
+            "Locket Aurora Control Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Live Remote Config flag inspector' in patches-list.json."
         },
@@ -2868,7 +2846,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Ad-Free History & Zero-Telemetry Blocker"
+            "Locket Ad-Free History & Nimbus Shield"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Ad-free History & feed' in patches-list.json."
         },
@@ -2887,7 +2865,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Watermark-Free Moment & Clean Share Downloads"
+            "Locket Watermark-Free Clean Downloader"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Clean share-card moment exports' in patches-list.json."
         },
@@ -2906,7 +2884,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Watermark-Free Moment & Clean Share Downloads"
+            "Locket Watermark-Free Clean Downloader"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Direct moment download & share' in patches-list.json."
         },
@@ -2956,7 +2934,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Selfie Screen Flash & Viewfinder Brightness"
+            "Locket Selfie Screen Fill Light"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Soft-box selfie screen illumination' in patches-list.json."
         },
@@ -2975,7 +2953,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket Core & Aurora Hub"
+            "Locket Aurora Control Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Aurora X0R settings hub' in patches-list.json."
         },
@@ -2991,7 +2969,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket Core & Aurora Hub"
+            "Locket Aurora Control Hub"
           ],
           "rationale": "Equivalent email login option already implemented"
         },
@@ -3010,7 +2988,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "3D QR Friend Code, Groups Chat & @Handles"
+            "Locket Friend Mute, Lookup & Quiet DND"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Display @handles in friend lists' in patches-list.json."
         },
@@ -3026,7 +3004,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Zero-Recrop Square Video Passthrough"
+            "Locket Video Passthrough & Audio FX"
           ],
           "rationale": "Equivalent lossless video passthrough already implemented"
         },
@@ -3045,7 +3023,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Smooth Camera UI & Photo Resolution Cap"
+            "Locket High-Clarity 92% JPEG Pipeline"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'High-fluidity camera UI rendering' in patches-list.json."
         },
@@ -3061,7 +3039,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket Core & Aurora Hub"
+            "Locket Aurora Control Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Firebase signature header compatibility' in patches-list.json."
         },
@@ -3080,7 +3058,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Hide Upsells, Rollcall & Streak Nudge Banners"
+            "Locket Local Gold & Upsell Blocker"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Mute daily streak & nudge prompts' in patches-list.json."
         },
@@ -3099,7 +3077,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "24/7 Camera Overlays & Endless Caption Studio"
+            "Locket Endless Captions & 24/7 Overlays"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Extended multi-line caption limits' in patches-list.json."
         },
@@ -3118,7 +3096,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "24/7 Camera Overlays & Endless Caption Studio"
+            "Locket Endless Captions & 24/7 Overlays"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Enable all interactive caption overlays' in patches-list.json."
         },
@@ -3137,7 +3115,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Catch Up Recap Deck & 24/7 Monthly Rewind"
+            "Locket Catch-Up Deck & Annual Rewind"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Enable Catch Up recap deck' in patches-list.json."
         },
@@ -3187,7 +3165,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "3D QR Friend Code, Groups Chat & @Handles"
+            "Locket Friend Mute, Lookup & Quiet DND"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Enable QR friend code & scanner' in patches-list.json."
         },
@@ -3206,7 +3184,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Rear Camera Default & Unmirrored Selfie"
+            "Locket Rear Lens Default & True Selfie"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Natural unmirrored selfie orientation' in patches-list.json."
         },
@@ -3222,7 +3200,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Adaptive Wi-Fi Video Autoplay Control"
+            "Locket Wi-Fi Autoplay & Storage Guard"
           ],
           "rationale": "Equivalent unmuted video moment playback & tap-to-unmute already implemented in VideoPlaybackControlPatch.kt"
         },
@@ -3241,7 +3219,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Mute, Retract Sent & Secret Moment Vault"
+            "Locket Moment Recall & Deleted Vault"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Retract & delete sent items' in patches-list.json."
         },
@@ -3257,7 +3235,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Friend Mute, Retract Sent & Secret Moment Vault"
+            "Locket Moment Recall & Deleted Vault"
           ],
           "rationale": "Equivalent unsend message patch already implemented"
         },
@@ -3273,7 +3251,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Locket Core & Aurora Hub"
+            "Locket Aurora Control Hub"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Media upload size inspector HUD' in patches-list.json."
         },
@@ -3309,7 +3287,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Adaptive Wi-Fi Video Autoplay Control"
+            "Locket Wi-Fi Autoplay & Storage Guard"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Adaptive video autoplay & bandwidth saver' in patches-list.json."
         },
@@ -3328,7 +3306,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Volume-Key Zoom, Self-Timer & Remote Shutter"
+            "Locket Volume Shutter & Self-Timer"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Hardware volume-key zoom & countdown timer' in patches-list.json."
         },
@@ -3347,7 +3325,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Poll, Streak, Live Badges & Music/Weather Spoofer"
+            "Locket Endless Captions & 24/7 Overlays"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Custom Weather & Location caption editor' in patches-list.json."
         },
@@ -3366,7 +3344,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Home Widget Scheduler, Minimal & VIP Slideshow"
+            "Locket Widget Refresh & Battery Guard"
           ],
           "rationale": "Clean-room KazeXor LocketPolicyKernel implementation registered as 'Configurable widget sync scheduler' in patches-list.json."
         },
@@ -3382,7 +3360,7 @@
             "1.247.3"
           ],
           "kazexor_patch_names": [
-            "Home Widget Scheduler, Minimal & VIP Slideshow"
+            "Locket Widget Refresh & Battery Guard"
           ],
           "rationale": "Equivalent widget refresh interval control already implemented"
         },
@@ -3411,7 +3389,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "GPL-3.0",
           "kazexor_patch_names": [
-            "Ad-Free History & Zero-Telemetry Blocker"
+            "Locket Ad-Free History & Nimbus Shield"
           ],
           "rationale": "Clean-room engineered for Locket Widget 2.5.0 (modified_by=0). Spec: Completes the Locket 2.5.0 Native Kotlin migration for IosSmoothHistoryBoostPatch: removes legacy Glide LK6/f references, hooks Coil 3 RealDiskCache sizing post-coerceIn in Lpgf;->invoke()Ljava/lang/Object; for true 768 MiB retention on <38 GB free-space phones, makes OkHttp byte-field Dispatcher concurrency live-toggleable, and fixes LocketNative22"
         },
@@ -3422,7 +3400,7 @@
           "primary_commit_sha": "2026-12-15-omega",
           "license": "GPL-3.0",
           "kazexor_patch_names": [
-            "Biometric App Lock & Panic Privacy Blur"
+            "Locket Biometric & PIN Vault Lock"
           ],
           "rationale": "Clean-room engineered for Locket Widget 2.5.0 (modified_by=0). Spec: Re-binds 7 degraded RN-era Locket patches onto Locket 2.5.0's pure Native Kotlin runtime: hooks WidgetPushService & PushEnrichmentWorker & Lzla;->a for lock-screen notification redaction and per-friend mute, hooks Lbf;->invoke() MediaActionSound.play(I)V for true silent shutter, hooks Lu95;-><init> for live Remote Config Explorer, decouples Media3Ho"
         }

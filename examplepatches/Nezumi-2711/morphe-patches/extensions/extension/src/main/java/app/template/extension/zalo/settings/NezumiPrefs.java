@@ -53,10 +53,13 @@ public final class NezumiPrefs {
     public static final String NAV_TAB_ORDER = "nav_tab_order";
     /** Liquid glass navigation bar; default on. Read when the main screen is created (the Activity is recreated on change). */
     public static final String LIQUID_GLASS_NAV = "liquid_glass_nav";
-    /** Modern main-screen header; default on. Read when the main screen is created. */
-    public static final String MODERN_UI_HEADER = "modern_ui_header";
-    /** Modern chat screen (bubbles); default on. Read when a chat row is bound, so it applies when a chat is (re)opened. */
-    public static final String MODERN_UI_CHAT = "modern_ui_chat";
+    /**
+     * Modern UI, one app-wide switch; default on. Covers the main header, search box, flat sub-page headers
+     * and the chat header, bubbles, footer and composer. Read through {@link #modernUi}.
+     */
+    public static final String MODERN_UI = "modern_ui";
+    private static final String LEGACY_MODERN_UI_HEADER = "modern_ui_header";
+    private static final String LEGACY_MODERN_UI_CHAT = "modern_ui_chat";
     /*
      * Liquid glass look, edited in the "Customize liquid glass" dialog and applied to live bars
      * without a recreate. Defaults and ranges live in LiquidGlassNav.GlassConfig.
@@ -195,6 +198,31 @@ public final class NezumiPrefs {
     /** Reads a boolean option; a missing context means the option is treated as off. */
     public static boolean bool(Context context, String key, boolean fallback) {
         return context != null && of(context).getBoolean(key, fallback);
+    }
+
+    /**
+     * Whether Modern UI is on. Folds the former separate header and chat options into {@link #MODERN_UI} once:
+     * the merged value is on only when both were on.
+     */
+    public static boolean modernUi(Context context) {
+        if (context == null) return false;
+        SharedPreferences prefs = of(context);
+        boolean hasNew = prefs.contains(MODERN_UI);
+        boolean hasHeader = prefs.contains(LEGACY_MODERN_UI_HEADER);
+        boolean hasChat = prefs.contains(LEGACY_MODERN_UI_CHAT);
+        if (!hasNew && (hasHeader || hasChat)) {
+            boolean merged = mergeModernUi(prefs.getBoolean(LEGACY_MODERN_UI_HEADER, true),
+                prefs.getBoolean(LEGACY_MODERN_UI_CHAT, true));
+            prefs.edit().putBoolean(MODERN_UI, merged).remove(LEGACY_MODERN_UI_HEADER)
+                .remove(LEGACY_MODERN_UI_CHAT).apply();
+            return merged;
+        }
+        return prefs.getBoolean(MODERN_UI, true);
+    }
+
+    /** The merged Modern UI value of the two legacy options: on only when both were on. */
+    static boolean mergeModernUi(boolean header, boolean chat) {
+        return header && chat;
     }
 
     /** Reads an int option; a missing context or a value stored with another type gives {@code fallback}. */

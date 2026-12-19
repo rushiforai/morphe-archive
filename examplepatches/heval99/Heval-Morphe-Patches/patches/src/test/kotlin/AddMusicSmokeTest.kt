@@ -58,7 +58,7 @@ class AddMusicSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "9.8",
+            version = "9.9",
             patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

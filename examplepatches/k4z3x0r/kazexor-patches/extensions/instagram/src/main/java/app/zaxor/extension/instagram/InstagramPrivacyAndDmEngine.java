@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramPrivacyAndDmEngine.java
-// Java / Android API 26+ / Clean-Room Privacy, Stealth, DM Macros, Bookmarks & Anti-Phishing Engine
+// Java / Android API 26+ / Privacy, Stealth, DM Macros, Bookmarks & Anti-Phishing Engine
 
 package app.zaxor.extension.instagram;
 
@@ -29,7 +25,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Clean-room runtime engine backing Instagram Wave 3 Privacy, Stealth & DM Power patches.
+ * runtime engine backing Instagram Wave 3 Privacy, Stealth & DM Power patches.
  */
 public final class InstagramPrivacyAndDmEngine {
 

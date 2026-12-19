@@ -1396,23 +1396,8 @@ internal val ramblerSharedSettingsResourcePatch = resourcePatch(
         // 2. Write crisp Material vector icons for injected preference rows
         writeRamblerPreferenceDrawables(this)
 
-        // 3. Add settings strings (English + Traditional Chinese if present)
-        val stringsByFolder = mapOf(
-            "values" to listOf(
-                "rambler_enhancements_entry_title" to "Rambler Enhancements (abotmaker patches)",
-                "rambler_enhancements_entry_summary" to
-                    "Waveforms, instructions, dictation behavior, voice actions, dictionary, stats, history, and backup",
-                "rambler_enh_pref_hub_title" to "Open Rambler Enhancements",
-                "rambler_enh_pref_github_title" to "Issues & feedback on GitHub",
-                "rambler_enh_pref_github_summary" to
-                    "Report bugs, request features, or browse releases",
-                "rambler_enh_pref_x_title" to "Want to pay?",
-                "rambler_enh_pref_x_summary" to
-                    "Pay me by following on X (@akhileshutup)",
-            ),
-            "values-zh-rTW" to zhHantSettingsStrings(),
-            "values-b+zh+Hant" to zhHantSettingsStrings(),
-        )
+        // 3. Add settings strings from settings-text (English + every bundled translation)
+        val stringsByFolder = loadBundledPatchStrings()
         for ((folder, pairs) in stringsByFolder) {
             val path = "res/$folder/strings.xml"
             if (folder != "values" && !get(path).isFile) continue
@@ -1557,6 +1542,36 @@ private fun writeRamblerPreferenceDrawables(context: ResourcePatchContext) {
         target.parentFile?.mkdirs()
         target.writeText(xml, Charsets.UTF_8)
     }
+}
+
+internal fun loadBundledPatchStrings(): Map<String, List<Pair<String, String>>> {
+    val stream = RamblerResourceStateStore::class.java.classLoader
+        ?.getResourceAsStream("rambler-patch-strings.json")
+    if (stream != null) {
+        val type = object : com.google.gson.reflect.TypeToken<Map<String, Map<String, String>>>() {}.type
+        val parsed: Map<String, Map<String, String>>? = stream.bufferedReader(Charsets.UTF_8).use { reader ->
+            com.google.gson.Gson().fromJson(reader, type)
+        }
+        if (!parsed.isNullOrEmpty()) {
+            return parsed.mapValues { (_, entries) -> entries.map { (k, v) -> k to v } }
+        }
+    }
+    return mapOf(
+        "values" to listOf(
+            "rambler_enhancements_entry_title" to "Rambler Enhancements (abotmaker patches)",
+            "rambler_enhancements_entry_summary" to
+                "Waveforms, instructions, dictation behavior, voice actions, dictionary, stats, history, and backup",
+            "rambler_enh_pref_hub_title" to "Open Rambler Enhancements",
+            "rambler_enh_pref_github_title" to "Issues & feedback on GitHub",
+            "rambler_enh_pref_github_summary" to
+                "Report bugs, request features, or browse releases",
+            "rambler_enh_pref_x_title" to "Want to pay?",
+            "rambler_enh_pref_x_summary" to
+                "Pay me by following on X (@akhileshutup)",
+        ),
+        "values-zh-rTW" to zhHantSettingsStrings(),
+        "values-b+zh+Hant" to zhHantSettingsStrings(),
+    )
 }
 
 private fun zhHantSettingsStrings(): List<Pair<String, String>> = listOf(

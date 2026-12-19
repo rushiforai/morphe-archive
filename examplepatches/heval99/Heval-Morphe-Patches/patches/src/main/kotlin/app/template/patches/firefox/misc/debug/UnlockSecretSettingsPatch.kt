@@ -11,6 +11,10 @@ import app.template.patches.firefox.shared.settingsGetter
 import app.template.patches.firefox.shared.smali
 import app.template.patches.shared.Constants.COMPATIBILITY_FIREFOX
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.isGoto
+import app.template.patches.shared.isIf
+import app.template.patches.shared.isReturn
+import app.template.patches.shared.isSwitch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -48,8 +52,7 @@ val unlockSecretSettingsPatch = bytecodePatch(
         val firstUse = after.indexOfFirst { register in it.registers() }
         if (firstUse >= 0) {
             val straight = after.take(firstUse).none {
-                it.opcode.name.startsWith("IF_") || it.opcode.name.startsWith("GOTO") ||
-                    it.opcode.name.contains("SWITCH") || it.opcode.name.startsWith("RETURN")
+                it.opcode.isIf || it.opcode.isGoto || it.opcode.isSwitch || it.opcode.isReturn
             }
             val use = after[firstUse]
             val overwrites = use.opcode == Opcode.MOVE_RESULT || use.opcode == Opcode.MOVE_RESULT_OBJECT ||

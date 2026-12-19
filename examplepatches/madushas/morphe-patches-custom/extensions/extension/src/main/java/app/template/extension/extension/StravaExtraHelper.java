@@ -13,13 +13,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Injects the "Extra Settings" entry row above Strava's Compose settings list.
+ * Injects the "Morphe Settings" entry row above Strava's Compose settings list.
  *
  * SettingsFragment.onCreateView returns a bare ComposeView; the patch renames
  * that method and swaps in a wrapper that calls the original, then wraps the
  * result in a vertical column: native-styled header row (title + chevron,
  * theme colors, theme ripple) + divider + the original Compose list.
- * Tap → Extra Settings activity.
+ * Tap → the Morphe Settings activity.
  *
  * Idempotent: if the original view is already inside our wrapper (fragment
  * view recreated / re-attached), the existing wrapper is returned unchanged.
@@ -53,7 +53,7 @@ public final class StravaExtraHelper {
         int textColorSecondary = themeColor(ctx, android.R.attr.textColorSecondary, Color.GRAY);
 
         TextView title = new TextView(ctx);
-        title.setText("Extra Settings");
+        title.setText("Morphe Settings");
         title.setTextSize(17);
         title.setTextColor(textColorPrimary);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
@@ -89,7 +89,7 @@ public final class StravaExtraHelper {
             } catch (Throwable t) {
                 android.widget.Toast.makeText(
                                 c,
-                                "Extra Settings failed: " + t.getClass().getSimpleName(),
+                                "Morphe Settings failed: " + t.getClass().getSimpleName(),
                                 android.widget.Toast.LENGTH_LONG)
                         .show();
             }

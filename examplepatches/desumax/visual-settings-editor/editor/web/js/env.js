@@ -17,6 +17,7 @@ const ext = {
   confirmTitle: null, // Morphe's "Do you wish to proceed?" in the app's language (list-changes.js)
   morpheKey: null, editorKey: null, // a setting's key in Morphe's naming and back (renames bridged)
   liveAvail: null, liveActions: null, availLive: null, // which rows Morphe makes available, and its action rows
+  liveWhy: null, // what Morphe says holds each locked row: { row: { setting: the value it needs, or null } } (list-needs.js liveNeeds)
   catRules: null, simRules: null, simSeed: null, simAnswer: null, snapCat: null, // availability rules (app view: simulated)
   morpheAction: null, // runs one of Morphe's action rows in the app (list-dialogs.js)
   drawBehind: null, // draws the screen behind the menu once the page is shown (boot.js)

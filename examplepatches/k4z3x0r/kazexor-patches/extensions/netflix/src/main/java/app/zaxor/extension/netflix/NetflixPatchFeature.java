@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixPatchFeature.java
 package app.zaxor.extension.netflix;
@@ -23,8 +19,8 @@ public enum NetflixPatchFeature {
             false,
             "Vượt bảo vệ chống sửa đổi (Tamper)",
             "Bypass tamper protection",
-            "Nạp libkxguard.so (W^X clean-room KazeXor) lúc khởi động để bản vá chạy ổn định không cần root (giữ nguyên Widevine L1).",
-            "Loads KazeXor's clean-room W^X libkxguard.so at startup so re-signed builds run without root (Widevine L1 preserved)."
+            "Nạp libkxguard.so (W^X KazeXor) lúc khởi động để bản vá chạy ổn định không cần root (giữ nguyên Widevine L1).",
+            "Loads KazeXor's W^X libkxguard.so at startup so re-signed builds run without root (Widevine L1 preserved)."
     ),
     AUTO_SKIP(
             "auto_skip",

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/warp1111/src/main/java/app/zaxor/extension/warp1111/Warp1111SettingsDialog.java
 
@@ -50,7 +46,7 @@ public final class Warp1111SettingsDialog {
                         "Live Cloudflare Edge Trace Studio (RTT ms, POP colo city, WARP/TLS/HTTP) with intact TLS trust",
                         "1-Tap Command Deck: Split-Tunnel, Excluded Apps, DNS Logs, Trusted Wi-Fi, Families & Private DNS",
                         "Accidental VPN Disconnect Guard, Double-Back Exit, Pure Black OLED & 120Hz",
-                        "100% non-root clean-room architecture with Side-by-Side Clone coexistence"
+                        "100% non-root architecture with Side-by-Side Clone coexistence"
                 };
         return new AuroraTokens.BrandSpec(
                 "1.1.1.1 X0R",

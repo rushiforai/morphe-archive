@@ -31,7 +31,6 @@ TESTS_DIR = "patches/src/test/kotlin/app/hushmessenger/patches/controls"
 EXTENSION_DIR = "extensions/messenger/src/main/java/app/hushmessenger/extension"
 EXTENSION_TESTS = "extensions/messenger/src/test/java/app/hushmessenger/extension"
 L10N_DIR = "extensions/messenger/src/main/l10n"
-LOCALES = ("bg", "es", "it", "ru", "th", "tr", "vi", "zh-TW")
 STRING = r'"((?:[^"\\]|\\.)*)"'
 
 
@@ -136,6 +135,14 @@ def settings_rows(tree: Tree) -> list[tuple[str, str, str, str]]:
     start, end = region(text, r"static final String\[\]\[\] CONTROLS = \{", r"^    \};", "SettingsActivity CONTROLS")
     row = re.compile(rf"^\s*\{{{STRING}, {STRING}, {STRING}, {STRING}\}},?$", re.M)
     return [(m.group(1), m.group(2), m.group(3), m.group(4)) for m in row.finditer(text, start, end)]
+
+
+def locales(tree: Tree) -> list[str]:
+    """Every translation table in src/main/l10n, so a language added there gets the new rows too."""
+    found = sorted(p.stem for p in (tree.root / L10N_DIR).glob("*.tsv"))
+    if not found:
+        raise Missing(f"{L10N_DIR} has no .tsv translation tables")
+    return found
 
 
 def kotlin_files(tree: Tree) -> list[str]:
@@ -360,11 +367,13 @@ class {camel}Test {{
         row = f"        {{{java_string(key)}, {java_string(args.title)}, {java_string(description)}, {java_string(args.section)}}},\n"
         text = insert_after(text, row, [rf'^\s*\{{"{re.escape(after)}", '], rel)
         if not args.stable:
-            span = line_at(text, r"^    static final Set<String> EXPERIMENTAL = Set\.of\(.*\);$")
-            if not span:
-                raise Missing(f"{rel}: EXPERIMENTAL isn't a one-line Set.of(...)")
-            line = text[span[0]:span[1]]
-            text = text[:span[0]] + line.replace(");\n", f", {java_string(key)});\n") + text[span[1]:]
+            # One line or wrapped over several, the set ends at the first ");" after it opens.
+            opening = re.search(r"^    static final Set<String> EXPERIMENTAL = Set\.of\(", text, re.M)
+            closing = text.find(");", opening.end()) if opening else -1
+            if closing < 0:
+                raise Missing(f"{rel}: no EXPERIMENTAL = Set.of(...); to add the key to")
+            separator = ", " if text[opening.end():closing].strip() else ""
+            text = text[:closing] + separator + java_string(key) + text[closing:]
         tree.set(rel, text)
 
     def locale(name: str) -> None:
@@ -385,7 +394,9 @@ class {camel}Test {{
             return
         line = text[span[0]:span[1]].replace(f'"{after}"', f'"{after}", "{key}"', 1)
         text = text[:span[0]] + line + text[span[1]:]
-        count = re.compile(r'assertEquals\("(\d+)",\s*\(\(TextView\) heading\.getChildAt\(1\)\)')
+        # The heading shows the section's total, or "<on>/<total>" since the headings count the switches that are on.
+        # A new control starts off, so only the total moves.
+        count = re.compile(r'assertEquals\("(?:\d+/)?(\d+)",\s*\(\(TextView\) heading\.getChildAt\(1\)\)')
         found = count.search(text, span[0])
         if not found:
             raise Missing(f"{rel}: the {args.section} key list has no heading count after it")
@@ -417,8 +428,9 @@ class {camel}Test {{
                 f"    static List<Method> {lower}(List<ClassDef> classes) {{\n        return new ArrayList<>();\n    }}\n")
         tree.set(family, text[:closing].rstrip("\n") + "\n" + stub + text[closing:])
 
+    languages = locales(tree)
     for action in (control_file, test_file, controls_patch, patch_declaration, control_hooks, synthetic_profile,
-                   discovery_test, totals, settings, settings_activity, *(lambda n=n: locale(n) for n in LOCALES),
+                   discovery_test, totals, settings, settings_activity, *(lambda n=n: locale(n) for n in languages),
                    manifest, navigation_test, compat):
         step(action)
     if problems:
@@ -432,7 +444,7 @@ class {camel}Test {{
         f"{lower}Fixture in {TESTS_DIR}/{camel}Test.kt with the stock method's shape, then the tests that refuse a changed shape",
         f"java scripts/CompatReport.java --record-control {key} fixtures/{target} to write the hook ids into the records and ControlProfiles.kt,"
         f" then raise ExpectedTotals.HOOKS_{target} by the hooks it found per build",
-        f"the {len(LOCALES)} translations left empty in {L10N_DIR}/{{{','.join(LOCALES)}}}.tsv",
+        f"the {len(languages)} translations left empty in {L10N_DIR}/{{{','.join(languages)}}}.tsv",
         "a CHANGELOG bullet under ## Unreleased, then :patches:generatePatchCatalog in the same commit",
     ]
 

@@ -46,6 +46,7 @@ import app.morphe.extension.assistant.AssistantCatalog.SettingEntry;
 import app.morphe.extension.assistant.AssistantKeywords.BuiltInMatch;
 import app.morphe.extension.assistant.AssistantKeywords.KeywordCandidate;
 import app.morphe.extension.assistant.AssistantKeywords.MatchResult;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.shared.settings.Setting;
@@ -104,11 +105,8 @@ final class AssistantSearch implements SearchAssistant {
      * If a setting changed since the entries were loaded, so their values and summaries are old.
      */
     private boolean entriesStale = true;
-    /**
-     * Search model documents of the entries, or null if not built since the entries were loaded.
-     */
-    @Nullable
-    private List<AssistantLocalModel.SearchDocument> documents;
+    private boolean catalogLoading;
+    private List<AssistantLocalModel.SearchDocument> documents = List.of();
     private static final long NO_REQUEST = Long.MIN_VALUE;
     private volatile long activeRequest = NO_REQUEST;
     @Nullable
@@ -128,6 +126,8 @@ final class AssistantSearch implements SearchAssistant {
 
     private final SharedPreferences.OnSharedPreferenceChangeListener enabledListener =
             (prefs, key) -> {
+                if (BaseSettings.SETTINGS_SEARCH_ENTRIES.key.equals(key)) return;
+
                 entriesStale = true;
                 if (SettingsAssistant.TYPE_KEY.equals(key)) {
                     SettingsAssistant.onTypeChanged(this);
@@ -172,24 +172,75 @@ final class AssistantSearch implements SearchAssistant {
 
     // region Models
 
-    /**
-     * Reads the settings from the settings search. Reading the preferences must be done on the
-     * main thread and takes a while, so it is done only once and after settings change.
-     */
-    private void loadEntries() {
-        documents = null;
-        entries = AssistantCatalog.loadEntries(host);
-        builtIns = host.getBuiltInSettings();
-        entriesStale = entries.isEmpty() && builtIns.isEmpty();
+    private boolean ensureCatalogLoaded() {
+        if (catalogLoading) return false;
+        if (!entriesStale) return true;
+
+        Activity activity = host.getActivity();
+        if (activity == null) return false;
+
+        catalogLoading = true;
+        // Let the search field draw before copying live preferences on the UI thread.
+        activity.getWindow().getDecorView().postOnAnimation(() -> Utils.runOnMainThread(this::loadCatalog));
+        return false;
     }
 
-    /** Reuses the current catalog documents until a setting changes. */
-    private List<AssistantLocalModel.SearchDocument> buildDocuments() {
-        if (entriesStale) {
-            loadEntries();
-        } else if (documents != null) {
-            return documents;
+    private void loadCatalog() {
+        if (!isActive()) {
+            catalogLoading = false;
+            return;
         }
+
+        List<SettingEntry> snapshot = AssistantCatalog.snapshotEntries(host);
+        boolean withDocuments = SettingsAssistant.usesLocalModel() && AssistantLocalModel.hasInstalledModelSetting();
+        entriesStale = false;
+
+        SEARCH_EXECUTOR.execute(() -> {
+            try {
+                AssistantCatalog.resolveResourceText(snapshot);
+                List<BuiltInSetting> stockSettings = host.getBuiltInSettings();
+                List<AssistantLocalModel.SearchDocument> searchDocuments =
+                        withDocuments ? buildDocuments(snapshot, stockSettings) : List.of();
+                Utils.runOnMainThread(() -> onCatalogLoaded(snapshot, stockSettings, searchDocuments));
+            } catch (Exception ex) {
+                Logger.printException(() -> "Could not build the settings assistant catalog", ex);
+                Utils.runOnMainThread(this::onCatalogLoadFailed);
+            }
+        });
+    }
+
+    private void onCatalogLoaded(List<SettingEntry> snapshot, List<BuiltInSetting> stockSettings,
+                                 List<AssistantLocalModel.SearchDocument> searchDocuments) {
+        catalogLoading = false;
+        if (!entriesStale) {
+            entries = snapshot;
+            builtIns = stockSettings;
+            documents = searchDocuments;
+        }
+        if (!isActive()) return;
+
+        if (queryWaitingForModel != null) {
+            resumeSubmittedQuery();
+        } else {
+            prepareLocalSearch();
+            refreshGuide();
+        }
+    }
+
+    private void onCatalogLoadFailed() {
+        catalogLoading = false;
+        entriesStale = true;
+        if (!isActive()) return;
+
+        if (queryWaitingForModel != null) {
+            queryWaitingForModel = null;
+            showOffTopic(activeRequest);
+        }
+        refreshGuide();
+    }
+
+    private static List<AssistantLocalModel.SearchDocument> buildDocuments(List<SettingEntry> entries,
+                                                                          List<BuiltInSetting> builtIns) {
         List<AssistantLocalModel.SearchDocument> built =
                 new ArrayList<>(entries.size() + builtIns.size());
         for (SettingEntry entry : entries) {
@@ -204,8 +255,7 @@ final class AssistantSearch implements SearchAssistant {
                                 builtIn.title, builtIn.path, AssistantKeywords.buildBuiltInSearchText(builtIn))));
             }
         }
-        documents = Collections.unmodifiableList(built);
-        return documents;
+        return Collections.unmodifiableList(built);
     }
 
     private void prepareModels() {
@@ -214,7 +264,6 @@ final class AssistantSearch implements SearchAssistant {
             return;
         }
         modelsPrepared = true;
-        AssistantCatalog.loadAiHintIdsInBackground(host, SEARCH_EXECUTOR);
         if (!SettingsAssistant.allowsGeminiNano()) {
             prepareLocalSearch();
             return;
@@ -232,6 +281,7 @@ final class AssistantSearch implements SearchAssistant {
         cancelSearch();
         modelsPrepared = false;
         indexedDocuments = null;
+        entriesStale = true;
         if (isSearchActive()) {
             prepareModels();
         }
@@ -242,16 +292,17 @@ final class AssistantSearch implements SearchAssistant {
         Activity activity = host.getActivity();
         if (!isActive() || activity == null || !SettingsAssistant.usesLocalModel()
                 || AssistantLocalModel.isUnsupported() || AssistantLocalModel.isSearchFailed()
-                || !AssistantLocalModel.isModelInstalled(activity)) {
+                || !AssistantLocalModel.hasInstalledModelSetting()) {
             return;
         }
-        List<AssistantLocalModel.SearchDocument> current = buildDocuments();
-        if (current.equals(indexedDocuments)
+        if (!ensureCatalogLoaded() || documents.isEmpty()) return;
+
+        if (documents.equals(indexedDocuments)
                 && (AssistantLocalModel.isSearchReady() || AssistantLocalModel.isSearchPreparing())) {
             return;
         }
-        indexedDocuments = current;
-        AssistantLocalModel.prepareSearch(activity, current, new AssistantLocalModel.PrepareListener() {
+        indexedDocuments = documents;
+        AssistantLocalModel.prepareSearch(activity, documents, new AssistantLocalModel.PrepareListener() {
             @Override
             public void onProgress(int percent) {
                 SettingsAssistant.PREPARE_LISTENER.onProgress(percent);
@@ -382,7 +433,7 @@ final class AssistantSearch implements SearchAssistant {
             status.buttonAction = SettingsAssistant::cancelDownload;
             status.busy = true;
         } else if (!AssistantLocalModel.isDeleting()) {
-            if (!AssistantLocalModel.isModelInstalled(activity)) {
+            if (!AssistantLocalModel.hasInstalledModelSetting()) {
                 String error = SettingsAssistant.getDownloadError();
                 status.text = error != null
                         ? error
@@ -395,7 +446,7 @@ final class AssistantSearch implements SearchAssistant {
             } else if (AssistantLocalModel.getSearchPreparePercent() >= 0) {
                 status.text = indexProgress(AssistantLocalModel.getSearchPreparePercent());
                 status.busy = true;
-            } else if (AssistantLocalModel.isSearchPreparing()) {
+            } else if (catalogLoading || AssistantLocalModel.isSearchPreparing()) {
                 status.text = str("morphe_settings_assistant_model_loading");
             }
         }
@@ -521,8 +572,9 @@ final class AssistantSearch implements SearchAssistant {
         if (!isCurrent(reqId)) {
             return;
         }
-        if (entriesStale) {
-            loadEntries();
+        if (!ensureCatalogLoaded()) {
+            waitForModel(query, reqId);
+            return;
         }
         if (entries.isEmpty() && builtIns.isEmpty()) {
             return;

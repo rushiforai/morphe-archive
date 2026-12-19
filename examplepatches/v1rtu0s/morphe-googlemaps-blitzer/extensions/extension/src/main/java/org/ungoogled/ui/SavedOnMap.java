@@ -223,6 +223,9 @@ public final class SavedOnMap {
             if (changed) {
                 refresh();
             }
+            if ((changed || !wanted) && Shapes.mobileSpeedCamerasPatched() && MobileCameraOverlay.anyTrapFeatureActive()) {
+                MobileCameraOverlay.requestTransitUiSync();
+            }
             return true;
         } catch (Throwable t) {
             android.util.Log.w("UA", "saved places on the map", t);
@@ -327,7 +330,7 @@ public final class SavedOnMap {
 
     /** Ensures live nav/preview generators are refreshed if they currently hold zero synthetic items. */
     static void refreshIfEmptyInNav() {
-        if (!shouldForceKeepShownNow()) return;
+        if (!shouldForceKeepShownNow() || Steer.isPublicTransportSuppressed()) return;
         List<Object> live = liveGenerators();
         for (int i = 0; i < live.size(); i++) {
             if (isOursEmpty(live.get(i))) {

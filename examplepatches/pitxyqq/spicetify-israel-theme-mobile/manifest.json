@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Israel Mobile · Flag Blue",
+    "description": "Animated in Spicetify Motion for Android: github.com/pitxyqq/spicetify-motion. A glowing Star of David and the flag's two stripes behind every page, in deep navy and flag blue. Or add the Israel Cinema patch for the turning star and bass-synced effects.",
+    "preview": "themes/blue/preview.jpg",
+    "usercss": "themes/blue/user.css",
+    "schemes": "themes/blue/color.ini",
+    "readme": "README.md",
+    "authors": [{ "name": "pitxyqq", "url": "https://github.com/pitxyqq" }],
+    "tags": ["android", "mobile", "dark", "blue", "israel", "cinematic", "animated"]
+  },
+  {
+    "name": "Israel Mobile · Jerusalem Gold",
+    "description": "Animated in Spicetify Motion for Android: github.com/pitxyqq/spicetify-motion. A glowing Star of David and two light stripes behind every page, in black and Jerusalem gold. Or add the Israel Cinema patch for the turning star and bass-synced effects.",
+    "preview": "themes/gold/preview.jpg",
+    "usercss": "themes/gold/user.css",
+    "schemes": "themes/gold/color.ini",
+    "readme": "README.md",
+    "authors": [{ "name": "pitxyqq", "url": "https://github.com/pitxyqq" }],
+    "tags": ["android", "mobile", "dark", "gold", "israel", "cinematic", "animated"]
+  },
+  {
+    "name": "Israel Mobile · Desert Ivory",
+    "description": "Animated in Spicetify Motion for Android: github.com/pitxyqq/spicetify-motion. A glowing Star of David and two light stripes behind every page, in charcoal and desert ivory. Or add the Israel Cinema patch for the turning star and bass-synced effects.",
+    "preview": "themes/ivory/preview.jpg",
+    "usercss": "themes/ivory/user.css",
+    "schemes": "themes/ivory/color.ini",
+    "readme": "README.md",
+    "authors": [{ "name": "pitxyqq", "url": "https://github.com/pitxyqq" }],
+    "tags": ["android", "mobile", "dark", "ivory", "israel", "cinematic", "animated"]
+  }
+]

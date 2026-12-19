@@ -39,6 +39,7 @@ function shortNeed(k) {
       return keys.some(x => sectionOf(x) === section) ? `Needs one of the marked settings ${on}` : `Needs ${fewNames(keys)} ${on}`; }
     if (!ls.length && nl.length === 1 && nl[0]) return keys.some(x => sectionOf(x) === section) ? `Needs one of the marked settings other than “${nl[0]}”` : `Needs ${fewNames(keys)} other than “${nl[0]}”`;
   }
+  { const ln = liveNeeds(k); if (!keys.length && ln.length === 1 && typeof ln[0][1] === "boolean") return `Needs “${shownTitle(ln[0][0])}” ${stateWord(ln[0][0], ln[0][1])}`; }
   // the setting to change, named, never "Parent setting must be enabled" (the lock with no named setting)
   const b = blockerOf(k); if (b) return `Needs a change in “${shownTitle(b)}”`;
   return "Not available with the current settings";
@@ -54,9 +55,18 @@ function needText(k) {
   const er = editorRuleUnmet(k); if (er) return er.need;
   const un = unmetClauses(k).map(clauseText).filter(Boolean);
   if (un.length) return "Needs " + un.join(" and ");
+  const ln = liveNeeds(k), say = ([x, want]) => `“${esc(shownTitle(x))}”${typeof want === "boolean" ? ` set to ${stateWord(x, want)}` : ""}${whereOf(x)}`;
+  if (ln.length) { const sure = ln.filter(n => typeof n[1] === "boolean"), open = ln.filter(n => typeof n[1] !== "boolean");
+    return "Needs " + [...sure.map(say), ...(open.length ? ["a change in " + open.map(say).join(" or ")] : [])].join(" and "); }
   const ap = (PREF[k].availabilityParents || []).filter(x => PREF[x]);
   return ap.length ? `Not available with the current ${ap.map(x => `“${esc(shownTitle(x))}”`).join(", ")}` : "Not available here";
 }
+// What Morphe itself says holds k locked now, in the app (LiveSettings.blockedBy, sent with every availability answer):
+// the settings of the parts of its rule that are not met, each with the value it needs, or null where only Morphe's
+// code knows. It names the lock of a setting the catalogue doesn't know or reads differently on this build (Dec 18,
+// Glass player controls background, new in Morphe: "Not available with the current settings", a toast "Not available
+// here" and no way to Hide player controls background, which locked it). The catalogue's own rule is named first.
+const liveNeeds = k => Object.entries((ext.liveWhy || {})[k] || {}).map(([x, want]) => [ext.editorKey(x), want]).filter(([x]) => PREF[x] && x !== k);
 // an editor rule (core.js SHOWS_NOTHING_UNLESS) that keeps k locked now: its own words and the setting to change
 const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, ruleVal) ? r : null; };
 // A Morphe availability rule split at its top-level "and"s, keeping the parts that are not met now
@@ -106,7 +116,10 @@ function blockerOf(k) {
   if (!classicParentsOk(k)) return (p.parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || p.parents[0]).key;
   const er = editorRuleUnmet(k); if (er && PREF[er.lead]) return er.lead;
   const un = unmetClauses(k), first = un.length ? [...un[0].matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]) : [];
-  const cands = [...new Set([...first, ...availKeys(k)])].filter(x => PREF[x] && inVersion(x));
+  // (where the catalogue's rule has nothing unmet, Morphe's own answer leads: a switch that is off first, which is
+  // the one to change whether its rule wants all or any of several)
+  const live = first.length ? [] : liveNeeds(k).map(n => n[0]).sort((a, b) => !!state[a] - !!state[b]);
+  const cands = [...new Set(live.length ? live : [...first, ...availKeys(k)])].filter(x => PREF[x] && inVersion(x));
   // the setting Morphe's own description names first ("Requires the glass navigation bar": Glass
   // miniplayer took him to Miniplayer type), then one on this screen (e.g. a DeArrow title place) over one on
   // another screen
@@ -117,7 +130,7 @@ function blockerOf(k) {
 const NEEDS_SAID = /\b(?:requires?|needs?|only (?:works|available) (?:with|when)|depends on)\b[^.\n]*/gi;
 const plainT = t => String(t || "").toLowerCase().replace(/['"‘’“”]/g, "").replace(/^enable\s+/, "").trim();
 const namedIn = (k, x) => { const t = plainT(PREF[x]?.title), said = plainT((String(PREF[k].summary || "").match(NEEDS_SAID) || []).join(" ")); return t.length > 3 && said.includes(t); };
-const availKeys = k => [...new Set([...(PREF[k].availabilityParents || []), ...[...String(PREF[k].availability || "").matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1])])].filter(x => x !== k);
+const availKeys = k => [...new Set([...(PREF[k].availabilityParents || []), ...[...String(PREF[k].availability || "").matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]), ...liveNeeds(k).map(n => n[0])])].filter(x => x !== k);
 const dependsOn = (k, parent) => PREF[k].parents.some(x => x.key === parent) || availKeys(k).includes(parent);
 // The setting on another screen that k was unlocked through (via the popup): k then offers "More" to reach it again.
 const borrowedParent = k => [...PREF[k].parents.map(x => x.key), ...availKeys(k)].find(x => borrowed[section] && borrowed[section].has(x) && sectionOf(x) !== section);
@@ -125,7 +138,7 @@ const borrowedParent = k => [...PREF[k].parents.map(x => x.key), ...availKeys(k)
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { shortNeed, partLine, needText, editorRuleUnmet, unmetClauses, blockerOf, availKeys, dependsOn,
   borrowedParent };
-expose({ shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
+expose({ shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText, liveNeeds: () => liveNeeds,
   editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, ruleText: () => ruleText,
   unmetClauses: () => unmetClauses, notVals: () => notVals, clauseText: () => clauseText, blockerOf: () => blockerOf,
   NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,

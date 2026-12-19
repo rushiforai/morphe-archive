@@ -1,0 +1,30 @@
+# Build tools and generated artifacts
+.gradle/
+.kotlin/
+**/build/
+.cache/
+node_modules/
+*.log
+
+# Local app archives, outputs and signing material
+.local/
+original/
+output/
+morphe-signing.key
+*.apk
+*.xapk
+*.apkm
+*.apks
+*.mpp
+*.jks
+*.keystore
+
+# Machine-specific settings and scratch files
+local.properties
+gradle.local.properties
+.idea/
+*.iml
+.work/
+.agents/
+.codex/
+.aws/

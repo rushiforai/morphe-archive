@@ -1,0 +1,3 @@
+hevalcontrols-registry:1
+demo.bar	Floating bar	A floating glass bar.	Tabs	0	1	0	
+demo.bar_page	Navigation bar	Glass, labels and size.	Tabs	0	0	0	demo.bar	page	sliders			app.example.glass.NavigationBarPage

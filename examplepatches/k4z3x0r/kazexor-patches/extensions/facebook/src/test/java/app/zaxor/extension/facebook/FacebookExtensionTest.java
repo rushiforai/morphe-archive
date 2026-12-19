@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.facebook;
 
@@ -57,6 +53,14 @@ public class FacebookExtensionTest {
                 FacebookHooks.filterTigonUrl("https://graph.facebook.com/graphql?doc=story_seen_mutation"));
         assertEquals("https://graph.facebook.com/live_video/stream",
                 FacebookHooks.filterTigonUrl("https://graph.facebook.com/live_video/stream"));
+
+        // Issue #322: clicking a searched profile fires register_recent_search; must not be blocked
+        FacebookSettings.markApplied(FacebookPatchFeature.SEARCH_SUGGEST_CLEANER.id);
+        FacebookSettings.setFeatureEnabled(FacebookPatchFeature.SEARCH_SUGGEST_CLEANER, true);
+        String regUrl = "https://graph.facebook.com/graphql?doc=register_recent_search";
+        assertEquals(regUrl, FacebookHooks.filterTigonUrl(regUrl));
+        assertEquals("https://127.0.0.1:9/x0r-blocked",
+                FacebookHooks.filterTigonUrl("https://graph.facebook.com/graphql?doc=recent_searches_query"));
     }
 
     @Test

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-07.
  * Modified by lavinhoque33, 2026-11-09.
  */
@@ -93,11 +94,11 @@ final class OfflineResponseTrim {
      *   <li>the streaming data holds the two adaptive formats of the copy without urls (the replay puts its own local
      *   tokens there), with their init and index ranges, lengths and mime strings exactly, which is what the player
      *   reads the files by, and no SABR, HLS or DASH url. There is no muxed format: the app hands a response that has
-     *   one to its framework player when the ExoPlayer engine declines it (see {@link #forExoPlayer}), and that
+     *   one to its framework player when the ExoPlayer engine declines it, and that
      *   player cannot play what the replay serves;
      *   <li>the details are those of a music video ({@link #asMusicVideo});
      *   <li>the playability status keeps its fields and says OK;
-     *   <li>the player configuration keeps its fields and gets the ExoPlayer flags ({@link #forExoPlayer}).
+     *   <li>the player configuration enables ExoPlayer and leaves both tracks eligible for selection.
      * </ul>
      */
     static byte[] fromVideoDownload(PlayerResponse response, VideoCopyLogic.Selection selection) {
@@ -108,23 +109,8 @@ final class OfflineResponseTrim {
                         .setExpiresInSeconds(DEFAULT_EXPIRES_SECONDS)
                         .addAdaptiveFormats(withoutUrl(selection.video()))
                         .addAdaptiveFormats(withoutUrl(selection.audio())))
-                .setPlayerConfig(forExoPlayer(response.getPlayerConfig()))
+                .setPlayerConfig(StreamSwapLogic.forVideoPair(response.getPlayerConfig()))
                 .build().toByteArray();
-    }
-
-    /**
-     * What the app's player selection reads of a response before it lets the ExoPlayer engine play it. Music
-     * 9.40.51 asks the engines in turn: {@code Lyvb.S} (ExoPlayer) answers false at once without
-     * {@code playerConfig.exoPlayerConfig.useExoPlayer} (the app's own responses carry it, a response fetched by
-     * another client does not), and then its framework player ({@code Lyqw.S}) takes any response that has a
-     * muxed format. {@code audioConfig.exoAudioGate} (read by {@code Lwdx.aR}) opens the itag check of the
-     * ExoPlayer engine for a video format as well. The fetched configuration is kept with the two flags set.
-     */
-    static PlayerConfig forExoPlayer(PlayerConfig fetched) {
-        return fetched.toBuilder()
-                .setAudioConfig(fetched.getAudioConfig().toBuilder().setExoAudioGate(true))
-                .setExoPlayerConfig(fetched.getExoPlayerConfig().toBuilder().setUseExoPlayer(true))
-                .build();
     }
 
     /**
@@ -139,8 +125,8 @@ final class OfflineResponseTrim {
     /**
      * What the Song/Video pill and the player selection read of a stored response, for the log: the music video
      * type, the live flag, the muxed and adaptive format counts, the formats with a video mime (the pill is
-     * offered only for a type that is not an audio track and a response with at least one) and the two flags of
-     * {@link #forExoPlayer}.
+     * offered only for a type that is not an audio track and a response with at least one), and the native
+     * player configuration that controls format selection.
      */
     static String gateFacts(byte[] response) {
         try {

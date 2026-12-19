@@ -22,12 +22,14 @@ internal object TruecallerControlsCategory {
     const val CALL_SCREEN = "Call screen"
     const val PROFILE_MENU = "Profile menu"
     const val PRIVACY = "Privacy"
+    const val SIGN_IN = "Sign-in"
 }
 
 /**
- * The in-app entry point: a "Patch settings" row after "Help" on Truecaller's main Settings screen,
- * styled like the stock rows (HevalControlsEntry in extensions/truecaller). It is part of the "Patch
- * settings" patch, so the screen can always be reached.
+ * The in-app entry points: a "Patch settings" row after "Help" on Truecaller's main Settings screen,
+ * styled like the stock rows, and a long press on the search bar's profile picture (#264)
+ * (HevalControlsEntry in extensions/truecaller). They are part of the "Patch settings" patch, so the
+ * screen can always be reached.
  */
 private val truecallerControlsEntryPatch = bytecodePatch(
     description = "Adds a \"Patch settings\" row to Truecaller's Settings screen.",
@@ -55,6 +57,21 @@ private val truecallerControlsEntryPatch = bytecodePatch(
         onViewCreated.addInstructionsChecked(
             superCall + 1,
             "invoke-static/range {p1 .. p1}, $TRUECALLER_CONTROLS_ENTRY->addRow(Landroid/view/View;)V",
+        )
+
+        // #264: a long press on the profile picture in the search bar opens Patch settings too (a
+        // tap stays stock). Right after SearchBarView.onAttachedToWindow calls super: the bar is
+        // inflated, and the stock code only sets click listeners on the picture. p0 is the bar.
+        val attached = SearchBarViewAttachedFingerprint.method
+        val superAttach = attached.instructions.withIndex().filter { (_, instruction) ->
+            val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_SUPER && call?.name == "onAttachedToWindow" && call.parameterTypes.isEmpty()
+        }.singleOrNull()?.index
+            ?: throw PatchException("SearchBarView.onAttachedToWindow does not call super.onAttachedToWindow once")
+        attached.requireNoBranchTargetAt(superAttach + 1, "profile picture shortcut")
+        attached.addInstructionsChecked(
+            superAttach + 1,
+            "invoke-static/range {p0 .. p0}, $TRUECALLER_CONTROLS_ENTRY->addAvatarShortcut(Landroid/view/View;)V",
         )
     }
 }

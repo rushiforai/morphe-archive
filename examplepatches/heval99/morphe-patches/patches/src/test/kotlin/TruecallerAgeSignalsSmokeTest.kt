@@ -131,7 +131,7 @@ class TruecallerAgeSignalsSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = AGE_PKG,
-            version = "26.48.7",
+            version = "26.49.9",
             patchNames = setOf("Spoof signature"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

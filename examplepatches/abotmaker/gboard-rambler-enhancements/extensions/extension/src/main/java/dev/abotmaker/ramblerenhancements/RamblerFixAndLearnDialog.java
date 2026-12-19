@@ -143,8 +143,8 @@ final class RamblerFixAndLearnDialog {
 
         TextView subtitle = new TextView(activity);
         subtitle.setText(tokens.isEmpty()
-                ? "Enter the misheard text and its correction."
-                : "Tap a misheard word (tap adjacent words to select a phrase):");
+                ? RamblerText.get(activity, R.string.rambler_fix_subtitle_empty)
+                : RamblerText.get(activity, R.string.rambler_fix_subtitle_chips));
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subtitle.setTextColor(pal.secondary);
         root.addView(subtitle, matchWrap());
@@ -245,24 +245,24 @@ final class RamblerFixAndLearnDialog {
             root.addView(chipScroll, chipBoxParams);
         }
 
-        TextView findLabel = makeLabel(activity, "Misheard / Find", pal);
+        TextView findLabel = makeLabel(activity, RamblerText.get(activity, R.string.rambler_fix_find_label), pal);
         LinearLayout.LayoutParams findLblParams = matchWrap();
         findLblParams.topMargin = dp(activity, 6);
         root.addView(findLabel, findLblParams);
 
-        findInput.setHint("Tap a word chip above or type here");
+        findInput.setHint(RamblerText.get(activity, R.string.rambler_fix_find_hint));
         findInput.setSingleLine(true);
         findInput.setTextColor(pal.primary);
         findInput.setHintTextColor(pal.secondary);
         findInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         root.addView(findInput, matchWrap());
 
-        TextView repLabel = makeLabel(activity, "Correct word / Replace with", pal);
+        TextView repLabel = makeLabel(activity, RamblerText.get(activity, R.string.rambler_fix_replace_label), pal);
         LinearLayout.LayoutParams repLblParams = matchWrap();
         repLblParams.topMargin = dp(activity, 10);
         root.addView(repLabel, repLblParams);
 
-        replaceInput.setHint("e.g. Morphe, std_allocations");
+        replaceInput.setHint(RamblerText.get(activity, R.string.rambler_fix_replace_hint));
         replaceInput.setSingleLine(true);
         replaceInput.setTextColor(pal.primary);
         replaceInput.setHintTextColor(pal.secondary);
@@ -271,7 +271,7 @@ final class RamblerFixAndLearnDialog {
 
         final boolean[] scopeToThisApp = {false};
         if (hasAppScope) {
-            TextView scopeLabel = makeLabel(activity, "Replace rule scope", pal);
+            TextView scopeLabel = makeLabel(activity, RamblerText.get(activity, R.string.rambler_fix_scope_label), pal);
             LinearLayout.LayoutParams scopeLblParams = matchWrap();
             scopeLblParams.topMargin = dp(activity, 10);
             root.addView(scopeLabel, scopeLblParams);
@@ -280,8 +280,8 @@ final class RamblerFixAndLearnDialog {
             scopeRow.setOrientation(LinearLayout.HORIZONTAL);
             TextView allAppsChip = new TextView(activity);
             TextView thisAppChip = new TextView(activity);
-            allAppsChip.setText("All apps");
-            thisAppChip.setText("Only in " + displayApp);
+            allAppsChip.setText(RamblerText.get(activity, R.string.rambler_common_all_apps));
+            thisAppChip.setText(RamblerText.format(activity, R.string.rambler_fix_scope_only_in, displayApp));
             allAppsChip.setGravity(Gravity.CENTER);
             thisAppChip.setGravity(Gravity.CENTER);
             allAppsChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -326,11 +326,11 @@ final class RamblerFixAndLearnDialog {
             String find = textOf(findInput);
             String replace = textOf(replaceInput);
             if (replace.isEmpty()) {
-                Toast.makeText(activity, "Enter the correct word first.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, RamblerText.get(activity, R.string.rambler_fix_err_enter_correct), Toast.LENGTH_SHORT).show();
                 return;
             }
             if (find.isEmpty()) {
-                Toast.makeText(activity, "Tap or enter the misheard word to replace.", Toast.LENGTH_SHORT)
+                Toast.makeText(activity, RamblerText.get(activity, R.string.rambler_fix_err_enter_misheard), Toast.LENGTH_SHORT)
                         .show();
                 return;
             }
@@ -338,12 +338,10 @@ final class RamblerFixAndLearnDialog {
             upsertLearnedReplaceRule(activity, find, replace, scopePkg);
             addWordToDictionaryAsync(activity, mainHandler, replace, dictOk -> {
                 String msg = dictOk
-                        ? String.format(Locale.US,
-                                "Added \"%s\" to dictionary & saved \"%s\" → \"%s\".",
-                                replace, find, replace)
-                        : String.format(Locale.US,
-                                "Saved rule \"%s\" → \"%s\" (dictate once to initialize dictionary).",
-                                find, replace);
+                        ? RamblerText.format(
+                                activity, R.string.rambler_fix_toast_both_saved, replace, find, replace)
+                        : RamblerText.format(
+                                activity, R.string.rambler_fix_toast_rule_dict_pending, find, replace);
                 Toast.makeText(activity, msg, Toast.LENGTH_LONG).show();
                 if (onSaved != null) {
                     onSaved.run();
@@ -360,7 +358,7 @@ final class RamblerFixAndLearnDialog {
                 word = textOf(findInput);
             }
             if (word.isEmpty()) {
-                Toast.makeText(activity, "Tap a word chip or type a word to add.", Toast.LENGTH_SHORT)
+                Toast.makeText(activity, RamblerText.get(activity, R.string.rambler_fix_err_tap_word), Toast.LENGTH_SHORT)
                         .show();
                 return;
             }
@@ -369,8 +367,8 @@ final class RamblerFixAndLearnDialog {
                 Toast.makeText(
                         activity,
                         dictOk
-                                ? "Added \"" + targetWord + "\" to Rambler voice dictionary."
-                                : "Rambler dictionary isn't ready yet. Dictate once and try again.",
+                                ? RamblerText.format(activity, R.string.rambler_fix_toast_dict_added, targetWord)
+                                : RamblerText.get(activity, R.string.rambler_fix_toast_dict_not_ready),
                         Toast.LENGTH_SHORT).show();
                 if (onSaved != null) {
                     onSaved.run();
@@ -385,16 +383,18 @@ final class RamblerFixAndLearnDialog {
             String find = textOf(findInput);
             String replace = textOf(replaceInput);
             if (find.isEmpty()) {
-                Toast.makeText(activity, "Tap or enter the misheard text to find.", Toast.LENGTH_SHORT)
+                Toast.makeText(activity, RamblerText.get(activity, R.string.rambler_fix_err_enter_find), Toast.LENGTH_SHORT)
                         .show();
                 return;
             }
             String scopePkg = scopeToThisApp[0] ? entry.packageName : "";
             upsertLearnedReplaceRule(activity, find, replace, scopePkg);
-            String label = replace.isEmpty() ? "(delete)" : ("\"" + replace + "\"");
+            String label = replace.isEmpty()
+                    ? RamblerText.get(activity, R.string.rambler_fix_label_delete)
+                    : ("\"" + replace + "\"");
             Toast.makeText(
                     activity,
-                    "Saved Find & Replace: \"" + find + "\" → " + label,
+                    RamblerText.format(activity, R.string.rambler_fix_toast_replace_saved, find, label),
                     Toast.LENGTH_SHORT).show();
             if (onSaved != null) {
                 onSaved.run();
@@ -412,7 +412,7 @@ final class RamblerFixAndLearnDialog {
 
         if (dictionaryAvailable) {
             TextView bothBtn = actionButton(
-                    activity, pal, "Fix & Learn (Dictionary + Replace)", true, runFixAndLearn);
+                    activity, pal, RamblerText.get(activity, R.string.rambler_fix_btn_both), true, runFixAndLearn);
             actionsBox.addView(bothBtn, matchWrap());
 
             LinearLayout secRow = new LinearLayout(activity);
@@ -428,23 +428,23 @@ final class RamblerFixAndLearnDialog {
             rightBtnP.leftMargin = dp(activity, 4);
 
             secRow.addView(
-                    actionButton(activity, pal, "Dictionary only", false, runDictionaryOnly),
+                    actionButton(activity, pal, RamblerText.get(activity, R.string.rambler_fix_btn_dict_only), false, runDictionaryOnly),
                     leftBtnP);
             secRow.addView(
-                    actionButton(activity, pal, "Replace only", false, runReplaceOnly),
+                    actionButton(activity, pal, RamblerText.get(activity, R.string.rambler_fix_btn_replace_only), false, runReplaceOnly),
                     rightBtnP);
             actionsBox.addView(secRow, secRowParams);
         } else {
             actionsBox.addView(
-                    actionButton(activity, pal, "Save Find & Replace rule", true, runReplaceOnly),
+                    actionButton(activity, pal, RamblerText.get(activity, R.string.rambler_fix_btn_save_replace), true, runReplaceOnly),
                     matchWrap());
         }
         root.addView(actionsBox, actionsParams);
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Fix & learn")
+                .setTitle(RamblerText.get(activity, R.string.rambler_fix_dialog_title))
                 .setView(scroll)
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
                 .create();
         dialogRef[0] = dialog;
         dialog.show();

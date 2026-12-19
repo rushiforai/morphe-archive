@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -78,18 +79,42 @@ final class NotificationRules {
             label(form, tr("You will choose the account in the transaction form.", "Konto wybierzesz w formularzu transakcji."));
         }
 
-        Button payee = new Button(activity);
+        Button payee = PlusUi.style(new Button(activity), false);
+        EditText pattern = new EditText(activity);
+        final TextView[] next = new TextView[1];
+        PayeeRules.Rule current = entry == null ? null : PayeeRules.find(entry.name, RuleDialog.load(activity));
         if (entry != null) {
             label(form, tr("Name in the notification: ", "Nazwa z powiadomienia: ") + entry.name);
-            PayeeRules.Rule current = PayeeRules.find(entry.name, RuleDialog.load(activity));
+            // As in the bank import: the rule matches every name containing this text ("Biedronka" for
+            // "Biedronka 11" and "Biedronka 12"), so one rule covers all shops of a chain.
+            label(form, tr("Remember for every name containing:", "Zapamiętaj dla każdej nazwy zawierającej:"));
+            pattern.setText(current != null ? current.pattern : PayeeRules.suggest(entry.name));
+            pattern.setSingleLine(true);
+            pattern.setHint(tr("Text from the name", "Tekst z nazwy"));
+            pattern.setContentDescription("notification-rule-pattern");
+            form.addView(pattern);
             payee.setText(current == null ? tr("Choose a YNAB payee…", "Wybierz płatnika YNAB…") : current.payee);
             payee.setAllCaps(false);
             payee.setContentDescription("notification-rule-payee");
             payee.setOnClickListener(v -> RuleDialog.pickPayee(activity, name -> {
                 payee.setTag(name);
                 payee.setText(name);
+                RuleDialog.chain(activity, next[0], name);
             }));
             form.addView(payee);
+            // As in the other rule windows: a top-up of another own account becomes a transfer, not a payee.
+            Button transfer = PlusUi.style(new Button(activity), false);
+            transfer.setAllCaps(false);
+            transfer.setText(tr("Transfer to an account…", "Transfer na konto…"));
+            transfer.setContentDescription("notification-rule-transfer");
+            transfer.setOnClickListener(v -> RuleDialog.pickAccount(activity, name -> {
+                payee.setTag(PayeeRules.TRANSFER + name);
+                payee.setText(PayeeRules.TRANSFER + name);
+                RuleDialog.chain(activity, next[0], PayeeRules.TRANSFER + name);
+            }));
+            form.addView(transfer);
+            next[0] = RuleDialog.chain(activity, form);
+            RuleDialog.chain(activity, next[0], current == null ? null : current.payee);
         }
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(form);
@@ -99,7 +124,12 @@ final class NotificationRules {
             .setPositiveButton(entry == null ? tr("Save", "Zapisz") : openLabel, (dialog, button) -> {
                 try {
                     String guid = hasMask ? guids.get(target.getSelectedItemPosition()) : "";
-                    save(activity, store, mask, guid, entry, (String) payee.getTag());
+                    String chosen = (String) payee.getTag();
+                    String text = pattern.getText().toString().trim();
+                    // A changed text alone also saves: same payee, new text (the old, longer text would still win).
+                    boolean newText = current != null && !PayeeRules.normalize(text).equals(PayeeRules.normalize(current.pattern));
+                    if (chosen == null && newText) chosen = current.payee;
+                    save(activity, store, mask, guid, entry, chosen, text, newText ? current.pattern : null);
                     if (entry != null) NotificationEntry.show(activity, entry);
                     else if (reopen != null) reopen.run();
                 } catch (Exception failure) {
@@ -109,7 +139,7 @@ final class NotificationRules {
     }
 
     private static void save(Activity activity, BankImportStore original, String mask, String guid,
-                             MerchantNames.Seen entry, String payee) throws Exception {
+                             MerchantNames.Seen entry, String payee, String pattern, String replaced) throws Exception {
         BankImportStore store = BankImportStore.open(activity);
         if (original.budget != store.budget || !original.key.equals(store.key)) {
             throw new EnableBankingCore.BankException(tr("Open the assignments again in the current budget.", "Otwórz ponownie przypisania w bieżącym budżecie."));
@@ -118,7 +148,8 @@ final class NotificationRules {
             throw new EnableBankingCore.BankException(tr("The chosen account is no longer available. Choose another one.", "Wybrane konto jest już niedostępne. Wybierz inne konto."));
         }
         if (entry != null && payee != null) {
-            String problem = RuleDialog.problem(entry.name, entry.name, payee);
+            String problem = RuleDialog.problem(entry.name, pattern, payee);
+            if (problem == null) problem = RuleDialog.transferProblem(activity, payee);
             if (problem != null) throw new EnableBankingCore.BankException(problem);
         }
         if (!entry.source.isEmpty() && validMask(mask)) {
@@ -128,8 +159,9 @@ final class NotificationRules {
             else change.putString(key, guid);
             if (!change.commit()) throw new EnableBankingCore.BankException(tr("Could not save the account assignment.", "Nie udało się zapisać przypisania konta."));
         }
-        if (entry != null && payee != null && !RuleDialog.save(activity,
-            PayeeRules.put(RuleDialog.load(activity), entry.name, payee))) {
+        List<PayeeRules.Rule> rules = RuleDialog.load(activity);
+        if (replaced != null) rules = PayeeRules.remove(rules, replaced);
+        if (entry != null && payee != null && !RuleDialog.save(activity, PayeeRules.put(rules, pattern, payee))) {
             throw new EnableBankingCore.BankException(tr("Could not save the payee rule.", "Nie udało się zapisać reguły płatnika."));
         }
     }

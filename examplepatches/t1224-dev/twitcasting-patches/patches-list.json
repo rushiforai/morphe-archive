@@ -1,0 +1,74 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.2",
+  "patches": [
+    {
+      "name": "Danmaku chat",
+      "description": "Shows comments flowing across the video, like niconico, in live streams and recordings. The comments are the ones the app itself receives, so it works on password- and member-only streams too. Tap the chip in the video's top corner to switch it on and off.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sidefeed.TCViewer",
+          "name": "ツイキャス",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00EA7A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.433",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "ツイキャス-Next app name",
+      "description": "Names the app \"ツイキャス-Next\" on the launcher, so it can be told from the original TwitCasting when both are installed (with Morphe's Clone app patch).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sidefeed.TCViewer",
+          "name": "ツイキャス",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00EA7A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "6.433",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

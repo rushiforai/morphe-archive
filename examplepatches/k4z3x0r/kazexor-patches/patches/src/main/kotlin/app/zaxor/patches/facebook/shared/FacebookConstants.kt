@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/facebook/shared/FacebookConstants.kt
-// Kotlin / Morphe Patcher / Clean-Room Facebook 590.1.0.55.111 constants & 52 feature IDs
+// Kotlin / Morphe Patcher / Facebook 590.1.0.55.111 constants & 52 feature IDs
 
 package app.zaxor.patches.facebook.shared
 
@@ -48,7 +44,7 @@ internal object FacebookConstants {
     val COMPATIBILITY_FACEBOOK = Compatibility(
         name = "Facebook",
         packageName = PACKAGE_FACEBOOK,
-        description = "Meta Facebook 591.1.0.61.56 with KazeXor 24-patch clean-room Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Anti-Phishing Shield, Sponsored & Meta AI Declutter, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "Meta Facebook 591.1.0.61.56 with KazeXor 24-patch Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Anti-Phishing Shield, Sponsored & Meta AI Declutter, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
         appIconColor = 0x1877F2,
         signatures = setOf(CERT_API33, CERT_LEGACY, CERT_PLAY_LINEAGE),
         targets = listOf(

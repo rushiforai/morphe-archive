@@ -1,3 +1,17 @@
+## [2.0.0-dev.6](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0-dev.5...v2.0.0-dev.6) (2026-12-19)
+
+### ✨ New Features
+
+* **Zalo:** Hide the quick-react heart under Modern UI ([95b62fb](https://github.com/Nezumi-2711/morphe-patches/commit/95b62fb3bcacc2b1388d322275230d39ce211104))
+* **Zalo:** merge Modern UI header and chat toggles into one ([d92552f](https://github.com/Nezumi-2711/morphe-patches/commit/d92552f7e19cfb4599249fdeec379b10a18ea1aa))
+
+### 🐛 Bug Fixes
+
+* **Zalo:** Keep reaction chip clear of the Modern UI status line ([5cf94a6](https://github.com/Nezumi-2711/morphe-patches/commit/5cf94a6a652177de2de764557d6a2954c998f0dd))
+* **Zalo:** Let short text bubbles hug their content under Modern UI ([d1103dd](https://github.com/Nezumi-2711/morphe-patches/commit/d1103ddaae781fdba9e2e5695b11e268f16730f1))
+* **Zalo:** Make the Settings search box readable under Modern UI ([5d656be](https://github.com/Nezumi-2711/morphe-patches/commit/5d656beae65dc8832df6b1e5207c1da480a08ae7))
+* **Zalo:** re-promote mini chat service after camera/mic permission grant ([c2cdb11](https://github.com/Nezumi-2711/morphe-patches/commit/c2cdb1176bad6c8f1246b2e4e98797d427dc555d)), closes [#98](https://github.com/Nezumi-2711/morphe-patches/issues/98)
+
 ## [2.0.0-dev.5](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0-dev.4...v2.0.0-dev.5) (2026-12-16)
 
 ### ✨ New Features

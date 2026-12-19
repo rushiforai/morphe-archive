@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsConstants.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor Maps X0R constants & compatibility targets
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / KazeXor Maps X0R constants & compatibility targets
 
 package app.zaxor.patches.maps.shared
 
@@ -54,7 +50,7 @@ internal object MapsConstants {
     val COMPATIBILITY_MAPS = Compatibility(
         name = "Google Maps",
         packageName = PACKAGE_NAME,
-        description = "100% Clean-Room Maps Aurora: Aurora v5.1 Hub, Android 18 Guard, Live GPS HUD & Slope, Fuel/EV Range, GPX, Privacy Lock & Coexistence.",
+        description = "Maps Aurora: Aurora v5.1 Hub, Android 18 Guard, Live GPS HUD & Slope, Fuel/EV Range, GPX, Privacy Lock & Coexistence.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x14B8A6,
         formFactor = FormFactor.MOBILE,

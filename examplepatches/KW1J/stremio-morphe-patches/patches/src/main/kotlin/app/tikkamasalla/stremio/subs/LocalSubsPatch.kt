@@ -80,7 +80,8 @@ val localSubsManifestPatch = resourcePatch(
 val localSubsPatch = bytecodePatch(
     name = "Load subtitles from device",
     description = "Adds \"Load from device\" to the player's Subtitles panel: pick an .srt, .smi, .ass, " +
-        ".ssa or .vtt file from phone storage (any encoding) and it plays with the video.",
+        ".ssa or .vtt file from phone storage (any encoding) and it plays with the video. Use mpv for .ass/.ssa " +
+        "files: ExoPlayer pre-renders them slowly and less reliably.",
     default = true,
 ) {
     compatibleWith(Constants.STREMIO_COMPATIBILITY)

@@ -4,28 +4,23 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.template.patches.brave.menu.addPageMenuAction
+import app.template.patches.brave.menu.addPageMenuRow
 import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.w3c.dom.Element
 
 private const val EXTENSION = "Lapp/template/extension/bravemonkey/BraveMonkey;"
 private const val EXTENSION_PACKAGE = "app.template.extension.bravemonkey"
-// The patcher cannot resolve ids of resources a patch adds, so the row id is a fixed value outside the app's
-// 0x7f resource range (Brave only compares it and turns its entry name into a pref key, which falls back
-// to "shown" on NotFoundException) and the title is looked up by name at runtime (BraveMonkey.titleId).
+// The page-menu row id (see addPageMenuRow); the title is looked up by name at runtime (BraveMonkey.titleId).
 private const val MENU_ID = 0x0b3a1001
 private const val MENU_TITLE_NAME = "bravemonkey_userscripts"
 private const val MANIFEST = "AndroidManifest.xml"
@@ -134,118 +129,10 @@ val userscriptsPatch = bytecodePatch(
         )
 
         // ── 3. Menu row: "Userscripts" before Exit in the page menu ─────────────────────────
-        //  The row is a clone of the Exit row's instructions (same registers, field and method
-        //  references) with other ids, so R8 renumbering cannot make it invalid. Everything the
-        //  clone writes is rewritten by the Exit row right after, and the two registers it only
-        //  reads (the disabled flag and the list index zero) are untouched at this point.
-        val menuId = MENU_ID
-        val factory = MenuItemFactoryFingerprint.method
-        val menu = PageMenuBuilderFingerprint.method
-        val menuInsns = menu.instructions.toList()
-
-        val loadIndex = menuInsns.indexOfLast {
-            val ref = it.ref()
-            it.opcode == Opcode.INVOKE_STATIC_RANGE && ref is MethodReference &&
-                ref.definingClass == factory.definingClass && ref.name == factory.name
-        }
-        if (loadIndex < 0) throw PatchException("${menu.name}: no menu row is made with ${factory.name}")
-        val start = (0 until loadIndex).last { menuInsns[it].opcode == Opcode.NEW_INSTANCE }
-        val end = (loadIndex until menuInsns.size).first { menuInsns[it].opcode == Opcode.INVOKE_VIRTUAL }
-        if (menuInsns[start - 1].opcode != Opcode.INVOKE_VIRTUAL) {
-            throw PatchException("${menu.name}: the row before Exit is not added to the list")
-        }
-
-        var created: Pair<Int, TypeReference>? = null
-        var iget: TwoRegisterInstruction? = null
-        var move: TwoRegisterInstruction? = null
-        var moveResult = -1
-        var init: FiveRegisterInstruction? = null
-        var add: FiveRegisterInstruction? = null
-        val consts = mutableSetOf<Int>()
-        for (index in start..end) {
-            val insn = menuInsns[index]
-            when (insn.opcode) {
-                Opcode.NEW_INSTANCE ->
-                    created = (insn as OneRegisterInstruction).registerA to (insn.ref() as TypeReference)
-                Opcode.CONST -> consts += (insn as OneRegisterInstruction).registerA
-                Opcode.IGET_OBJECT -> iget = insn as TwoRegisterInstruction
-                // 1.101.63: the menu model is read into a temporary and copied into the range.
-                Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16 -> move = insn as TwoRegisterInstruction
-                Opcode.INVOKE_STATIC_RANGE -> Unit
-                Opcode.MOVE_RESULT_OBJECT -> moveResult = (insn as OneRegisterInstruction).registerA
-                Opcode.INVOKE_DIRECT -> init = insn as FiveRegisterInstruction
-                Opcode.INVOKE_VIRTUAL -> add = insn as FiveRegisterInstruction
-                else -> throw PatchException("${menu.name}: unexpected ${insn.opcode} in the Exit row")
-            }
-        }
-        val call = menuInsns[loadIndex] as RegisterRangeInstruction
-        val first = call.startRegister
-        // The model reaches the factory's second argument either directly or through one copy of the iget result.
-        val modelReaches = move?.let {
-            it.registerA == first + 1 && it.registerB == (iget as TwoRegisterInstruction?)?.registerA
-        } ?: ((iget as TwoRegisterInstruction?)?.registerA == first + 1)
-        if (call.registerCount != 6 || created == null || iget == null || moveResult < 0 || init == null ||
-            add == null || consts != setOf(first + 2, first + 3, first + 4) || !modelReaches
-        ) {
-            throw PatchException("${menu.name}: the Exit row no longer has the expected shape")
-        }
-        // Every register relation the clone relies on, so a changed row fails here, not at runtime:
-        // init(newRow, factoryResult, zero), add(list, newRow), and the registers the clone writes
-        // (new row, factory arguments 1-4, the result) are distinct and none is the disabled flag
-        // (first + 5), the zero register, the list or the iget object.
-        val written = setOf(created.first, first + 1, first + 2, first + 3, first + 4, moveResult)
-        val ok = init.registerCount == 3 && init.registerC == created.first && init.registerD == moveResult &&
-            add.registerCount == 2 && add.registerD == created.first &&
-            written.size == 6 &&
-            first + 5 !in written && init.registerE !in written && add.registerC !in written &&
-            (iget as TwoRegisterInstruction).registerB !in written &&
-            (menuInsns[loadIndex + 1] as? OneRegisterInstruction)?.registerA == moveResult &&
-            menuInsns[loadIndex + 1].opcode == Opcode.MOVE_RESULT_OBJECT
-        if (!ok) throw PatchException("${menu.name}: the Exit row registers do not relate as the clone assumes")
-        // With a copy, the clone reads the model into the same temporary as the stock row (iget-object only takes
-        // v0-v15) before copying it into the range; the temporary is overwritten by the stock row right after and
-        // must be neither a register the clone reads later nor one it has already filled.
-        val igetTarget = (iget as TwoRegisterInstruction).registerA
-        val keep = setOf(created.first, first, first + 2, first + 3, first + 4, first + 5, init.registerE, add.registerC, iget.registerB)
-        if (move != null && (igetTarget >= 16 || igetTarget in keep)) {
-            throw PatchException("${menu.name}: the Exit row model temporary v$igetTarget cannot be reused")
-        }
-        val modelLoad = if (move == null) {
-            "iget-object v${first + 1}, v${iget.registerB}, ${ReferenceUtil.getReferenceString((iget as Instruction).ref()!!)}"
-        } else {
-            "iget-object v$igetTarget, v${iget.registerB}, ${ReferenceUtil.getReferenceString((iget as Instruction).ref()!!)}\n            " +
-                "move-object/from16 v${first + 1}, v$igetTarget"
-        }
-        val newReg = created.first
-        val row = """
-            new-instance v$newReg, ${ReferenceUtil.getReferenceString(created.second)}
-            const v${first + 2}, 0x${menuId.toString(16)}
-            invoke-static/range {v$first .. v$first}, $EXTENSION->titleId(Landroid/content/Context;)I
-            move-result v${first + 3}
-            const/16 v${first + 4}, 0x0
-            $modelLoad
-            invoke-static/range {v$first .. v${first + 5}}, ${ReferenceUtil.getReferenceString(menuInsns[loadIndex].ref()!!)}
-            move-result-object v$moveResult
-            invoke-direct {v$newReg, v$moveResult, v${init.registerE}}, ${ReferenceUtil.getReferenceString(init.ref()!!)}
-            invoke-virtual {v${add.registerC}, v$newReg}, ${ReferenceUtil.getReferenceString(add.ref()!!)}
-        """.trimIndent()
-        menu.requireNoBranchTargetAt(start, "menu row")
-        menu.addInstructionsChecked(start, row)
+        //  A verbatim copy of the Exit row with the id, title and icon replaced (see addPageMenuRow).
+        addPageMenuRow(MENU_ID, "$EXTENSION->titleId(Landroid/content/Context;)I")
 
         // ── 4. Menu click: open the manager when the row's id is chosen ────────────────────
-        //  BraveActivity.onMenuOrKeyboardAction(id, ...): v0 is a free local at the head (the first
-        //  original instruction writes it).
-        MenuActionFingerprint.method.addInstructionsWithLabelsChecked(
-            0,
-            """
-                const v0, 0x${menuId.toString(16)}
-                if-ne p1, v0, :skip
-                invoke-static {p0}, $EXTENSION->openManager(Landroid/app/Activity;)V
-                const/4 v0, 0x1
-                return v0
-                :skip
-                nop
-            """.trimIndent(),
-        )
+        addPageMenuAction(MENU_ID, "invoke-static {p0}, $EXTENSION->openManager(Landroid/app/Activity;)V")
     }
 }

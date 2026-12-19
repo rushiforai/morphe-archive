@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
@@ -227,6 +228,21 @@ final class VideoCopyLogic {
             for (Format audio : audios) candidates.add(new Candidate(response, video, audio, passedOver, source));
         }
         return candidates;
+    }
+
+    /** Explains an empty candidate list without decoding or ranking the same formats again. */
+    static String emptyReason(PlayerResponse response, VideoDownloadQuality cap) {
+        var streaming = response.getStreamingData();
+        for (Format format : streaming.getAdaptiveFormatsList()) {
+            if (!format.getUrl().isBlank()) {
+                return "no playable audio and video-only pair up to " + cap.rung() + "p";
+            }
+        }
+
+        if (!streaming.getServerAbrStreamingUrl().isBlank()) {
+            return "SABR only: " + streaming.getAdaptiveFormatsCount() + " adaptive formats, none with a direct URL";
+        }
+        return "no adaptive formats with a direct URL";
     }
 
     private static String describe(Map<String, List<Integer>> rejected) {

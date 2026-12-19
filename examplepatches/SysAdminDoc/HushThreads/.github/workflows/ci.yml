@@ -1,0 +1,42 @@
+# Tests, lint and a bundle check on every pull request and every push to main. It needs no
+# fixtures and no secrets: the fixture tests skip without HUSHTHREADS_FIXTURE_DIR, and the bundle is
+# built unsigned and checked by verifyBundle, never uploaded or published.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v4
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Tests, lint and the bundle check
+        run: >-
+          ./gradlew --continue
+          :patches:test
+          :extensions:threads:testDebugUnitTest
+          :extensions:threads:lintRelease
+          :extensions:shared:library:lintRelease
+          :patches:buildAndroid
+          :patches:verifyBundle

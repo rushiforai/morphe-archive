@@ -26,6 +26,7 @@ import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.PINTEREST_APPLICATION
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.ui.routeToastsToPinterest
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.Opcode
 import org.w3c.dom.Element
@@ -149,6 +150,25 @@ internal val settingsManifestPatch = resourcePatch {
  * override or call. It also has
  * HushPinterest's messages show as Pinterest's own toasts, which only fills in extension stubs.
  */
+/**
+ * Calls the entry's onApplicationCreate before each return-void of the application's [onCreate],
+ * after Pinterest's own startup: the extension registers activity lifecycle callbacks there, and
+ * that's only safe once Pinterest has set itself up. Each call goes in at the return's label, so a
+ * branch that jumps straight to a return runs it too instead of landing past it.
+ */
+internal fun hookApplicationCreateReturns(onCreate: MutableMethod) {
+    val returns = onCreate.implementation!!.instructions.withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_VOID }
+        .map { it.index }
+    if (returns.isEmpty()) throw PatchException("${onCreate.definingClass}.onCreate never returns")
+    returns.asReversed().forEach { index ->
+        onCreate.addInstructionsAtControlFlowLabel(
+            index,
+            "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
+        )
+    }
+}
+
 @Suppress("unused")
 val settingsPatch = bytecodePatch(
     name = "HushPinterest settings",
@@ -164,20 +184,7 @@ val settingsPatch = bytecodePatch(
 
     execute {
         hookNativeSettingsEntry()
-        // Before each return of the application's onCreate, after Pinterest's own startup: the
-        // extension registers activity lifecycle callbacks there, and that's only safe once Pinterest
-        // has set itself up.
-        val applicationOnCreate = declaredInHierarchy(PINTEREST_APPLICATION, "onCreate")
-        val returns = applicationOnCreate.implementation!!.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-        if (returns.isEmpty()) throw PatchException("$PINTEREST_APPLICATION.onCreate never returns")
-        returns.asReversed().forEach { index ->
-            applicationOnCreate.addInstruction(
-                index,
-                "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
-            )
-        }
+        hookApplicationCreateReturns(declaredInHierarchy(PINTEREST_APPLICATION, "onCreate"))
 
         declaredInHierarchy(MAIN_ACTIVITY, "onCreate", "Landroid/os/Bundle;").addInstruction(
             0,

@@ -10,6 +10,17 @@ final class BankRow {
     boolean payeeFromDescription;
     public String date;
     public String valueDate;
+    /**
+     * The day the purchase was made (Enable Banking transaction_date), written to YNAB for a new entry: the user
+     * wants to know when they bought something, not when the bank booked it. Matching, checkpoints and windows
+     * keep the booking date (date). Null or empty: the booking date.
+     */
+    public String purchaseDate;
+
+    /** The date a new YNAB entry gets: the purchase day when the bank gave one, else the booking day. */
+    String writeDate() {
+        return purchaseDate != null && purchaseDate.matches("\\d{4}-\\d{2}-\\d{2}") ? purchaseDate : date;
+    }
     public String kind;
     public String amount;
     public String currency;

@@ -15,12 +15,10 @@ object Constants {
         appIconColor = 0x21695C,
         targets = listOf(
             AppTarget(
-                // The real versionName carries a leading "v" (AndroidManifest.xml
-                // and XAPK manifest.json both say "v31.5").
-                version = "v31.5"
-            ),
-            AppTarget(
-                version = "v31.6"
+                // Latest (and only supported) version. The real versionName carries a
+                // leading "v"; this is the version reported by the phone install
+                // (versionCode 1135).
+                version = "v32.0"
             )
         )
     )

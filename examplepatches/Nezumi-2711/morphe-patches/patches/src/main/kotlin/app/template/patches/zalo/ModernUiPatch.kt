@@ -1,6 +1,7 @@
 package app.template.patches.zalo
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -31,10 +32,27 @@ private object MessagesListPaddingFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * SearchSettingView.f6 (26.12.01): builds the search box in code after inflation (a
+ * SearchSettingTextInputLayout in the header's custom middle item), with white text, cursor, clear icon and
+ * background for the blue header. The last setBackgroundResource call styles the box's parent; the join point
+ * right after it is where `this` (p0) is still intact, since the return paths reuse that register.
+ */
+private object SearchSettingHeaderFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/ui/zviews/SearchSettingView;",
+    name = "f6",
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(definingClass = ZDS_ACTION_BAR, name = "setCustomMiddleItem"),
+        methodCall(definingClass = "Landroid/view/View;", name = "setBackgroundResource"),
+    ),
+)
+
 @Suppress("unused")
 val modernUiPatch = patch(
     name = "Modern UI",
-    description = "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. Each part can be turned off.",
+    description = "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden. Each part can be turned off.",
     // Off by default until it has had more testing on devices.
     default = false,
 ) {
@@ -60,11 +78,25 @@ val modernUiPatch = patch(
         hookMainTabCreated(PatchId.MODERN_UI, "$MODERN_HEADER->install(Landroid/view/View;)V")
 
         hookSubScreenHeaders()
+        hookSearchSettingHeader()
         hookMessagesListPadding()
         hookModernChat(PatchId.MODERN_UI)
 
         attachNezumiSettings("attachModernUi")
     }
+}
+
+/**
+ * The Settings search screen puts its own white-on-blue search box into the header after the bar was
+ * restyled white; [MODERN_HEADER]'s restyleSearchBox recolors it once Zalo has finished styling it.
+ */
+private fun hookSearchSettingHeader() {
+    check(SearchSettingHeaderFingerprint.matchAll(1..1).size == 1) { "SearchSettingView.f6 did not match once" }
+    val method = SearchSettingHeaderFingerprint.method
+    val index = SearchSettingHeaderFingerprint.instructionMatches.last().index + 1
+    check(method.getInstruction(index - 1).opcode == Opcode.INVOKE_VIRTUAL) { "SearchSettingView.f6: unexpected setBackgroundResource call" }
+    method.addInstructions(index, "invoke-static {p0}, $MODERN_HEADER->restyleSearchBox(Ljava/lang/Object;)V")
+    registerHooks(PatchId.MODERN_UI, method)
 }
 
 /**

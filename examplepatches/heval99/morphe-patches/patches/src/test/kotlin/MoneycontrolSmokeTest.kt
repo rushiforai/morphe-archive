@@ -18,7 +18,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "com.divum.MoneyControl"
-private const val GMA = "Lcom/google/android/gms/ads/"
+private const val GMA = "Lcom/google/android/libraries/ads/mobile/sdk/"
+private const val LOAD_CALLBACK = "${GMA}common/AdLoadCallback;"
 private const val TABOOLA_UNIT = "Lcom/taboola/android/TBLClassicUnit;"
 private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 private val AD_SLOT_KEYS = setOf("native_ad", "splash_top", "splash_bottom", "dfp_custom")
@@ -67,7 +68,7 @@ class MoneycontrolSmokeTest {
     }
 
     @Test
-    fun `ad config, sticky ad, prerolls, GMA, Taboola and Flutter plugin ads are neutralised`() {
+    fun `ad config, sticky ad, prerolls, next-gen GMA, Taboola and Flutter plugin ads are neutralised`() {
         val root = repoRoot()
         val apk = File(root, "apks/moneycontrol/base.apk")
 
@@ -76,7 +77,7 @@ class MoneycontrolSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         val classes = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "14.6.3.RC0",
+            apk = apk, workDir = workDir, pkg = PKG, version = "14.6.4",
             patchNames = setOf("Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -136,32 +137,55 @@ class MoneycontrolSmokeTest {
             getters.forEach { assertReturnsNull(it, "${prerollModel.type}.${it.name}") }
         }
 
-        // Step 4: GMA loads return at once without calling back (no Java caller waits, and a
-        // failure would walk JJT's waterfall to Yandex); banner views hide themselves on loadAd.
-        // MobileAds initialize is deliberately untouched (Flutter plugin and JJT wait on its listener).
-        val loadAd = "${GMA}AdRequest;"
-        val managerRequest = "${GMA}admanager/AdManagerAdRequest;"
-        assertReturnsEarlyVoid(cls("${GMA}AdLoader;").method("loadAd", listOf(loadAd)), "AdLoader.loadAd(AdRequest)")
-        assertReturnsEarlyVoid(cls("${GMA}AdLoader;").method("loadAd", listOf(managerRequest)), "AdLoader.loadAd(AdManagerAdRequest)")
-        assertReturnsEarlyVoid(cls("${GMA}AdLoader;").method("loadAds", listOf(loadAd, "I")), "AdLoader.loadAds")
-        for (owner in listOf(
-            "interstitial/InterstitialAd;", "admanager/AdManagerInterstitialAd;", "rewarded/RewardedAd;",
-            "rewardedinterstitial/RewardedInterstitialAd;", "appopen/AppOpenAd;",
+        // Step 4: next-gen GMA loads return at once without calling back (no Java caller waits,
+        // and a failure would walk JJT's waterfall); the banner AdView hides itself on load; the
+        // shared preloader start answers false. MobileAds initialize is deliberately untouched
+        // (Flutter plugin and JJT wait on its listener).
+        for ((owners, callback) in listOf(
+            listOf("interstitial/InterstitialAd;", "interstitial/InterstitialAd\$Companion;") to LOAD_CALLBACK,
+            listOf("rewarded/RewardedAd;", "rewarded/RewardedAd\$Companion;") to LOAD_CALLBACK,
+            listOf("rewardedinterstitial/RewardedInterstitialAd;", "rewardedinterstitial/RewardedInterstitialAd\$Companion;") to LOAD_CALLBACK,
+            listOf("appopen/AppOpenAd;", "appopen/AppOpenAd\$Companion;") to LOAD_CALLBACK,
+            listOf("nativead/NativeAdLoader;", "nativead/NativeAdLoader\$Companion;") to "${GMA}nativead/NativeAdLoaderCallback;",
         )) {
-            val loads = cls(GMA + owner).methods.filter { it.name == "load" && it.implementation != null }
-            assertTrue(loads.isNotEmpty(), "$owner has no concrete load")
-            loads.forEach { assertReturnsEarlyVoid(it, "$owner.load(${it.params().joinToString()})") }
+            // Each owner on its own: the app calls the static entries, JJT the Companions.
+            for (owner in owners) {
+                val loads = cls(GMA + owner).methods.filter {
+                    it.implementation != null && it.returnType == "V" && callback in it.params()
+                }
+                assertTrue(loads.isNotEmpty(), "no GMA load on $owner")
+                loads.forEach { assertReturnsEarlyVoid(it, "${it.definingClass}.${it.name}(${it.params().joinToString()})") }
+            }
         }
-        assertHidesSelf(cls("${GMA}BaseAdView;").method("loadAd", listOf(loadAd)), Opcode.RETURN_VOID, "BaseAdView.loadAd")
-        assertHidesSelf(
-            cls("${GMA}admanager/AdManagerAdView;").method("loadAd", listOf(managerRequest)),
-            Opcode.RETURN_VOID, "AdManagerAdView.loadAd",
-        )
-        assertTrue(
-            cls("${GMA}MobileAds;").method("initialize", listOf("Landroid/content/Context;", "${GMA}initialization/OnInitializationCompleteListener;"))
-                .instructions().firstOrNull()?.opcode != Opcode.RETURN_VOID,
-            "MobileAds.initialize(Context, listener) must stay intact",
-        )
+        val bannerLoad = cls("${GMA}banner/AdView;").methods.single {
+            it.implementation != null && it.returnType == "V" &&
+                it.params() == listOf("${GMA}banner/BannerAdRequest;", LOAD_CALLBACK)
+        }
+        assertChangedFromStock(bannerLoad, "AdView banner load")
+        assertHidesSelf(bannerLoad, Opcode.RETURN_VOID, "AdView banner load")
+        // Stock-register safety: the GONE constant goes into p1 (the dead request), never a local.
+        val bannerP1 = bannerLoad.implementation!!.registerCount - bannerLoad.params().size
+        assertEquals(bannerP1, (bannerLoad.instructions()[0] as OneRegisterInstruction).registerA, "AdView load clobbers a local, not p1")
+
+        val preloadStart = cls("${GMA}common/AdPreloader;").methods.single {
+            it.implementation != null && it.returnType == "Z" &&
+                it.params() == listOf("Ljava/lang/String;", "${GMA}common/PreloadConfiguration;", "${GMA}common/PreloadCallback;")
+        }
+        assertForcedBoolean(preloadStart, expected = false, label = "AdPreloader preload start")
+        val preloadP1 = preloadStart.implementation!!.registerCount - preloadStart.params().size
+        assertEquals(preloadP1, (preloadStart.instructions()[0] as OneRegisterInstruction).registerA, "AdPreloader start clobbers a local, not p1")
+
+        for (owner in listOf("MobileAds;", "MobileAds\$Companion;")) {
+            val inits = cls(GMA + owner).methods.filter {
+                it.implementation != null && it.returnType == "V" &&
+                    it.params().firstOrNull() == "Landroid/content/Context;" &&
+                    it.params().any { p -> p == "${GMA}initialization/InitializationConfig;" }
+            }
+            assertTrue(inits.isNotEmpty(), "$owner has no initialize(Context, InitializationConfig, ...)")
+            inits.forEach {
+                assertTrue(it.instructions().firstOrNull()?.opcode != Opcode.RETURN_VOID, "$owner initialize must stay intact")
+            }
+        }
 
         // Step 5: Taboola's unit hides itself and returns this instead of fetching.
         assertHidesSelf(cls(TABOOLA_UNIT).method("fetchContent", emptyList()), Opcode.RETURN_OBJECT, "TBLClassicUnit.fetchContent")

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/netflix/src/test/java/app/zaxor/extension/netflix/NetflixWaveZTest.java
 // Java / Pure JVM JUnit 4 / Comprehensive unit tests for Netflix Wave Z (2026 Play Store Feedback Killers)
@@ -248,7 +244,7 @@ public final class NetflixWaveZTest {
         assertTrue(NetflixSettings.isPreventTapSeek());
     }
 
-    // ---- 9. Clean-Room CLCS & UMA Household/Travel Prompt Guard ----
+    // ---- 9. CLCS & UMA Household/Travel Prompt Guard ----
 
     @Test
     public void householdPromptGuard_suppressesOnlyHouseholdTravelAndMisdetectionScreens() {

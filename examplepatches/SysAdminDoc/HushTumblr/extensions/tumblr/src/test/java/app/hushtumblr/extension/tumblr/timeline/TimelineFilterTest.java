@@ -74,6 +74,7 @@ public class TimelineFilterTest {
         Settings.HIDE_SUGGESTED_BLOGS.resetToDefault();
         Settings.HIDE_SUGGESTED_COMMUNITIES.resetToDefault();
         Settings.HIDE_SUGGESTED_TAGS.resetToDefault();
+        Settings.HIDE_FOLLOWED_TAGS_ROW.resetToDefault();
         Settings.HIDE_WATCH_IT_ROWS.resetToDefault();
         Settings.HIDE_MORE_POSTS_LIKE_THIS.resetToDefault();
         Settings.HIDE_FEATURED_POSTS.resetToDefault();
@@ -741,6 +742,119 @@ public class TimelineFilterTest {
         PauseForTests.resume();
         PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.TIMELINE_ADS));
         assertSame("without the patch", page, TimelineItems.onTheDashboard(page));
+    }
+
+    /**
+     * The row at the top of a dashboard page in the shape the captured answers have (#31): a
+     * heading the server words ("Have you seen these lately?", "Have a look around"), then a
+     * carousel of three followed tag cards (Changes on Tumblr, Staff Picks, Trending), then posts.
+     */
+    private static List<Object> aDashboardPageWithTheFollowedTagsRow() {
+        return Arrays.asList(TimelineItems.of(TimelineObjectType.TITLE), followedTagsRow(), TimelineItems.post(),
+                TimelineItems.post(), TimelineItems.post(), TimelineItems.post(), TimelineItems.post());
+    }
+
+    private static TimelineObject followedTagsRow() {
+        return TimelineItems.carousel(TimelineObjectType.CAROUSEL,
+                TimelineItems.of(TimelineObjectType.FOLLOWED_TAG_CAROUSEL_CARD),
+                TimelineItems.of(TimelineObjectType.FOLLOWED_TAG_CAROUSEL_CARD),
+                TimelineItems.of(TimelineObjectType.FOLLOWED_TAG_CAROUSEL_CARD));
+    }
+
+    /**
+     * #31: with Hide the followed tags row on, the row and its heading leave a dashboard page and
+     * every post stays. Off, as it starts, with every other card switch on, paused, or without its
+     * patch, the page comes back as Tumblr built it.
+     */
+    @Test
+    public void theFollowedTagsRowGoesWithItsHeading() {
+        List<Object> page = aDashboardPageWithTheFollowedTagsRow();
+        assertFalse(Settings.HIDE_FOLLOWED_TAGS_ROW.defaultValue);
+        assertSame("off", page, TimelineItems.onTheDashboard(page));
+        Settings.HIDE_SUGGESTED_BLOGS.save(true);
+        Settings.HIDE_SUGGESTED_COMMUNITIES.save(true);
+        Settings.HIDE_SUGGESTED_TAGS.save(true);
+        Settings.HIDE_WATCH_IT_ROWS.save(true);
+        Settings.HIDE_MORE_POSTS_LIKE_THIS.save(true);
+        assertSame("the other card switches", page, TimelineItems.onTheDashboard(page));
+        Settings.HIDE_SUGGESTED_BLOGS.resetToDefault();
+        Settings.HIDE_SUGGESTED_COMMUNITIES.resetToDefault();
+        Settings.HIDE_SUGGESTED_TAGS.resetToDefault();
+        Settings.HIDE_WATCH_IT_ROWS.resetToDefault();
+        Settings.HIDE_MORE_POSTS_LIKE_THIS.resetToDefault();
+
+        Settings.HIDE_FOLLOWED_TAGS_ROW.save(true);
+        HookStatus.clear();
+        assertEquals(page.subList(2, 7), TimelineItems.onTheDashboard(page));
+        String report = String.join("\n", HookStatus.report(""));
+        assertTrue(report, report.contains("heading removed 1"));
+        assertTrue(report, report.contains("card removed 1"));
+        assertEquals("a blog's posts are a feed too", page.subList(2, 7), TimelineItems.onABlog(page));
+
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        assertSame("paused", page, TimelineItems.onTheDashboard(page));
+        PauseForTests.resume();
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.TIMELINE_ADS));
+        assertSame("without the patch", page, TimelineItems.onTheDashboard(page));
+    }
+
+    /** A row with no heading, or one between posts further down a page, goes as well. */
+    @Test
+    public void aFollowedTagsRowInTheMiddleOfAPageGoesToo() {
+        Settings.HIDE_FOLLOWED_TAGS_ROW.save(true);
+        List<Object> page = Arrays.asList(TimelineItems.post(), followedTagsRow(), TimelineItems.post(),
+                TimelineItems.of(TimelineObjectType.TITLE), followedTagsRow(), TimelineItems.post());
+        assertEquals(Arrays.asList(page.get(0), page.get(2), page.get(5)), TimelineItems.onTheDashboard(page));
+        List<Object> alone = Collections.singletonList(followedTagsRow());
+        assertEquals("a page of nothing but the row", Collections.emptyList(), TimelineItems.onTheDashboard(alone));
+    }
+
+    /**
+     * The row goes only from a page known to be a feed. A search, its Posts tab included, and a
+     * page built under no response the filter knows keep it, and the report says why.
+     */
+    @Test
+    public void theFollowedTagsRowStaysOffAFeed() {
+        Settings.HIDE_FOLLOWED_TAGS_ROW.save(true);
+        List<Object> page = aDashboardPageWithTheFollowedTagsRow();
+        HookStatus.clear();
+        assertSame("a search's Posts tab", page, TimelineItems.inSearchResults(page));
+        List<Object> results = Arrays.asList(TimelineItems.of(TimelineObjectType.TITLE), followedTagsRow());
+        assertSame("a search tab with no posts", results, TimelineItems.inSearchResults(results));
+        String report = String.join("\n", HookStatus.report(""));
+        assertTrue(report, report.contains(TimelineFilter.KEPT_RESULT + " 2"));
+
+        HookStatus.clear();
+        assertSame("an unknown page", page, TimelineFilter.filter(page));
+        report = String.join("\n", HookStatus.report(""));
+        assertTrue(report, report.contains(TimelineFilter.KEPT_UNKNOWN + " 1"));
+        assertFalse(report, report.contains("removed"));
+    }
+
+    /**
+     * Hide the followed tags row takes nothing else: the row of the tags and searches you follow,
+     * the rows and carousels of suggested tags, a page of lone followed tag cards (a carousel
+     * loading more of itself), a carousel that starts with something else, and a heading that ends
+     * the page all stay.
+     */
+    @Test
+    public void theFollowedTagsRowSwitchLeavesEveryOtherRow() {
+        Settings.HIDE_FOLLOWED_TAGS_ROW.save(true);
+        List<Object> page = Arrays.asList(TimelineItems.of(TimelineObjectType.FOLLOWED_SEARCH_TAG_RIBBON),
+                TimelineItems.post(), TimelineItems.of(TimelineObjectType.TITLE),
+                TimelineItems.of(TimelineObjectType.TAG_RIBBON), TimelineItems.post(),
+                TimelineItems.of(TimelineObjectType.TITLE),
+                TimelineItems.carousel(TimelineObjectType.CAROUSEL,
+                        TimelineItems.of(TimelineObjectType.TAG_CAROUSEL_CARD),
+                        TimelineItems.of(TimelineObjectType.FOLLOWED_TAG_CAROUSEL_CARD)),
+                TimelineItems.post(), TimelineItems.of(TimelineObjectType.TITLE));
+        assertSame(page, TimelineItems.onTheDashboard(page));
+        List<Object> more = Arrays.asList(TimelineItems.of(TimelineObjectType.FOLLOWED_TAG_CAROUSEL_CARD),
+                TimelineItems.of(TimelineObjectType.FOLLOWED_TAG_CAROUSEL_CARD));
+        assertSame("a carousel's own page", more, TimelineItems.onTheDashboard(more));
+        List<Object> yourTags = Arrays.asList(TimelineItems.of(TimelineObjectType.FOLLOWED_SEARCH_TAG_RIBBON),
+                TimelineItems.post(), TimelineItems.post());
+        assertSame("the Your tags tab's row of your tags", yourTags, TimelineItems.onTheDashboard(yourTags));
     }
 
     /**

@@ -452,10 +452,14 @@ public final class ReleaseCheck {
     /**
      * Where release notes say which Threads build a release is for. The bundle's index says
      * "targets Threads 449.0.0.54.82", the changelog "The 6 patches target Threads ...", and each
-     * GitHub release "All 6 patches applied without force to Threads 449.0.0.54.82 and ...".
+     * GitHub release "All 6 patches applied without force to Threads 449.0.0.54.82 and ...". Since
+     * v0.0.20 the notes open with "40 patches for Threads 458.0.0.54.164" and the changelog says
+     * "HushThreads now patches Threads 458.0.0.54.164 only". The line naming the outgoing version,
+     * "v0.0.19 is the last release for (Threads) 457...", is never read as the target.
      */
     private static final Pattern TARGET_PHRASE = Pattern.compile(
-            "(?i)\\b(?:targets?|applied\\b[^.\\n]{0,60}?\\bto)\\s+Threads\\s+(?=\\d)");
+            "(?i)(?<!\\blast\\s{1,3}(?:release|version|build)\\s{1,3})"
+                    + "\\b(?:targets?|patches|for|applied\\b[^.\\n]{0,60}?\\bto)\\s+Threads\\s+(?=\\d)");
 
     /** A Threads version: three to six numbers joined by dots, not part of a longer number. */
     private static final Pattern THREADS_VERSION = Pattern.compile(

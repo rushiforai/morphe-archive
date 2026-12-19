@@ -101,6 +101,22 @@ private fun hookMiniChatForeground(): MutableMethod {
 }
 
 /**
+ * The service starts before a fresh install has granted camera or microphone, so it keeps types without
+ * them and Android cuts the camera a few seconds after the grant. The extension re-promotes the service at
+ * the start of the permission result, while the translucent activity is in the foreground (which is what
+ * lets Android grant the new types) and before Zalo dispatches the result to the camera view.
+ */
+private fun hookMiniChatPermissionResult(): MutableMethod {
+    val method = mutableClassDefBy("Lcom/zing/zalo/comm/chathead/minichat/ui/MiniChatRequestPermissionActivity;")
+        .methods.single {
+            it.name == "onRequestPermissionsResult" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("I", "[Ljava/lang/String;", "[I")
+        }
+    method.addInstruction(0, "invoke-static {}, $CHAT_HEAD_ACTION->onMiniChatPermissionResult()V")
+    return method
+}
+
+/**
  * The mini chat's overlay window is never resized for the soft keyboard, so ChatFrameLayout keeps the
  * keyboard height it last measured; the extension requests a layout when the keyboard visibility changes.
  * Hooks each constructor right after its FrameLayout super call: `this` is initialized there and still in
@@ -219,7 +235,7 @@ val chatHeadsPatch = patch(
                 return-void
             """.trimIndent(), ExternalLabel("zalo_observe_posture", postureInstructions[flowIndex]))
 
-            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner(), hookMiniChatForeground(), *hookChatFrame().toTypedArray())
+            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture, hookPinBanner(), hookMiniChatForeground(), hookMiniChatPermissionResult(), *hookChatFrame().toTypedArray())
             return@execute
     }
 }

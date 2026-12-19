@@ -4,14 +4,15 @@ import "./screens-car.js"; // runs first: the files keep their old order (tools/
 import { expose } from "../env.js";
 import { I, ART, AV, state, slid, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
-import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, KEEP,
-  fingerTo, tapF } from "./kit.js";
+import { SCN_HOLD, SCN_KNOWS, scen, scKey, part7, device, rotate, devScale, scStretch, scSide, situation, later, at,
+  KEEP, fingerTo, tapF } from "./kit.js";
 import { VE } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7 } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, shortUI7, shortsNav7, sv7, nav7, x7, flashX7,
-  fingerOn, hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
+import { ico7, NAV_ORDER, NAV7, barNow, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, sb7, shortUI7,
+  shortsNav7, sv7, nav7, x7, flashX7, fingerOn, hidePage, feed7, search7, PLAYER_BTN, player7,
+  chat7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { watch7 } from "./playback.js";
 
@@ -30,7 +31,8 @@ function serMove(card, sub, prog) {
   sp.animate([{ width: sp.style.width }, { width: prog + "%" }], { duration: 520 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
 }
 // The navigation bar with its labels (YouTube's own); a tab is [icon, label, class]
-const navL7 = tabs => `<div class="nvl7" style="position:absolute;left:0;right:0;bottom:0;height:18px;background:#0f0f0f;border-top:1px solid #222;display:flex;align-items:center;padding:0 2px;font-size:4px;color:#ddd;z-index:2">${tabs.map(([i, t, c]) => `<span class="${c || ""}" style="flex:1;min-width:0;display:grid;justify-items:center;gap:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${ico7(i, 7)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${t}</span></span>`).join("")}</div>`;
+// (its buttons follow the navigation settings, kit-more.js barNow; one with a class is the story's own: it always stays)
+const navL7 = tabs => part7("hide_navigation_bar", `<div class="nvl7" style="position:absolute;left:0;right:0;bottom:0;height:18px;background:#0f0f0f;border-top:1px solid #222;display:flex;align-items:center;padding:0 2px;font-size:4px;color:#ddd;z-index:2">${barNow(NAV_ORDER, tabs.map(([i, t, c]) => { const h = `<span class="${c || ""}" style="flex:1;min-width:0;display:grid;justify-items:center;gap:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${ico7(i, 7)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${t}</span></span>`; return c ? h : [i, h]; })).join("")}</div>`, true, true);
 // Show Series in navigation bar (HistoryNavigation): a Series button, YouTube's playlists icon, sits before You and
 // opens the Series page. Off, the bar is YouTube's own: a red X marks where the Series button would be, and nothing
 // opens (Off opened the You page instead).
@@ -55,7 +57,7 @@ scen("look", "series_tracker_show_navigation_button", (box, on) => {
 // opens the series of the video playing (PlayerSeriesAction): its sheet, with Follow series. Off, the top row has
 // only YouTube's own buttons.
 scen("look", "series_tracker_show_button", (box, on) => {
-  const btn = n => `<span style="display:grid;place-items:center;width:10px;height:10px">${ico7(n, 8)}</span>`;
+  const btn = n => part7(PLAYER_BTN[n] || "", `<span style="display:grid;place-items:center;width:10px;height:10px">${ico7(n, 8)}</span>`);
   box.innerHTML = device("port", watch7(`<div class="ctl7" style="position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0"><div style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${on ? `<span class="sbn7">${btn("subs")}</span>` : ""}${btn("cast")}${btn("cc")}${btn("gear")}</div><span style="position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.4)">${ico7("pause", 9)}</span></div>`));
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), ctl = dev.querySelector(".ctl7");
   at(300, () => fingerOn(dev, f, ctl, .3, .6));
@@ -122,7 +124,7 @@ scen("nav", "disable_toolbar_navigation_tabs", (box, on) => {
   const subs = `<div class="fs7" style="position:absolute;left:6px;right:6px;top:34px;display:grid;gap:5px;opacity:0;transition:opacity .25s">${row7(2, "Fjord & Timber · new")}${row7(5, "Lo-fi beats · live")}${row7(1, "Rain on a roof")}</div>`;
   const tabs = tabsOn ? tab("Home", 1, "tbh7") + tab("Subscriptions", 0, "tbs7") + tab("Music") + tab("Live") + tab("More") : tab("Home", 1, "tbh7") + tab("Music") + tab("Live") + tab("More");
   box.innerHTML = device("port", pageRows(top7() + row(tabs) + home) + subs
-    + nav7([navBtn("home", "Home"), navBtn("shorts", "Shorts"), ico7("plus", 9), ...(tabsOn ? [] : [navBtn("subs", "Subscriptions", "nsub7")]), navBtn("you", "You")]));
+    + nav7([["home", navBtn("home", "Home")], ["shorts", navBtn("shorts", "Shorts")], ["plus", ico7("plus", 9)], ...(tabsOn ? [] : [["subs", navBtn("subs", "Subscriptions", "nsub7")]]), ["you", navBtn("you", "You")]]));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), k = devScale(dev), d = dev.getBoundingClientRect();
   const target = dev.querySelector(tabsOn ? ".tbs7" : ".nsub7"); if (!target) return "";
   const r = target.getBoundingClientRect(), x = (r.left + r.width / 2 - d.left) / k, y = (r.top + r.height / 2 - d.top) / k;
@@ -139,7 +141,7 @@ scen("nav", "disable_toolbar_navigation_tabs", (box, on) => {
   });
   return "";
 });
-hidePage("nav", "hide_toolbar_microphone_button", "The search bar", search7("", "").replace(ico7("mic"), tgt7(ico7("mic"), 1)) + `<div style="display:grid;gap:3px">${item7("clock", "cabin build")}${item7("clock", "lo-fi beats")}</div>`);
+hidePage("nav", "hide_toolbar_microphone_button", "The search bar", () => search7("", "").replace(part7("hide_toolbar_microphone_button", ico7("mic")), tgt7(part7("hide_toolbar_microphone_button", ico7("mic")), 1)) + `<div style="display:grid;gap:3px">${item7("clock", "cabin build")}${item7("clock", "lo-fi beats")}</div>`);
 // A small watch page for the Ambient mode comparisons: the film's glow under the player (.amg7), or with
 // enhanced: the whole page lit (.aml7). Same film and colours as the live preview (AMB_ART, AMB_GLOW).
 const ambPage = (enh) => `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">${enh ? `<div class="aml7" style="position:absolute;inset:-12px;background:${AMB_ART};background-size:100% 60%;background-repeat:no-repeat;filter:blur(6px) saturate(1.3);opacity:.8;transition:opacity .45s"></div>` : `<div class="amg7" style="position:absolute;left:-15%;right:-15%;top:30px;height:60px;background:${AMB_GLOW};filter:blur(5px);transition:opacity .45s"></div>`}<div class="apl7" style="position:relative;height:44px;background:${enh ? "transparent" : "#000"}"><div style="position:absolute;left:0;right:0;top:7px;bottom:7px;background:${AMB_ART}"></div></div><div class="acn7" style="position:relative;padding:5px 6px;display:grid;gap:4px;font-size:7px;color:#ddd"><b style="font-size:7px">Building a tiny cabin</b><div style="display:flex;gap:3px">${chip7("Like")}${chip7("Share")}${chip7("Save")}</div>${row7(2, "Up next · Night train")}${row7(4, "Up next · Lo-fi beats")}${row7(1, "Up next · Rain on a roof")}</div></div>`;
@@ -331,7 +333,7 @@ for (const [k, sit, html] of [
   // the empty state is the whole list, with no comment beside it
   const input = (t) => `<div style="display:flex;gap:3px;align-items:center"><div style="flex:1;min-width:0;height:10px;border-radius:5px;background:#272727;font-size:5.5px;line-height:10px;padding:0 4px;color:#aaa">${t}</div>${ico7("emoji", 7)}</div>`;
   const msgs = chat7([[1, "ola", "so pretty"], [2, "mia", "green!!"], [3, "ken", "😍"]]);
-  hidePage("comments", k, sit, player7(5) + (isChat ? (/donators/.test(k) ? tgt7(html) + msgs : msgs + tgt7(html)) + input("Chat…")
+  hidePage("comments", k, sit, () => player7(5) + (isChat ? (/donators/.test(k) ? tgt7(html) + msgs : msgs + tgt7(html)) + input("Chat…")
     : top7("Comments", ["sort", "close"]) + tgt7(html) + (/none_yet/.test(k) ? input("Add a comment…") : cmt7(2, "Lovely build!"))));
 }
 // Comments section in Home feed (refine from Morphe's code). CommentsFilter.isFiltered: the comments
@@ -339,7 +341,7 @@ for (const [k, sit, html] of [
 // video_lockup_with_attachment.e, the feed's video card that carries an attachment. So it is the comments teaser
 // attached to a video's own card (its count, a top comment, the pager of the teaser carousel), and only that part
 // goes: the video above it stays and the next video moves up. No blue line (redrawn).
-hidePage("comments", "hide_comments_section_in_home_feed", "", feed7(`<div style="display:grid;gap:3px">${big7(3, "Building a tiny cabin")}${tgt7(`<div class="hfc7" style="padding:3px 4px;border-radius:4px;background:#1b1b1b;display:grid;gap:2px"><div style="display:flex;gap:3px;align-items:baseline;font-size:6px"><b>Comments</b><span style="color:#aaa">1.2K</span></div><div style="display:flex;gap:3px;align-items:center;font-size:6px;color:#ddd"><span style="width:8px;height:8px;border-radius:50%;background:${AV[2]};flex:none"></span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lovely build! That stove…</span></div><div style="display:flex;gap:2px;justify-content:center">${[1, 0, 0].map(o => `<i style="width:3px;height:3px;border-radius:50%;background:${o ? "#f1f1f1" : "#555"}"></i>`).join("")}</div></div>`)}</div>` + big7(4, "Night train to Bodø")));
+hidePage("comments", "hide_comments_section_in_home_feed", "", () => feed7(`<div style="display:grid;gap:3px">${big7(3, "Building a tiny cabin")}${tgt7(`<div class="hfc7" style="padding:3px 4px;border-radius:4px;background:#1b1b1b;display:grid;gap:2px"><div style="display:flex;gap:3px;align-items:baseline;font-size:6px"><b>Comments</b><span style="color:#aaa">1.2K</span></div><div style="display:flex;gap:3px;align-items:center;font-size:6px;color:#ddd"><span style="width:8px;height:8px;border-radius:50%;background:${AV[2]};flex:none"></span><span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lovely build! That stove…</span></div><div style="display:flex;gap:2px;justify-content:center">${[1, 0, 0].map(o => `<i style="width:3px;height:3px;border-radius:50%;background:${o ? "#f1f1f1" : "#555"}"></i>`).join("")}</div></div>`)}</div>` + big7(4, "Night train to Bodø")));
 scen("comments", "hide_comments_preview_comment_cards", (box, on) => {
   box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div class="cb7${on ? " new7" : ""}" style="transition:all .3s;overflow:hidden;border-radius:5px;background:#272727;padding:${on ? "2px 6px" : "4px"};font-size:6px;${on ? "width:max-content" : ""}">${on ? `${ico7("comment", 7)} 341` : `<b>Comments 341</b>${cmt7(2, "Lovely build!")}`}</div>${row7(2, "Up next")}`));
   return on ? "A small comments button instead of the preview card" : "A large comments card with a preview (stock)";
@@ -354,22 +356,22 @@ scen("comments", "sanitize_comments_highlighted_search_links", (box, on) => {
 scen("shorts", "disable_shorts_resuming_on_startup", (box, on) => {
   box.innerHTML = device("port", `<div style="position:absolute;inset:0;display:grid;place-items:center;background:#000"><div style="width:24px;height:17px;border-radius:5px;background:#ff0033;display:grid;place-items:center">${ico7("play", 10)}</div></div>`);
   const dev = box.querySelector(".dev");
-  at(700, () => { dev.innerHTML = on ? pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))) + nav7() : `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;right:4px;bottom:20px;display:grid;gap:4px">${ico7("like", 10)}${ico7("comment", 10)}${ico7("share", 10)}</div>` + nav7(); });
+  at(700, () => { dev.innerHTML = on ? pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))) + nav7() : `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;right:4px;bottom:20px;display:grid;gap:4px">${sb7("like", 10)}${sb7("comment", 10)}${sb7("share", 10)}</div>` + nav7(); });
   return ""; // no lines: the phones show where the app opens
 });
 for (const [k, where, page] of [
-  ["hide_shorts_channel", "A channel page", top7("Fjord & Timber", ["search", "more"]) + `<div style="display:flex;gap:6px;font-size:6px"><span>Videos</span><span>Live</span></div>`],
-  ["hide_shorts_history", "History", top7("History", ["search", "more"])],
-  ["hide_shorts_search", "Search results", search7("cabin", "")],
-  ["hide_shorts_subscriptions", "Subscriptions", top7("Subscriptions", ["search"])]])
-  hidePage("shorts", k, where, page + row7(2, "Building a tiny cabin") + tgt7(`<div><div style="display:flex;gap:3px;align-items:center;font-size:6.5px">${ico7("shorts", 8, "#ff0033")}<b>Shorts</b></div><div style="display:flex;gap:3px;margin-top:2px">${[5, 6, 7].map(i => `<div style="width:18px;height:30px;border-radius:2px;background:${ART[i]}"></div>`).join("")}</div></div>`) + row7(4, "Night train to Bodø"));
+  ["hide_shorts_channel", "A channel page", () => top7("Fjord & Timber", ["search", "more"]) + `<div style="display:flex;gap:6px;font-size:6px"><span>Videos</span><span>Live</span></div>`],
+  ["hide_shorts_history", "History", () => top7("History", ["search", "more"])],
+  ["hide_shorts_search", "Search results", () => search7("cabin", "")],
+  ["hide_shorts_subscriptions", "Subscriptions", () => top7("Subscriptions", ["search"])]])
+  hidePage("shorts", k, where, () => page() + row7(2, "Building a tiny cabin") + tgt7(`<div><div style="display:flex;gap:3px;align-items:center;font-size:6.5px">${ico7("shorts", 8, "#ff0033")}<b>Shorts</b></div><div style="display:flex;gap:3px;margin-top:2px">${[5, 6, 7].map(i => `<div style="width:18px;height:30px;border-radius:2px;background:${ART[i]}"></div>`).join("")}</div></div>`) + row7(4, "Night train to Bodø"));
 // ShortsFilter.hideShortsNotification: a push notification that opens a Short never shows (phone's shade)
 // Android's notification shade: each notification one compact card (app line, one-line title and text, its
 // thumbnail), so both sit well above the half phone's fade (still too hidden in the App view)
-hidePage("shorts", "hide_shorts_notifications", "", `<div style="position:absolute;inset:0;background:#1a1d24;padding:7px 5px;display:grid;gap:3px;grid-template-columns:minmax(0,1fr);align-content:start;font-size:6px"><div style="display:flex;justify-content:space-between;font-size:6px;color:#aaa"><span>9:41</span><span>Sun, Nov 29</span></div>${[["Fjord & Timber uploaded", "Night train to Bodø", 4, 0], ["New Short from Fjord & Timber", "Roof day!", 5, 1]].map(([t, x, i, sh]) => { const n = `<div style="display:flex;gap:4px;align-items:center;padding:3px 4px;border-radius:6px;background:#2a2e38"><span style="width:9px;height:9px;border-radius:50%;background:#ff0033;display:grid;place-items:center;flex:none">${ico7("play", 5)}</span><div style="flex:1;min-width:0;line-height:1.25"><div style="font-size:5px;color:#aaa">YouTube · now</div><b style="display:block">${t}</b><div style="color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x}</div></div><div style="width:${sh ? 9 : 16}px;height:${sh ? 15 : 10}px;border-radius:2px;background:${ART[i]};flex:none"></div></div>`; return sh ? tgt7(n) : n; }).join("")}</div>`, { raw: true });
+hidePage("shorts", "hide_shorts_notifications", "", () => `<div style="position:absolute;inset:0;background:#1a1d24;padding:7px 5px;display:grid;gap:3px;grid-template-columns:minmax(0,1fr);align-content:start;font-size:6px"><div style="display:flex;justify-content:space-between;font-size:6px;color:#aaa"><span>9:41</span><span>Sun, Nov 29</span></div>${[["Fjord & Timber uploaded", "Night train to Bodø", 4, 0], ["New Short from Fjord & Timber", "Roof day!", 5, 1]].map(([t, x, i, sh]) => { const n = `<div style="display:flex;gap:4px;align-items:center;padding:3px 4px;border-radius:6px;background:#2a2e38"><span style="width:9px;height:9px;border-radius:50%;background:#ff0033;display:grid;place-items:center;flex:none">${ico7("play", 5)}</span><div style="flex:1;min-width:0;line-height:1.25"><div style="font-size:5px;color:#aaa">YouTube · now</div><b style="display:block">${t}</b><div style="color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x}</div></div><div style="width:${sh ? 9 : 16}px;height:${sh ? 15 : 10}px;border-radius:2px;background:${ART[i]};flex:none"></div></div>`; return sh ? tgt7(n) : n; }).join("")}</div>`, { raw: true });
 // ShortsFilter: the Shorts shelf inside a video's description panel (EngagementPanel.isDescription), not a Short's caption
-hidePage("shorts", "hide_shorts_video_description", "", player7(3) + `<div style="display:grid;gap:3px;background:#1b1b1b;border-radius:4px;padding:4px;font-size:6px"><b style="font-size:6.5px">Description</b><div style="color:#ccc">Roof day! Part 4 of the cabin build.</div>` + tgt7(`<div><div style="display:flex;gap:3px;align-items:center">${ico7("shorts", 8, "#ff0033")}<b>Shorts</b></div><div style="display:flex;gap:3px;margin-top:2px">${[5, 6, 7].map(i => `<div style="width:16px;height:27px;border-radius:2px;background:${ART[i]};flex:none"></div>`).join("")}</div></div>`) + `<div style="color:#aaa">Chapters</div></div>`);
-hidePage("shorts", "hide_shorts_search_suggestions", "A Short", `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;left:5px;right:22px;bottom:8px;display:grid;gap:3px;justify-items:start;font-size:6px"><div class="tgt7" style="padding:2px 5px;border-radius:7px;background:rgba(0,0,0,.6);display:flex;gap:3px;align-items:center">${ico7("search", 7)}Search “cabin roof”</div><div style="display:flex;gap:3px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${AV[5 % AV.length]}"></span><b>@tinykitchen</b></div><div>Tiny pancakes for a tiny breakfast</div></div>`, { raw: true }); // a suggested action: the pill above the channel (ShortsFilter), not a bar at the top
+hidePage("shorts", "hide_shorts_video_description", "", () => player7(3) + `<div style="display:grid;gap:3px;background:#1b1b1b;border-radius:4px;padding:4px;font-size:6px"><b style="font-size:6.5px">Description</b><div style="color:#ccc">Roof day! Part 4 of the cabin build.</div>` + tgt7(`<div><div style="display:flex;gap:3px;align-items:center">${ico7("shorts", 8, "#ff0033")}<b>Shorts</b></div><div style="display:flex;gap:3px;margin-top:2px">${[5, 6, 7].map(i => `<div style="width:16px;height:27px;border-radius:2px;background:${ART[i]};flex:none"></div>`).join("")}</div></div>`) + `<div style="color:#aaa">Chapters</div></div>`);
+hidePage("shorts", "hide_shorts_search_suggestions", "A Short", () => `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;left:5px;right:22px;bottom:8px;display:grid;gap:3px;justify-items:start;font-size:6px"><div class="tgt7" style="padding:2px 5px;border-radius:7px;background:rgba(0,0,0,.6);display:flex;gap:3px;align-items:center">${ico7("search", 7)}Search “cabin roof”</div><div style="display:flex;gap:3px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${AV[5 % AV.length]}"></span><b>@tinykitchen</b></div><div>Tiny pancakes for a tiny breakfast</div></div>`, { raw: true }); // a suggested action: the pill above the channel (ShortsFilter), not a bar at the top
 // ShortsAutoplayPatch: the setting decides only while the Short plays in a picture-in-picture window; at its end
 // On plays the next Short, Off plays the same one again (repeat)
 scen("shorts", "shorts_autoplay_background", (box, on) => {
@@ -657,7 +659,7 @@ scen("ambient", "shorts_ambient_mode", (box, on) => {
     <div class="sag7" style="position:absolute;left:0;right:0;top:0;height:36%;background:linear-gradient(0deg,${top}d0,${top}90);opacity:0;transition:opacity .4s"></div>
     <div class="sag7" style="position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(180deg,${bot}d0,${bot}90);opacity:0;transition:opacity .4s"></div>
     <div style="position:absolute;left:0;right:0;top:36%;bottom:36%;background:${AMB_ART}"></div>${shortUI7(2)}
-    <div style="position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;justify-content:space-around;align-items:center;z-index:2">${["home", "shorts", "plus", "subs", "you"].map(n => ico7(n, 8)).join("")}</div></div>`);
+    ${part7("hide_shorts_navigation_bar hide_navigation_bar", `<div style="position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;justify-content:space-around;align-items:center;z-index:2">${barNow(NAV_ORDER, NAV7).join("")}</div>`, true)}</div>`);
   const dev = box.querySelector(".dev");
   at(700, () => { if (on) dev.querySelectorAll(".sag7").forEach(g => (g.style.opacity = 1)); });
   return "";

@@ -1,128 +1,172 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/provenance_attribution_gate.py."""
+"""Regression unit tests for scripts/provenance_attribution_gate.py.
+
+Ensures CI permanently blocks:
+- Stripping upstream `Modified by` or MIT copyright notices
+- Re-introducing improper KazeXor-specific GPL-3.0 §7(b)/(c) notices
+- Removing Morphe's valid GPL-3.0 §7(c) Project Name Restriction
+- Unsupported `100% clean-room` / `modified_by = 0` claims
+- Unclassified distributable apps or `LICENSE_CONFLICT` components
+- No-op `Experimental registration only.` stub patches in `patches-list.json`
+"""
 
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-import provenance_attribution_gate as gate
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import provenance_attribution_gate as gate  # noqa: E402
+
+VALID_NOTICE = """Morphe NOTICE
+=============
+7c. Project Name Restriction
+This license does not grant permission to use the name "Morphe", or any
+name, logo, or branding that is confusingly similar.
+"""
+
+
+def _write_minimal_valid_repo(root: Path) -> None:
+    (root / "docs").mkdir(parents=True, exist_ok=True)
+    for rel in gate.GOVERNANCE_DOCS:
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(VALID_NOTICE if rel == "NOTICE" else f"# {rel}\nClean governance doc.\n", encoding="utf-8")
+
+    derived = root / "extensions/zalo/src/main/java/app/zaxor/extension/zalo/navigation/liquidglass/LiquidGlassView.java"
+    derived.parent.mkdir(parents=True, exist_ok=True)
+    derived.write_text(
+        "/*\n"
+        " * Derived from Liquid-Glass-Android (https://github.com/QWEA0/Liquid-Glass-Android)\n"
+        " * Copyright (c) 2025-2026 pandadog\n"
+        " * Modified by https://github.com/k4z3x0r/kazexor-patches\n"
+        " */\n"
+        "package app.zaxor.extension.zalo.navigation.liquidglass;\n"
+        "public class LiquidGlassView {}\n",
+        encoding="utf-8",
+    )
+
+    orig = root / "patches/src/main/kotlin/app/zaxor/patches/zalo/OriginalPatch.kt"
+    orig.parent.mkdir(parents=True, exist_ok=True)
+    orig.write_text(
+        "/*\n"
+        " * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)\n"
+        " * SPDX-License-Identifier: GPL-3.0-or-later\n"
+        " */\n"
+        "package app.zaxor.patches.zalo\n",
+        encoding="utf-8",
+    )
+
+    registry = {
+        "schemaVersion": 1,
+        "applications": [
+            {
+                "slug": "zalo",
+                "packageName": "com.zing.zalo",
+                "classification": "VERIFIED_UPSTREAM_DERIVED",
+                "license": "GPL-3.0-or-later",
+            }
+        ],
+        "upstreamDerivedFiles": [
+            {
+                "path": "extensions/zalo/src/main/java/app/zaxor/extension/zalo/navigation/liquidglass/LiquidGlassView.java",
+                "classification": "VERIFIED_UPSTREAM_DERIVED",
+                "license": "MIT",
+                "requiredCopyright": "Copyright (c) 2025-2026 pandadog",
+                "upstreamRepos": ["https://github.com/QWEA0/Liquid-Glass-Android"],
+            }
+        ],
+    }
+    (root / "docs/provenance-registry.json").write_text(json.dumps(registry), encoding="utf-8")
+    (root / "patches-list.json").write_text(
+        json.dumps(
+            {
+                "version": "1.0.0",
+                "patches": [
+                    {
+                        "name": "Sample Patch",
+                        "description": "Real patch.",
+                        "compatiblePackages": [{"packageName": "com.zing.zalo"}],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
 
 
 class ProvenanceAttributionGateTest(unittest.TestCase):
-    def _seed_valid_repo(self, root: Path) -> None:
-        for doc in gate.REQUIRED_DOCS:
-            p = root / doc
-            p.parent.mkdir(parents=True, exist_ok=True)
-            if doc == "NOTICE":
-                p.write_text("\n".join(gate.REQUIRED_NOTICE_CLAUSES) + "\n", encoding="utf-8")
-            else:
-                p.write_text("# Valid doc\n", encoding="utf-8")
-        (root / "patches-list.json").write_text(
-            json.dumps({"version": "1.95.0", "patches": [{"name": "Safe patch", "compatiblePackages": [{"packageName": "com.zing.zalo"}]}]}),
-            encoding="utf-8",
-        )
-        src = root / "patches/src/main/kotlin/app/zaxor/patches/demo/DemoPatch.kt"
-        src.parent.mkdir(parents=True, exist_ok=True)
-        src.write_text(
-            f"// Copyright (C) 2026 k4z3x0r ({gate.KAZEXOR_REPO_URL})\n"
-            "// Derived from https://github.com/example/upstream (GPL-3.0)\n"
-            f"// {gate.MORPHE_MODIFIED_BY}\n"
-            "package app.zaxor.patches.demo\n",
-            encoding="utf-8",
-        )
-
-    def test_valid_repo_passes(self) -> None:
+    def test_valid_repository_passes(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            self._seed_valid_repo(root)
+            _write_minimal_valid_repo(root)
             res = gate.audit_repository(root)
-            self.assertEqual(res["status"], "PASS")
-            self.assertEqual(res["errors"], [])
-            self.assertEqual(res["attributed_modified_sources"], 1)
+            self.assertEqual(res["status"], "PASS", res["errors"])
 
-    def test_missing_modified_by_fails(self) -> None:
+    def test_blocks_stripping_mit_copyright(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            self._seed_valid_repo(root)
-            bad = root / "extensions/zalo/src/main/java/app/zaxor/extension/zalo/Bad.java"
-            bad.parent.mkdir(parents=True, exist_ok=True)
-            bad.write_text(
-                "/*\n * Derived from example/upstream (GPL-3.0)\n */\npackage app.zaxor.extension.zalo;\n",
+            _write_minimal_valid_repo(root)
+            p = root / "extensions/zalo/src/main/java/app/zaxor/extension/zalo/navigation/liquidglass/LiquidGlassView.java"
+            p.write_text(
+                "/*\n * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)\n"
+                " * Modified by https://github.com/k4z3x0r/kazexor-patches\n */\n"
+                "package app.zaxor.extension.zalo.navigation.liquidglass;\n",
                 encoding="utf-8",
             )
             res = gate.audit_repository(root)
             self.assertEqual(res["status"], "FAIL")
-            self.assertTrue(any("Missing exact Morphe attribution" in e for e in res["errors"]))
+            self.assertTrue(any("pandadog" in e for e in res["errors"]))
 
-    def test_duplicate_modified_by_fails(self) -> None:
+    def test_blocks_improper_kazexor_section7_in_source_and_notice(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            self._seed_valid_repo(root)
-            dup = root / "extensions/zalo/src/main/java/app/zaxor/extension/zalo/Dup.java"
-            dup.parent.mkdir(parents=True, exist_ok=True)
-            dup.write_text(
-                f"// Derived from example/upstream\n// {gate.MORPHE_MODIFIED_BY}\n// {gate.MORPHE_MODIFIED_BY}\npackage app.zaxor.extension.zalo;\n",
+            _write_minimal_valid_repo(root)
+            orig = root / "patches/src/main/kotlin/app/zaxor/patches/zalo/OriginalPatch.kt"
+            orig.write_text(
+                "/*\n * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)\n"
+                " * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE\n */\n",
                 encoding="utf-8",
             )
             res = gate.audit_repository(root)
             self.assertEqual(res["status"], "FAIL")
-            self.assertTrue(any("Duplicate Morphe attribution" in e for e in res["errors"]))
+            self.assertTrue(any("Section 7" in e for e in res["errors"]))
 
-    def test_placeholder_fails(self) -> None:
+    def test_blocks_unsupported_clean_room_claim_in_readme(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            self._seed_valid_repo(root)
-            ph = root / "patches/src/main/kotlin/app/zaxor/patches/demo/Ph.kt"
-            ph.write_text("// Modified on <2026-10-20>\npackage app.zaxor.patches.demo\n", encoding="utf-8")
+            _write_minimal_valid_repo(root)
+            (root / "README.md").write_text("# KazeXor\n100% clean-room with modified_by = 0.\n", encoding="utf-8")
             res = gate.audit_repository(root)
             self.assertEqual(res["status"], "FAIL")
-            self.assertTrue(any("Unresolved attribution placeholder" in e for e in res["errors"]))
+            self.assertTrue(any("clean-room" in e for e in res["errors"]))
 
-    def test_verbatim_template_with_modified_by_fails(self) -> None:
+    def test_blocks_unclassified_app_and_noop_stub(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
-            self._seed_valid_repo(root)
-            tpl = root / "patches/src/main/kotlin/util/PatchListGenerator.kt"
-            tpl.parent.mkdir(parents=True, exist_ok=True)
-            tpl.write_text(f"// {gate.MORPHE_MODIFIED_BY}\npackage util\n", encoding="utf-8")
-            res = gate.audit_repository(root)
-            self.assertEqual(res["status"], "FAIL")
-            self.assertTrue(any("Verbatim unmodified" in e for e in res["errors"]))
-
-    def test_patches_list_counted_without_section19_blocklist(self) -> None:
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            self._seed_valid_repo(root)
+            _write_minimal_valid_repo(root)
             (root / "patches-list.json").write_text(
-                json.dumps({"version": "1.95.0", "patches": [{"name": "Unlock Gold", "compatiblePackages": [{"packageName": "com.locket.Locket"}]}]}),
+                json.dumps(
+                    {
+                        "version": "1.0.0",
+                        "patches": [
+                            {
+                                "name": "Stub Patch",
+                                "description": "Experimental registration only.",
+                                "compatiblePackages": [{"packageName": "com.unregistered.app"}],
+                            }
+                        ],
+                    }
+                ),
                 encoding="utf-8",
             )
             res = gate.audit_repository(root)
-            self.assertEqual(res["status"], "PASS")
-            self.assertEqual(res["live_patches_checked"], 1)
-
-    def test_missing_copyright_header_fails(self) -> None:
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            self._seed_valid_repo(root)
-            bare = root / "shared-ui/src/main/java/app/zaxor/aurora/Bare.java"
-            bare.parent.mkdir(parents=True, exist_ok=True)
-            bare.write_text("package app.zaxor.aurora;\npublic final class Bare {}\n", encoding="utf-8")
-            res = gate.audit_repository(root)
             self.assertEqual(res["status"], "FAIL")
-            self.assertTrue(any("Missing Copyright &" in e for e in res["errors"]))
-
-    def test_missing_notice_7b_clause_fails(self) -> None:
-        with tempfile.TemporaryDirectory() as td:
-            root = Path(td)
-            self._seed_valid_repo(root)
-            (root / "NOTICE").write_text("Morphe NOTICE only\n", encoding="utf-8")
-            res = gate.audit_repository(root)
-            self.assertEqual(res["status"], "FAIL")
-            self.assertTrue(any("NOTICE missing required GPL-3.0" in e for e in res["errors"]))
+            self.assertTrue(any("no-op" in e for e in res["errors"]))
+            self.assertTrue(any("Unclassified" in e for e in res["errors"]))
 
 
 if __name__ == "__main__":

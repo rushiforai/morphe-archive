@@ -136,7 +136,8 @@
         <meta-data android:name="hush.feature.ios_bars" android:value="true" />
         <meta-data android:name="hush.feature.refresh_rate" android:value="true" />
         <provider android:name="app.hushmessenger.extension.SettingsProvider" android:authorities="${applicationId}.hush.settings" android:exported="false" />
-        <activity android:name="app.hushmessenger.extension.SettingsActivity" android:icon="@android:drawable/ic_menu_preferences" android:exported="true" android:excludeFromRecents="true" />
+        <activity android:name="app.hushmessenger.extension.SettingsActivity" android:icon="@android:drawable/ic_menu_preferences" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="app.hushmessenger.settings" />
+        <activity android:name="app.hushmessenger.extension.SettingsEntry" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="app.hushmessenger.settings" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <provider android:name="app.hushmessenger.extension.CameraProvider" android:authorities="${applicationId}.hush.camera" android:exported="false" android:grantUriPermissions="true" />
         <activity android:name="app.hushmessenger.extension.CameraActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />
         <activity android:name="app.hushmessenger.extension.GalleryActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />

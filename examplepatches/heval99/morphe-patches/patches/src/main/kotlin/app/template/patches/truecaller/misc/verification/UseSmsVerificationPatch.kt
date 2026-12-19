@@ -1,40 +1,57 @@
 package app.template.patches.truecaller.misc.verification
 
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.template.patches.shared.Constants.COMPATIBILITY_TRUECALLER
-import app.template.patches.shared.addInstructionChecked
+import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.addHevalGate
+import app.template.patches.shared.hevalcontrols.featurePatch
+import app.template.patches.shared.requireNoBranchTargetAt
+import app.template.patches.truecaller.controls.TruecallerControlsCategory
+import app.template.patches.truecaller.controls.truecallerControls
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
-@Suppress("unused")
-val useSmsVerificationPatch = bytecodePatch(
-    name = "Use SMS for verification codes",
-    description = "Reads the verification code from SMS. Verification can still fail on patched apps.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_TRUECALLER)
+internal const val USE_SMS_VERIFICATION = "truecaller.use_sms_verification"
 
-    execute {
-        OtpSmsApiSelectionFingerprint.method.apply {
-            val instructions = implementation!!.instructions.toList()
-            val googleReads = instructions.withIndex().filter { (_, instruction) ->
-                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                instruction.opcode == Opcode.SGET_OBJECT && field?.definingClass == OTP_SMS_API && field.name == "GOOGLE"
-            }
-            if (googleReads.size != 1) {
-                throw PatchException("$definingClass.$name reads OtpSmsApi.GOOGLE ${googleReads.size} times, expected 1")
-            }
-            // The selection branch loads GOOGLE to compare the configured value with it. Load SMS
-            // there instead and return it, so this branch always answers SMS. The branch's earlier
-            // instructions only read the configured value; nothing else in the method changes.
-            val (index, instruction) = googleReads.single()
-            val register = (instruction as OneRegisterInstruction).registerA
-            replaceInstruction(index, "sget-object v$register, $OTP_SMS_API->SMS:$OTP_SMS_API")
-            addInstructionChecked(index + 1, "return-object v$register")
+// A Heval Controls feature since 2026-12-17 (#256): the patch is selected by default and its switch
+// starts ON. Sign-up verification runs before Patch settings can be opened, and a re-signed build
+// needs the SMS path there (#273), so this is one of the switches that start on. The selection is
+// made each time verification starts, so no restart is needed.
+@Suppress("unused")
+val useSmsVerificationPatch = truecallerControls.featurePatch(
+    HevalFeature(
+        id = USE_SMS_VERIFICATION,
+        name = "Use SMS for verification codes",
+        description = "Reads the verification code from SMS instead of Google Play services.",
+        category = TruecallerControlsCategory.SIGN_IN,
+        default = true,
+    ),
+    default = true,
+) {
+    OtpSmsApiSelectionFingerprint.method.apply {
+        val instructions = implementation!!.instructions.toList()
+        val googleReads = instructions.withIndex().filter { (_, instruction) ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SGET_OBJECT && field?.definingClass == OTP_SMS_API && field.name == "GOOGLE"
+        }
+        if (googleReads.size != 1) {
+            throw PatchException("$definingClass.$name reads OtpSmsApi.GOOGLE ${googleReads.size} times, expected 1")
+        }
+        // The selection branch loads GOOGLE to compare the configured value with it. While the
+        // switch is on, the gate in front of that load returns SMS from this branch instead; while
+        // it is off, the stock load runs. The method is an R8-merged lambda, so only this branch is
+        // edited. The load's own register is dead before it (it is about to be written) and is not
+        // the compared value, so it serves as the gate's scratch register. The load sits inside its
+        // block (after a check-cast), so no jump lands on it and skips the gate.
+        val (index, instruction) = googleReads.single()
+        val register = (instruction as OneRegisterInstruction).registerA
+        requireNoBranchTargetAt(index, "Use SMS for verification codes")
+        addHevalGate(USE_SMS_VERIFICATION, index, register) { v ->
+            """
+                sget-object $v, $OTP_SMS_API->SMS:$OTP_SMS_API
+                return-object $v
+            """
         }
     }
 }

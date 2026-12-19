@@ -8,6 +8,7 @@ import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import app.template.patches.shared.hevalcontrols.HevalListFeature
+import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.shared.hevalcontrols.addHevalControlsComponents
 import app.template.patches.shared.hevalcontrols.addHevalGate
@@ -150,6 +151,32 @@ class HevalControlsTest {
         assertEquals(fixture.readText(Charsets.UTF_8).replace("\r\n", "\n"), HevalRegistryCodec.encode(features))
         // A feature without an icon still has exactly eight fields (the encoding is unchanged).
         assertEquals(8, HevalRegistryCodec.encode(listOf(features[2])).lines()[1].split('\t').size)
+    }
+
+    @Test
+    fun pageEncodingMatchesTheSharedFixture() {
+        val features = listOf(
+            HevalFeature("demo.bar", "Floating bar", "A floating glass bar.", "Tabs", default = false, restartRequired = true),
+            HevalPageFeature(
+                "demo.bar_page", "Navigation bar", "Glass, labels and size.", "Tabs",
+                page = "app.example.glass.NavigationBarPage", dependencies = listOf("demo.bar"), icon = "sliders",
+            ),
+        )
+        val fixture = File(repoRoot(), "extensions/hevalcontrols/core/src/test/resources/registry-v1-pages.txt")
+        assertTrue(fixture.isFile, "missing ${fixture.path}")
+        assertEquals(fixture.readText(Charsets.UTF_8).replace("\r\n", "\n"), HevalRegistryCodec.encode(features))
+    }
+
+    @Test
+    fun pageFeatureValidation() {
+        assertEquals(HevalFeatureKind.PAGE, HevalPageFeature("demo.p", "P", "", "X", page = "a.B").kind)
+        assertThrows<IllegalArgumentException> { HevalPageFeature("demo.p", "P", "", "X", page = "NoPackage") }
+        assertThrows<IllegalArgumentException> { HevalPageFeature("demo.p", "P", "", "X", page = "a.B c") }
+        assertThrows<IllegalArgumentException> {
+            HevalFeature("demo.p", "P", "", "X", default = false, kind = HevalFeatureKind.PAGE, page = "a.B", restartRequired = true)
+        }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.p", "P", "", "X", kind = HevalFeatureKind.PAGE, page = "a.B") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.s", "S", "", "X", page = "a.B") }
     }
 
     @Test

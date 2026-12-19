@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/maps/system/MapsDynamiteCertificatesFix.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / 100% Clean-Room GoogleCertificates & DynamiteModule Crash Guard (Issue #112)
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / GoogleCertificates & DynamiteModule Crash Guard (Issue #112)
 
 package app.zaxor.patches.maps.system
 
@@ -28,7 +24,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import java.util.WeakHashMap
 
 /**
- * Clean-room, zero-R8-hardcoding guard against `java.lang.IllegalStateException: Missing DynamiteApplicationContext.`
+ *, zero-R8-hardcoding guard against `java.lang.IllegalStateException: Missing DynamiteApplicationContext.`
  * thrown by system GMS `GoogleCertificatesImpl.<init>()` inside `DynamiteModule.instantiate(String)` on
  * re-signed / Clone / MicroG-RE Google Maps builds (GitHub Issue #112).
  *

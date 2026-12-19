@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosAlbumAndAutoArchiveStudio.java
-// Java / Android API 26+ / Clean-room Batch Album .ZIP Exporter (#265) & Pattern Auto-Archiver (#267)
+// Java / Android API 26+ / Batch Album .ZIP Exporter (#265) & Pattern Auto-Archiver (#267)
 
 package app.zaxor.extension.photos;
 
@@ -45,7 +41,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Clean-room KazeXor Studio combining:
+ * KazeXor Studio combining:
  * <ul>
  *   <li><b>Batch Album / Device Folder .ZIP Exporter</b> (Issue #265): Streams every image and video
  *       from any real device MediaStore folder/album into a standard {@code .zip} file in

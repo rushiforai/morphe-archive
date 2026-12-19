@@ -361,7 +361,9 @@ class CloneInstallPatchTest {
         assertEquals("", manifest.named("activity", SHORTCUT_HOST).getAttribute("android:taskAffinity"))
         assertEquals("$COPY.app.hushmessenger.settings",
             manifest.named("activity", "app.hushmessenger.extension.SettingsActivity").getAttribute("android:taskAffinity"))
-        assertEquals(3, result.affinities)
+        assertEquals("$COPY.app.hushmessenger.settings",
+            manifest.named("activity", "app.hushmessenger.extension.SettingsEntry").getAttribute("android:taskAffinity"))
+        assertEquals(4, result.affinities)
 
         assertEquals(1, result.pushCategories)
         assertEquals(COPY, manifest.named("receiver", "stock.Push").getElementsByTagName("category")
@@ -399,7 +401,7 @@ class CloneInstallPatchTest {
 
         assertEquals(":chatheadrageshake",
             manifest.named("activity", "com.facebook.messenger.chatheads.RageShakeActivity").getAttribute("android:taskAffinity"))
-        assertEquals(3, result.affinities)
+        assertEquals(4, result.affinities)
         assertTrue(manifest.elements("*").all { installableAffinity(it.getAttribute("android:taskAffinity")) })
     }
 

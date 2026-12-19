@@ -1,3 +1,45 @@
+## [1.8.14](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.13...v1.8.14) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* reset lastAttemptForwardedBytes before openUpstream so 407 errors trigger backoff ([8ffaf6f](https://github.com/bensmithgb53/Morphe-patchess/commit/8ffaf6f7bf435695c012b3f23abac1dc5d915a84))
+
+## [1.8.13](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.12...v1.8.13) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* reset proxy failure counter when data was streamed before read timeout ([4a31019](https://github.com/bensmithgb53/Morphe-patchess/commit/4a31019ed48ad40e8983c528e8be893df4268d09))
+
+## [1.8.12](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.11...v1.8.12) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* lower proxy read timeout to 5s so stalls stitch before 10s watchdog ([00c5433](https://github.com/bensmithgb53/Morphe-patchess/commit/00c543348e1eeb80acd1c7fe853409da7c581016))
+
+## [1.8.11](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.10...v1.8.11) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* back off cleanly on 407 rate-limits and cancel pending reconnect on playback resume ([cb7ad35](https://github.com/bensmithgb53/Morphe-patchess/commit/cb7ad350f93a3e141e9a36be4beba5b376ec9138))
+
+## [1.8.10](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.9...v1.8.10) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* calibrate stitch PTS gap dynamically using measured audio PES step ([d47eb7b](https://github.com/bensmithgb53/Morphe-patchess/commit/d47eb7befb4c4f5b530b2d75760359b068c6f832))
+
+## [1.8.9](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.8...v1.8.9) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* avoid premature reload while STATE_BUFFERING is actively filling buffer ([3d3a86a](https://github.com/bensmithgb53/Morphe-patchess/commit/3d3a86afdc2d9af0bb44425f57bee975d6ee4b4b))
+
+## [1.8.8](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.7...v1.8.8) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* raise stitch PTS gap to 400ms to prevent multi-frame audio discontinuity ([df0fc81](https://github.com/bensmithgb53/Morphe-patchess/commit/df0fc81a52913ed997f70b9f521269f9e736288b))
+
 ## [1.8.7](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.6...v1.8.7) (2026-12-17)
 
 ### 🐛 Bug Fixes

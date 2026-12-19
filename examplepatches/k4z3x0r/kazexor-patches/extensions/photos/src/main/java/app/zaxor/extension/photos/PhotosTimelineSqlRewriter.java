@@ -1,13 +1,10 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Akash-Sriram/morphe-google-photos @bed01b4c (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosTimelineSqlRewriter.java
-// Java / Android API 26+ / Clean-room SQLite lexical tokenizer & parenthesis-depth-aware timeline clause rewriter
+// Java / Android API 26+ / SQLite lexical tokenizer & parenthesis-depth-aware timeline clause rewriter
 
 package app.zaxor.extension.photos;
 
@@ -19,7 +16,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Clean-room KazeXor SQLite lexical tokenizer and parenthesis-depth-aware predicate rewriter
+ * KazeXor SQLite lexical tokenizer and parenthesis-depth-aware predicate rewriter
  * for {@link PhotosTimelineFilter}.
  *
  * <p>Unlike brittle substring/regex replacement pipelines, this rewriter tokenizes SQLite input

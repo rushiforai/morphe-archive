@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.messenger;
 
@@ -53,7 +49,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Clean-room runtime engine for KazeXor Messenger X0R Wave A S-Tier features:
+ * runtime engine for KazeXor Messenger X0R Wave A S-Tier features:
  * <ol>
  *   <li>Ephemeral Capture &amp; Stealth Screenshot (FLAG_SECURE unlock + detection suppression)</li>
  *   <li>Block In-App Play Core Update Nags</li>

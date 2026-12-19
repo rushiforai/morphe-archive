@@ -16,6 +16,7 @@ import app.morphed.extension.twitch.Messages;
 import app.morphed.extension.twitch.adblock.AccessTokenClient;
 import app.morphed.extension.twitch.adblock.AdBlocker;
 import app.morphed.extension.twitch.adblock.BackupStreamFinder;
+import app.morphed.extension.twitch.adblock.Http;
 import app.morphed.extension.twitch.adblock.UrlConnectionHttp;
 import app.morphed.extension.twitch.patches.DebugLog;
 import app.morphed.extension.twitch.patches.PlayerRefresher;
@@ -50,10 +51,20 @@ final class StreamReload {
     }
 
     static final String TO_UNLOCK = "reopen it to see the unlocked qualities";
+    static final String TO_LOCK = "reopen it to go back to the qualities Twitch offers here";
 
     static void switchedOn(ScheduledExecutorService background) {
         int mine = SWITCHES.incrementAndGet();
         attempt(background, mine, 0, SETTLE_MS, TO_UNLOCK);
+    }
+
+    /**
+     * Switched off. unlocked: the channel whose stream was playing unlocked, or null; it is loaded again when it is
+     * the one on screen, as it plays the VPN's playlist until then.
+     */
+    static void switchedOff(ScheduledExecutorService background, String unlocked) {
+        int mine = SWITCHES.incrementAndGet();
+        if (unlocked != null) attempt(background, mine, 0, 0, TO_LOCK, unlocked);
     }
 
     /**
@@ -66,10 +77,16 @@ final class StreamReload {
     }
 
     private static void attempt(ScheduledExecutorService background, int mine, int tries, long afterMs, String orElse) {
+        attempt(background, mine, tries, afterMs, orElse, null);
+    }
+
+    /** only: when switched off, the channel to load again (another on screen is left alone). */
+    private static void attempt(ScheduledExecutorService background, int mine, int tries, long afterMs, String orElse, String only) {
+        boolean on = !TO_LOCK.equals(orElse);
         background.schedule(() -> {
-            if (!current(mine)) return;
+            if (!current(mine, on)) return;
             App.onMain(() -> { // (the app uses its players there)
-                if (!current(mine)) return;
+                if (!current(mine, on)) return;
                 Player player = PlayerRefresher.shownPlayer();
                 if (player == null) { // (the next stream opened goes through the unlock anyway)
                     DebugLog.log("Quality unlock: no stream on screen to load again");
@@ -86,15 +103,19 @@ final class StreamReload {
                     DebugLog.log("Quality unlock: a past broadcast is on screen, not loaded again");
                     return;
                 }
+                if (!isFor(only, channel)) {
+                    DebugLog.log("Quality unlock: " + channel + " on screen wasn't unlocked, not loaded again");
+                    return;
+                }
                 background.execute(() -> {
-                    if (!current(mine)) return;
+                    if (!current(mine, on)) return;
                     try {
                         reload(mine, url, channel, orElse);
                     } catch (Throwable t) {
                         DebugLog.log("Quality unlock: reloading the stream failed: " + t);
                         if (tries < RETRY_MS.length) {
-                            attempt(background, mine, tries + 1, RETRY_MS[tries], orElse);
-                        } else if (current(mine)) {
+                            attempt(background, mine, tries + 1, RETRY_MS[tries], orElse, only);
+                        } else if (current(mine, on)) {
                             QualityUnlock.reloadFailed("Couldn't load the stream again (" + Messages.of(t) + "), " + orElse);
                         }
                     }
@@ -109,16 +130,18 @@ final class StreamReload {
         return loaded != null ? loaded : Watching.watchedUrl();
     }
 
-    /** Still the last switch, and on. */
-    private static boolean current(int switchNumber) {
-        return switchNumber == SWITCHES.get() && PatchSettings.qualityUnlock();
+    /** Whether the stream of channel on screen is to be loaded again; only: the one channel meant, or null for any. */
+    static boolean isFor(String only, String channel) {
+        return only == null || only.equals(channel);
     }
 
-    static void switchedOff() {
-        SWITCHES.incrementAndGet();
+    /** Still the last switch, and the switch as it was then (on, or off). */
+    private static boolean current(int switchNumber, boolean on) {
+        return switchNumber == SWITCHES.get() && PatchSettings.qualityUnlock() == on;
     }
 
     private static void reload(int mine, String url, String channel, String orElse) throws java.io.IOException {
+        boolean on = !TO_LOCK.equals(orElse);
         String load = url;
         String type = newTokenType(url, System.currentTimeMillis() / 1000);
         if (type != null) {
@@ -129,9 +152,20 @@ final class StreamReload {
             load = BackupStreamFinder.usherUrl(url, fresh);
             DebugLog.log("Quality unlock: a new token asked for the stream, as " + type);
         }
+        if (TO_UNLOCK.equals(orElse)) {
+            // Decided first, while it plays on: loading it again only helps when the VPN offers more (a failed or
+            // empty decision would bring back the same list), and the load then gets that playlist at once.
+            Http.Response direct = new UrlConnectionHttp().get(load, java.util.Collections.emptyMap());
+            if (!direct.isOk()) throw new java.io.IOException("Twitch answered " + direct.status + " for " + channel + "'s playlist");
+            if (!current(mine, on)) return;
+            if (!QualityUnlock.decideAhead(load, direct.body)) {
+                DebugLog.log("Quality unlock: " + channel + " not loaded again, the VPN gave it nothing more or failed (the line says which)");
+                return;
+            }
+        }
         String address = load;
         App.onMain(() -> {
-            if (!current(mine)) return; // (switched again while the token was asked for: that switch decides)
+            if (!current(mine, on)) return; // (switched again while the token was asked for: that switch decides)
             // (another stream opened while the token was asked for: it isn't this one's to load)
             Player player = PlayerRefresher.shownPlayer();
             if (player == null || !channel.equals(QualityUnlock.channelOf(urlOf(player)))) {
@@ -144,9 +178,10 @@ final class StreamReload {
                 // (Player.load(Uri): IVS's own, found by name; the stubs it's compiled against have no Android classes)
                 player.getClass().getMethod("load", Uri.class).invoke(player, Uri.parse(address));
                 if (playing) player.play(); // (a paused stream stays paused)
+                if (!on) QualityUnlock.servedDirect(channel); // (until this load, a later switch-off reloads it too)
                 DebugLog.log("Quality unlock: " + channel + " loaded again");
             } catch (Throwable t) {
-                if (!current(mine)) return;
+                if (!current(mine, on)) return;
                 if (t instanceof java.lang.reflect.InvocationTargetException && t.getCause() != null) t = t.getCause();
                 DebugLog.log("Quality unlock: loading the stream again failed: " + t);
                 QualityUnlock.reloadFailed("Couldn't load the stream again (" + Messages.of(t) + "), " + orElse);

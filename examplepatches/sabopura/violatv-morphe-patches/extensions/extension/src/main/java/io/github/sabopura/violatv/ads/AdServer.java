@@ -1,6 +1,7 @@
 package io.github.sabopura.violatv.ads;
 
 import java.io.IOException;
+import java.util.Locale;
 
 import io.github.sabopura.violatv.core.Features;
 import io.github.sabopura.violatv.core.Guard;
@@ -18,6 +19,8 @@ import io.github.sabopura.violatv.core.Totals;
 public final class AdServer {
     /** Twitch's ad server. */
     static final String HOST = "edge.ads.twitch.tv";
+    /** Amazon's ad system domain used for Twitch VOD and display ad requests (vaes/s/aax*.amazon-adsystem.com). */
+    static final String AMAZON_ADS = "amazon-adsystem.com";
     /** A URL OkHttp refuses at once (it takes only http and https), so nothing is sent. */
     static final String REFUSED = "violatv-refused://" + HOST + "/";
     /** What a refused Retrofit request fails with. */
@@ -96,7 +99,7 @@ public final class AdServer {
         return at < 0 ? null : request.substring(at + 6);
     }
 
-    /** Whether [url] goes to Twitch's ad server, whatever its scheme, port, user or path. */
+    /** Whether [url] goes to Twitch's ad server or Amazon's ad system, whatever its scheme, port, user or path. */
     static boolean isAdServer(String url) {
         if (url == null) return false;
         int scheme = url.indexOf("://");
@@ -108,7 +111,9 @@ public final class AdServer {
         host = host.substring(host.lastIndexOf('@') + 1);
         int port = host.lastIndexOf(':');
         if (port >= 0) host = host.substring(0, port);
-        return host.equalsIgnoreCase(HOST);
+        String lower = host.toLowerCase(Locale.ROOT);
+        while (lower.endsWith(".")) lower = lower.substring(0, lower.length() - 1);
+        return lower.equals(HOST) || lower.equals(AMAZON_ADS) || lower.endsWith("." + AMAZON_ADS);
     }
 
     /** A bridge: the patch fills this with a call of the request builder's url(String). */

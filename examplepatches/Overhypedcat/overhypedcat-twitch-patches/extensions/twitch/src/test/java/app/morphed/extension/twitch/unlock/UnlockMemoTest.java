@@ -8,6 +8,30 @@ import org.junit.Test;
 
 public class UnlockMemoTest {
     @Test
+    public void aPlaylistDecidedAheadIsGivenOnceToItsOwnStream() {
+        UnlockMemo.Ahead ahead = new UnlockMemo.Ahead(30_000);
+        ahead.put("a", java.util.Collections.singletonList("1440p60"), "master", 1_000);
+        assertTrue(ahead.has("a", 1_000));
+        assertNull("another stream's", ahead.take("b", 1_000));
+        UnlockMemo.Ahead.Kept kept = ahead.take("a", 2_000);
+        assertEquals("master", kept.master);
+        assertEquals(java.util.Collections.singletonList("1440p60"), kept.extra);
+        assertNull("given once", ahead.take("a", 2_000));
+    }
+
+    @Test
+    public void aPlaylistDecidedAheadIsDroppedWhenTooOldOrCleared() {
+        UnlockMemo.Ahead ahead = new UnlockMemo.Ahead(30_000);
+        ahead.put("a", java.util.Collections.emptyList(), "master", 0);
+        assertNull(ahead.take("a", 30_000));
+        ahead.put("a", java.util.Collections.emptyList(), "master", 0);
+        ahead.put("b", java.util.Collections.emptyList(), "other", 0);
+        assertNull("the later stream's replaces it", ahead.take("a", 1));
+        ahead.clear();
+        assertNull(ahead.take("b", 1));
+    }
+
+    @Test
     public void nothingToUnlockIsHeldFiveMinutesAFailureOne() {
         UnlockMemo memo = new UnlockMemo();
         memo.direct("a", false, 0);
@@ -42,5 +66,14 @@ public class UnlockMemoTest {
         assertNull(memo.get("c", 1_000));
         memo.clear();
         assertTrue(memo.isEmpty());
+    }
+
+    @Test
+    public void theStreamGivenTheVpnsPlaylistIsKnownUntilItGetsTwitchsOwn() {
+        String served = UnlockMemo.servedAfter(null, "boxyfresh", true);
+        assertEquals("boxyfresh", served);
+        assertEquals("another stream given Twitch's own leaves it", "boxyfresh", UnlockMemo.servedAfter(served, "lol_nemesis", false));
+        assertNull("its own stream given Twitch's own", UnlockMemo.servedAfter(served, "boxyfresh", false));
+        assertEquals("lol_nemesis", UnlockMemo.servedAfter(served, "lol_nemesis", true));
     }
 }

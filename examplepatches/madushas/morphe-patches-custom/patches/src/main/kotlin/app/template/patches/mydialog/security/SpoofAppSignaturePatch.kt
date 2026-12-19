@@ -3,6 +3,7 @@ package app.template.patches.mydialog.security
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
+import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import app.template.patches.shared.clearBody
 import app.template.patches.shared.ensureRegisters
 
@@ -40,7 +41,7 @@ val myDialogSpoofAppSignaturePatch = bytecodePatch(
     default = true,
 ) {
     category("Compatibility")
-    compatibleWith(MYDIALOG_COMPATIBILITY)
+    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
 
     execute {
         val m = app.morphe.patcher.Fingerprint(

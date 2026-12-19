@@ -6,7 +6,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.getReference
 import app.template.patches.shared.cert.autoSha1
 import app.template.patches.shared.cert.extractApkCertificatePatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -14,8 +15,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-
-
 
 // ─── Fingerprint 1: openHttpUrlConnection — sets X-Android-Cert header ───────
 //
@@ -50,10 +49,33 @@ internal val FirebaseFingerprintHashFingerprint = Fingerprint(
     parameters = listOf(),
 )
 
+// ─── Fingerprint 2: getFingerprintHashForPackage in R8-minified SDKs ─────────
+//
+// Apps that R8-minify the Firebase Installations SDK (e.g. Runna 9.0.0 renames
+// FirebaseInstallationServiceClient to `Re/c` and the hash getter to `f`) keep
+// the method findable by behaviour: it is the only method in the app producing
+// the SHA-1 string through GMS' AndroidUtilsLight.getPackageCertificateHashBytes.
+// The name-based fingerprint above matches first; this one only runs as fallback.
+
+internal val FirebaseFingerprintHashMinifiedFingerprint = Fingerprint(
+    returnType = "Ljava/lang/String;",
+    custom = { method, _ ->
+        AccessFlags.PRIVATE.isSet(method.accessFlags) &&
+            method.parameterTypes.isEmpty() &&
+            method.implementation?.instructions?.any { instruction ->
+                instruction.opcode == Opcode.INVOKE_STATIC &&
+                    instruction.getReference<MethodReference>()?.let { reference ->
+                        reference.definingClass == "Lcom/google/android/gms/common/util/AndroidUtilsLight;" &&
+                            reference.name == "getPackageCertificateHashBytes"
+                    } == true
+            } == true
+    },
+)
+
 // ─── Patch ────────────────────────────────────────────────────────────────────
 
 @Suppress("unused")
-val spoofFirebaseCertHashPatch = patch(
+val spoofFirebaseCertHashPatch = bytecodePatch(
     name = "Fix Firebase after re-signing",
     description = """
         Fixes Firebase services (push notifications, Remote Config, Firebase Auth) that break after Morphe re-signs the app with a different certificate.
@@ -64,8 +86,6 @@ val spoofFirebaseCertHashPatch = patch(
 ) {
     dependsOn(extractApkCertificatePatch)
 
-    category("Compatibility")
-
     execute {
         val hash = autoSha1
             ?.uppercase()
@@ -74,18 +94,21 @@ val spoofFirebaseCertHashPatch = patch(
                     "Provide the 40-char SHA-1 hex fingerprint via the option."
             )
 
-        // ── Fix 1: Override getFingerprintHashForPackage() to return original SHA-1 ──
+        // ── Fix 1: Override the cert-hash getter to return the original SHA-1 ──
         //
         // This is the authoritative source of the cert hash inside
         // FirebaseInstallationServiceClient. Patching here means every caller
         // (the X-Android-Cert header, FID auth, etc.) gets the correct value
         // without relying on our in-process PackageManager hook reaching GMS.
-        FirebaseFingerprintHashFingerprint.methodOrNull?.addInstructions(0, """
+        // In R8-minified SDKs the getter has no name left — the behaviour
+        // fingerprint catches it (its result feeds the X-Android-Cert header at
+        // exactly one call site, so the header fix below covers the same flow).
+        val hashMethod = FirebaseFingerprintHashFingerprint.methodOrNull
+            ?: FirebaseFingerprintHashMinifiedFingerprint.methodOrNull
+        hashMethod?.addInstructions(0, """
             const-string v0, "$hash"
             return-object v0
-        """) ?: run {
-            // Firebase Installations SDK not present — fall through to header-only fix.
-        }
+        """)
 
         // ── Fix 2: Also overwrite the header value at the call site ──
         //

@@ -61,6 +61,7 @@ family|appFont|App font|fontChoice
 family|hideSuggestedBlogs|Hide suggested blogs|suggestedBlogCards
 family|hideSuggestedCommunities|Hide suggested communities|suggestedCommunityCards
 family|hideSuggestedTags|Hide suggested tags|suggestedTagCards
+family|hideFollowedTagsRow|Hide the followed tags row|followedTagsRow
 family|hideWatchItRows|Hide Watch it rows|watchItRows
 family|hideFeaturedPosts|Hide Featured posts|featuredPosts
 family|hideReblogs|Hide reblogs|reblogPosts
@@ -87,6 +88,7 @@ family|hideUnreadDots|Hide unread dots|unreadDots
 family|hideExploreTab|Hide the Explore tab|exploreTab
 family|hideNotificationsTab|Hide the Notifications tab|notificationsTab
 family|hideForYouTab|Hide the For you tab|forYouTab
+family|hideDashboardTabRow|Hide the dashboard tab row|dashboardTabRow
 family|hideSideMenu|Hide the side menu|sideMenuFlags,sideMenuRows
 family|reorderTabs|Reorder the bottom bar|tabOrder
 family|darkBackground|Dark background color|themeBackground,blogHeaderImages
@@ -124,14 +126,14 @@ mutation|analyticsFlags,adFreeBannerFlags,tumblrTvFlags,communitiesTabFlags,blaz
 # Each timeline page's items, first thing in both constructors, the copy the blog posts, likes and
 # blog search subclasses keep, and the card and post families that need the hook for the
 # capability their own bridge backs.
-mutation|timelineAds,morePostsLikeThis|timelineList|Lapp/hushtumblr/extension/tumblr/timeline/TimelineFilter;->filter(Ljava/util/List;)Ljava/util/List;|Lcom/tumblr/rumblr/model/Timeline;-><init>(Ljava/util/List;Lcom/tumblr/rumblr/model/PaginationLink;)V|Lcom/tumblr/rumblr/response/timeline/TimelineResponse;-><init>(Ljava/util/List;Lcom/tumblr/rumblr/model/PaginationLink;Ljava/util/Map;)V|Lapp/hushtumblr/extension/tumblr/timeline/TimelineFilter;->filterKept(Ljava/util/List;)Ljava/util/List;|Lapp/hushtumblr/extension/tumblr/timeline/DirectPosts;->opening(Ljava/lang/String;)V|Lcom/tumblr/rumblr/TumblrService;->postPermalink(Ljava/lang/String;Ljava/lang/String;)Lretrofit2/Call;|hideSuggestedBlogs,hideSuggestedCommunities,hideSuggestedTags,hideWatchItRows,hideFeaturedPosts,hideReblogs,hideOwnReblogs,hideReblogsOfYours,hideLikedPosts,hideFollowedInForYou,hideVideoPosts,hidePhotoPosts,hideTextPosts,hidePostsWithWords,hideFilteredPosts,muteRootPosts
+mutation|timelineAds,morePostsLikeThis|timelineList|Lapp/hushtumblr/extension/tumblr/timeline/TimelineFilter;->filter(Ljava/util/List;)Ljava/util/List;|Lcom/tumblr/rumblr/model/Timeline;-><init>(Ljava/util/List;Lcom/tumblr/rumblr/model/PaginationLink;)V|Lcom/tumblr/rumblr/response/timeline/TimelineResponse;-><init>(Ljava/util/List;Lcom/tumblr/rumblr/model/PaginationLink;Ljava/util/Map;)V|Lapp/hushtumblr/extension/tumblr/timeline/TimelineFilter;->filterKept(Ljava/util/List;)Ljava/util/List;|Lapp/hushtumblr/extension/tumblr/timeline/DirectPosts;->opening(Ljava/lang/String;)V|Lcom/tumblr/rumblr/TumblrService;->postPermalink(Ljava/lang/String;Ljava/lang/String;)Lretrofit2/Call;|hideSuggestedBlogs,hideSuggestedCommunities,hideSuggestedTags,hideFollowedTagsRow,hideWatchItRows,hideFeaturedPosts,hideReblogs,hideOwnReblogs,hideReblogsOfYours,hideLikedPosts,hideFollowedInForYou,hideVideoPosts,hidePhotoPosts,hideTextPosts,hidePostsWithWords,hideFilteredPosts,muteRootPosts
 # What a timeline fragment does with a page that came back empty: the hook asked right after
 # the fragment's own isEmpty(), the fragment, the page links and the link type their next-page
 # getter answers with, then every family whose filter can empty a page. The switch-and-return
 # block around the hook is held to the members Tumblr's own method names.
-mutation|settings|timelinePaging|Lapp/hushtumblr/extension/tumblr/timeline/TimelinePaging;->onPage(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Z)I|Lcom/tumblr/ui/fragment/TimelineFragment;|Lcom/tumblr/timeline/model/link/TimelinePaginationLink;|Lcom/tumblr/timeline/model/link/Link;|hideAds,hideSuggestedBlogs,hideSuggestedCommunities,hideSuggestedTags,hideWatchItRows,hideMorePostsLikeThis,hideFeaturedPosts,hideReblogs,hideOwnReblogs,hideReblogsOfYours,hideLikedPosts,hideFollowedInForYou,hideVideoPosts,hidePhotoPosts,hideTextPosts,hidePostsWithWords,hideFilteredPosts,muteRootPosts
+mutation|settings|timelinePaging|Lapp/hushtumblr/extension/tumblr/timeline/TimelinePaging;->onPage(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Z)I|Lcom/tumblr/ui/fragment/TimelineFragment;|Lcom/tumblr/timeline/model/link/TimelinePaginationLink;|Lcom/tumblr/timeline/model/link/Link;|hideAds,hideSuggestedBlogs,hideSuggestedCommunities,hideSuggestedTags,hideFollowedTagsRow,hideWatchItRows,hideMorePostsLikeThis,hideFeaturedPosts,hideReblogs,hideOwnReblogs,hideReblogsOfYours,hideLikedPosts,hideFollowedInForYou,hideVideoPosts,hidePhotoPosts,hideTextPosts,hidePostsWithWords,hideFilteredPosts,muteRootPosts
 # The carousel stub, the carousel model and the key its Moshi adapter writes the items under.
-mutation|suggestedBlogCards,suggestedCommunityCards,suggestedTagCards,watchItRows|timelineCarousel|Lapp/hushtumblr/extension/tumblr/timeline/TimelineFilter;->carouselItems(Ljava/lang/Object;)Ljava/util/List;|Lcom/tumblr/rumblr/model/carousel/Carousel;|elements
+mutation|suggestedBlogCards,suggestedCommunityCards,suggestedTagCards,followedTagsRow,watchItRows|timelineCarousel|Lapp/hushtumblr/extension/tumblr/timeline/TimelineFilter;->carouselItems(Ljava/lang/Object;)Ljava/util/List;|Lcom/tumblr/rumblr/model/carousel/Carousel;|elements
 # model>interface>method:key, one per bridge: each interface method calls the getter the model's
 # Moshi adapter writes under that key.
 mutation|reblogPosts,ownReblogPosts,videoPosts,photoPosts,textPosts,postWords|postBridge|Lcom/tumblr/rumblr/model/post/Post;>Lapp/hushtumblr/extension/tumblr/timeline/HushPost;>hushContent:content,hushTrail:trail,hushTags:tags,hushSummary:summary,hushRebloggedFrom:reblogged_from_id|Lcom/tumblr/rumblr/model/post/ReblogTrail;>Lapp/hushtumblr/extension/tumblr/timeline/HushTrail;>hushContent:content|Lcom/tumblr/rumblr/model/post/blocks/TextBlock;>Lapp/hushtumblr/extension/tumblr/timeline/HushText;>hushText:text
@@ -256,6 +258,9 @@ mutation|blogHeaderImages|blogHeaderImages|Lapp/hushtumblr/extension/tumblr/ui/B
 # The hook the dashboard asks about each tab before keeping it, the tab's class and the label its
 # description prints its hidden answer after, which finds the getter the dashboard asks.
 mutation|forYouTab|forYouTab|Lapp/hushtumblr/extension/tumblr/ui/DashboardTabs;->hidden(Ljava/lang/Object;I)Z|Lcom/tumblr/tabs/Tab;|, isHidden=
+# The hook the dashboard's row of tabs goes to where it lands, the question the edit tabs button's
+# method asks first, the dashboard's host, and the view ID of the button it keeps in a field.
+mutation|dashboardTabRow|dashboardTabRow|Lapp/hushtumblr/extension/tumblr/ui/DashboardTabRow;->hideRow(Landroid/view/View;)V|Lapp/hushtumblr/extension/tumblr/ui/DashboardTabRow;->skipEditButton()Z|Lcom/tumblr/tabbeddashboard/fragments/TabbedDashboardHostFragment;|configure_dashboard_tabs
 # The hook the reply box flag goes through on its way to a notes screen, and how the flag's name ends.
 mutation|replyKeyboard|replyKeyboard|Lapp/hushtumblr/extension/tumblr/ui/ReplyKeyboard;->focus(I)Z|.autofocus_reply_field
 # The diamond's question, the TumblrMart button hook, the two search bar room hooks and the

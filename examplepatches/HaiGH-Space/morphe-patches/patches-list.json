@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.0",
+  "version": "1.14.1",
   "patches": [
     {
       "name": "Ad & Tracker Removal",
@@ -593,6 +593,41 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "app.expressiveisland",
+          "name": "Expressive Island",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF5722",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.1.29",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "0.1.46",
+              "versionCodes": {
+                "ARM64_V8A": 69,
+                "ARMEABI_V7A": 69,
+                "X86_64": 69,
+                "X86": 69
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
@@ -1106,6 +1141,50 @@
                 "ARMEABI_V7A": 30,
                 "X86_64": 30,
                 "X86": 30
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Unlocks Expressive Island Pro features, lifetime subscription status, and all premium integrations permanently.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.expressiveisland",
+          "name": "Expressive Island",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF5722",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.1.29",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "0.1.46",
+              "versionCodes": {
+                "ARM64_V8A": 69,
+                "ARMEABI_V7A": 69,
+                "X86_64": 69,
+                "X86": 69
               },
               "isExperimental": false,
               "minSdk": null,

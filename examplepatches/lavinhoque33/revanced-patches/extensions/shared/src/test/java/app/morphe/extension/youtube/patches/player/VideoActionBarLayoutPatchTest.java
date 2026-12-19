@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-04
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-17
  */
@@ -376,13 +376,53 @@ public class VideoActionBarLayoutPatchTest {
     public void splitsChannelFromButtonsAndLabelsShare() {
         VideoActionBarViewModel original = classic().toBuilder().setLayoutConfig(
                 VideoActionBarLayoutConfig.newBuilder().setEnableMarginStartAdjustment(true)).build();
-        VideoActionBarViewModel buttons = VideoActionBarLayoutPatch.buttonsRow(original);
+        VideoActionBarViewModel buttons = VideoActionBarLayoutPatch.buttonsRow(original,
+                "compactify_video_action_bar.eml");
         assertEquals(original.getActionsCount() - 1, buttons.getActionsCount());
         assertEquals(original.getActions(1), buttons.getActions(0));
         assertFalse(buttons.getLayoutConfig().getEnableMarginStartAdjustment());
         assertEquals("Share", buttons.getActions(1).getContent().getButton().getTitle());
         assertEquals(original.getActions(3), buttons.getActions(2));
         assertEquals(5, original.getActionsCount());
+    }
+
+    @Test
+    public void splitRowKeepsOneGutterWithoutChangingTheCompactLayoutOrFallbackTemplate() throws Exception {
+        String affected = "compactify_video_action_bar.eml-js-fe|5f9760354894e368";
+        String fallback = "compactify_video_action_bar.eml-js_63d061719812760";
+        ByteString existingTheme = ByteString.copyFrom(field(4, field(5, varint(2, 16))));
+        for (String uri : new String[]{affected, fallback}) {
+            VideoActionBarViewModel original = classic();
+            LockupModel source = LockupModel.newBuilder()
+                    .setTheme(existingTheme)
+                    .setViewModel(LockupViewModelHolder.newBuilder().setVideoActionBarViewModel(original))
+                    .build();
+            ComponentType component = ComponentType.newBuilder()
+                    .setTemplateConfig(TemplateConfig.newBuilder()
+                            .setUriTemplateConfig(UriTemplateConfig.newBuilder().setUri(uri)))
+                    .setModel(ElementModel.newBuilder().setLockupModel(source))
+                    .build();
+            Element element = Element.newBuilder().setType(ElementType.newBuilder().setComponentType(component)).build();
+
+            Element split = VideoActionBarLayoutPatch.splitButtonsElement(element, component, source, original);
+            LockupModel model = split.getType().getComponentType().getModel().getLockupModel();
+            assertEquals(uri, existingTheme, model.getTheme());
+            VideoActionBarViewModel buttons = model.getViewModel().getVideoActionBarViewModel();
+            int pillIndex = uri.equals(affected) ? 1 : 0;
+            if (pillIndex == 1) {
+                assertEquals(VideoActionBarItem.getDefaultInstance(), buttons.getActions(0));
+            }
+            assertEquals(original.getActionsCount() - 1 + pillIndex, buttons.getActionsCount());
+            assertEquals(original.getActions(1), buttons.getActions(pillIndex));
+            assertEquals("Share", buttons.getActions(pillIndex + 1).getContent().getButton().getTitle());
+
+            byte[] compact = VideoActionBarLayoutPatch.rewriteElement(element.toByteArray(), CLASSIC, "");
+            LockupModel compactModel = Element.parseFrom(compact).getType().getComponentType()
+                    .getModel().getLockupModel();
+            assertEquals(uri, source.getTheme(), compactModel.getTheme());
+            assertEquals(original.getActionsCount(),
+                    compactModel.getViewModel().getVideoActionBarViewModel().getActionsCount());
+        }
     }
 
     @Test

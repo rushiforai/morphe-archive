@@ -605,25 +605,7 @@ public final class ArcticShift {
             url.append(id);
             first = false;
         }
-        JSONArray data = null;
-        long[] waits = lookupAgainAfterMs;
-        for (int asked = 1; data == null; asked++) {
-            try {
-                data = list(call, url.toString());
-            } catch (IOException e) {
-                boolean again = (e instanceof Busy || e instanceof Down) && asked <= waits.length && !call.cancelled;
-                if (!again) throw e;
-                try {
-                    sleep(call, waits[asked - 1]);
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    throw e;
-                }
-                if (call.cancelled) throw e;
-            }
-        }
-        // An archive that answers is not one to be left alone.
-        succeeded(call);
+        JSONArray data = lookup(call, url.toString());
         Map<String, About> found = new HashMap<>();
         for (int i = 0; i < data.length(); i++) {
             JSONObject o = data.optJSONObject(i);
@@ -640,6 +622,69 @@ public final class ArcticShift {
             for (String id : ids) POSTS.put(id, found.containsKey(id) ? found.get(id) : UNKNOWN);
         }
         return out;
+    }
+
+    /**
+     * A small question about things by their ids. Should the archive be too busy for it,
+     * or break over it, it is asked twice more.
+     *
+     * @throws IOException of one of the kinds below, or the network's own
+     */
+    static JSONArray lookup(Call call, String url) throws IOException {
+        JSONArray data = null;
+        long[] waits = lookupAgainAfterMs;
+        for (int asked = 1; data == null; asked++) {
+            try {
+                data = list(call, url);
+            } catch (IOException e) {
+                boolean again = (e instanceof Busy || e instanceof Down) && asked <= waits.length && !call.cancelled;
+                if (!again) throw e;
+                try {
+                    sleep(call, waits[asked - 1]);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+                if (call.cancelled) throw e;
+            }
+        }
+        // An archive that answers is not one to be left alone.
+        succeeded(call);
+        return data;
+    }
+
+    /**
+     * Why a question ended without an answer, from what it ended with.
+     *
+     * @param call the call the question was asked with
+     */
+    static Trouble troubleOf(Call call, IOException e) {
+        if (call.cancelled) return Trouble.GIVEN_UP;
+        if (e instanceof Busy) return Trouble.BUSY;
+        if (e instanceof Down) return Trouble.DOWN;
+        if (e instanceof Rest) return Trouble.RESTING;
+        if (e instanceof Refused) return Trouble.REFUSED;
+        if (e instanceof Unreadable || e instanceof TooLarge) return Trouble.UNREADABLE;
+        return Trouble.UNREACHABLE;
+    }
+
+    /**
+     * A question about things by their ids ended without an answer. It counts against the
+     * archive the way a search without an answer does, unless nobody wanted the answer
+     * any more or the archive itself said when to come back.
+     */
+    static void lookupFailed(Call call, Trouble why) {
+        if (why != Trouble.GIVEN_UP && why != Trouble.RESTING && why != Trouble.PAUSED) failed(call);
+    }
+
+    /** @return why the archive is not asked now. Null: it is. */
+    static Trouble leftAlone() {
+        synchronized (LOCK) {
+            long nowMs = now();
+            if (left(pausedUntil, nowMs) > 0) return Trouble.PAUSED;
+            if (left(restUntil, nowMs) > 0) return Trouble.RESTING;
+            return null;
+        }
     }
 
     /** @throws IOException of one of the kinds below, or the network's own */
@@ -847,6 +892,7 @@ public final class ArcticShift {
         synchronized (POSTS) {
             POSTS.clear();
         }
+        Records.reset();
         againAfterMs = AGAIN_AFTER_MS;
         lookupAgainAfterMs = LOOKUP_AGAIN_AFTER_MS;
         longestSearchMs = LONGEST_SEARCH_MS;

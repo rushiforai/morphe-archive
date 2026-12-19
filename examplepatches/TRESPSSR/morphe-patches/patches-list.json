@@ -1,0 +1,326 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Clean APK Files",
+      "description": "Removes selected auxiliary files from the APK root. May affect some features.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean Manifest",
+      "description": "Removes selected advertising, telemetry, billing and CrashGuard declarations. May affect purchases and integrations.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Ad Consent",
+      "description": "Disables the UMP advertising consent processing entry points.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Ads",
+      "description": "Disables selected RTB ad loading entry points and the Google Play services availability check.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Analytics",
+      "description": "Disables Firebase Analytics collection and selected analytics initialization and reporting methods.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Crash Reporting",
+      "description": "Disables Firebase Crashlytics automatic collection and explicit exception reporting.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable CrashGuard",
+      "description": "Disables CrashGuard native library loading, native calls and startup, and removes its native library.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable MobileAds Initialization",
+      "description": "Skips Google Mobile Ads SDK initialization cleanly while resolving internal readiness futures and stubs ad-readiness checks to prevent background GMA/WebView warmup.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Update Check",
+      "description": "Disables the in-app update check and download prompt.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Premium Icon",
+      "description": "Hides the Premium icon without changing subscription status or click actions.",
+      "default": false,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.paget96.batteryguru",
+          "name": "Battery Guru",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.1.3",
+              "versionCodes": {
+                "ARM64_V8A": 750,
+                "ARMEABI_V7A": 750,
+                "X86_64": 750,
+                "X86": 750
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

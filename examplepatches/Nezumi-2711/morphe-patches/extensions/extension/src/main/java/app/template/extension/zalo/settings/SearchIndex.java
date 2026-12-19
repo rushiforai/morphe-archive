@@ -161,8 +161,7 @@ public final class SearchIndex {
         add(11, "rich_text", "Thanh định dạng văn bản", "Text formatting toolbar", NezumiSettingsPage.FEATURE_RICH_TEXT, Location.MAIN);
         add(12, "message_input_lines", "Số dòng ô nhập tin nhắn", "Message input lines", NezumiSettingsPage.FEATURE_MESSAGE_INPUT_LINES, Location.MAIN);
         add(13, "appearance", "Tùy chỉnh giao diện", "Customize appearance", NezumiSettingsPage.FEATURES_APPEARANCE, Location.MAIN);
-        add(14, "modern_ui_header", "Header chính", "Main header", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
-        add(15, "modern_ui_chat", "Màn hình chat", "Chat", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
+        add(14, "modern_ui", "Modern UI", "Modern UI", NezumiSettingsPage.FEATURE_MODERN_UI, Location.APPEARANCE);
         add(16, "navigation_tabs", "Thanh điều hướng", "Navigation tabs", NezumiSettingsPage.FEATURE_NAVIGATION_TABS, Location.APPEARANCE);
         add(17, "liquid_glass", "Thanh điều hướng kính lỏng", "Liquid glass navigation bar", NezumiSettingsPage.FEATURE_LIQUID_GLASS_NAV, Location.APPEARANCE);
         add(18, "liquid_glass_customize", "Tuỳ chỉnh kính lỏng", "Customize liquid glass", NezumiSettingsPage.FEATURE_LIQUID_GLASS_NAV, Location.APPEARANCE);

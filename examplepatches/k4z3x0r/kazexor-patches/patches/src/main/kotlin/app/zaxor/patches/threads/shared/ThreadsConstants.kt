@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/threads/shared/ThreadsConstants.kt
 
@@ -35,7 +31,7 @@ internal object ThreadsConstants {
     val COMPATIBILITY = Compatibility(
         name = "Threads",
         packageName = PACKAGE_NAME,
-        description = "Threads with KazeXor 19-patch clean-room Aurora suite: Ad-ID Removal, Re-Signed Integrity & Notification Fix, Anti-Screenshot Detection, Incognito Search, SIM Spoofer, Video Autoplay/Looping Control, Max Image Quality, Floating Tab Bar, Hold to Repost, Trust User CA, and Aurora v6.0 Control Hub.",
+        description = "Threads with KazeXor 19-patch Aurora suite: Ad-ID Removal, Re-Signed Integrity & Notification Fix, Anti-Screenshot Detection, Incognito Search, SIM Spoofer, Video Autoplay/Looping Control, Max Image Quality, Floating Tab Bar, Hold to Repost, Trust User CA, and Aurora v6.0 Control Hub.",
         appIconColor = 0x101010,
         signatures = setOf(CERT_1, CERT_2, CERT_3),
         targets = listOf(

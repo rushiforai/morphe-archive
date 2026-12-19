@@ -1,0 +1,167 @@
+{
+  "_about": "One entry per app. The release builds the README app index and docs/apps/<slug>.md from this file and the bundle. A release fails when an app in the bundle has no entry or no icon in assets/icons. \"featured\" is the position in the Featured row (omit to leave an app out).",
+  "legend": {
+    "💎": "premium",
+    "🚫": "ads",
+    "🛡️": "tracking",
+    "🎨": "look",
+    "⬇️": "downloads",
+    "🧹": "clutter",
+    "📵": "call screens",
+    "👯": "clone",
+    "🔑": "Google sign-in",
+    "🎞️": "codecs",
+    "💾": "backup"
+  },
+  "apps": {
+    "com.linkedin.android": {
+      "name": "LinkedIn",
+      "slug": "linkedin",
+      "category": "Social & work",
+      "file": "APK (Android 10+)",
+      "menu": "Me panel",
+      "highlights": "🚫 🛡️ 🎨 ⬇️ 🔑",
+      "featured": 1,
+      "blurb": "Copy text, downloads, ad-free feed, ghost chat"
+    },
+    "com.Splitwise.SplitwiseMobile": {
+      "name": "Splitwise",
+      "slug": "splitwise",
+      "category": "Finance",
+      "file": "APK",
+      "menu": "Account tab",
+      "highlights": "💎 🚫 🛡️ 🎨 🔑",
+      "featured": 2,
+      "blurb": "Pro features, no upsells, AMOLED black"
+    },
+    "com.truecaller": {
+      "name": "Truecaller",
+      "slug": "truecaller",
+      "category": "Calls & messaging",
+      "file": "APKM",
+      "menu": "Profile menu · Settings",
+      "highlights": "💎 📵 🔑",
+      "featured": 3,
+      "blurb": "Premium features, no after-call screen"
+    },
+    "com.cv.docscanner": {
+      "name": "Doc Scanner",
+      "slug": "doc-scanner",
+      "category": "Productivity",
+      "file": "APKM",
+      "menu": "Side menu",
+      "highlights": "💎 🧹 👯 🔑",
+      "featured": 4,
+      "blurb": "Full version, no clutter, clone"
+    },
+    "com.mxtech.videoplayer.pro": {
+      "name": "MX Player Pro",
+      "slug": "mx-player-pro",
+      "category": "Video & music",
+      "file": "APK",
+      "menu": "Settings",
+      "highlights": "💎 🎞️",
+      "featured": 5,
+      "blurb": "Pro unlocked, every audio codec built in"
+    },
+    "com.google.android.apps.photos": {
+      "name": "Google Photos",
+      "slug": "google-photos",
+      "category": "Photos",
+      "file": "APKM (Android 8+)",
+      "menu": "Account menu",
+      "highlights": "💾 🔑 👯",
+      "blurb": "Unlimited original-quality backup, installs beside the stock app"
+    },
+    "net.dinglisch.android.taskerm": {
+      "name": "Tasker",
+      "slug": "tasker",
+      "category": "Automation",
+      "file": "APK",
+      "menu": "Overflow menu",
+      "highlights": "💎",
+      "blurb": "Full Tasker, no trial limit"
+    },
+    "idm.internet.download.manager": {
+      "name": "1DM",
+      "slug": "1dm",
+      "category": "Downloads",
+      "file": "APKM",
+      "menu": "Navigation drawer",
+      "highlights": "🚫 🎨",
+      "blurb": "Ads and 1DM+ upsells removed, optional IDM+ rename"
+    },
+    "com.dv.adm": {
+      "name": "ADM",
+      "slug": "adm",
+      "category": "Downloads",
+      "file": "APKM",
+      "menu": "Overflow menu",
+      "highlights": "🚫",
+      "blurb": "Advanced Download Manager without ads"
+    },
+    "com.metalsoft.trackchecker_mobile": {
+      "name": "TrackChecker",
+      "slug": "trackchecker",
+      "category": "Shopping",
+      "file": "APK",
+      "menu": "Overflow menu",
+      "highlights": "🚫",
+      "blurb": "Parcel tracking without ads"
+    },
+    "com.imo.android.imoimhd": {
+      "name": "IMO HD",
+      "slug": "imo-hd",
+      "category": "Calls & messaging",
+      "file": "APKM",
+      "menu": "Settings page",
+      "highlights": "🚫📸🔑",
+      "blurb": "IMO without ads, with screenshots allowed"
+    },
+    "com.openai.chatgpt": {
+      "name": "ChatGPT",
+      "slug": "chatgpt",
+      "category": "AI assistants",
+      "file": "APKM",
+      "menu": "Settings",
+      "highlights": "🚫🕵️🧹",
+      "blurb": "ChatGPT without sponsored cards, tracking or upgrade nags"
+    },
+    "com.google.android.inputmethod.latin": {
+      "name": "Gboard",
+      "slug": "gboard",
+      "category": "Keyboards",
+      "file": "APKM",
+      "menu": "Jigar Morphe in the app list",
+      "highlights": "✨🎨📋",
+      "blurb": "Pixel features and look on any phone, installs next to your Gboard"
+    },
+    "com.cricbuzz.android": {
+      "name": "Cricbuzz",
+      "slug": "cricbuzz",
+      "category": "Sports",
+      "file": "APK",
+      "menu": "More tab",
+      "highlights": "🏏 🚫",
+      "blurb": "Ads removed from every screen, scores load faster"
+    },
+    "com.chess": {
+      "name": "Chess",
+      "slug": "chess",
+      "category": "Games",
+      "file": "APKM",
+      "menu": "HUD gear · App shortcut",
+      "highlights": "♟️ ⚡ 🎨",
+      "blurb": "Live customizable Stockfish HUD with MultiPV arrows & eval bar"
+    },
+    "com.voidware.voidcaller": {
+      "name": "Voidcaller",
+      "slug": "voidcaller",
+      "category": "Calls & messaging",
+      "file": "APKM",
+      "menu": "Settings · Premium",
+      "highlights": "💎",
+      "blurb": "Client-side Premium flag bypass and auto-restore guard (server-side AI/cloud features may still require auth)"
+    }
+  }
+}

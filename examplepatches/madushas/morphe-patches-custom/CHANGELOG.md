@@ -1,22 +1,379 @@
-## [1.0.2](https://github.com/madushas/morphe-patches-custom/compare/v1.0.1...v1.0.2) (2026-12-05)
+# Changelog
+
+## 0.5.6 - Strava joins the bundle
+
+**New app: Strava (com.strava) 480.15 / 485.12 / 486.9 / 486.11**
+
+- Unlock Premium: forces the SubscriptionDetail constructor (premium, expiry
+  2099, PAID, full product-access bitfield) so every client premium gate opens.
+- Remove upsells: renderer gates for the Data Peek carousel, Maps "Explore
+  anywhere" card, "Time to flex" replay card, "Your predictions are ready",
+  "See how far you've come" and subscriber preview banners - each with a
+  runtime toggle in Extra Settings (module dispatcher + 4 converters +
+  performance-predictions composable, per-type defaults baked in smali).
+- Remove telemetry: Sentry, Embrace, Facebook AppEvents, GA4
+  (logEventInternal), first-party Room analytics DAO, Mapbox telemetry;
+  GAID hard-emptied at AdvertisingIdClient; push (FCM) untouched.
+- Extra Settings screen: native-looking screen in Settings with upsell
+  hide-switches (live, no restart), accent display, recording touch-lock and
+  patch info.
+- AMOLED dark theme: dark surfaces remapped to a true-black ladder
+  (48 entries).
+- Custom app name: optional launcher-label rewrite (stravaAppName option).
+- Recording touch lock: full-screen shield over the recording screen with a
+  "tap to unlock" pill - stray taps no longer flip map/stat views or open
+  sheets (on by default, toggle in Extra Settings).
+- Signature spoof + original certificate re-enabled for Strava.
+- Recording touch lock (persistent pill toggle, DecorView-level shield).
+- SuperUser debug console export is now opt-in (suConsoleExport option,
+  default off) - a security surface no stable build should expose.
+
+All notable changes to the Pdb & MyDialog Morphe patch bundle. The Manager reads
+this file to show per-app update hints and the in-app changelog.
+
+## [1.1.0](https://github.com/madushas/morphe-patches-custom/compare/v1.0.3-dev.5...v1.1.0) (2026-12-18)
+
+### ✨ New Features
+* five new app patch sets, fail-closed guards, category metadata, tooling ([dbcbf86](https://github.com/madushas/morphe-patches-custom/commit/dbcbf86))
+* add patch support for Hutch, Material Capsule, Nike Run Club, Fitbit/Health, adidas Running and TextNow ([e717b96](https://github.com/madushas/morphe-patches-custom/commit/e717b96))
+
+### 🐛 Bug Fixes
+* deep links need a host (router reads path segments) — pdb://pdb.app/chat/{type}:{id} and /u/{id}; verified live on device ([0330d7a](https://github.com/madushas/morphe-patches-custom/commit/0330d7a))
+* chat deep link colon format (router splits type:id), 30-min upsert dedupe for seen, native-styled history cards ([e164fc9](https://github.com/madushas/morphe-patches-custom/commit/e164fc9))
+* native Soul history screen with per-entry Chat; drop redundant bubble Chat directly ([ab73dfa](https://github.com/madushas/morphe-patches-custom/commit/ab73dfa))
+
+### 🧹 Changes
+* merge: origin/main (release automation, MyDialog integrity/Power Plan work) into main ([7ecad69](https://github.com/madushas/morphe-patches-custom/commit/7ecad69))
+* docs: store version audit before 1.1.0 (7 apps need re-anchor) ([e276d23](https://github.com/madushas/morphe-patches-custom/commit/e276d23))
+* revert(MyDialog): entry back on the username card ([fe5c7d6](https://github.com/madushas/morphe-patches-custom/commit/fe5c7d6))
+* fix(MyDialog): entry sits above the username card, not on top of it ([adabc5e](https://github.com/madushas/morphe-patches-custom/commit/adabc5e))
+* docs: release notes for 1.1.0 (ready, awaiting go) ([9800ef6](https://github.com/madushas/morphe-patches-custom/commit/9800ef6))
+* chore: regenerate the patch catalogue for 1.1.0 (106 patches) ([5756f84](https://github.com/madushas/morphe-patches-custom/commit/5756f84))
+* chore: version 1.1.0 (stable release of the 1.1.0 dev line) ([9903a34](https://github.com/madushas/morphe-patches-custom/commit/9903a34))
+* chore(Strava): modular refactor follow-ups (imports, gate helpers, targets) ([4117044](https://github.com/madushas/morphe-patches-custom/commit/4117044))
+* feat(Strava): feature-switch panel and internal tools ([367b1ac](https://github.com/madushas/morphe-patches-custom/commit/367b1ac))
+* fix(MyDialog): Appearance section in the settings-section list ([1072a4c](https://github.com/madushas/morphe-patches-custom/commit/1072a4c))
+* docs: release prep for 1.1.0-dev.2 (blocked by the Strava WIP) ([faabe03](https://github.com/madushas/morphe-patches-custom/commit/faabe03))
+* chore: version 1.1.0-dev.2 (matches the GitHub release tag convention) ([d838133](https://github.com/madushas/morphe-patches-custom/commit/d838133))
+* docs: devlog for the theme-wrapper crash fix ([0ab76c3](https://github.com/madushas/morphe-patches-custom/commit/0ab76c3))
+* fix(MyDialog): crash from the theme wrappers (register collision -> VerifyError) ([575a3c1](https://github.com/madushas/morphe-patches-custom/commit/575a3c1))
+* docs: devlog for the runtime theme presets ([c4b7800](https://github.com/madushas/morphe-patches-custom/commit/c4b7800))
+* feat(MyDialog): runtime theme presets (Dark / AMOLED) in Morphe settings → Appearance ([00f150f](https://github.com/madushas/morphe-patches-custom/commit/00f150f))
+* refactor(Strava): modular patch layout following the repo standard ([e50eda2](https://github.com/madushas/morphe-patches-custom/commit/e50eda2))
+* fix(MyDialog): anchor the entry on the username card, not the app bar ([ac38532](https://github.com/madushas/morphe-patches-custom/commit/ac38532))
+* docs: devlog for the entry placement and brand-purple theme ([de004ff](https://github.com/madushas/morphe-patches-custom/commit/de004ff))
+* fix(MyDialog): place the Morphe settings entry ON the user card, not over it ([2fb7cf7](https://github.com/madushas/morphe-patches-custom/commit/2fb7cf7))
+* chore(Runna): commit the customisation patches and refresh the catalogue ([07fd607](https://github.com/madushas/morphe-patches-custom/commit/07fd607))
+* feat(Runna): palette previews, colour picker and the appearance screen ([fded9e7](https://github.com/madushas/morphe-patches-custom/commit/fded9e7))
+* fix(Runna): mirror res/raw into the theme cache dir ([4276809](https://github.com/madushas/morphe-patches-custom/commit/4276809))
+* fix(MyDialog): make the in-app settings entry actually anchor on 18.7.3 ([66d1e2f](https://github.com/madushas/morphe-patches-custom/commit/66d1e2f))
+* fix(Runna): read the stock overlay bytes before recolouring them ([18112f4](https://github.com/madushas/morphe-patches-custom/commit/18112f4))
+* feat(Runna): runtime overlay colours for the Skia SVG assets ([d1c73aa](https://github.com/madushas/morphe-patches-custom/commit/d1c73aa))
+* docs: devlog for the MyDialog data viewer ([df7765e](https://github.com/madushas/morphe-patches-custom/commit/df7765e))
+* feat(MyDialog): data viewer for the app's own account payloads ([bc3efac](https://github.com/madushas/morphe-patches-custom/commit/bc3efac))
+* docs: devlog for the MyDialog entry-fix, shortcut, permissions and settings-sections slices ([c5b6156](https://github.com/madushas/morphe-patches-custom/commit/c5b6156))
+* feat(MyDialog): split the settings menu into Privacy / Permissions / Built-in sections ([239da43](https://github.com/madushas/morphe-patches-custom/commit/239da43))
+* feat(MyDialog): strip the over-reaching advertising/attribution permissions ([107e006](https://github.com/madushas/morphe-patches-custom/commit/107e006))
+* fix(MyDialog): make the Morphe settings entry findable (marker bug + launcher shortcut) ([c93dc33](https://github.com/madushas/morphe-patches-custom/commit/c93dc33))
+* docs: devlog for the MyDialog 18.7.3 FAB removal and shared Hermes architecture ([6698d69](https://github.com/madushas/morphe-patches-custom/commit/6698d69))
+* test(MyDialog): pin the FloatingWidget kill's fingerprint and fail-closed transfer tests ([8161dc3](https://github.com/madushas/morphe-patches-custom/commit/8161dc3))
+* refactor(MyDialog): move the FAB patch onto the shared Hermes architecture ([c1d6cd3](https://github.com/madushas/morphe-patches-custom/commit/c1d6cd3))
+* feat(MyDialog): Morphe settings entry and runtime gates for 18.7.3 ([b4e8619](https://github.com/madushas/morphe-patches-custom/commit/b4e8619))
+* feat(Runna): theme the Morphe settings screen with the runtime palette ([5748f96](https://github.com/madushas/morphe-patches-custom/commit/5748f96))
+* feat(Runna): hijack the Refer a friend card for the Morphe settings entry ([861bea9](https://github.com/madushas/morphe-patches-custom/commit/861bea9))
+* feat(Runna): runtime theme colours in Morphe settings ([82d6065](https://github.com/madushas/morphe-patches-custom/commit/82d6065))
+* feat(Runna): themed Morphe settings in Runna's own palette ([fb276f8](https://github.com/madushas/morphe-patches-custom/commit/fb276f8))
+* fix(Runna): KDoc comment drifted into the smali template — invalid directive ([318f96f](https://github.com/madushas/morphe-patches-custom/commit/318f96f))
+* fix(Runna): subscription rewrite gates on subscriptionStatus (profile payloads lack the V2 field) ([bf4e786](https://github.com/madushas/morphe-patches-custom/commit/bf4e786))
+* fix(Runna): restore dumpTexts helper dropped in the reconcile edit ([9923279](https://github.com/madushas/morphe-patches-custom/commit/9923279))
+* fix(Runna): self-healing profile entry — re-wire the button when RN's bridgeless runtime replaces the content view ([6db3915](https://github.com/madushas/morphe-patches-custom/commit/6db3915))
+* fix(Runna): marker walk depth 256 + skip invisible subtrees — RN nests >100 native levels ([8294b4d](https://github.com/madushas/morphe-patches-custom/commit/8294b4d))
+* fix(Runna): 800 overflows const/4 — use const/16 in the debug dump blocks ([dbabd79](https://github.com/madushas/morphe-patches-custom/commit/dbabd79))
+* debug(Runna): instrument the profile entry (attach/marker/visibility logs) ([eaac1e6](https://github.com/madushas/morphe-patches-custom/commit/eaac1e6))
+* fix(Runna): entry button next to EDIT PROFILE, anchored on the stable text marker ([dfb1514](https://github.com/madushas/morphe-patches-custom/commit/dfb1514))
+* fix(Runna): detect the profile screen by its testID (account-overview-screen) and pin the entry to its top ([9c2b791](https://github.com/madushas/morphe-patches-custom/commit/9c2b791))
+* fix(Runna): profile-entry anchors per the real page order; capture subscription payloads in the alpha debug build ([98d46ed](https://github.com/madushas/morphe-patches-custom/commit/98d46ed))
+* fix(Runna): anchor the profile entry to the real MY STUFF boundary ([7164793](https://github.com/madushas/morphe-patches-custom/commit/7164793))
+* fix(Runna): profile-entry marker scan depth — RN hierarchies nest deeper than 24 ([ca4c758](https://github.com/madushas/morphe-patches-custom/commit/ca4c758))
+* feat(Runna): drop the launcher alias — the profile-page row is the entry ([bb2a2ec](https://github.com/madushas/morphe-patches-custom/commit/bb2a2ec))
+* fix(Runna): restore the promiseRegister helper ([0adb22f](https://github.com/madushas/morphe-patches-custom/commit/0adb22f))
+* fix(Runna): wrapper delegate tail must move-result before returning ([1c9f10d](https://github.com/madushas/morphe-patches-custom/commit/1c9f10d))
+* chore(Runna): temporary gate-text debug output ([0bb4290](https://github.com/madushas/morphe-patches-custom/commit/0bb4290))
+* fix(Runna): missing Gravity import in the profile entry ([0e8f868](https://github.com/madushas/morphe-patches-custom/commit/0e8f868))
+* fix(Runna): restore Constants import in the Expo OTA switch ([b6f24a7](https://github.com/madushas/morphe-patches-custom/commit/b6f24a7))
+* feat(Runna): expanded switch set, profile-page entry, upsell banner neutralisation ([6e7bc7b](https://github.com/madushas/morphe-patches-custom/commit/6e7bc7b))
+* feat(Runna): native Morphe settings surface and Hermes tracker rewrite ([bdf3ecb](https://github.com/madushas/morphe-patches-custom/commit/bdf3ecb))
+* docs(Runna): record settings-architecture verification and emulator tracker gap ([23c622d](https://github.com/madushas/morphe-patches-custom/commit/23c622d))
+* fix(Runna - Morphe settings): stamp status before the clinit return ([22fa71c](https://github.com/madushas/morphe-patches-custom/commit/22fa71c))
+* fix(Runna - Privacy): count wide-parameter register slots in the gate wrapper ([61e5c58](https://github.com/madushas/morphe-patches-custom/commit/61e5c58))
+* fix(Runna - Privacy): wrap bridge methods instead of injecting into their frames ([1c8b244](https://github.com/madushas/morphe-patches-custom/commit/1c8b244))
+* fix(Runna - Morphe settings): canonical setting lookup and promise registers ([193e839](https://github.com/madushas/morphe-patches-custom/commit/193e839))
+* docs(Runna): record 9.0.0 anchor verification and premium hook fix ([abcdd71](https://github.com/madushas/morphe-patches-custom/commit/abcdd71))
+* chore(Runna): add alpha debug logging patch (not for release) ([4b9e656](https://github.com/madushas/morphe-patches-custom/commit/4b9e656))
+* feat(Runna): fix Firebase after re-signing (Installations 403) ([8b9d565](https://github.com/madushas/morphe-patches-custom/commit/8b9d565))
+* fix(Runna - Unlock Premium): only rewrite plan-shaped responses ([b45594e](https://github.com/madushas/morphe-patches-custom/commit/b45594e))
+* bump(Runna): support verified version 9.0.0 ([8d61e56](https://github.com/madushas/morphe-patches-custom/commit/8d61e56))
+* docs(architecture): record patcher 2.9 upgrade ([94962c2](https://github.com/madushas/morphe-patches-custom/commit/94962c2))
+* merge: Morphe patcher 2.9 toolchain ([e4ef2dd](https://github.com/madushas/morphe-patches-custom/commit/e4ef2dd))
+* chore(build): upgrade to Morphe patcher 2.9 ([ada7c48](https://github.com/madushas/morphe-patches-custom/commit/ada7c48))
+* fix(build): keep verifier out of shipped patch jar ([e8679dd](https://github.com/madushas/morphe-patches-custom/commit/e8679dd))
+* fix(gms): canonical MicroG package metadata key ([1d766ed](https://github.com/madushas/morphe-patches-custom/commit/1d766ed))
+* feat(shared): add typed runtime settings model ([de83ae2](https://github.com/madushas/morphe-patches-custom/commit/de83ae2))
+* feat(build): independently verify final MPP artifacts ([dbce6fb](https://github.com/madushas/morphe-patches-custom/commit/dbce6fb))
+* feat(shared): add control-flow safe register liveness ([6c996fc](https://github.com/madushas/morphe-patches-custom/commit/6c996fc))
+* docs(architecture): plan Hush and Morphe inspired safety upgrade ([1e3a63d](https://github.com/madushas/morphe-patches-custom/commit/1e3a63d))
+* docs(welovedeals): separate referral withdrawal from redeem unlock ([bdb99a5](https://github.com/madushas/morphe-patches-custom/commit/bdb99a5))
+* docs(mydialog): audit engagement channels and promo surfaces ([b7db8fc](https://github.com/madushas/morphe-patches-custom/commit/b7db8fc))
+* docs(materialcapsule): verify Pro scope and separate integrity service ([4049a88](https://github.com/madushas/morphe-patches-custom/commit/4049a88))
+* docs(shima): flag Fitbit fixture masquerading as Shima ([6e57b50](https://github.com/madushas/morphe-patches-custom/commit/6e57b50))
+* docs(hutch): audit ad reroutes and uncovered loyalty popup ([8ff2713](https://github.com/madushas/morphe-patches-custom/commit/8ff2713))
+* docs(jooble): correct ad surface and find Firebase performance gap ([6f48774](https://github.com/madushas/morphe-patches-custom/commit/6f48774))
+* docs(glassdoor): audit remaining telemetry and blank UI blocker ([29b4c67](https://github.com/madushas/morphe-patches-custom/commit/29b4c67))
+* docs(pluralsight): find safe Mux disable and Firebase gaps ([e0bcd42](https://github.com/madushas/morphe-patches-custom/commit/e0bcd42))
+* docs(skillshare): audit telemetry gaps and playback error handling ([d57d364](https://github.com/madushas/morphe-patches-custom/commit/d57d364))
+* docs(nike): audit remaining telemetry and premium workout paths ([85493e1](https://github.com/madushas/morphe-patches-custom/commit/85493e1))
+* docs(runna): identify remaining tracker and paywall patch candidates ([1a111d6](https://github.com/madushas/morphe-patches-custom/commit/1a111d6))
+* docs(strava): audit 490.15 for additional patch candidates ([5134879](https://github.com/madushas/morphe-patches-custom/commit/5134879))
+* fix(mydialog): full security chain — probe neuters (MainActivity + a/lY0), RP0 dialog, integrity error resolve ([71faf1c](https://github.com/madushas/morphe-patches-custom/commit/71faf1c))
+* fix(runna): keep Intercom — it backs the Support tab ([2c5e20c](https://github.com/madushas/morphe-patches-custom/commit/2c5e20c))
+* fix(runna): keep Facebook SDK init — FBAccessToken read killed React after login ([4041e1e](https://github.com/madushas/morphe-patches-custom/commit/4041e1e))
+* fix(mydialog): 18.7.0 boot chain — NSC base-config ordering, exact-match flags callback, extractNativeLibs workaround ([b1f6717](https://github.com/madushas/morphe-patches-custom/commit/b1f6717))
+* feat(strava): extract native libraries on request (x86_64 emulator support) ([002c82a](https://github.com/madushas/morphe-patches-custom/commit/002c82a))
+* feat(runna): extract native libraries on request (x86_64 emulator support) ([0a983b2](https://github.com/madushas/morphe-patches-custom/commit/0a983b2))
+* feat(mydialog): support 18.7.0 rebuilt native layout — per-feature fingerprints, version gate, community-standard structure ([a9a05a5](https://github.com/madushas/morphe-patches-custom/commit/a9a05a5))
+* feat(strava): block Snowplow tracking (De-Vanced 'Block Snowplow tracking' analog) ([896fe66](https://github.com/madushas/morphe-patches-custom/commit/896fe66))
+* feat(runna): finish the tracker story and add the dev-tools strip + custom name ([d19d622](https://github.com/madushas/morphe-patches-custom/commit/d19d622))
+* docs: v0.7.4 devlog (p1_updates audit, MyDialog 18.7.0 verdict); runna category ([eb0677f](https://github.com/madushas/morphe-patches-custom/commit/eb0677f))
+* nikerunclub: fix dark-theme launch loop — keep themeName as OneNikeLightTheme ([edf2b39](https://github.com/madushas/morphe-patches-custom/commit/edf2b39))
+* chore(docs): scrub local paths, device serials and IPs from public docs; prune stale eval/plan artifacts and unused images ([7517ec2](https://github.com/madushas/morphe-patches-custom/commit/7517ec2))
+* feat(runna): extend tracker removal — Sentry bridge off, analytics components disabled ([0e5928b](https://github.com/madushas/morphe-patches-custom/commit/0e5928b))
+* feat(nike): ship the app-wide dark theme patch (left uncommitted after v0.7.2) ([1d772bc](https://github.com/madushas/morphe-patches-custom/commit/1d772bc))
+* feat(runna): add Runna 8.63.0 package — premium unlock, Expo OTA off, startup trackers off ([6655f2e](https://github.com/madushas/morphe-patches-custom/commit/6655f2e))
+* fix(pdbrelease): SIGPIPE false-negative in the dex check (capture listing before grepping) ([e80da28](https://github.com/madushas/morphe-patches-custom/commit/e80da28))
+* docs: v0.7.2 shipped; GitHub auth recovery note ([fe231b1](https://github.com/madushas/morphe-patches-custom/commit/fe231b1))
+* feat(bundle): drop adidas Running, Fitbit and TextNow (verdicts in docs/DEVLOG) — 78 patches, v0.7.2 ([e3b6495](https://github.com/madushas/morphe-patches-custom/commit/e3b6495))
+* drop adidas, fitbark, textnow, googleapp targets; add universal patches, hutch ads, GmsCore extension, pairip tooling ([515bdb1](https://github.com/madushas/morphe-patches-custom/commit/515bdb1))
+* welovedeals: release tidy - drop probe and diagnostic patches from the bundle ([52da9c9](https://github.com/madushas/morphe-patches-custom/commit/52da9c9))
+* welovedeals: phone A/B verification + Frida/Dart probe lesson ([5190205](https://github.com/madushas/morphe-patches-custom/commit/5190205))
+* welovedeals: document the Dart unchecked-entry Frida hook limitation (device-proven) ([744623c](https://github.com/madushas/morphe-patches-custom/commit/744623c))
+* welovedeals: document the complete gate decode + device A/B evidence ([d9e116f](https://github.com/madushas/morphe-patches-custom/commit/d9e116f))
+* welovedeals: probe script - log via android.util.Log for detached runs ([8921b68](https://github.com/madushas/morphe-patches-custom/commit/8921b68))
+* welovedeals: NOP the redeem paywall gate branch (third patch site) ([82deed6](https://github.com/madushas/morphe-patches-custom/commit/82deed6))
+* welovedeals: inline class-id names into probe script output (191 classes) ([b5d1d69](https://github.com/madushas/morphe-patches-custom/commit/b5d1d69))
+* welovedeals: document the experimental probe patch + decoded redeem gate (phase 1) ([906b63d](https://github.com/madushas/morphe-patches-custom/commit/906b63d))
+* welovedeals: final probe script - full redeem-gate decode chain ([7e1326d](https://github.com/madushas/morphe-patches-custom/commit/7e1326d))
+* welovedeals: EXPERIMENTAL Frida probe patch (phase 1 - deep runtime probing) ([dcf3602](https://github.com/madushas/morphe-patches-custom/commit/dcf3602))
+* welovedeals: document redeem-gate anatomy (redemption state machine vs subscription flag) ([6c56751](https://github.com/madushas/morphe-patches-custom/commit/6c56751))
+* welovedeals: unlock premium by forcing has_active_subscription (Dart AOT patch) ([c3ee041](https://github.com/madushas/morphe-patches-custom/commit/c3ee041))
+* welovedeals: device-verified working; map Dart-AOT premium gate; drop OferHub ([7064673](https://github.com/madushas/morphe-patches-custom/commit/7064673))
+* adidas: drop 14.12.1 (full-VM check binds signature+running dexes; device-proven unpatchable) ([30d7ae2](https://github.com/madushas/morphe-patches-custom/commit/30d7ae2))
+* refactor(adidas): re-form the 14.12.x PairIP pass after studying community patches ([dda1488](https://github.com/madushas/morphe-patches-custom/commit/dda1488))
+* fix(adidas): re-anchor Disable trackers for 14.12.1 via the analytics SDK sinks ([ecacf67](https://github.com/madushas/morphe-patches-custom/commit/ecacf67))
+* docs(strava): clarify telemetry and target scope ([a436f78](https://github.com/madushas/morphe-patches-custom/commit/a436f78))
+* fix(strava): keep race banner delegate registers valid ([3b70f08](https://github.com/madushas/morphe-patches-custom/commit/3b70f08))
+* fix(strava): make target resolution fail closed ([38eae2f](https://github.com/madushas/morphe-patches-custom/commit/38eae2f))
+* feat(strava): add 490.15 compatibility ([a0ee33e](https://github.com/madushas/morphe-patches-custom/commit/a0ee33e))
+* feat(strava): retarget upsell fingerprints ([efac9e2](https://github.com/madushas/morphe-patches-custom/commit/efac9e2))
+* feat(strava): resolve version-drifted targets ([4c3a0b8](https://github.com/madushas/morphe-patches-custom/commit/4c3a0b8))
+* feat(strava): broaden upsell module suppression ([79d8d7f](https://github.com/madushas/morphe-patches-custom/commit/79d8d7f))
+* feat(adidas): support 14.12.1 PairIP full VM by keeping the VM alive ([4eef43a](https://github.com/madushas/morphe-patches-custom/commit/4eef43a))
+* feat(welovedeals): ads pass strips the vestigial CHECK_LICENSE permission ([d74a5e8](https://github.com/madushas/morphe-patches-custom/commit/d74a5e8))
+* feat(skillshare): drop Crashlytics user-identity custom keys ([969274b](https://github.com/madushas/morphe-patches-custom/commit/969274b))
+* fix(fitbit): enable the GmsCore sign-in fix by default ([97e2278](https://github.com/madushas/morphe-patches-custom/commit/97e2278))
+* feat(fitbit): add the rotated-key cert seed and GmsCore Google sign-in fix ([3baf4c2](https://github.com/madushas/morphe-patches-custom/commit/3baf4c2))
+* docs: per-app docs for pluralsight, oferhub and welovedeals ([76270af](https://github.com/madushas/morphe-patches-custom/commit/76270af))
+* feat(pluralsight): bypass PairIP and remove the reachable telemetry ([eeb2565](https://github.com/madushas/morphe-patches-custom/commit/eeb2565))
+* feat(welovedeals): bypass PairIP launch gate incl. the custom-trial re-arm ([7b2b126](https://github.com/madushas/morphe-patches-custom/commit/7b2b126))
+* feat(oferhub): bypass the PairIP launch gate ([53c669d](https://github.com/madushas/morphe-patches-custom/commit/53c669d))
+* feat(skillshare): add off-by-default Blueshift patch and per-app docs ([450e115](https://github.com/madushas/morphe-patches-custom/commit/450e115))
+* feat(skillshare): defensive ad permission strip ([27c6eb2](https://github.com/madushas/morphe-patches-custom/commit/27c6eb2))
+* feat(skillshare): disable Sentry, Singular and the app-owned event sink ([a652b54](https://github.com/madushas/morphe-patches-custom/commit/a652b54))
+* feat(skillshare): add client-side premium unlock patch ([338d404](https://github.com/madushas/morphe-patches-custom/commit/338d404))
+* fix(nike): bypass libnike-obfuscator signing-cert gate so OIDC login works ([92d3a40](https://github.com/madushas/morphe-patches-custom/commit/92d3a40))
+* fix(strava): close the upsell leak with a shape predicate and chokepoints ([1468ef7](https://github.com/madushas/morphe-patches-custom/commit/1468ef7))
+* security: remove hardcoded account email/name from tools/pdblogin ([be5317e](https://github.com/madushas/morphe-patches-custom/commit/be5317e))
+* fix(pdb): soul history newest-first + honest Chat/Profile pill (channel pre-check off-thread); PdbTools.DB_EXECUTOR public ([7c54d92](https://github.com/madushas/morphe-patches-custom/commit/7c54d92))
+* fix(pdb): demote Chat-button-on-profiles to expert (bad anchor on 2.135.1 — Ldra; is a different menu; blank+ANR) — v0.5.7 stable set verified: chat→profile renders ([4d3c4b2](https://github.com/madushas/morphe-patches-custom/commit/4d3c4b2))
+* chore(repo): keep local app packages untracked (*.apkm/*.xapk/*.apks/*.aab, .kotlin/) ([aa7ab16](https://github.com/madushas/morphe-patches-custom/commit/aa7ab16))
+* chore(build): pin patcher 2.0.1 + smali ac700e1942, record Manager 2.2.0 floor ([4cd66e1](https://github.com/madushas/morphe-patches-custom/commit/4cd66e1))
+* docs: DEVLOG — cross-app screenshot contamination was co-agent interference, not an app bug ([9aa60dd](https://github.com/madushas/morphe-patches-custom/commit/9aa60dd))
+* fix(pdb): async openChat + cached-user guard (blank-profile ANR), MmkvRelocate patch, DEVLOG bisection lessons ([a5a5e60](https://github.com/madushas/morphe-patches-custom/commit/a5a5e60))
+* fix(manager): add CHANGELOG.md — the Manager 404s it into an empty list, which suppresses the per-app update badge; pdbrelease now maintains it ([16ffa6c](https://github.com/madushas/morphe-patches-custom/commit/16ffa6c))
+* mydialog: spoof stock signing cert hash in setAppToken (server integrity gate) ([f198694](https://github.com/madushas/morphe-patches-custom/commit/f198694))
+* v0.5.1: Fix SIM identifier access (getSimOperator, default-on), strip platform pin-set + trust user CAs, generic bundle name ([381a10d](https://github.com/madushas/morphe-patches-custom/commit/381a10d))
+* docs: DEVLOG for v0.5.0 (v2 format, multi-app, rename, release verification); tools/mydbuild ([b9a63e8](https://github.com/madushas/morphe-patches-custom/commit/b9a63e8))
+* fix repo URLs after rename to morphe-patches-custom ([37f3b21](https://github.com/madushas/morphe-patches-custom/commit/37f3b21))
+* v0.5.0: multi-app bundle (Pdb + MyDialog), Morphe v2 format (patcher 2.0.0, Gradle 9.8.1), repo renamed morphe-patches ([b2e2572](https://github.com/madushas/morphe-patches-custom/commit/b2e2572))
+* release hardening: dex check after last gradle task; env-only GITHUB_TOKEN; DEVLOG for the 0.4.1/0.4.2 dex-less release saga ([eec0b7b](https://github.com/madushas/morphe-patches-custom/commit/eec0b7b))
+* docs: DEVLOG entry for the 0-patches dex root cause (v0.4.1) ([20ad2c2](https://github.com/madushas/morphe-patches-custom/commit/20ad2c2))
+* tools: add pdbrelease to keep version metadata and the release in sync ([f1065f8](https://github.com/madushas/morphe-patches-custom/commit/f1065f8))
+* fix release metadata: Manager only shows released versions ([dfce18c](https://github.com/madushas/morphe-patches-custom/commit/dfce18c))
+* v0.4.0: power button on every screen ([f907547](https://github.com/madushas/morphe-patches-custom/commit/f907547))
+* v0.3.9: in-screen power button, Extras redesign, first client-side limit patch ([9ecfaeb](https://github.com/madushas/morphe-patches-custom/commit/9ecfaeb))
+* v0.3.6: DB/MMKV tools, signed-in evaluation, release hardening ([83cefa0](https://github.com/madushas/morphe-patches-custom/commit/83cefa0))
+* Fix metadata: bump project version to 0.2.0 so the bundle asset matches the download URL ([c9ba312](https://github.com/madushas/morphe-patches-custom/commit/c9ba312))
+* Release v0.2.0 — comprehensive power-user extras\n\nNew features: user inspector, profile-ID navigation, DirectChatByID, hidden screen launcher,\nMBTI icon switcher, database tools, streaks, drafts, crash-fix, icon fix,\nand rewritten ExtrasActivity with native widgets + 16 power tools. ([d841c60](https://github.com/madushas/morphe-patches-custom/commit/d841c60))
+* Fix startup crash: keep Crashlytics registered, disable collection instead ([3635489](https://github.com/madushas/morphe-patches-custom/commit/3635489))
+* Pdb Extras entry on Settings top, full extras screen, tracker removal ([dba8500](https://github.com/madushas/morphe-patches-custom/commit/dba8500))
+* Make premium + ad removal patch-time always-on; menu keeps only toggleable rows ([1bd25e5](https://github.com/madushas/morphe-patches-custom/commit/1bd25e5))
+* Build Android-dexed bundle: add PatchListGenerator, regenerate patches-list.json ([a5c5348](https://github.com/madushas/morphe-patches-custom/commit/a5c5348))
+* Fix patches-list.json format for Morphe manager (match tele_web_patch schema) ([699cf79](https://github.com/madushas/morphe-patches-custom/commit/699cf79))
+* Add bundle metadata for Morphe manager: patches-bundle.json + patches-list.json ([e4d8f6f](https://github.com/madushas/morphe-patches-custom/commit/e4d8f6f))
+* Patch: new power-features batch (MMKV + DB + preference writer + MMKV controls) ([85de5f8](https://github.com/madushas/morphe-patches-custom/commit/85de5f8))
+* Pdb patches: standalone repo ([88e8f06](https://github.com/madushas/morphe-patches-custom/commit/88e8f06))
+
+## [0.7.4](https://github.com/madushas/morphe-patches-custom/compare/v0.7.3...v0.7.4) (2026-11-30)
+
+### 🧹 Changes
+* nikerunclub: fix dark-theme launch loop — keep themeName as OneNikeLightTheme ([edf2b39](https://github.com/madushas/morphe-patches-custom/commit/edf2b39))
+* chore(docs): scrub local paths, device serials and IPs from public docs; prune stale eval/plan artifacts and unused images ([7517ec2](https://github.com/madushas/morphe-patches-custom/commit/7517ec2))
+* feat(runna): extend tracker removal — Sentry bridge off, analytics components disabled ([0e5928b](https://github.com/madushas/morphe-patches-custom/commit/0e5928b))
+
+## [0.7.3](https://github.com/madushas/morphe-patches-custom/compare/v0.7.2...v0.7.3) (2026-11-30)
+
+### 🧹 Changes
+* feat(nike): ship the app-wide dark theme patch (left uncommitted after v0.7.2) ([1d772bc](https://github.com/madushas/morphe-patches-custom/commit/1d772bc))
+* feat(runna): add Runna 8.63.0 package — premium unlock, Expo OTA off, startup trackers off ([6655f2e](https://github.com/madushas/morphe-patches-custom/commit/6655f2e))
+* fix(pdbrelease): SIGPIPE false-negative in the dex check (capture listing before grepping) ([e80da28](https://github.com/madushas/morphe-patches-custom/commit/e80da28))
+* docs: v0.7.2 shipped; GitHub auth recovery note ([fe231b1](https://github.com/madushas/morphe-patches-custom/commit/fe231b1))
+
+## [0.7.2](https://github.com/madushas/morphe-patches-custom/compare/v0.7.0...v0.7.2) (2026-11-28)
+
+### 🧹 Changes
+* feat(bundle): drop adidas Running, Fitbit and TextNow (verdicts in docs/DEVLOG) — 78 patches, v0.7.2 ([e3b6495](https://github.com/madushas/morphe-patches-custom/commit/e3b6495))
+* drop adidas, fitbark, textnow, googleapp targets; add universal patches, hutch ads, GmsCore extension, pairip tooling ([515bdb1](https://github.com/madushas/morphe-patches-custom/commit/515bdb1))
+* welovedeals: release tidy - drop probe and diagnostic patches from the bundle ([52da9c9](https://github.com/madushas/morphe-patches-custom/commit/52da9c9))
+* welovedeals: phone A/B verification + Frida/Dart probe lesson ([5190205](https://github.com/madushas/morphe-patches-custom/commit/5190205))
+* welovedeals: document the Dart unchecked-entry Frida hook limitation (device-proven) ([744623c](https://github.com/madushas/morphe-patches-custom/commit/744623c))
+* welovedeals: document the complete gate decode + device A/B evidence ([d9e116f](https://github.com/madushas/morphe-patches-custom/commit/d9e116f))
+* welovedeals: probe script - log via android.util.Log for detached runs ([8921b68](https://github.com/madushas/morphe-patches-custom/commit/8921b68))
+* welovedeals: NOP the redeem paywall gate branch (third patch site) ([82deed6](https://github.com/madushas/morphe-patches-custom/commit/82deed6))
+* welovedeals: inline class-id names into probe script output (191 classes) ([b5d1d69](https://github.com/madushas/morphe-patches-custom/commit/b5d1d69))
+* welovedeals: document the experimental probe patch + decoded redeem gate (phase 1) ([906b63d](https://github.com/madushas/morphe-patches-custom/commit/906b63d))
+* welovedeals: final probe script - full redeem-gate decode chain ([7e1326d](https://github.com/madushas/morphe-patches-custom/commit/7e1326d))
+* welovedeals: EXPERIMENTAL Frida probe patch (phase 1 - deep runtime probing) ([dcf3602](https://github.com/madushas/morphe-patches-custom/commit/dcf3602))
+* welovedeals: document redeem-gate anatomy (redemption state machine vs subscription flag) ([6c56751](https://github.com/madushas/morphe-patches-custom/commit/6c56751))
+* welovedeals: unlock premium by forcing has_active_subscription (Dart AOT patch) ([c3ee041](https://github.com/madushas/morphe-patches-custom/commit/c3ee041))
+* welovedeals: device-verified working; map Dart-AOT premium gate; drop OferHub ([7064673](https://github.com/madushas/morphe-patches-custom/commit/7064673))
+* adidas: drop 14.12.1 (full-VM check binds signature+running dexes; device-proven unpatchable) ([30d7ae2](https://github.com/madushas/morphe-patches-custom/commit/30d7ae2))
+* refactor(adidas): re-form the 14.12.x PairIP pass after studying community patches ([dda1488](https://github.com/madushas/morphe-patches-custom/commit/dda1488))
+* fix(adidas): re-anchor Disable trackers for 14.12.1 via the analytics SDK sinks ([ecacf67](https://github.com/madushas/morphe-patches-custom/commit/ecacf67))
+* docs(strava): clarify telemetry and target scope ([a436f78](https://github.com/madushas/morphe-patches-custom/commit/a436f78))
+* fix(strava): keep race banner delegate registers valid ([3b70f08](https://github.com/madushas/morphe-patches-custom/commit/3b70f08))
+* fix(strava): make target resolution fail closed ([38eae2f](https://github.com/madushas/morphe-patches-custom/commit/38eae2f))
+* feat(strava): add 490.15 compatibility ([a0ee33e](https://github.com/madushas/morphe-patches-custom/commit/a0ee33e))
+* feat(strava): retarget upsell fingerprints ([efac9e2](https://github.com/madushas/morphe-patches-custom/commit/efac9e2))
+* feat(strava): resolve version-drifted targets ([4c3a0b8](https://github.com/madushas/morphe-patches-custom/commit/4c3a0b8))
+* feat(strava): broaden upsell module suppression ([79d8d7f](https://github.com/madushas/morphe-patches-custom/commit/79d8d7f))
+* feat(adidas): support 14.12.1 PairIP full VM by keeping the VM alive ([4eef43a](https://github.com/madushas/morphe-patches-custom/commit/4eef43a))
+* feat(welovedeals): ads pass strips the vestigial CHECK_LICENSE permission ([d74a5e8](https://github.com/madushas/morphe-patches-custom/commit/d74a5e8))
+* feat(skillshare): drop Crashlytics user-identity custom keys ([969274b](https://github.com/madushas/morphe-patches-custom/commit/969274b))
+* fix(fitbit): enable the GmsCore sign-in fix by default ([97e2278](https://github.com/madushas/morphe-patches-custom/commit/97e2278))
+* feat(fitbit): add the rotated-key cert seed and GmsCore Google sign-in fix ([3baf4c2](https://github.com/madushas/morphe-patches-custom/commit/3baf4c2))
+* docs: per-app docs for pluralsight, oferhub and welovedeals ([76270af](https://github.com/madushas/morphe-patches-custom/commit/76270af))
+* feat(pluralsight): bypass PairIP and remove the reachable telemetry ([eeb2565](https://github.com/madushas/morphe-patches-custom/commit/eeb2565))
+* feat(welovedeals): bypass PairIP launch gate incl. the custom-trial re-arm ([7b2b126](https://github.com/madushas/morphe-patches-custom/commit/7b2b126))
+* feat(oferhub): bypass the PairIP launch gate ([53c669d](https://github.com/madushas/morphe-patches-custom/commit/53c669d))
+* feat(skillshare): add off-by-default Blueshift patch and per-app docs ([450e115](https://github.com/madushas/morphe-patches-custom/commit/450e115))
+* feat(skillshare): defensive ad permission strip ([27c6eb2](https://github.com/madushas/morphe-patches-custom/commit/27c6eb2))
+* feat(skillshare): disable Sentry, Singular and the app-owned event sink ([a652b54](https://github.com/madushas/morphe-patches-custom/commit/a652b54))
+* feat(skillshare): add client-side premium unlock patch ([338d404](https://github.com/madushas/morphe-patches-custom/commit/338d404))
+* fix(nike): bypass libnike-obfuscator signing-cert gate so OIDC login works ([92d3a40](https://github.com/madushas/morphe-patches-custom/commit/92d3a40))
+
+## [0.7.1](https://github.com/madushas/morphe-patches-custom/compare/v0.7.0...v0.7.1) (2026-11-14)
+
+* Bundle maintenance release.
+
+## [0.7.0](https://github.com/madushas/morphe-patches-custom/compare/v0.6.0...v0.7.0) (2026-11-13)
+
+* Bundle maintenance release.
+
+## [0.6.0](https://github.com/madushas/morphe-patches-custom/compare/v0.5.9...v0.6.0) (2026-11-12)
+
+### ✨ New Features
+* five new app patch sets, fail-closed guards, category metadata, tooling ([dbcbf86](https://github.com/madushas/morphe-patches-custom/commit/dbcbf86))
+
+### 🧹 Changes
+* fix(strava): close the upsell leak with a shape predicate and chokepoints ([1468ef7](https://github.com/madushas/morphe-patches-custom/commit/1468ef7))
+* security: remove hardcoded account email/name from tools/pdblogin ([be5317e](https://github.com/madushas/morphe-patches-custom/commit/be5317e))
+
+## [0.5.9](https://github.com/madushas/morphe-patches-custom/compare/v0.5.8...v0.5.9) (2026-11-12)
+
+### ✨ New Features
+* five new app patch sets, fail-closed guards, category metadata, tooling ([dbcbf86](https://github.com/madushas/morphe-patches-custom/commit/dbcbf86))
+* add patch support for Hutch, Material Capsule, Nike Run Club, Fitbit/Health, adidas Running and TextNow ([e717b96](https://github.com/madushas/morphe-patches-custom/commit/e717b96))
+
+### 🧹 Changes
+* fix(strava): close the upsell leak with a shape predicate and chokepoints ([1468ef7](https://github.com/madushas/morphe-patches-custom/commit/1468ef7))
+* security: remove hardcoded account email/name from tools/pdblogin ([be5317e](https://github.com/madushas/morphe-patches-custom/commit/be5317e))
+
+## [0.5.8](https://github.com/madushas/morphe-patches-custom/compare/v0.5.7...v0.5.8) (2026-11-02)
+
+### 🧹 Changes
+* fix(pdb): soul history newest-first + honest Chat/Profile pill (channel pre-check off-thread); PdbTools.DB_EXECUTOR public ([7c54d92](https://github.com/madushas/morphe-patches-custom/commit/7c54d92))
+
+## [0.5.7](https://github.com/madushas/morphe-patches-custom/compare/v0.5.6...v0.5.7) (2026-11-01)
+
+### 🧹 Changes
+* fix(pdb): demote Chat-button-on-profiles to expert (bad anchor on 2.135.1 — Ldra; is a different menu; blank+ANR) — v0.5.7 stable set verified: chat→profile renders ([4d3c4b2](https://github.com/madushas/morphe-patches-custom/commit/4d3c4b2))
+* chore(repo): keep local app packages untracked (*.apkm/*.xapk/*.apks/*.aab, .kotlin/) ([aa7ab16](https://github.com/madushas/morphe-patches-custom/commit/aa7ab16))
+* chore(build): pin patcher 2.0.1 + smali ac700e1942, record Manager 2.2.0 floor ([4cd66e1](https://github.com/madushas/morphe-patches-custom/commit/4cd66e1))
+* docs: DEVLOG — cross-app screenshot contamination was co-agent interference, not an app bug ([9aa60dd](https://github.com/madushas/morphe-patches-custom/commit/9aa60dd))
+* fix(pdb): async openChat + cached-user guard (blank-profile ANR), MmkvRelocate patch, DEVLOG bisection lessons ([a5a5e60](https://github.com/madushas/morphe-patches-custom/commit/a5a5e60))
+* fix(manager): add CHANGELOG.md — the Manager 404s it into an empty list, which suppresses the per-app update badge; pdbrelease now maintains it ([16ffa6c](https://github.com/madushas/morphe-patches-custom/commit/16ffa6c))
+
+## [0.5.6](https://github.com/madushas/morphe-patches-custom/compare/v0.5.5...v0.5.6) (2026-10-28)
 
 ### 🐛 Bug Fixes
 
-* **MyDialog:** preserve required CleverTap configuration ([81847b3](https://github.com/madushas/morphe-patches-custom/commit/81847b3ad26dc2963c9fcdf178c6505b64ac73f7))
-
-## [1.0.1](https://github.com/madushas/morphe-patches-custom/compare/v1.0.0...v1.0.1) (2026-12-05)
-
-### 🐛 Bug Fixes
-
-* **MyDialog:** log caught launch exceptions before finishing ([2379294](https://github.com/madushas/morphe-patches-custom/commit/2379294e1c6220fa30f016af9d0e0b880781185b))
-
-## 1.0.0 (2026-12-04)
+* **Pdb - Soul history:** injected screens now follow the app's dark mode (the in-app appearance setting is read from MMKV; Extras + Soul history use a mode-aware palette)
+* **Pdb - Soul history:** thought-bubble and other non-Soul users no longer pollute the local history (only the learned Soul card class is recorded; likes always)
+* **Pdb - Soul history:** timestamps are real again (30-minute upsert dedupe instead of per-render records)
+* **Pdb - Chat:** deep links carry the required host — `pdb://pdb.app/chat/{type}:{id}` and `/u/{id}` (host-less forms hit the router's blank fallback)
 
 ### ✨ New Features
 
-* publish clean multi-app patch bundle ([0d7a595](https://github.com/madushas/morphe-patches-custom/commit/0d7a5952b3e41d0672ba995efbef35a6ccc97327))
+* **Pdb:** native Soul history screen — every Soul profile you saw or liked, newest first, with per-entry Chat (opens your existing conversation; channels are server-created, so no channel = profile fallback)
+* **Pdb:** "Chat" entry in the profile screen's ⋯ menu (the stock app has no chat CTA on profiles)
+* **Pdb:** Extras power row opens the native history screen
+
+## [0.5.5](https://github.com/madushas/morphe-patches-custom/compare/v0.5.4...v0.5.5) (2026-10-27)
+
+### ✨ New Features
+
+* **Pdb:** Soul history — a local record of every Soul profile you saw or liked (server keeps only a short window; likes beyond it are still recorded)
+* **Pdb:** "Chat directly" power action for the last viewed profile
 
 ### 🐛 Bug Fixes
 
-* **Tooling:** build Android bundle immediately before release upload ([242c9b6](https://github.com/madushas/morphe-patches-custom/commit/242c9b6bdc1f33c36235385690e1f94408c2a00f))
-* **Tooling:** upload only the exact next-release bundle ([e083358](https://github.com/madushas/morphe-patches-custom/commit/e083358fd448c68c246e5c139faf9a792b109ab0))
+* **Pdb:** chat deep link colon format (router splits `type:id`), 30-minute upsert dedupe for seen entries, native-styled history cards
+* **Pdb:** deep links need a host — `pdb://pdb.app/chat/{type}:{id}` and `/u/{id}` (verified live on device)
+
+## [0.5.4](https://github.com/madushas/morphe-patches-custom/compare/v0.5.3...v0.5.4) (2026-10-26)
+
+### ✨ New Features
+
+* **MyDialog:** remove the AI assistant FAB entirely (server-driven `fabItems` resolves to nothing)
+* **MyDialog:** the menu footer now shows the patch release id next to the device id
+
+## [0.5.3](https://github.com/madushas/morphe-patches-custom/compare/v0.5.2...v0.5.3) (2026-10-25)
+
+### ✨ New Features
+
+* **MyDialog:** unlock hidden feature flags (`showO2A`, `showO2AShop`, `showO2ABuy`, `showUber`, `showDeleteAccount`) via a native response rewrite
+
+## [0.5.2](https://github.com/madushas/morphe-patches-custom/compare/v0.5.1...v0.5.2) (2026-10-25)
+
+### ✨ New Features
+
+* **MyDialog:** kill residual beacon traffic (Facebook event queue + config fetch, CleverTap domain hijack)
+
+## [0.5.1](https://github.com/madushas/morphe-patches-custom/compare/v0.5.0...v0.5.1) (2026-10-24)
+
+### 🐛 Bug Fixes
+
+* **MyDialog:** the server integrity gate passed — the spoofed signing-cert hash now returns `success:true` ("NO IMSI" fixed on re-signed builds)
+
+### ✨ New Features
+
+* **MyDialog:** "Spoof stock signing cert hash" patch (setAppToken resolves the stock constant)

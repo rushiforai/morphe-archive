@@ -1,0 +1,93 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Allow non-Pixel watches",
+      "description": "Lets the app install and start on Wear OS watches that are not a Pixel Watch, and turns on alarm sync with the phone there.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.deskclock",
+          "name": "Clock",
+          "description": "Google Clock for Wear OS.",
+          "apkFileType": "APK",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+          ],
+          "formFactor": "WEARABLE",
+          "targets": [
+            {
+              "version": "6.12.195.877790408",
+              "versionCodes": {
+                "ARMEABI_V7A": 60326770
+              },
+              "isExperimental": false,
+              "minSdk": 36,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the package name to dev.senatorhaa.clocksync and the app name to unClock (phone) or Clock Sync (watch), so the app installs next to the stock Clock. Patch the phone and the watch app with the same signing key, or they do not sync alarms.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.deskclock",
+          "name": "Clock",
+          "description": "Google Clock for phones.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "7ce83c1b71f3d572fed04c8d40c5cb10ff75e6d87d9df6fbd53f0468c2905053"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.3 (1033234942)",
+              "versionCodes": {
+                "ARM64_V8A": 76133281,
+                "ARMEABI_V7A": 76133281,
+                "X86_64": 76133281,
+                "X86": 76133281
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.deskclock",
+          "name": "Clock",
+          "description": "Google Clock for Wear OS.",
+          "apkFileType": "APK",
+          "appIconColor": "#FFFFFF",
+          "signatures": [
+            "f0fd6c5b410f25cb25c3b53346c8972fae30f8ee7411df910480ad6b2d60db83"
+          ],
+          "formFactor": "WEARABLE",
+          "targets": [
+            {
+              "version": "6.12.195.877790408",
+              "versionCodes": {
+                "ARMEABI_V7A": 60326770
+              },
+              "isExperimental": false,
+              "minSdk": 36,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

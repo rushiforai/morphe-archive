@@ -1,13 +1,10 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/semicoloncolonel/mobile-morphe-patches (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixAutoSkipper.java
-// Java / Android API 26+ / Clean-room KazeXor CTA segment classifier & cached-reflection auto-skipper
+// Java / Android API 26+ / KazeXor CTA segment classifier & cached-reflection auto-skipper
 
 package app.zaxor.extension.netflix;
 
@@ -21,7 +18,7 @@ import java.util.EnumMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Clean-room auto-skip coordinator for Netflix's Compose player CTAs.
+ * auto-skip coordinator for Netflix's Compose player CTAs.
  *
  * Uses per-class cached reflection descriptors, explicit {@link SegmentKind} classification,
  * independent per-segment cooldown windows, and injectable clock/dispatch hooks for deterministic

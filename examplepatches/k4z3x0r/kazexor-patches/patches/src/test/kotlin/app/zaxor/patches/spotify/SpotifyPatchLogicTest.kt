@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/test/kotlin/app/zaxor/patches/spotify/SpotifyPatchLogicTest.kt
 // Kotlin / JUnit 5 / Pure-logic, 1:1 FeatureId sync, Zero-Collision & real-APK dexlib2 fingerprint tests.
@@ -117,6 +113,9 @@ class SpotifyPatchLogicTest {
     @Test fun oledReplacesOnlyKnownDarkColors() {
         assertEquals(OLED_BLACK, oledReplacement("spotify_black_7", "#ff121212"))
         assertEquals(OLED_BLACK, oledReplacement("gray_7", " #FF121212 "))
+        assertEquals(OLED_BLACK, oledReplacement("dark_base_background_elevated_base", "#ff181818"))
+        assertEquals(OLED_BLACK, oledReplacement("bottom_sheet_background", "#ff282828"))
+        assertEquals(OLED_BLACK, oledReplacement("bottom_navigation_background", "#cc121212"))
         assertNull(oledReplacement("spotify_black_7", "#ff1db954"))
         assertNull(oledReplacement("some_other_color", "#ff121212"))
     }

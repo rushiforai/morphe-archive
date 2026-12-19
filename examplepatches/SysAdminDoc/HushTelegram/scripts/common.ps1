@@ -621,7 +621,7 @@ function Invoke-InHushTelegramQueue {
     )
     $queueScript = $env:BUILD_QUEUE_SCRIPT
     if ([string]::IsNullOrWhiteSpace($queueScript)) {
-        $queueScript = [Environment]::GetEnvironmentVariable('BUILD_QUEUE_SCRIPT', [EnvironmentVariableTarget]::User)
+        $queueScript = Get-UserEnvironmentValue 'BUILD_QUEUE_SCRIPT'
     }
     $queueLabel = "hushtelegram $Job"
     $queuePriority = if ($env:BUILD_QUEUE_PRIORITY -eq 'release') { 'release' } else { 'normal' }
@@ -642,6 +642,26 @@ function Invoke-InHushTelegramQueue {
     }
 }
 
+function Test-OnWindows {
+    # $IsWindows exists only on PowerShell 6 and newer; Windows PowerShell 5.1 runs only on Windows.
+    return ($PSVersionTable.PSEdition -eq 'Desktop') -or [bool]$IsWindows
+}
+
+function Get-UserEnvironmentValue {
+    # The user-scope value of a variable. Only Windows keeps one apart from the process; elsewhere
+    # the shell's profile already put it in the process, so there is nothing more to read.
+    param([Parameter(Mandatory = $true)][string]$Variable)
+    if (-not (Test-OnWindows)) { return $null }
+    return [Environment]::GetEnvironmentVariable($Variable, [EnvironmentVariableTarget]::User)
+}
+
+function Get-GradleWrapperPath {
+    # gradlew.bat on Windows, the shell script everywhere else.
+    param([Parameter(Mandatory = $true)][string]$Root)
+    $name = if (Test-OnWindows) { 'gradlew.bat' } else { 'gradlew' }
+    return (Join-Path $Root $name)
+}
+
 function Import-UserEnvironment {
     <#
     .SYNOPSIS
@@ -659,7 +679,7 @@ function Import-UserEnvironment {
         [Parameter(Mandatory = $true)][string[]]$Name,
         [scriptblock]$ReadUser = {
             param([string]$Variable)
-            [Environment]::GetEnvironmentVariable($Variable, [EnvironmentVariableTarget]::User)
+            Get-UserEnvironmentValue $Variable
         }
     )
     foreach ($variable in $Name) {

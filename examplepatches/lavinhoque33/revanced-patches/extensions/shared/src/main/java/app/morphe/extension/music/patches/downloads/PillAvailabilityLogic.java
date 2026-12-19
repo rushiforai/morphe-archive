@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
  */
@@ -8,25 +9,20 @@ package app.morphe.extension.music.patches.downloads;
 
 import androidx.annotation.Nullable;
 
-import java.util.function.Predicate;
+import java.util.function.Function;
 
 /** What {@link PillAvailability} decides. Pure rules, so they can be tested without Android. */
 final class PillAvailabilityLogic {
     private PillAvailabilityLogic() {}
 
     /**
-     * The playing ID, or the initial response ID before a track starts, if it has a video copy.
-     *
-     * @param playing  The id of the video being played, empty when none.
-     * @param response The id of the last player response, empty when none.
-     * @param hasCopy  Whether a video id has a committed video copy.
-     * @return The id, or null when neither has a copy.
+     * Resolve the copy for the playing ID, or the initial response ID before a track starts.
+     * A prefetched response must not light the pill of an unrelated playing track.
      */
     @Nullable
-    static String videoWithCopy(@Nullable String playing, @Nullable String response, Predicate<String> hasCopy) {
-        if (playing != null && !playing.isEmpty()) return hasCopy.test(playing) ? playing : null;
-
-        return response != null && !response.isEmpty() && hasCopy.test(response) ? response : null;
+    static String videoWithCopy(@Nullable String playing, @Nullable String response, Function<String, String> copyOf) {
+        String id = playing != null && !playing.isEmpty() ? playing : response;
+        return id == null || id.isEmpty() ? null : copyOf.apply(id);
     }
 
     /**

@@ -476,3 +476,10 @@ Videos stop at the end instead of starting over.	Videolar baştan başlamak yeri
 Notification setup fix	Bildirim kurulumu düzeltmesi
 Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Threads'in bildirimlere kaydolurken kullandığı eski yol Android 12 ve sonrasında çökmeye yol açabiliyordu. Bu düzeltme bunu önler.
 the notification setup fix	bildirim kurulumu düzeltmesi
+# context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
+Interest prompts in your feed	Akışınızdaki ilgi soruları
+Full size photos in your feed	Akışınızdaki tam boyutlu fotoğraflar
+Swiping from your feed into Search	Akışınızdan Aramaya kaydırma
+# context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
+Copy text, post times and post buttons	Metin kopyalama, gönderi saatleri ve gönderi düğmeleri
+Copy text and the buttons on posts	Metin kopyalama ve gönderi düğmeleri

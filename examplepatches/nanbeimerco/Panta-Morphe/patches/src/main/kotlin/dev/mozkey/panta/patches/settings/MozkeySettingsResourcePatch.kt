@@ -16,6 +16,20 @@ internal const val MOZKEY_SETTINGS_ENTRY_KEY = "mozkey_settings"
 private const val MOZKEY_SETTINGS_TITLE = "日本語入力"
 private const val HEADER_PREFERENCE_TAG =
     "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"
+private const val SLIDER_PREFERENCE_TAG =
+    "com.google.android.libraries.inputmethod.preferencewidgets.slider.EntryListSliderPreference"
+private const val TYPO_KEY = "panta_typo_correction"
+private const val TYPO_TITLE = "打ち間違いを自動で直す（実験的機能）"
+private const val TYPO_SUMMARY =
+    "入力の手が止まると、打ち間違いを自動で直します。正しい文字が変わることもあります。" +
+        "オンにすると、メモリの使用量が約100MB増えます。"
+private const val TYPO_DELAY_KEY = "panta_typo_correction_delay"
+private const val TYPO_DELAY_ENTRIES = "panta_typo_delay_entries"
+private const val TYPO_DELAY_VALUES = "panta_typo_delay_values"
+private val TYPO_DELAYS = listOf(
+    "0" to "即時", "100" to "0.1秒", "200" to "0.2秒", "300" to "0.3秒",
+    "500" to "0.5秒", "700" to "0.7秒", "1000" to "1秒", "1500" to "1.5秒",
+)
 private const val ICON_RESOURCE_PATH = "panta/drawable/mozkey_settings_icon.xml"
 
 internal val mozkeySettingsResourcePatch = resourcePatch(
@@ -24,6 +38,7 @@ internal val mozkeySettingsResourcePatch = resourcePatch(
     compatibleWith(COMPATIBILITY_GBOARD)
 
     finalize {
+        addTypoSettings()
         installSettingsIcon()
         document("AndroidManifest.xml").use { manifestDocument ->
             document(GBOARD_SETTINGS_XML_PATHS[0]).use { settingsDocument ->
@@ -35,6 +50,58 @@ internal val mozkeySettingsResourcePatch = resourcePatch(
                 }
             }
         }
+    }
+}
+
+/**
+ * Gboard's auto-correction screen gets a Japanese part: a switch, off at first and
+ * apart from Gboard's own (which is for its other languages), and a slider for how long after
+ * the last key a typo is corrected. StockEngine reads both. Between them, whether Gboard has
+ * downloaded the model (TypoStatusPreference).
+ */
+context(context: ResourcePatchContext)
+private fun addTypoSettings() = with(context) {
+    document("res/values/arrays.xml").use { doc ->
+        fun add(name: String, items: List<String>) {
+            val array = doc.createElement("string-array")
+            array.setAttribute("name", name)
+            items.forEach { text ->
+                array.appendChild(doc.createElement("item").also { it.textContent = text })
+            }
+            doc.documentElement.appendChild(array)
+        }
+        add(TYPO_DELAY_ENTRIES, TYPO_DELAYS.map { it.second })
+        add(TYPO_DELAY_VALUES, TYPO_DELAYS.map { it.first })
+    }
+    document("res/xml/setting_auto_correction.xml").use { doc ->
+        val root = doc.documentElement
+        val category = root.childElements("androidx.preference.PreferenceCategory").firstOrNull()
+            ?: error("Could not find the category in setting_auto_correction.xml")
+        val japanese = doc.createElement("androidx.preference.PreferenceCategory")
+        japanese.setAndroidAttribute("title", "日本語")
+        japanese.setAndroidAttribute("key", "panta_typo_category")
+        val switch = doc.createElement("SwitchPreferenceCompat")
+        switch.setAndroidAttribute("persistent", "true")
+        switch.setAndroidAttribute("key", TYPO_KEY)
+        switch.setAndroidAttribute("title", TYPO_TITLE)
+        switch.setAndroidAttribute("summary", TYPO_SUMMARY)
+        switch.setAndroidAttribute("defaultValue", "false")
+        japanese.appendChild(switch)
+        val status = doc.createElement("dev.mozkey.bridge.TypoStatusPreference")
+        status.setAndroidAttribute("persistent", "false")
+        status.setAndroidAttribute("selectable", "false")
+        status.setAndroidAttribute("title", "必要なモデル")
+        status.setAndroidAttribute("summary", "確認できませんでした")  // replaced by the class
+        japanese.appendChild(status)
+        val slider = doc.createElement(SLIDER_PREFERENCE_TAG)
+        slider.setAndroidAttribute("persistent", "true")
+        slider.setAndroidAttribute("key", TYPO_DELAY_KEY)
+        slider.setAndroidAttribute("title", "打ち間違いを直すまでの時間")
+        slider.setAndroidAttribute("entries", "@array/$TYPO_DELAY_ENTRIES")
+        slider.setAndroidAttribute("entryValues", "@array/$TYPO_DELAY_VALUES")
+        slider.setAndroidAttribute("dependency", TYPO_KEY)
+        japanese.appendChild(slider)
+        root.insertBefore(japanese, category.nextSibling)
     }
 }
 

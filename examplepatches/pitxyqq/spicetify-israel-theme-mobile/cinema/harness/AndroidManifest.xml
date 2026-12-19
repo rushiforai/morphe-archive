@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A stand-in with Spotify's names and none of its code, so a test can apply the real patch and watch it run. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.spotify.music" android:versionCode="148916300" android:versionName="9.2.4.2644">
+    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <application android:name="com.spotify.music.SpotifyApplication" android:label="Harness" android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="com.spotify.music.SpotifyMainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <service android:name="com.spotify.mediabrowserservice.mediabrowserservice.SpotifyMediaBrowserService" android:exported="true">
+            <intent-filter><action android:name="android.media.browse.MediaBrowserService" /></intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -6,13 +6,23 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 
 private const val CHROME_TABBED_ACTIVITY = "Lorg/chromium/chrome/browser/ChromeTabbedActivity;"
+private const val ACTIVITY_FIELD_NAME = "morpheActivity"
+private const val SCHEDULE_METHOD_NAME = "morpheScheduleReapply"
 
 private fun FieldReference.toSmali() = "$definingClass->$name:$type"
 
@@ -51,6 +61,7 @@ val defaultImmersiveStatusBarPatch = patch(
             ?: throw PatchException("onWindowFocusChanged(Z)V has no implementation.")
 
         var flagField: FieldReference? = null
+        var applyMethodRef: MethodReference? = null
         var applyCallIndex = -1
 
         for (i in focusInstructions.indices) {
@@ -68,6 +79,7 @@ val defaultImmersiveStatusBarPatch = patch(
                     ref.parameterTypes == listOf(chromeActivityType)
                 ) {
                     flagField = candidateField
+                    applyMethodRef = ref
                     applyCallIndex = j
                     break
                 }
@@ -77,6 +89,8 @@ val defaultImmersiveStatusBarPatch = patch(
 
         val immersiveFlag = flagField
             ?: throw PatchException("Immersive flag reference not found in onWindowFocusChanged.")
+        val immersiveApplyRef = applyMethodRef
+            ?: throw PatchException("Immersive apply method reference not found in onWindowFocusChanged.")
 
         // 3. Patch Ln61;-><clinit>()V to initialize Ln61;->a = true.
         val immersiveClass = mutableClassDefBy(immersiveFlag.definingClass)
@@ -89,6 +103,174 @@ val defaultImmersiveStatusBarPatch = patch(
                 const/4 v0, 0x1
                 sput-boolean v0, ${immersiveFlag.toSmali()}
             """.trimIndent(),
+        )
+
+        // 3b. Inject requestApplyInsets() inside Ln61.a(Liy2;)V before the hide-branch GOTO
+        //     to clear stale Recents top insets immediately for quick (<1s) bounces.
+        val applyMethod = immersiveClass.methods.firstOrNull {
+            it.name == immersiveApplyRef.name &&
+                it.returnType == immersiveApplyRef.returnType &&
+                it.parameterTypes == immersiveApplyRef.parameterTypes
+        } ?: throw PatchException("Immersive apply method ${immersiveApplyRef.toSmali()} not found.")
+
+        val applyInsns = applyMethod.implementation?.instructions
+            ?: throw PatchException("${immersiveApplyRef.toSmali()} has no implementation.")
+
+        val weakHashMapGetIndex = applyInsns.indexOfFirst { insn ->
+            if (insn.opcode != Opcode.INVOKE_VIRTUAL) return@indexOfFirst false
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference
+                ?: return@indexOfFirst false
+            ref.definingClass == "Ljava/util/WeakHashMap;" &&
+                ref.name == "get" &&
+                ref.parameterTypes == listOf("Ljava/lang/Object;")
+        }
+        if (weakHashMapGetIndex < 0) {
+            throw PatchException("WeakHashMap.get not found in ${immersiveApplyRef.toSmali()}.")
+        }
+
+        val hideBranchGotoIndex = (weakHashMapGetIndex - 1 downTo 0).firstOrNull { idx ->
+            applyInsns[idx].opcode == Opcode.GOTO
+        } ?: throw PatchException("Immersive hide-branch GOTO not found in ${immersiveApplyRef.toSmali()}.")
+
+        applyMethod.addInstructions(
+            hideBranchGotoIndex,
+            """
+                invoke-virtual { p0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+                move-result-object v1
+                if-eqz v1, :skip_reapply_insets
+                invoke-virtual { v1 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
+                move-result-object v1
+                if-eqz v1, :skip_reapply_insets
+                invoke-virtual { v1 }, Landroid/view/View;->requestApplyInsets()V
+                :skip_reapply_insets
+                nop
+            """.trimIndent(),
+        )
+
+        // 3c. Turn Ln61 into a concrete Runnable and add a 300ms delayed re-apply helper
+        //     (mirroring Chromium's Lbr7.onWindowFocusChanged) to outlast Recents exit animations.
+        immersiveClass.accessFlags = immersiveClass.accessFlags and AccessFlags.ABSTRACT.value.inv()
+        if ("Ljava/lang/Runnable;" !in immersiveClass.interfaces) {
+            immersiveClass.interfaces.add("Ljava/lang/Runnable;")
+        }
+
+        immersiveClass.fields.add(
+            MutableField(
+                ImmutableField(
+                    immersiveClass.type,
+                    ACTIVITY_FIELD_NAME,
+                    chromeActivityType,
+                    AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
+                    null,
+                    null,
+                    null,
+                ),
+            ),
+        )
+
+        val initMethod = MutableMethod(
+            ImmutableMethod(
+                immersiveClass.type,
+                "<init>",
+                listOf(ImmutableMethodParameter(chromeActivityType, null, null)),
+                "V",
+                AccessFlags.PUBLIC.value or AccessFlags.CONSTRUCTOR.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    2,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        initMethod.addInstructions(
+            0,
+            """
+                invoke-direct { p0 }, Ljava/lang/Object;-><init>()V
+                iput-object p1, p0, ${immersiveClass.type}->$ACTIVITY_FIELD_NAME:$chromeActivityType
+            """.trimIndent(),
+        )
+        immersiveClass.methods.add(initMethod)
+
+        val runMethod = MutableMethod(
+            ImmutableMethod(
+                immersiveClass.type,
+                "run",
+                emptyList(),
+                "V",
+                AccessFlags.PUBLIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    3,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        runMethod.addInstructions(
+            0,
+            """
+                sget-boolean v0, ${immersiveFlag.toSmali()}
+                if-eqz v0, :skip_delayed_immersive
+                iget-object v0, p0, ${immersiveClass.type}->$ACTIVITY_FIELD_NAME:$chromeActivityType
+                if-eqz v0, :skip_delayed_immersive
+                invoke-virtual { v0 }, Landroid/app/Activity;->isFinishing()Z
+                move-result v1
+                if-nez v1, :skip_delayed_immersive
+                invoke-virtual { v0 }, Landroid/app/Activity;->isDestroyed()Z
+                move-result v1
+                if-nez v1, :skip_delayed_immersive
+                invoke-static { v0 }, ${immersiveApplyRef.toSmali()}
+                :skip_delayed_immersive
+                nop
+            """.trimIndent(),
+        )
+        immersiveClass.methods.add(runMethod)
+
+        val scheduleMethod = MutableMethod(
+            ImmutableMethod(
+                immersiveClass.type,
+                SCHEDULE_METHOD_NAME,
+                listOf(ImmutableMethodParameter(chromeActivityType, null, null)),
+                "V",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(
+                    5,
+                    listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                    null,
+                    null,
+                ),
+            ),
+        )
+        scheduleMethod.addInstructions(
+            0,
+            """
+                invoke-virtual { p0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+                move-result-object v0
+                if-eqz v0, :skip_schedule
+                invoke-virtual { v0 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
+                move-result-object v0
+                if-eqz v0, :skip_schedule
+                new-instance v1, ${immersiveClass.type}
+                invoke-direct { v1, p0 }, ${immersiveClass.type}-><init>($chromeActivityType)V
+                const-wide/16 v2, 0x12c
+                invoke-virtual { v0, v1, v2, v3 }, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+                :skip_schedule
+                nop
+            """.trimIndent(),
+        )
+        immersiveClass.methods.add(scheduleMethod)
+
+        // Schedule the 300ms re-apply right after the immediate Ln61.a(this) call in onWindowFocusChanged.
+        onFocusMethod.addInstructions(
+            applyCallIndex + 1,
+            "invoke-static { p0 }, ${immersiveClass.type}->$SCHEDULE_METHOD_NAME($chromeActivityType)V",
         )
 
         // 4. Scan ChromeActivity's menu toggle (:cond_d35) for the fullscreen-exit observer wiring.

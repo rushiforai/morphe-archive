@@ -51,6 +51,7 @@ public final class HighestQuality {
     @SuppressWarnings("unused")
     public static void onQualities(Player player) {
         if (player == null) return;
+        if (DebugLog.isOn()) logOptions(player);
         if (!on()) {
             seenWithoutIt(player);
             return;
@@ -125,6 +126,41 @@ public final class HighestQuality {
             if (quality != null && choices.get(best).name.equals(quality.getName())) return quality;
         }
         return null;
+    }
+
+    /** Per player: what its Options were last told (logged when it changes). */
+    private static final Map<Object, String> TOLD = new WeakHashMap<>();
+
+    /** Debug mode: the qualities about to go to the player's Options, the ones Twitch withholds too. */
+    private static void logOptions(Player player) {
+        try {
+            List<String> names = new ArrayList<>();
+            Set<Quality> qualities = player.getQualities();
+            if (qualities != null) for (Quality quality : qualities) if (quality != null) names.add(quality.getName());
+            Quality now = player.getQuality();
+            String told = "qualities " + names + ", playing " + (now == null ? "nothing" : now.getName())
+                    + (player.isAutoQualityMode() ? " (Auto)" : "") + ", unavailable " + unavailable(player);
+            synchronized (TOLD) {
+                if (told.equals(TOLD.get(player))) return;
+                TOLD.put(player, told);
+            }
+            DebugLog.log("Options of player " + System.identityHashCode(player) + ": " + told);
+        } catch (Throwable t) {
+            DebugLog.log("Options of a player couldn't be read: " + t);
+        }
+    }
+
+    /** The qualities the playlist names as withheld from this viewer (IVS's own call, found by name), or "?". */
+    static String unavailable(Object player) {
+        try {
+            Object set = player.getClass().getMethod("getUnavailableQualities").invoke(player);
+            if (!(set instanceof Iterable)) return String.valueOf(set);
+            List<String> names = new ArrayList<>();
+            for (Object quality : (Iterable<?>) set) names.add(String.valueOf(quality.getClass().getMethod("getName").invoke(quality)));
+            return names.toString();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return "? (" + e + ")";
+        }
     }
 
     private static void failed(Throwable t) {

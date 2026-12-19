@@ -16,7 +16,11 @@ final class ReadingAuthRules {
     }
 
     private static boolean isEdge(URI uri) {
-        return "https".equals(uri.getScheme()) && "bbs.eddibb.cc".equals(uri.getHost())
+        // ChMate 191 can ask its native Cloudflare dialog to open the original
+        // HTTP subject.txt URL. Accept that exact Edge host here, then promote
+        // it to BOARD_PAGE (HTTPS) before it reaches the WebView.
+        return ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
+                && "bbs.eddibb.cc".equals(uri.getHost())
                 && uri.getUserInfo() == null && uri.getPort() == -1;
     }
 

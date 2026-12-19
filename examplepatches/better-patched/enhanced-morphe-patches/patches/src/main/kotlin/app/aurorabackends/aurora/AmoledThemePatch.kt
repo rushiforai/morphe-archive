@@ -38,7 +38,7 @@ private val themeClickLambdaFingerprint = Fingerprint(
 @Suppress("unused")
 val amoledThemePatch = bytecodePatch(
     name = "AMOLED theme",
-    description = "Adds Dark (AMOLED) option to Aurora Store theme settings with pure #000000 black surfaces (supports Dynamic Colors and English/Russian).",
+    description = "Adds Dark (AMOLED) option to Aurora Store theme settings with pure #000000 black surfaces (supports Dynamic Colors).",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AURORA)

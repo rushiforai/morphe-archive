@@ -1,0 +1,174 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_tag:
+        description: 'Build the APK for this existing release (e.g. v1.1.0). Leave empty to only run the release.'
+        required: false
+        default: ''
+  push:
+
+jobs:
+  release:
+    name: Release
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.release.outputs.new_release_published }}
+      tag: ${{ steps.release.outputs.new_release_git_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      # Semantic release runs its own Gradle build command.
+      # Only dev and main branch will generate a release as specified by .releaserc
+      - name: Release
+        uses: cycjimmy/semantic-release-action@v8
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+
+      - name: Attest
+        if: steps.release.outputs.new_release_published == 'true'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
+          subject-path: patches/build/libs/patches-*.mpp
+
+      # Always verify compilation when semantic-release did not publish a release.
+      # This covers non-main/dev branches, chore commits, docs commits, etc.
+      - name: Verify project compiles
+        if: steps.release.outputs.new_release_published != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid clean --no-daemon
+
+  # Patches TikTok with the bundle of the release that was just published (or the
+  # release named in apk_tag) and attaches Larptok-<version>.apk to that release.
+  #
+  # Needs the original TikTok APK, never published:
+  #   - a draft release named "TikTok source" with the APK (.apk/.apkm/.apks/.xapk) as asset, or
+  #   - the secret TIKTOK_APK_URL with a direct download link.
+  # Signing (so updates install over the previous build): the secret LARPTOK_KEYSTORE
+  # (base64 of the keystore file), plus LARPTOK_KEYSTORE_PASSWORD, LARPTOK_KEYSTORE_ALIAS
+  # and LARPTOK_KEYSTORE_ENTRY_PASSWORD if they differ from Morphe's defaults
+  # (empty store password, alias "Morphe", key password "Morphe").
+  apk:
+    name: Build APK
+    needs: release
+    if: needs.release.outputs.published == 'true' || (github.event_name == 'workflow_dispatch' && inputs.apk_tag != '')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ inputs.apk_tag != '' && inputs.apk_tag || needs.release.outputs.tag }}
+      MORPHE_DESKTOP_VERSION: v2.6.3
+      SOURCE_RELEASE_NAME: TikTok source
+    steps:
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Download patch bundle and Morphe
+        run: |
+          mkdir -p work
+          gh release download "$TAG" --repo "$REPO" --pattern 'patches-*.mpp' --dir work
+          gh release download "$MORPHE_DESKTOP_VERSION" --repo MorpheApp/morphe-desktop \
+            --pattern 'morphe-desktop-*-all.jar' --dir work
+          mv work/morphe-desktop-*-all.jar work/morphe.jar
+          ls -la work
+
+      - name: Download TikTok
+        env:
+          TIKTOK_APK_URL: ${{ secrets.TIKTOK_APK_URL }}
+        run: |
+          if [ -n "$TIKTOK_APK_URL" ]; then
+            curl -fL --retry 3 -o work/tiktok.download "$TIKTOK_APK_URL"
+          else
+            asset=$(gh api "repos/$REPO/releases?per_page=100" --jq \
+              "[.[] | select(.draft and .name == \"$SOURCE_RELEASE_NAME\") | .assets[]
+                | select(.name | test(\"\\\\.(apk|apkm|apks|xapk)$\"))][0].id // empty")
+            if [ -z "$asset" ]; then
+              echo "::error::No TikTok APK found. Upload the original TikTok APK to a draft release named '$SOURCE_RELEASE_NAME' (do not publish it), or set the secret TIKTOK_APK_URL."
+              exit 1
+            fi
+            curl -fL --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+              -o work/tiktok.download "https://api.github.com/repos/$REPO/releases/assets/$asset"
+          fi
+          # A split bundle (.apkm/.apks/.xapk) holds .apk files and no AndroidManifest.xml of its
+          # own; Morphe recognises it by the extension and merges the splits.
+          listing=$(unzip -Z1 work/tiktok.download)
+          if grep -q '\.apk$' <<< "$listing" && ! grep -qx 'AndroidManifest.xml' <<< "$listing"; then
+            mv work/tiktok.download work/tiktok.apks
+          else
+            mv work/tiktok.download work/tiktok.apk
+            aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+            badging=$("$aapt2" dump badging work/tiktok.apk || true)
+            echo "${badging%%$'\n'*}"
+          fi
+          ls -la work
+
+      - name: Patch
+        env:
+          KEYSTORE: ${{ secrets.LARPTOK_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.LARPTOK_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.LARPTOK_KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.LARPTOK_KEYSTORE_ENTRY_PASSWORD }}
+        run: |
+          version="${TAG#v}"
+          input=work/tiktok.apk
+          [ -f "$input" ] || input=work/tiktok.apks
+          sign=()
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > work/larptok.keystore
+            sign=(--keystore work/larptok.keystore
+                  --keystore-entry-alias "${KEYSTORE_ALIAS:-Morphe}"
+                  --keystore-entry-password "${KEYSTORE_ENTRY_PASSWORD:-Morphe}")
+            if [ -n "$KEYSTORE_PASSWORD" ]; then
+              sign+=(--keystore-password "$KEYSTORE_PASSWORD")
+            fi
+          else
+            echo "::warning::LARPTOK_KEYSTORE is not set: this APK is signed with a new key and will not install over an earlier Larptok build."
+            echo "> ⚠️ Signed with a one-off key (secret LARPTOK_KEYSTORE missing): uninstall the old Larptok before installing." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          java -Xmx8g -jar work/morphe.jar patch \
+            --patches work/patches-*.mpp \
+            --out "work/Larptok-$version.apk" \
+            --temporary-files-path work/tmp \
+            "${sign[@]}" \
+            "$input"
+          (cd work && sha256sum "Larptok-$version.apk" > "Larptok-$version.apk.sha256")
+          ls -la work
+
+      - name: Attach APK to the release
+        run: |
+          version="${TAG#v}"
+          gh release upload "$TAG" "work/Larptok-$version.apk" "work/Larptok-$version.apk.sha256" --repo "$REPO" --clobber
+          echo "Attached **Larptok-$version.apk** to [$TAG](https://github.com/$REPO/releases/tag/$TAG)." >> "$GITHUB_STEP_SUMMARY"

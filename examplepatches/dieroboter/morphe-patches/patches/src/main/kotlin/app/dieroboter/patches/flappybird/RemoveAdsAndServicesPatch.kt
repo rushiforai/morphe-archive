@@ -1,6 +1,7 @@
 package app.dieroboter.patches.flappybird
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -51,11 +52,23 @@ val removeAdsAndServicesPatch = bytecodePatch(
             val refresh = requireFirstIndex {
                 it.refString() == "Lcom/google/ads/AdView;->refreshDrawableState()V"
             }
+            if (implementation!!.instructions[refresh].opcode != Opcode.INVOKE_VIRTUAL) {
+                throw PatchException("refreshDrawableState is not an invoke-virtual")
+            }
+            val receiver = getInstruction<com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction>(refresh).registerC
+            // v4 is the scratch for the visibility constant; it must not be
+            // the receiver, and this method must have it as a local.
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + 1
+            if (receiver == 4 || implementation!!.registerCount - paramRegisters <= 4) {
+                throw PatchException("Unexpected register layout in GameActivity.b()")
+            }
             addInstructions(
                 refresh + 1,
                 """
                 const/4 v4, 0x4
-                invoke-virtual {v3, v4}, Lcom/google/ads/AdView;->setVisibility(I)V
+                invoke-virtual {v$receiver, v4}, Lcom/google/ads/AdView;->setVisibility(I)V
                 """,
             )
         }
@@ -98,6 +111,7 @@ val removeAdsAndServicesPatch = bytecodePatch(
             val calls = allIndices { insn ->
                 insn.refString() == "Lcom/dotgears/flappy/c;->c(II)V"
             }.filter { index ->
+                if (index == 0) return@filter false
                 val prev = implementation!!.instructions[index - 1]
                 prev is NarrowLiteralInstruction && prev.narrowLiteral == 0xb
             }

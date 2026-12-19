@@ -1,0 +1,100 @@
+/*
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+// patches/src/main/kotlin/app/zaxor/patches/locket/widget/LocketWidgetPatches.kt
+// Kotlin / Morphe Patcher 2.7 / Independent Home Widget & Packaging patches (4 patches) for Locket 2.6.0
+
+package app.zaxor.patches.locket.widget
+
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
+import app.zaxor.patches.locket.settings.locketAuroraHubPatch
+import app.zaxor.patches.locket.shared.LocketConstants.CATEGORY_WIDGET
+import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
+import app.zaxor.patches.locket.shared.LocketConstants.QUICK_TILE_SERVICE_CLASS
+import app.zaxor.patches.locket.shared.LocketFeatureId
+import app.zaxor.patches.locket.shared.markLocketFeatureApplied
+import org.w3c.dom.Element
+
+@Suppress("unused")
+val locketWidgetBatteryGuardPatch = bytecodePatch(
+    name = "Locket Widget Refresh & Battery Guard",
+    description = "Throttles background home-widget refresh intervals and pauses refreshes during night/low-battery windows.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_WIDGET)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.WIDGET_BATTERY)
+    }
+}
+
+@Suppress("unused")
+val locketWidgetMinimalPrivacyPatch = bytecodePatch(
+    name = "Locket Minimal & Privacy Blur Widget",
+    description = "Adds privacy blur, AMOLED night dimming, and clean caption-free home-screen widgets.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_WIDGET)
+    dependsOn(locketAuroraHubPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.WIDGET_PRIVACY)
+    }
+}
+
+private val locketQuickTileManifestPatch = resourcePatch {
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val appNode = doc.getElementsByTagName("application").item(0) as? Element ?: return@use
+            val services = appNode.getElementsByTagName("service")
+            for (i in 0 until services.length) {
+                val el = services.item(i) as? Element ?: continue
+                if (el.getAttribute("android:name") == QUICK_TILE_SERVICE_CLASS) return@use
+            }
+            val svc = doc.createElement("service")
+            svc.setAttribute("android:name", QUICK_TILE_SERVICE_CLASS)
+            svc.setAttribute("android:exported", "true")
+            svc.setAttribute("android:label", "Locket X0R")
+            svc.setAttribute("android:permission", "android.permission.BIND_QUICK_SETTINGS_TILE")
+            val filter = doc.createElement("intent-filter")
+            val action = doc.createElement("action")
+            action.setAttribute("android:name", "android.service.quicksettings.action.QS_TILE")
+            filter.appendChild(action)
+            svc.appendChild(filter)
+            appNode.appendChild(svc)
+        }
+    }
+}
+
+@Suppress("unused")
+val locketQuickTileLauncherPatch = bytecodePatch(
+    name = "Locket Quick Tile & Shortcut Launcher",
+    description = "Registers a Quick Settings tile and dynamic launcher shortcut for 1-tap Locket Aurora Hub access.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_WIDGET)
+    dependsOn(locketAuroraHubPatch, locketQuickTileManifestPatch)
+    execute {
+        markLocketFeatureApplied(LocketFeatureId.QUICK_TILE)
+    }
+}
+
+@Suppress("unused")
+val locketPlayStoreUpdateShieldPatch = resourcePatch(
+    name = "Locket Play Store Update Shield",
+    description = "Raises the APK versionCode so Google Play Store never auto-overwrites your patched Locket build.",
+    default = false,
+) {
+    compatibleWith(COMPATIBILITY_LOCKET)
+    category(CATEGORY_WIDGET)
+    execute {
+        document("AndroidManifest.xml").use { doc ->
+            val manifest = doc.documentElement ?: return@use
+            manifest.setAttribute("android:versionCode", "2147483647")
+        }
+    }
+}

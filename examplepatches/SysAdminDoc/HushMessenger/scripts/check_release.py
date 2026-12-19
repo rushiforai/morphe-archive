@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 if __package__:
-    from . import bundle_signature
+    from . import bundle_signature, release_notes
     from .build_queue import gradle, time_limit
     from .readme_captures import check as check_captures
 else:
@@ -27,6 +27,7 @@ else:
     if str(Path(__file__).resolve().parent) not in sys.path:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
     import bundle_signature
+    import release_notes
     from build_queue import gradle, time_limit
     from readme_captures import check as check_captures
 
@@ -180,14 +181,168 @@ def bundle_signer(root, data, required):
     return signer
 
 
-def verify(root, bundle=None, evidence=None, release_tag=None, checksums=None):
-    properties = dict(
+def read_properties(root):
+    return dict(
         re.findall(
             r"^([A-Za-z][A-Za-z0-9.]*)=(.+)$",
             (root / "gradle.properties").read_text(encoding="utf-8"),
             re.MULTILINE,
         )
     )
+
+
+def pinned_patcher(root):
+    """The patcher gradle/libs.versions.toml pins, which a bundle built from it names as its Patcher-Version."""
+    pin = re.search(
+        r'^morphe-patcher = "([^"]+)"\s*$',
+        (root / "gradle/libs.versions.toml").read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    require(pin is not None, "gradle/libs.versions.toml pins no morphe-patcher")
+    return pin[1]
+
+
+def check_source_index(index, version, properties, public_key):
+    """The source index Manager reads names this release's download, its signing key and its timestamp."""
+    require(index.get("version") == version, "Source index version differs from source")
+    require(
+        index.get("download_url")
+        == f"https://github.com/SysAdminDoc/HushMessenger/releases/download/v{version}/patches-{version}.mpp",
+        "Source download URL differs from release version or artifact name",
+    )
+    require(
+        index.get("public_key") == public_key,
+        "Source index public_key differs from the bundle's signing key",
+    )
+    timestamp = index.get("created_at", "")
+    require(
+        re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?", timestamp),
+        "Source timestamp must be a local date-time without Z",
+    )
+    millis = round(
+        datetime.fromisoformat(timestamp).replace(tzinfo=timezone.utc).timestamp()
+        * 1000
+    )
+    require(
+        str(millis) == properties.get("bundleTimestampMillis"),
+        "Source and bundle timestamps differ",
+    )
+
+
+def check_release_links(readme, version):
+    """Every README link to one of this repository's releases or bundles names [version]."""
+    # Only this repository's release links (absolute in any case, or relative) and
+    # its own bundle names; another project's release or bundle is not ours to pin.
+    release_links = re.compile(
+        r"(?i)(?:SysAdminDoc/HushMessenger/|\.\./)releases/(?:tag|download)/v"
+        r"(\d+\.\d+\.\d+)(?!\.?\d)"
+        r"|(?<![\w.-])patches-(\d+\.\d+\.\d+)(?!\.?\d)"
+    )
+    for link in release_links.finditer(readme):
+        advertised = link.group(1) or link.group(2)
+        require(advertised == version, "README download link differs from source")
+
+
+def check_install_text(root, readme, version, entries, patcher):
+    """What people read before they patch: the clients, the Messenger build, the bug form and the captures."""
+    # Between releases these name the clients the published bundle needs, so they move at release.
+    check_client_minimums(readme, patcher)
+    # Between releases the install step names the published release's Messenger version (#111),
+    # so a release that moves the target has to move that step with it.
+    targets = {
+        target["version"]
+        for entry in entries
+        for package in entry.get("compatiblePackages") or []
+        for target in package.get("targets") or []
+        if isinstance(target, dict) and isinstance(target.get("version"), str)
+    }
+    if targets:
+        step = re.search(r"^\d+\. \*\*Get the APK\.\*\*(.*)$", readme, re.MULTILINE)
+        require(step is not None, "README has no Get the APK step")
+        require(
+            all(target in step.group(1) for target in targets),
+            "README Get the APK step names a different Messenger version than the bundle targets",
+        )
+        # The Messenger badge sits next to the version badge, so it can't name a build the release refuses.
+        require(
+            all(
+                badge in targets
+                for badge in re.findall(r"shields\.io/badge/Messenger-([\d.]+)-", readme)
+            ),
+            "README Messenger badge names a different Messenger version than the bundle targets",
+        )
+        # The bug form's example answer names the release the same way, so a report copies a real pair.
+        form = (root / BUG_REPORT_FORM).read_text(encoding="utf-8")
+        example = re.search(
+            r"^\s*placeholder: HushMessenger (\S+) on Messenger (\S+)\s*$", form, re.MULTILINE
+        )
+        require(example is not None, "Bug report form has no HushMessenger ... on Messenger ... placeholder")
+        require(
+            example.group(1) == version,
+            "Bug report form placeholder names a different HushMessenger version than source",
+        )
+        require(
+            example.group(2) in targets,
+            "Bug report form placeholder names a Messenger version the bundle doesn't target",
+        )
+    # Its settings screenshots show this catalog, and the app's help links reach real headings.
+    check_captures(root)
+
+
+def check_release_history(root, version, index):
+    """CHANGELOG opens with this release, and the source index description is its summary, then its groups."""
+    headings = re.findall(
+        r"^## (.+)$", (root / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE
+    )
+    require(
+        bool(headings) and headings[0].startswith(version + " ("),
+        "First changelog entry must be the release version",
+    )
+    groups = changelog_groups(root, version)
+    description = index.get("description")
+    summary = (
+        description[: -len(groups) - 2]
+        if isinstance(description, str) and description.endswith("\n\n" + groups)
+        else ""
+    )
+    require(
+        summary.strip() and not re.search(r"(?m)^#", summary),
+        f"Source index description must be a summary, then the CHANGELOG's {version} groups; "
+        "run -Stage prepare again",
+    )
+
+
+def check_extension_version(root):
+    extension_build = (root / "extensions/messenger/build.gradle.kts").read_text(
+        encoding="utf-8"
+    )
+    require(
+        re.findall(r"versionName\s*=\s*([^\n]+)", extension_build)
+        == ["project.version.toString()"],
+        "Extension version name must follow the project",
+    )
+
+
+def check_catalog_entries(entries):
+    require(
+        isinstance(entries, list) and bool(entries),
+        "Expected a nonempty patch catalog",
+    )
+    require(
+        all(
+            isinstance(entry, dict) and isinstance(entry.get("name"), str)
+            for entry in entries
+        ),
+        "Invalid catalog patch entry",
+    )
+    require(
+        len({entry["name"] for entry in entries}) == len(entries),
+        "Duplicate catalog patch names",
+    )
+
+
+def verify(root, bundle=None, evidence=None, release_tag=None, checksums=None):
+    properties = read_properties(root)
     version = properties.get("version", "")
     require(
         re.fullmatch(r"\d+\.\d+\.\d+", version), "Missing or invalid project version"
@@ -233,29 +388,7 @@ def verify(root, bundle=None, evidence=None, release_tag=None, checksums=None):
     )
 
     index = read_json(root / "patches-bundle.json")
-    require(index.get("version") == version, "Source index version differs from source")
-    require(
-        index.get("download_url")
-        == f"https://github.com/SysAdminDoc/HushMessenger/releases/download/v{version}/{filename}",
-        "Source download URL differs from release version or artifact name",
-    )
-    require(
-        index.get("public_key") == signer,
-        "Source index public_key differs from the bundle's signing key",
-    )
-    timestamp = index.get("created_at", "")
-    require(
-        re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?", timestamp),
-        "Source timestamp must be a local date-time without Z",
-    )
-    millis = round(
-        datetime.fromisoformat(timestamp).replace(tzinfo=timezone.utc).timestamp()
-        * 1000
-    )
-    require(
-        str(millis) == properties.get("bundleTimestampMillis"),
-        "Source and bundle timestamps differ",
-    )
+    check_source_index(index, version, properties, signer)
 
     public = read_json(root / "patches-list.json")
     fresh = read_json(evidence)
@@ -271,21 +404,7 @@ def verify(root, bundle=None, evidence=None, release_tag=None, checksums=None):
     )
     require(public.get("version") == version, "Catalog version differs from source")
     entries = public.get("patches")
-    require(
-        isinstance(entries, list) and bool(entries),
-        "Expected a nonempty patch catalog",
-    )
-    require(
-        all(
-            isinstance(entry, dict) and isinstance(entry.get("name"), str)
-            for entry in entries
-        ),
-        "Invalid catalog patch entry",
-    )
-    require(
-        len({entry["name"] for entry in entries}) == len(entries),
-        "Duplicate catalog patch names",
-    )
+    check_catalog_entries(entries)
 
     readme = (root / "README.md").read_text(encoding="utf-8")
     badges = re.findall(r"shields\.io/badge/version-([^-/\s]+)-", readme)
@@ -303,85 +422,10 @@ def verify(root, bundle=None, evidence=None, release_tag=None, checksums=None):
         f"`{key_fingerprint}`" in readme,
         "README doesn't print the bundle signing key's fingerprint",
     )
-    # Only this repository's release links (absolute in any case, or relative) and
-    # its own bundle names; another project's release or bundle is not ours to pin.
-    release_links = re.compile(
-        r"(?i)(?:SysAdminDoc/HushMessenger/|\.\./)releases/(?:tag|download)/v"
-        r"(\d+\.\d+\.\d+)(?!\.?\d)"
-        r"|(?<![\w.-])patches-(\d+\.\d+\.\d+)(?!\.?\d)"
-    )
-    for link in release_links.finditer(readme):
-        advertised = link.group(1) or link.group(2)
-        require(advertised == version, "README download link differs from source")
-    # Between releases these name the clients the published bundle needs, so they move at release.
-    check_client_minimums(readme, attributes.get("Patcher-Version"))
-    # Between releases the install step names the published release's Messenger version (#111),
-    # so a release that moves the target has to move that step with it.
-    targets = {
-        target["version"]
-        for entry in entries
-        for package in entry.get("compatiblePackages") or []
-        for target in package.get("targets") or []
-        if isinstance(target, dict) and isinstance(target.get("version"), str)
-    }
-    if targets:
-        step = re.search(r"^\d+\. \*\*Get the APK\.\*\*(.*)$", readme, re.MULTILINE)
-        require(step is not None, "README has no Get the APK step")
-        require(
-            all(target in step.group(1) for target in targets),
-            "README Get the APK step names a different Messenger version than the bundle targets",
-        )
-        # The Messenger badge sits next to the version badge, so it can't name a build the release refuses.
-        require(
-            all(
-                badge in targets
-                for badge in re.findall(r"shields\.io/badge/Messenger-([\d.]+)-", readme)
-            ),
-            "README Messenger badge names a different Messenger version than the bundle targets",
-        )
-        # The bug form's example answer names the release the same way, so a report copies a real pair.
-        form = (root / BUG_REPORT_FORM).read_text(encoding="utf-8")
-        example = re.search(
-            r"^\s*placeholder: HushMessenger (\S+) on Messenger (\S+)\s*$", form, re.MULTILINE
-        )
-        require(example is not None, "Bug report form has no HushMessenger ... on Messenger ... placeholder")
-        require(
-            example.group(1) == version,
-            "Bug report form placeholder names a different HushMessenger version than source",
-        )
-        require(
-            example.group(2) in targets,
-            "Bug report form placeholder names a Messenger version the bundle doesn't target",
-        )
-    # Its settings screenshots show this catalog, and the app's help links reach real headings.
-    check_captures(root)
-    headings = re.findall(
-        r"^## (.+)$", (root / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE
-    )
-    require(
-        bool(headings) and headings[0].startswith(version + " ("),
-        "First changelog entry must be the release version",
-    )
-    groups = changelog_groups(root, version)
-    description = index.get("description")
-    summary = (
-        description[: -len(groups) - 2]
-        if isinstance(description, str) and description.endswith("\n\n" + groups)
-        else ""
-    )
-    require(
-        summary.strip() and not re.search(r"(?m)^#", summary),
-        f"Source index description must be a summary, then the CHANGELOG's {version} groups; "
-        "run -Stage prepare again",
-    )
-    extension_build = (root / "extensions/messenger/build.gradle.kts").read_text(
-        encoding="utf-8"
-    )
-    require(
-        re.findall(r"versionName\s*=\s*([^\n]+)", extension_build)
-        == ["project.version.toString()"],
-        "Extension version name must follow the project",
-    )
+    check_release_links(readme, version)
+    check_install_text(root, readme, version, entries, attributes.get("Patcher-Version"))
+    check_release_history(root, version, index)
+    check_extension_version(root)
     if checksums is not None:
         require(
             checksums.read_text(encoding="utf-8").strip() == f"{digest}  {filename}",
@@ -390,6 +434,76 @@ def verify(root, bundle=None, evidence=None, release_tag=None, checksums=None):
     return (
         f"Release metadata passed: v{version}, {len(entries)} patches, SHA-256 {digest}, "
         f"signed by {key_fingerprint}"
+    )
+
+
+def verify_metadata(root, version=None, summary=None):
+    """verify()'s README, bug form, source index and release notes checks, with no bundle.
+
+    verify() reads the bundle's signature first, so an unsigned local build never reached these,
+    and v0.28.0, v0.32.0 and v0.33.0 each failed one only after the gate. release.ps1 runs this in
+    -DryRun and preflight. Once prepare has cut [version] they hold the text to it, the patcher to
+    the toml pin and the key to morphe-signing.pub. Before the cut, when CHANGELOG still opens with
+    Unreleased, the text prepare rewrites has to name the published version it moves from, and the
+    notes are written from the Unreleased section with [summary], the release summary's text.
+    """
+    properties = read_properties(root)
+    version = version or properties.get("version", "")
+    require(re.fullmatch(r"\d+\.\d+\.\d+", version), "Missing or invalid release version")
+    index = read_json(root / "patches-bundle.json")
+    published = str(index.get("version") or "")
+    headings = re.findall(
+        r"^## (.+?)\r?$", (root / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE
+    )
+    first = headings[0] if headings else ""
+    cut = first.startswith(version + " (")
+    if not cut:
+        require(
+            first == "Unreleased",
+            f"The first CHANGELOG heading is '{first}', neither Unreleased nor {version}",
+        )
+        require(
+            re.fullmatch(r"\d+\.\d+\.\d+", published)
+            and tuple(map(int, version.split("."))) > tuple(map(int, published.split("."))),
+            f"{version} isn't newer than the published {published}",
+        )
+        require(summary is not None and summary.strip(), "Before the cut, the release summary is needed")
+    # The version README and the bug form name now: the release once it's cut, before that the
+    # published one, which prepare's rewrite looks for.
+    named = version if cut else published
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    require(
+        re.findall(r"shields\.io/badge/version-([^-/\s]+)-", readme) == [named],
+        f"README version badge doesn't name {named}",
+    )
+    check_release_links(readme, named)
+    catalog = read_json(root / "patches-list.json")
+    entries = catalog.get("patches")
+    check_catalog_entries(entries)
+    check_install_text(root, readme, named, entries, pinned_patcher(root))
+    public_key = bundle_signature.read_public(root / BUNDLE_PUBLIC_KEY)
+    require(
+        f"`{bundle_signature.fingerprint(public_key)}`" in readme,
+        "README doesn't print the bundle signing key's fingerprint",
+    )
+    check_extension_version(root)
+    if cut:
+        require(properties.get("version") == version, "gradle.properties isn't at the release version")
+        require(
+            re.fullmatch(r"\d+", properties.get("bundleTimestampMillis", "")),
+            "Source has no bundle timestamp",
+        )
+        check_source_index(index, version, properties, public_key)
+        require(catalog.get("version") == version, "Catalog version differs from source")
+        check_release_history(root, version, index)
+    try:
+        notes = release_notes.build_notes(root, version, pending_summary=None if cut else summary)
+    except release_notes.NotesError as error:
+        raise ValueError(f"Release notes: {error}") from None
+    state = "cut" if cut else f"not cut yet, the text still names {published}"
+    return (
+        f"Release text passed without a bundle: v{version} ({state}), {len(entries)} patches, "
+        f"patcher {pinned_patcher(root)}, {notes.count(chr(10) + '- ')} note bullets"
     )
 
 
@@ -773,6 +887,17 @@ def main(argv=None):
         action="store_true",
         help="write the release's CHANGELOG groups after the source index description's summary",
     )
+    parser.add_argument(
+        "--metadata-only",
+        action="store_true",
+        help="check the README, bug form, source index and release notes without a bundle"
+        " (release.ps1 -DryRun and preflight); --release-tag names the release",
+    )
+    parser.add_argument(
+        "--summary",
+        type=Path,
+        help="with --metadata-only before the cut: the release summary file the notes open with",
+    )
     args = parser.parse_args(argv)
     args.root = args.root.resolve()
     checks = (
@@ -786,8 +911,14 @@ def main(argv=None):
         args.bundle_sha256,
         args.verify_signature,
     )
-    if args.describe and any(checks):
+    if args.describe and (any(checks) or args.metadata_only):
         parser.error("--describe only writes the source index description")
+    if args.metadata_only and any(check for check in checks if check is not args.release_tag):
+        parser.error("--metadata-only reads no bundle, evidence or checksum; --release-tag is its only other option")
+    if args.summary and not args.metadata_only:
+        parser.error("--summary goes with --metadata-only")
+    if args.metadata_only and args.release_tag and not re.fullmatch(r"v\d+\.\d+\.\d+", args.release_tag):
+        parser.error("--release-tag names the release as v<major>.<minor>.<patch>")
     if args.verify_signature and args.checksums is None:
         parser.error("--verify-signature needs --checksums")
     if args.development:
@@ -810,6 +941,11 @@ def main(argv=None):
     try:
         if args.describe:
             print(describe(args.root))
+            return 0
+        if args.metadata_only:
+            summary = args.summary.read_text(encoding="utf-8") if args.summary else None
+            version = args.release_tag[1:] if args.release_tag else None
+            print(verify_metadata(args.root, version, summary))
             return 0
         if args.development:
             bundle = args.bundle

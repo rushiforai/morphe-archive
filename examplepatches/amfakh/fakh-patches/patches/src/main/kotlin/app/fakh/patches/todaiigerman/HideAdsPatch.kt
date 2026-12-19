@@ -8,8 +8,11 @@ package app.fakh.patches.todaiigerman
 import app.fakh.patches.shared.disableProviders
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
  * AdMob, AppLovin, Yandex Ads, and Meta Audience Network initialize via content providers before Application.onCreate.
@@ -27,20 +30,30 @@ private val adSdkManifestPatch = patch {
     }
 }
 
-/** MobileAdsState.d: starts a coroutine that calls MobileAds.initialize. */
+/**
+ * MobileAdsState.d: starts a coroutine that calls MobileAds.initialize. R8 renames the class every release, so it is
+ * the one in the admob package whose sibling method logs the "app_init_trace" Firebase trace.
+ */
 private object MobileAdsStateInitFingerprint : Fingerprint(
-    definingClass = "Lmobi/eup/easygerman/google/admob/s;",
     name = "d",
     returnType = "V",
     parameters = listOf(),
+    custom = { _, classDef ->
+        classDef.type.startsWith("Lmobi/eup/easygerman/google/admob/") &&
+            classDef.methods.any { sibling ->
+                sibling.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "app_init_trace"
+                } == true
+            }
+    },
 )
 
-/** AnalyticsApp.u: sets AppLovinPrivacySettings consent flags on startup. */
+/** AnalyticsApp: the method that sets AppLovinPrivacySettings consent flags on startup. R8 renames the method every release. */
 private object AnalyticsAppLovinInitFingerprint : Fingerprint(
     definingClass = "Lmobi/eup/easygerman/google/admob/AnalyticsApp;",
-    name = "u",
     returnType = "V",
     parameters = listOf(),
+    filters = listOf(methodCall(definingClass = "Lcom/applovin/sdk/AppLovinPrivacySettings;", name = "setHasUserConsent")),
 )
 
 /** AdsInterval.g: preloads an interstitial ad. */

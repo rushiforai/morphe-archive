@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18T03:11:28Z",
+  "updated_at": "2026-12-19T03:52:09Z",
   "big_update": {
-    "version": "2.6.0.5",
-    "tag": "v2.6.0.5",
-    "notes": "### Bản cập nhật 2.6.0.5\n\n- **Giữ loa ngoài khi có đồng hồ** — Trong cuộc gọi, loa bạn đã chọn không còn bị đồng hồ Bluetooth giành lấy hay tự chuyển về loa trong.\n- **Zen Backup** — Nhận đúng ảnh, video và tệp của từng cuộc trò chuyện (kể cả nhóm) khi chọn sao lưu theo hội thoại.\n- **Gợi ý GIF và sticker** — Hiện lại nền của dải gợi ý trong khung chat cho dễ nhìn.\n- **Hiệu ứng gửi tin** — Mượt hơn khi gửi tin nhắn.\n- **Fold** — Sửa nút quay lại trên Android 13 trở xuống.\n- **Thiết lập lần đầu** — Zalo tự khởi động lại sau khi bấm **Bắt đầu dùng Zen** hoặc **Bỏ qua**.",
-    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.5/Zen-Zalo-26.12.01-2.6.0.5-arm64.apk",
-    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.5/Zen-Zalo-26.12.01-2.6.0.5-clone-arm64.apk",
-    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.5/patches-2.6.0.5.mpp",
-    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.6.0.5"
+    "version": "2.6.0.8",
+    "tag": "v2.6.0.8",
+    "notes": "✨ Bộ viền avatar\n\nChạm vào ảnh đại diện của bạn trên tab Tin nhắn để thử 56 mẫu viền. Chọn Tết, Giáng Sinh, 12 con giáp, Tinh Vân hoặc Bộ gốc. Bạn có thể bật chuyển động, dùng viền cho các hội thoại và chọn mẫu ngẫu nhiên cho từng cuộc trò chuyện.\n\nĐộ trong ô hội thoại\n\nVào Kính lỏng để bật riêng thanh chỉnh độ trong. Ở chế độ thường, thanh trượt chỉ thay đổi nền các ô trong Tin nhắn và Danh bạ. Khi bật cả Kính lỏng và Bong bóng Glass, bạn cũng có thể chỉnh nền bong bóng tin nhắn trong cửa sổ chat nổi.\n\nCác thay đổi khác\n\n• Sửa lỗi viền avatar bị cắt trong chat và ngừng chuyển động khi quay lại ứng dụng.\n• Lọc hội thoại ẩn bằng PIN khi chuyển tab.\n• Sao lưu tab, phân loại hội thoại và ghi chú trong mục Cài đặt Zen.\n• Căn lại giao diện Cá nhân trên màn hình Fold.",
+    "apk_main_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.8/Zen-Zalo-26.12.01-2.6.0.8-arm64.apk",
+    "apk_clone_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.8/Zen-Zalo-26.12.01-2.6.0.8-clone-arm64.apk",
+    "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.6.0.8/patches-2.6.0.8.mpp",
+    "release_url": "https://github.com/MrZen287/zensetting-patches/releases/tag/v2.6.0.8"
   },
   "hotfix": null
 }

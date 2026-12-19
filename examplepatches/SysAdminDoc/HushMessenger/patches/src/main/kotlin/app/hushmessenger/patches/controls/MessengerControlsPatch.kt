@@ -42,9 +42,17 @@ internal fun Document.addSettingsEntry() {
     // Settings get their own task, so Recents left a second card for them beside Messenger's (#54). Android still shows
     // the card while settings are in front, and drops it once anything else is.
     // Labels and the icon are the APK's own resources, which settingsResources adds (#141).
+    // Not exported: its sheets (the message log, Schedule a message) open from extras that only Messenger's own code may
+    // set. Other apps reach it through the drawer alias, whose launches settings trim to a page and a section, or through
+    // SettingsEntry below, which passes on only those two.
     application.child("activity", "name" to "app.hushmessenger.extension.SettingsActivity",
-        "label" to "@string/$SETTINGS_LABEL", "exported" to "true", "excludeFromRecents" to "true",
+        "label" to "@string/$SETTINGS_LABEL", "exported" to "false", "excludeFromRecents" to "true",
         "icon" to "@drawable/$SETTINGS_ICON", "taskAffinity" to "app.hushmessenger.settings")
+    // The way in for other apps and adb, with no launcher filter, so it works with the drawer entry hidden too. It
+    // shares the settings task, so clearing its task never touches Messenger's own.
+    application.child("activity", "name" to "app.hushmessenger.extension.SettingsEntry", "exported" to "true",
+        "excludeFromRecents" to "true", "noHistory" to "true", "taskAffinity" to "app.hushmessenger.settings",
+        "theme" to "@android:style/Theme.Translucent.NoTitleBar")
     // The app drawer entry is an alias, so settings can hide it while the shortcuts and Menu tab row keep working.
     val launcher = application.child("activity-alias", "name" to "app.hushmessenger.extension.SettingsLauncher",
         "targetActivity" to "app.hushmessenger.extension.SettingsActivity", "label" to "@string/$SETTINGS_LABEL",

@@ -1,11 +1,8 @@
 package app.template.patches.shima.ads
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.SHIMA_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 /**
  * Ad-SDK auto-initialisation providers — the standard set. Shima+ 0.5.1 declares **none**
@@ -42,7 +39,7 @@ private val AD_PERMISSIONS = listOf(
  * ad-services / install-referrer permissions.
  */
 @Suppress("unused")
-val shimaRemoveAdsPatch = patch(
+val shimaRemoveAdsPatch = resourcePatch(
     name = "Remove ads",
     description = "Shima+ ships no ad SDK or ad placement; this additionally disables any " +
         "ad-SDK auto-init provider and removes the advertising-ID / ad-services / " +
@@ -50,7 +47,6 @@ val shimaRemoveAdsPatch = patch(
     default = true,
 ) {
     compatibleWith(SHIMA_COMPATIBILITY)
-    category("Ads")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

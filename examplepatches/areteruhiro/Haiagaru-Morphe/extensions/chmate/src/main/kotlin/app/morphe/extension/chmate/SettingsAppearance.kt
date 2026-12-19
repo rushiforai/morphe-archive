@@ -18,13 +18,13 @@ object SettingsAppearance {
     @JvmStatic fun categoryIds() = settingsGroups().map { it.source }.toTypedArray()
     @JvmStatic fun categoryLabels() = settingsGroups().map { it.ja }.toTypedArray()
 
-    fun summary(context: Context) = if (usesHaiagaru(context)) "Haiagaru UI" else "ChMate UI"
+    fun summary(context: Context) = if (usesHaiagaru(context)) "Haiagaru UI（初期）" else "ChMate UI"
 
     @JvmStatic
     fun choose(host: Activity, onSelected: Runnable) {
         val saved = value(host)
         val builder = HaiagaruDialog.Builder(host).setTitle("設定画面の表示方式")
-            .setSingleChoiceItems(arrayOf("ChMate UI（標準設定）", "Haiagaru UI"),
+            .setSingleChoiceItems(arrayOf("ChMate UI", "Haiagaru UI（初期）"),
                 if (saved == CHMATE) 0 else 1) { dialog, index ->
                 prefs(host).edit().putString(KEY, if (index == 0) CHMATE else HAIAGARU).apply()
                 dialog.dismiss()

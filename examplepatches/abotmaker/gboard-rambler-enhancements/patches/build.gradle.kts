@@ -39,15 +39,26 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+val extensionProject = project(":extensions:extension")
+
+sourceSets.named("main") {
+    resources.srcDir(extensionProject.layout.buildDirectory.dir("generated/settingsText/patch-strings"))
+}
+
 tasks {
-    val syncExtensionTask = project(":extensions:extension").tasks.named("syncExtension")
+    val generateSettingsTextPath = ":extensions:extension:generateSettingsText"
+    val syncExtensionTask = extensionProject.tasks.named("syncExtension")
+
+    named<Copy>("processResources") {
+        dependsOn(generateSettingsTextPath)
+    }
 
     named<Jar>("jar") {
-        dependsOn(syncExtensionTask)
+        dependsOn(syncExtensionTask, generateSettingsTextPath)
     }
 
     named<Test>("test") {
-        dependsOn(named<Jar>("jar"), syncExtensionTask)
+        dependsOn(named<Jar>("jar"), syncExtensionTask, generateSettingsTextPath)
     }
 
     register<JavaExec>("generatePatchesList") {

@@ -98,7 +98,9 @@ public final class ExternalBoardAuthActivity extends HaiagaruComposeActivity {
         settings.setSavePassword(false);settings.setSaveFormData(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web,captchaDialog);
+        // Edge's reading challenge can use a Cloudflare iframe, while posting
+        // challenge pages retain the existing explicit consent behavior.
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web,reading||captchaDialog);
         if(!captchaDialog){
             android.widget.CheckBox captchaCookies=new android.widget.CheckBox(this);
             captchaCookies.setText("CAPTCHA用のサードパーティCookieを許可");

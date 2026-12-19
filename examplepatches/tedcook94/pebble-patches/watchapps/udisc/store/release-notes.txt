@@ -1,0 +1,1 @@
+The "Start a round" and "Finish the round" messages are now centered on the screen.

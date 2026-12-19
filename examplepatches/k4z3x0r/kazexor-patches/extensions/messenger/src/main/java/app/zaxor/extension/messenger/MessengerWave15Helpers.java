@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerWave15Helpers.java
-// Java / Android API 26+ / Clean-Room Wave L & Wave M (194 -> 214 Exclusive Flagship Suite)
+// Java / Android API 26+ / Wave L & Wave M (194 -> 214 Exclusive Flagship Suite)
 package app.zaxor.extension.messenger;
 
 import android.app.Activity;
@@ -52,7 +48,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Clean-room runtime engine for KazeXor Messenger Wave L (Smart Productivity &amp; Media Powerhouse)
+ * runtime engine for KazeXor Messenger Wave L (Smart Productivity &amp; Media Powerhouse)
  * and Wave M (Everyday Power Utilities &amp; Anti-Scam) — bringing KazeXor Messenger to 214 patches.
  */
 @SuppressWarnings("unused")

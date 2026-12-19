@@ -2,8 +2,13 @@ package app.template.patches.mydialog.trackers
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.mydialog.AppsFlyerCallSdkInternal
+import app.template.patches.mydialog.HOOKS
+import app.template.patches.mydialog.insertBooleanGate
+import app.template.patches.mydialog.markMyDialogStatus
+import app.template.patches.mydialog.MyDialogKeys
+import app.template.patches.mydialog.settings.myDialogSettingsPatch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
-import app.template.patches.shared.returnEarly
+import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 
 /**
  * AppsFlyer is started from JS through the RN bridge: both `initSdkWithCallBack`
@@ -25,9 +30,17 @@ val myDialogDisableAppsFlyerPatch = bytecodePatch(
     default = true,
 ) {
     category("Privacy")
-    compatibleWith(MYDIALOG_COMPATIBILITY)
+    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
+    dependsOn(myDialogSettingsPatch)
 
     execute {
-        AppsFlyerCallSdkInternal.method.returnEarly(null as Void?)
+        markMyDialogStatus(MyDialogKeys.APPSFLYER)
+        AppsFlyerCallSdkInternal.method.insertBooleanGate(
+            "$HOOKS->disableAppsFlyer()Z",
+            """
+            const/4 v0, 0x0
+            return-object v0
+            """.trimIndent(),
+        )
     }
 }

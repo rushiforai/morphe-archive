@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/threads/src/main/java/app/zaxor/extension/threads/ThreadsSettingsDialog.java
 
@@ -48,13 +44,13 @@ public final class ThreadsSettingsDialog {
         String[] changelog = vi
                 ? new String[]{
                         "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "66 tính năng Clean-Room cho Threads 459.0.0.50.69: Chặn Ad-ID, Sửa lỗi ký lại & thông báo, Chặn phát hiện chụp màn hình, SIM Spoofer",
+                        "66 tính năng cho Threads 459.0.0.50.69: Chặn Ad-ID, Sửa lỗi ký lại & thông báo, Chặn phát hiện chụp màn hình, SIM Spoofer",
                         "Tắt Autoplay/Looping video, Ảnh HD tối đa, Floating Tab Bar, Giữ để Đăng lại, Lọc bình luận & Tin cậy chứng chỉ CA",
                         "100% không cần Root, hỗ trợ cài song song Threads X0R"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "66 Clean-Room controls for Threads 459.0.0.50.69: Zero Ad-ID, Re-Signed Integrity & Push Fix, Anti-Screenshot, SIM Spoofer",
+                        "66 controls for Threads 459.0.0.50.69: Zero Ad-ID, Re-Signed Integrity & Push Fix, Anti-Screenshot, SIM Spoofer",
                         "Video Autoplay/Looping Control, Max HD Image Quality, Floating Tab Bar, Hold-to-Repost, Comment Filter & Trust User CA",
                         "100% non-root architecture with Side-by-Side Clone coexistence"
                 };

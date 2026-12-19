@@ -1,12 +1,14 @@
 package app.variablenine.patches.archive
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.util.MethodUtil
@@ -20,7 +22,21 @@ private const val DESCRIPTION =
         "tabs it is sent the profile's name, and it sees your network address. Not selected by " +
         "default for that reason."
 
+private const val THREAD_DESCRIPTION =
+    "Fills gaps on the page of a post from the Arctic Shift archive: a removed or deleted post " +
+        "that Reddit still shows without its text gets the text back; a removed or deleted " +
+        "comment that others answered gets its text and author back; both are marked with what " +
+        "happened to them; a comment by a deleted account gets the name the archive saw; an " +
+        "edited comment shows the archive's earlier text below it; suspended accounts are marked. " +
+        "For the posts and comments this concerns, their ids are sent to " +
+        "arctic-shift.photon-reddit.com, a service not run by Reddit or by the authors of this " +
+        "patch, which also sees your network address. A post or comments that wait for its answer " +
+        "are shown up to three seconds later. Not selected by default for that reason."
+
 internal const val EXTENSION = "extensions/profilearchive.mpe"
+
+/** The class of the extension in which each patch switches on its part. */
+private const val FEATURES = "Lapp/variablenine/archive/core/Features;"
 
 private const val BUILDER = "Lokhttp3/OkHttpClient\$Builder;"
 private const val HOOK_CLASS = "Lapp/variablenine/archive/net/ClientHook;"
@@ -28,14 +44,22 @@ private const val HOOK = "$HOOK_CLASS->onClientBuild($BUILDER)V"
 
 private const val PROVIDER_CLASS = "app.variablenine.archive.ArchiveProvider"
 
-/** Built from the package name, for the reasons given at the Duet reminders provider. */
+/**
+ * The provider authority is the app's package name plus this suffix.
+ *
+ * It is derived from the package rather than fixed because other patches rename
+ * packages (Clone app renames anything) and rewrite the authorities that start with the
+ * old name. An authority built this way follows along whichever patch runs first, so two
+ * differently named copies of one app never end up claiming the same authority, which
+ * Android would refuse to install.
+ */
 internal const val AUTHORITY_SUFFIX = ".profilearchive"
 
-// Unlike the Duet reminders patches, this one changes code of the app, in two places.
+// These patches change code of the app, in two places.
 //
 // One instruction is added to OkHttp's client builder. OkHttp keeps its class and method
 // names inside Reddit, so that place is found by name. What can change is OkHttp itself,
-// and the way the app reads the lists this patch adds rows to. Both are checked while
+// and the way the app reads the answers these patches write into. Both are checked while
 // patching (OkHttpCheck.kt, RowCheck.kt).
 //
 // And the object that keeps the account's settings is made to report to the extension
@@ -46,11 +70,28 @@ internal const val AUTHORITY_SUFFIX = ".profilearchive"
 // All of it is looked at before anything is changed, so that an app that would crash,
 // show errors or show somebody what they are not to see is never produced. Until the
 // last check has passed, the app's classes are only read.
+//
+// The patches share one extension and the two places above. Each does all of it by
+// itself, so that any one of them can be chosen alone, and each leaves alone what
+// another has done already. What differs is the part of the extension a patch switches
+// on at the end, and the answers it checks the app's reading of.
 
-@Suppress("unused")
-val profileArchivePatch = patch(
-    name = "Profile archive",
-    description = DESCRIPTION,
+/**
+ * @param part       the part of the extension the patch stands for, as Written.java names it
+ * @param operations the names under which the app asks for what that part changes
+ * @param loads      what those requests load, for the message of a refusal
+ * @param switch     the method of Features.java that says whether the part is on
+ */
+private fun archivePatch(
+    name: String,
+    description: String,
+    part: String,
+    operations: List<String>,
+    loads: String,
+    switch: String,
+) = patch(
+    name = name,
+    description = description,
     default = false,
 ) {
     compatibleWith(Compatibility(name = "Reddit", packageName = "com.reddit.frontpage"))
@@ -75,11 +116,11 @@ val profileArchivePatch = patch(
             )
         }
 
-        // And does the app read a row the way this patch writes one? (RowCheck.kt)
-        val rows = checkRows()
+        // And does the app read an answer the way this patch writes into it? (RowCheck.kt)
+        val rows = checkRows(part, operations)
         if (rows.problems.isNotEmpty()) {
             throw PatchException(
-                "This version of Reddit loads a profile's posts and comments differently from the versions " +
+                "This version of Reddit loads $loads differently from the versions " +
                     "this patch was written for, so the patch was not applied. It needs an update. In this " +
                     "app: " + rows.problems.joinToString("; "),
             )
@@ -88,10 +129,17 @@ val profileArchivePatch = patch(
         // And can the app be asked whether it shows mature content? (ViewerHook.kt)
         val keeper = settingsKeeper()
 
+        // And is the switch where it is looked for? It is the extension's own, so this is about the build.
+        val isSwitch = { method: com.android.tools.smali.dexlib2.iface.Method ->
+            method.name == switch && method.parameterTypes.isEmpty() && method.returnType == "Z"
+        }
+        val off = classDefByOrNull(FEATURES)?.methods?.firstOrNull(isSwitch)
+            ?: throw PatchException("The extension of this patch has no switch named $switch")
+
         // From here on the app is changed.
 
         // Every client the app builds passes through here and gets the interceptor.
-        // Applying the patch twice must not add the call twice.
+        // Applying the patch twice, or two of these patches, must not add the call twice.
         val first = (code.instructions.firstOrNull() as? ReferenceInstruction)?.reference
         val hooked = first is MethodReference && first.definingClass == HOOK_CLASS
         if (!hooked) {
@@ -118,5 +166,31 @@ val profileArchivePatch = patch(
                 }
             }
         }
+
+        // Last: the part this patch stands for is switched on. The method says yes from now on.
+        val on = (off.implementation?.instructions?.firstOrNull() as? NarrowLiteralInstruction)?.narrowLiteral == 1
+        if (!on) {
+            mutableClassDefBy(FEATURES).methods.first(isSwitch).addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        }
     }
 }
+
+@Suppress("unused")
+val profileArchivePatch = archivePatch(
+    name = "Profile archive",
+    description = DESCRIPTION,
+    part = "profile",
+    operations = listOf("SubmittedPostsFeedSdui", "SubmittedComments"),
+    loads = "a profile's posts and comments",
+    switch = "profilePatch",
+)
+
+@Suppress("unused")
+val threadArchivePatch = archivePatch(
+    name = "Thread archive",
+    description = THREAD_DESCRIPTION,
+    part = "thread",
+    operations = listOf("PostComments", "GetCommentByIdWithChildren"),
+    loads = "the comments of a post",
+    switch = "threadPatch",
+)

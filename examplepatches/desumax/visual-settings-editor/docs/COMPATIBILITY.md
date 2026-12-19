@@ -96,7 +96,8 @@ built with that constructor, and the entry never appeared ("could not add its en
 - What differs between the two is reached in a way that works on both: not at all where the editor
   can do without (`VisualEditorSettings.ENABLED` keeps its own value), or by name with the old and
   the new spelling (`WebEditorDialog.exported`).
-- The check does not see names looked up by reflection. Each of those has a fallback beside it.
+- The check does not see names looked up by reflection. Each of those has a fallback beside it,
+  and the ones worth a warning are listed in the script (`BY_NAME`: `Setting.availability`).
 
 ## YouTube versions
 
@@ -116,6 +117,11 @@ looks like.
 - **Settings that are present but unavailable:** some rules are checked at runtime
   (`Setting.Availability`, version checks in the extension). The editor asks `isAvailable()`, so it
   greys out exactly what the regular screen greys out, with the developer's own logic.
+- **Why a setting is unavailable:** the catalogue knows the rule of every setting it was extracted
+  with. For a setting newer than that, the app also sends the settings that hold it
+  (`LiveSettings.blockedBy`: the parts of its rule that are not met, and the settings they read),
+  so the card says "Needs ..." and leads there like any other. A lock by the device or the YouTube
+  version names no setting and keeps the plain "Not available with the current settings".
 
 **What the app looks like.** The preview drawings are the editor's own code, and layouts do change
 between versions. In the prototype: the action bar layout from 21.36, the miniplayer types removed
@@ -142,6 +148,17 @@ developer.
   release with `../tools/extract_catalogue.py`, then run the check. It lists the settings the
   editor names that are gone, and exits with 1 when the hints are stale.
 - This can run in CI on each upstream release. The editor keeps working while an update waits.
+- The release watcher starts the editor checks on the branch of each new catalogue. One of them
+  (`tools/regress/checks/16.js`) locks every setting of the catalogue in turn and fails when one
+  cannot say which setting it needs.
+- A new catalogue keeps what the release dropped: a row, or a choice of a list, that is gone stays
+  as the catalogue before had it, marked `removedIn`. The stable Morphe still has it, and in the
+  app a row the installed Morphe lacks is never shown. Delete such a row by hand, with its story,
+  once no supported Morphe has it.
+- `../tools/catalogue_losses.py <before> <after>` lists what a new catalogue lost. The watcher puts
+  the list in its pull request and titles it "Needs a look" when a loss looks like a misread of
+  Morphe's code and not a change in Morphe (a row gone while its setting is still declared, a pick
+  list or every choice of a list gone, more than 10 rows gone).
 
 ## What to tell the maintainers (PR summary)
 

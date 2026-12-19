@@ -11,6 +11,7 @@ import app.morphe.patcher.string
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.returnEarly
@@ -18,6 +19,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -26,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import org.w3c.dom.Element
 
 // SharedPreferences key prefix for feature disable flags written by the preference change
@@ -90,6 +93,40 @@ private val braveOriginResourcePatch = resourcePatch(
             }
         }
     }
+}
+
+// TwoStatePreference.setChecked(Z)V (renamed by R8; the switch class extends it directly or via
+// SwitchPreferenceCompat): walking up from the switch class, the (Z)V method that first reads an
+// own boolean field and later stores its argument into that same field (setDisableDependentsState
+// only stores). Exactly one such method in the chain, or the patch fails.
+private fun twoStateSetChecked(switchClass: String): MethodReference {
+    val candidates = mutableListOf<MethodReference>()
+    var type: String? = switchClass
+    while (type != null && type != "Landroidx/preference/Preference;") {
+        val classDef = classDefByOrNull(type) ?: break
+        classDef.methods.filter { method ->
+            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf("Z") &&
+                AccessFlags.STATIC.isSet(method.accessFlags).not() && method.implementation != null
+        }.forEach { method ->
+            val instructions = method.implementation!!.instructions.toList()
+            val argument = method.implementation!!.registerCount - 1
+            val readField = ((instructions.firstOrNull() as? ReferenceInstruction)
+                ?.takeIf { instructions.first().opcode == Opcode.IGET_BOOLEAN }?.reference as? FieldReference)
+                ?.takeIf { it.definingClass == type }
+                ?: return@forEach
+            val storesArgument = instructions.any { instruction ->
+                instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                    (instruction as TwoRegisterInstruction).registerA == argument &&
+                    ((instruction as ReferenceInstruction).reference as FieldReference).let {
+                        it.definingClass == readField.definingClass && it.name == readField.name
+                    }
+            }
+            if (storesArgument) candidates += ImmutableMethodReference(type, method.name, listOf("Z"), "V")
+        }
+        type = classDef.superclass
+    }
+    return candidates.singleOrNull()
+        ?: throw PatchException("Expected one setChecked(Z)V above $switchClass, found ${candidates.size}: $candidates")
 }
 
 @Suppress("unused")
@@ -466,10 +503,13 @@ val braveOriginPatch = bytecodePatch(
             removeInstruction(nopIndex)
         }
 
-        // ── 8. Switch binder: retain listener assignment, skip native policy read ────
+        // ── 8. Switch binder: retain listener assignment, show the stored state, skip the native read ──
         //
         //  The original method already assigns this listener with a valid in-DEX field
-        //  reference. Return immediately after that instruction to skip the native read.
+        //  reference. Right after that instruction the switch is set from the step-7 key
+        //  (checked = feature not turned off) and the method returns, skipping the native
+        //  policy read. Without the setChecked the page showed the XML default (on) again
+        //  after leaving it, even though the feature stayed off (#263).
         val b5Fingerprint = Fingerprint(
             definingClass = ORIGIN_PREFERENCES_CLASS,
             returnType = "V",
@@ -479,8 +519,54 @@ val braveOriginPatch = bytecodePatch(
                 methodCall(policyKeyMethod),
             ),
         )
-        val listenerPutIndex = b5Fingerprint.instructionMatches.first().index
-        b5Fingerprint.method.addInstructionsChecked(listenerPutIndex + 1, "return-void")
+        val listenerPutIndex = b5Fingerprint.instructionMatches[0].index
+        val policyKeyCallIndex = b5Fingerprint.instructionMatches[1].index
+        val binderInstructions = b5Fingerprint.originalMethod.implementation!!.instructions.toList()
+        // iput-object listener, switch, Preference->listener: registerB holds the switch.
+        val switchReg = (binderInstructions[listenerPutIndex] as TwoRegisterInstruction).registerB
+        // The stock policy-key lookup takes the switch key; it must still hold it at the hook.
+        val keyReg = (binderInstructions[policyKeyCallIndex] as FiveRegisterInstruction).registerC
+        if (binderInstructions.subList(listenerPutIndex + 1, policyKeyCallIndex).any { instruction ->
+                instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == keyReg
+            }
+        ) {
+            throw PatchException("$ORIGIN_PREFERENCES_CLASS switch binder: key register v$keyReg is overwritten before the policy lookup")
+        }
+        val setChecked = twoStateSetChecked(
+            (binderInstructions.take(listenerPutIndex).lastOrNull {
+                it.opcode == Opcode.CHECK_CAST && (it as OneRegisterInstruction).registerA == switchReg
+            } as? ReferenceInstruction)
+                ?.reference?.toString()
+                ?: throw PatchException("$ORIGIN_PREFERENCES_CLASS switch binder: no switch check-cast before the listener store"),
+        )
+        // The method returns after the hook, so every other register is dead there.
+        val binderRegisters = b5Fingerprint.originalMethod.implementation!!.registerCount
+        val (prefsReg, prefKeyReg, valueReg) = (0 until minOf(16, binderRegisters))
+            .filter { it != switchReg && it != keyReg }
+            .take(3)
+            .also { if (it.size < 3) throw PatchException("$ORIGIN_PREFERENCES_CLASS switch binder: no three free 4-bit registers") }
+        b5Fingerprint.method.addInstructionsWithLabelsChecked(
+            listenerPutIndex + 1,
+            """
+                invoke-static {v$keyReg}, ${policyKeyMethod.definingClass}->${policyKeyMethod.name}(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$prefKeyReg
+                if-eqz v$prefKeyReg, :binder_done
+                const-string v$valueReg, "$PREF_PREFIX"
+                invoke-virtual {v$valueReg, v$prefKeyReg}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$prefKeyReg
+                invoke-static {}, Landroid/app/ActivityThread;->currentApplication()Landroid/app/Application;
+                move-result-object v$prefsReg
+                invoke-static {v$prefsReg}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+                move-result-object v$prefsReg
+                const/4 v$valueReg, 0x0
+                invoke-interface {v$prefsReg, v$prefKeyReg, v$valueReg}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+                move-result v$valueReg
+                xor-int/lit8 v$valueReg, v$valueReg, 0x1
+                invoke-virtual {v$switchReg, v$valueReg}, ${setChecked.definingClass}->${setChecked.name}(Z)V
+                :binder_done
+                return-void
+            """,
+        )
 
         // ── 9. Gatekeeper patches: read SharedPreferences to enforce feature state ────
         //

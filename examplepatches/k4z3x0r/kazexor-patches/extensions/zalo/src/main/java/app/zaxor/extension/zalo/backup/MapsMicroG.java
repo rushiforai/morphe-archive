@@ -1,10 +1,7 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches @cf07fe6f (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.backup;
 
@@ -33,7 +30,7 @@ import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import dalvik.system.BaseDexClassLoader;
 
 /**
- * Clean-room KazeXor circuit-breaker bridge routing Zalo's Maps Dynamite container lookup
+ * KazeXor circuit-breaker bridge routing Zalo's Maps Dynamite container lookup
  * to a cryptographically verified MicroG-RE or Morphe GmsCore provider.
  */
 public final class MapsMicroG {

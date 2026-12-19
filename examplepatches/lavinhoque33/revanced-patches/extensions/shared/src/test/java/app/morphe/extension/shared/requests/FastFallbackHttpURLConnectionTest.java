@@ -17,7 +17,9 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.ConnectException;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
@@ -88,19 +90,46 @@ public class FastFallbackHttpURLConnectionTest {
     }
 
     @Test
-    public void publicRedirectPreservesResponseHeadersAndFinalUrl() throws Exception {
+    public void postWithoutOutputFlagSendsFixedLengthBody() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> reply(201, "saved"));
+
+        HttpURLConnection connection = open("/visitor_id", clientBuilder().build());
+        try {
+            String json = "{\"context\":{}}";
+            byte[] body = json.getBytes(StandardCharsets.UTF_8);
+            connection.setRequestMethod("POST");
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setFixedLengthStreamingMode(body.length);
+            connection.getOutputStream().write(body);
+
+            assertEquals(201, connection.getResponseCode());
+            List<Request> received = server.requests();
+            assertEquals(1, received.size());
+            assertEquals("POST", received.get(0).method);
+            assertEquals(json, received.get(0).body);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    @Test
+    public void publicRangeRedirectPreservesRangeAndFinalUrl() throws Exception {
         server = new RecordingHttpServer(ipv4, request -> switch (request.path) {
             case "/redirect" -> reply(302, "").header("Location", "http://alternate.test:" + port() + "/result");
-            case "/result" -> reply(200, "response").header("X-Result", "returned");
+            case "/result" -> reply(206, "response").header("Content-Range", "bytes 3-10/20");
             default -> reply(404, "");
         });
 
         HttpURLConnection connection = open("/redirect", clientBuilder().build());
         try {
-            assertEquals(200, connection.getResponseCode());
+            connection.setRequestProperty("Range", "bytes=3-10");
+            assertEquals(206, connection.getResponseCode());
             assertEquals("alternate.test", connection.getURL().getHost());
-            assertEquals("returned", connection.getHeaderField("x-result"));
+            assertEquals("bytes 3-10/20", connection.getHeaderField("content-range"));
             assertEquals("response", new String(connection.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
+            List<Request> received = server.requests();
+            assertEquals(2, received.size());
+            assertEquals("bytes=3-10", received.get(1).headers.get("range"));
         } finally {
             connection.disconnect();
         }
@@ -248,6 +277,67 @@ public class FastFallbackHttpURLConnectionTest {
         }
     }
 
+    @Test(timeout = 7000)
+    public void disconnectFromAnotherThreadEndsAReadWithoutDrainingTheBody() throws Exception {
+        server = new RecordingHttpServer(ipv4, request -> reply(200, "x".repeat(16_384)));
+        AtomicBoolean readingBody = new AtomicBoolean();
+        CountDownLatch readingSocket = new CountDownLatch(1);
+        CountDownLatch resumeRead = new CountDownLatch(1);
+        SocketFactory sockets = new UnconnectedSocketFactory() {
+            @Override
+            public Socket createSocket() {
+                return new Socket() {
+                    @Override
+                    public InputStream getInputStream() throws IOException {
+                        return new FilterInputStream(super.getInputStream()) {
+                            @Override
+                            public int read(byte[] bytes, int offset, int length) throws IOException {
+                                if (readingBody.get()) {
+                                    // Okio's timed read is active until this underlying read returns.
+                                    readingSocket.countDown();
+                                    try {
+                                        if (!resumeRead.await(5, TimeUnit.SECONDS)) {
+                                            throw new AssertionError("Disconnect did not finish");
+                                        }
+                                    } catch (InterruptedException ex) {
+                                        Thread.currentThread().interrupt();
+                                        throw new IOException(ex);
+                                    }
+                                }
+                                return super.read(bytes, offset, length);
+                            }
+                        };
+                    }
+                };
+            }
+        };
+
+        HttpURLConnection connection = open("/body", clientBuilder().socketFactory(sockets).build());
+        connection.setReadTimeout(30_000);
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<byte[]> transfer = worker.submit(() -> {
+                try (InputStream body = connection.getInputStream()) {
+                    readingBody.set(true);
+                    return body.readAllBytes();
+                } finally {
+                    connection.disconnect();
+                }
+            });
+            assertTrue("Reader must reach the socket", readingSocket.await(2, TimeUnit.SECONDS));
+            connection.disconnect();
+            resumeRead.countDown();
+
+            ExecutionException failure = assertThrows(ExecutionException.class,
+                    () -> transfer.get(2, TimeUnit.SECONDS));
+            assertTrue(String.valueOf(failure.getCause()), failure.getCause() instanceof IOException);
+        } finally {
+            resumeRead.countDown();
+            connection.disconnect();
+            worker.shutdownNow();
+        }
+    }
+
     @Test
     public void relocatedCookieParserStillEnforcesPublicSuffixRestrictions() {
         HttpUrl url = HttpUrl.get("https://www.example.co.uk/");
@@ -284,7 +374,7 @@ public class FastFallbackHttpURLConnectionTest {
         return new Reply(status, "text/plain", body);
     }
 
-    private static final class StalledIpv6SocketFactory extends SocketFactory {
+    private static final class StalledIpv6SocketFactory extends UnconnectedSocketFactory {
         final CountDownLatch ipv6Started = new CountDownLatch(1);
         final CountDownLatch ipv6Closed = new CountDownLatch(1);
         final AtomicBoolean overlapped = new AtomicBoolean();
@@ -328,7 +418,9 @@ public class FastFallbackHttpURLConnectionTest {
                 throw new IOException(ex);
             }
         }
+    }
 
+    private abstract static class UnconnectedSocketFactory extends SocketFactory {
         @Override
         public Socket createSocket(String host, int port) {
             throw new UnsupportedOperationException();

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.patches.instagram
 
@@ -51,7 +47,7 @@ class InstagramPatchLogicTest {
     }
 
     @Test
-    fun `Instagram patches directory defines exactly 250 uniquely named patches with zero X0R prefix`() {
+    fun `Instagram patches directory defines exactly 116 uniquely named active patches with zero X0R prefix`() {
         val root = locateRepoRoot()
         val dir = File(root, "patches/src/main/kotlin/app/zaxor/patches/instagram")
         val patchRegex = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
@@ -59,7 +55,7 @@ class InstagramPatchLogicTest {
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { patchRegex.findAll(it.readText(Charsets.UTF_8)).map { m -> m.groupValues[1].trim() } }
             .toList()
-        assertEquals(250, names.size, "Expected 250 Instagram patches, found ${names.size}")
+        assertEquals(116, names.size, "Expected 116 active Instagram patches, found ${names.size}")
         assertEquals(names.size, names.map { it.lowercase() }.toSet().size, "Duplicate Instagram patch names detected")
         assertTrue(names.all { it.startsWith("Instagram ") }, "All Instagram patch names should be distinctively scoped")
         assertTrue(names.none { it.contains("X0R", ignoreCase = true) }, "Instagram Morphe patch names must not contain X0R prefix")

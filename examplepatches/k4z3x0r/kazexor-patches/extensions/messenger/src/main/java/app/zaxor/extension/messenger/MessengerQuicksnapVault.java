@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerQuicksnapVault.java
 // Java / Android API 26+ / Quicksnap Auto-Saver & Daily Archive Gallery (YYYY-MM-DD)
@@ -74,7 +70,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Clean-room Quicksnap photo saver and per-day archive vault.
+ * Quicksnap photo saver and per-day archive vault.
  * Captures received/viewed Quicksnap images into {@code filesDir/x0r_quicksnap_vault/yyyy-MM-dd/}
  * so users can replay every photo from today (or any past day) anytime and export to Gallery.
  */

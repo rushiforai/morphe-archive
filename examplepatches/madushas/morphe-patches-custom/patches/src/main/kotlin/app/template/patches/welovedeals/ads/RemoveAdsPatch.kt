@@ -1,11 +1,8 @@
 package app.template.patches.welovedeals.ads
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.WE_LOVE_DEALS_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 /**
  * Ad-SDK auto-initialisation providers — the standard set. We Love Deals 1.2.0 declares
@@ -63,7 +60,7 @@ private val LICENSE_PERMISSIONS = listOf(
  *     PairIP gate it exists for is bypassed.
  */
 @Suppress("unused")
-val welovedealsRemoveAdsPatch = patch(
+val welovedealsRemoveAdsPatch = resourcePatch(
     name = "Remove ads",
     description = "We Love Deals ships no ad SDK, no ad placement and no advertising " +
         "permission. This only disables any ad-SDK auto-init provider for future builds " +
@@ -71,7 +68,6 @@ val welovedealsRemoveAdsPatch = patch(
     default = true,
 ) {
     compatibleWith(WE_LOVE_DEALS_COMPATIBILITY)
-    category("Ads")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

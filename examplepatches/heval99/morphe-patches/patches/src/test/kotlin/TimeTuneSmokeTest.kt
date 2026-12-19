@@ -26,7 +26,7 @@ class TimeTuneSmokeTest {
     }
 
     @Test
-    fun `Enable Premium forces the subscription getter to true`() {
+    fun `Enable Premium forces the subscription getter and Disable telemetry turns analytics off`() {
         val root = repoRoot()
         val apk = File(root, "apks/timetune/base.apk")
 
@@ -43,11 +43,15 @@ class TimeTuneSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "5.6.3",
-            patchNames = setOf("Enable Premium"),
+            patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val patched = classes.single { it.type == cls.type }
             .methods.single { it.name == getter.name && it.parameterTypes == getter.parameterTypes && it.returnType == "Z" }
         assertForcedBoolean(patched, expected = true, label = "${cls.type}->${getter.name}(Context)Z")
+
+        // Disable telemetry: Firebase Analytics only (deactivated reads TRUE, ad ID reads FALSE, each
+        // overwrite on the read's own result register); Crashlytics, Sessions and Performance absent.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = false, sessions = false, performance = false)
     }
 }

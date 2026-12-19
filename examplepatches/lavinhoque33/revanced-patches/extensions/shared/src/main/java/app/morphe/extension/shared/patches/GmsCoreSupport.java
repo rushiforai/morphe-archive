@@ -99,8 +99,40 @@ public class GmsCoreSupport {
         return false;
     }
 
-    /** Injection point. Some GmsCore variants do not provide the native Cast controller service. */
-    public static boolean hasCastControllerService(Context context) {
+    /**
+     * Largest retry multiplier of the Cast SDK client. With its 5 second base the retry delay stops growing
+     * at about 21 minutes. The stock multiplier squares after every failed fetch and wraps to 0 on the
+     * seventh failure of a session, which retries without any delay.
+     */
+    private static final long MAX_CAST_RETRY_MULTIPLIER = 256;
+
+    /** Set by the first failed Cast context fetch. The stock retry timer is then the only retry source. */
+    private static volatile boolean castContextFetchFailed;
+
+    /**
+     * Injection point. Called before every new Cast context request, and each one that fails queues
+     * a retry of its own, so requests are only made while no earlier fetch failed.
+     * Some GmsCore variants do not provide the native Cast controller service,
+     * and others provide it without the Cast framework module that the context needs.
+     */
+    public static boolean shouldFetchCastContext(Context context) {
+        return !castContextFetchFailed && hasCastControllerService(context);
+    }
+
+    /**
+     * Injection point. Called after every failed Cast context fetch, in place of squaring the retry multiplier.
+     *
+     * @return The next retry multiplier, never below the current one and never above the maximum.
+     */
+    public static long backOffCastContextRetry(long multiplier) {
+        castContextFetchFailed = true;
+        if (multiplier <= 0 || multiplier >= MAX_CAST_RETRY_MULTIPLIER) {
+            return MAX_CAST_RETRY_MULTIPLIER;
+        }
+        return Math.min(multiplier * multiplier, MAX_CAST_RETRY_MULTIPLIER);
+    }
+
+    private static boolean hasCastControllerService(Context context) {
         Intent intent = new Intent(GMS_CORE_PACKAGE_NAME + ".cast.service.BIND_CAST_DEVICE_CONTROLLER_SERVICE")
                 .setPackage(GMS_CORE_PACKAGE_NAME);
         return context.getPackageManager().resolveService(intent, 0) != null;

@@ -238,6 +238,15 @@ public final class ProgressBar {
     /** Counted each time a look that would show the bar is dropped while the bar holds the last reel. */
     static final String LAST_REEL_LOOK = "Reel bar kept from showing the last reel";
 
+    /**
+     * Counted each time a reel settles on screen with no hand-over, load or light mount of the kept
+     * bar's scrubber, so the bar still holding the reel swiped away from is hidden (#738).
+     */
+    static final String STRANDED_HIDDEN = "Reel bar hidden while it holds a reel swiped away from";
+
+    /** Counted each time a bar hidden that way shows again because the reel it holds is back on screen. */
+    static final String STRANDED_BACK = "Reel bar back with the reel it holds";
+
     /** Counted each time Facebook's Reels scrubber registry, its hide flag set, hides every bar instead of handing one over. */
     static final String REGISTRY_HID_EVERY_BAR = "Reel bar hidden on every reel by Facebook's registry";
 
@@ -408,6 +417,11 @@ public final class ProgressBar {
         /** Facebook hid the bar itself afterwards, so its looks own the bar again. */
         boolean facebookHid;
         boolean dropLogged;
+        /**
+         * Noted by {@link #strandedOn}, not a hand-over: a reel settled on screen and Facebook handed
+         * the scrubber nothing, so it holds the reel swiped away from (#738).
+         */
+        boolean stranded;
 
         HandOver(@Nullable View bar, @Nullable String held, @Nullable String shown) {
             this.bar = new WeakReference<>(bar);
@@ -443,6 +457,8 @@ public final class ProgressBar {
         boolean loaded;
         /** Started by a load of the reel the scrubber's last load took, which nothing drew since (#632). */
         boolean reloaded;
+        /** Started as the bar was let go, by {@link #updateAfterRelease}, not by a reel taken (#575). */
+        boolean released;
 
         Watch(Object scrubber, @Nullable String reel) {
             this.scrubber = new WeakReference<>(scrubber);
@@ -718,6 +734,12 @@ public final class ProgressBar {
             HookStatus.invoked(FAMILY);
             BarInfo info = lastBarInfo;
             ReelBarFollow.handedOver(label, info != null && !info.facebook && info.fresh());
+            // The scrubber takes a reel, so a bar hidden for holding the one swiped away from is its again (#738).
+            HandOver stranded = label == null ? null : handOvers.get(label);
+            if (stranded != null && stranded.stranded) {
+                handOvers.remove(label);
+                showBarAgain(stranded);
+            }
             if (!Utils.settingsReady() || !(Settings.KEEP_PROGRESS_BAR.get() || Settings.TAP_TO_PLAY.get())) return;
             HookStatus.bound(FAMILY, "reel bar start over");
             if (bar instanceof android.widget.ProgressBar && ((android.widget.ProgressBar) bar).getProgress() != 0) {
@@ -1103,6 +1125,8 @@ public final class ProgressBar {
                 }
                 return;
             }
+            // Facebook's registry saw the reel on screen and picked this scrubber for it (#738).
+            ReelBarFollow.taken(label);
             lastLabel = new WeakReference<>(label);
             lastBar = new WeakReference<>(bar);
             lastShown = shown;
@@ -1222,6 +1246,7 @@ public final class ProgressBar {
                 return;
             }
             if (scrubber != null) scrubbers.put(label, new WeakReference<>(scrubber));
+            ReelBarFollow.taken(label);
             TranslucentBars.controlsMounted();
             HandOver over = handOvers.remove(label);
             Watch before = watches.get(label);
@@ -1333,7 +1358,9 @@ public final class ProgressBar {
                 }
                 HookStatus.counted(FAMILY, UPDATE_AGAIN);
                 if (watch.runs == 1) {
-                    Logger.printDebug(() -> "Reel bar: nothing drew " + reelName(watch.reel) + " since Facebook handed over the bar, so its update runs again");
+                    Logger.printDebug(() -> watch.released
+                            ? "Reel bar: nothing drew since the bar was let go, so its update runs again"
+                            : "Reel bar: nothing drew " + reelName(watch.reel) + " since Facebook handed over the bar, so its update runs again");
                 }
                 // A list that never reported its scroll ended leaves the scrubber marked as hidden for
                 // it, and the update returns at once until that list scrolls again (#426).
@@ -1341,7 +1368,7 @@ public final class ProgressBar {
                     EndScroll ending = endScrollForTests;
                     if (ending != null ? ending.run(scrubber) : endScroll(scrubber)) {
                         HookStatus.counted(FAMILY, SCROLL_ENDED);
-                        Logger.printDebug(() -> "Reel bar: " + reelName(watch.reel) + " was still marked as scrolling, so the scroll is ended for it");
+                        Logger.printDebug(() -> "Reel bar: " + watched(watch) + " was still marked as scrolling, so the scroll is ended for it");
                     }
                 }
                 UpdateAgain forced = updateAgainForTests;
@@ -1357,6 +1384,11 @@ public final class ProgressBar {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel bar update again", failure);
         }
+    }
+
+    /** The reel a watch is for, as the debug lines name it; a watch from a release knows no reel. */
+    private static String watched(Watch watch) {
+        return watch.released && watch.reel == null ? "the reel" : reelName(watch.reel);
     }
 
     /**
@@ -1403,11 +1435,23 @@ public final class ProgressBar {
         }
     }
 
-    /** The run {@link #barReleased} leaves for later, unless a new press took over and its own release is still to come. */
+    /**
+     * The run {@link #barReleased} leaves for later, unless a new press took over and its own release
+     * is still to come. A run that draws nothing stops the update for good, as after a mount, so the
+     * bar and time sat at 0:00 while the video played on (#575). For a scrubber seen loading or
+     * mounting with its time label, the label is watched from here until the update draws, as
+     * {@link #mounts} watches it.
+     */
     private static void updateAfterRelease(Object scrubber, View bar) {
         try {
             if (bar.isPressed()) return;
             HookStatus.counted(FAMILY, BAR_RELEASE);
+            View label = labelOf(scrubber);
+            Watch running = label == null ? null : watches.get(label);
+            if (label != null && (running == null || running.scrubber.get() != scrubber)) {
+                Watch watch = watch(label, scrubber, null);
+                if (watch != null) watch.released = true;
+            }
             UpdateAgain forced = updateAgainForTests;
             if (forced != null) {
                 forced.run(scrubber);
@@ -1417,6 +1461,15 @@ public final class ProgressBar {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel bar release", failure);
         }
+    }
+
+    /** The time label [scrubber] last loaded or mounted with, or null for a scrubber not seen with one. */
+    @Nullable
+    private static View labelOf(Object scrubber) {
+        for (Map.Entry<View, WeakReference<Object>> entry : scrubbers.entrySet()) {
+            if (entry.getValue().get() == scrubber) return entry.getKey();
+        }
+        return null;
     }
 
     /**
@@ -1672,6 +1725,51 @@ public final class ProgressBar {
     }
 
     /**
+     * From {@link ReelBarFollow}, a moment after a reel settled on screen in place of the one the
+     * scrubber [label] belongs to holds, when Facebook's registry, a load and a light mount all left
+     * the scrubber alone. Seen on a reel opened from the feed after a drag of its bar and a swipe:
+     * the bar stood still over the reel on screen and a press previewed and sought the reel swiped
+     * away from (#738). While the bar is kept and shows, this hides [bar] and the time the way
+     * {@link #leftOnLastReel} does, until a reel takes the scrubber or {@link #backOnItsReel}. A bar
+     * a hand-over already hid stays the hand-over's. True when it hid them.
+     */
+    static boolean strandedOn(View label, @Nullable View bar) {
+        View drawn = barDrawnWith(label);
+        if (drawn != null) bar = drawn;
+        if (bar == null || !barKept() || bar.getVisibility() != View.VISIBLE) return false;
+        HandOver before = handOvers.get(label);
+        if (before != null && before.hidden) return false;
+        HandOver over = new HandOver(bar, before == null ? null : before.held, null);
+        over.stranded = true;
+        handOvers.put(label, over);
+        hide(label, over);
+        HookStatus.counted(FAMILY, STRANDED_HIDDEN);
+        Logger.printDebug(() -> "Reel bar: a reel settled on screen and Facebook handed the scrubber nothing, "
+                + "so the bar of the reel swiped away from is hidden until a reel takes it");
+        return true;
+    }
+
+    /** The bar Facebook's progress update last drew with [label] ({@link #refreshesTime}), or null. */
+    @Nullable
+    private static View barDrawnWith(View label) {
+        for (Map.Entry<View, WeakReference<ViewGroup>> entry : sheetBars.entrySet()) {
+            if (entry.getValue().get() == label) return entry.getKey();
+        }
+        return null;
+    }
+
+    /** From {@link ReelBarFollow}: the reel a bar {@link #strandedOn} hid holds is back on screen, so the bar shows again. */
+    static void backOnItsReel(View label) {
+        HandOver over = handOvers.get(label);
+        if (over == null || !over.stranded) return;
+        handOvers.remove(label);
+        if (showBarAgain(over)) {
+            HookStatus.counted(FAMILY, STRANDED_BACK);
+            Logger.printDebug(() -> "Reel bar: the reel the bar holds is back on screen, so it shows again");
+        }
+    }
+
+    /**
      * The hook, first thing in the methods that set a full-screen video's fade timer, in the older
      * player and the newer one, and in the landscape player's hide runnable. True sets no timer or
      * runs no hide, so the controls stay; false lets Facebook's code run.
@@ -1791,7 +1889,7 @@ public final class ProgressBar {
             // Facebook found the reel's position and length and moved the bar: the update draws.
             Watch watch = watches.remove(label);
             if (watch != null && watch.runs > 0) {
-                Logger.printDebug(() -> "Reel bar: " + reelName(watch.reel) + " drew after its update ran again " + watch.runs + " time(s)");
+                Logger.printDebug(() -> "Reel bar: " + watched(watch) + " drew after its update ran again " + watch.runs + " time(s)");
             }
             if (bar != null) {
                 sheetBars.put(bar, new WeakReference<>(label));

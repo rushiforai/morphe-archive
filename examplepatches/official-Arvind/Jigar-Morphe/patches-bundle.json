@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-18T18:57:05",
+  "description": "## 1.10.5 (2026-12-18)\n\n### Fixes\n- **Voidcaller:** Add billing launch and grant fingerprints to UnlockVoidcallerPatch.\n\n**92 patches for 16 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.10.5/patches-1.10.5.mpp",
+  "signature_download_url": "",
+  "version": "1.10.5"
+}

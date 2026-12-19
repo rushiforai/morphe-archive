@@ -16,7 +16,7 @@ class EasyNotesSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `EasyNotes premium and ad-free patches force the App gates to return true`() {
+    fun `EasyNotes premium, ad-free and telemetry patches change the intended code`() {
         val root = repoRoot()
         val apk = File(root, "apks/easynotes/base.apk")
 
@@ -30,8 +30,8 @@ class EasyNotesSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.3.67.1118",
-            patchNames = setOf("Enable Premium", "Disable ads"),
+            version = "1.3.68.1207",
+            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
@@ -60,5 +60,14 @@ class EasyNotesSmokeTest {
                 "$name() returns a different register than the one set to 1"
             )
         }
+
+        // Disable telemetry, step 1: Firebase Analytics (deactivated TRUE, ad id FALSE at every
+        // read, overwriting the read's own result register), the Crashlytics arbiter getter false
+        // and the Sessions override Boolean.FALSE; Performance is not bundled.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = false)
+
+        // Steps 2-3: Facebook flags false, install ping, core logEvent and enqueue return at once,
+        // each with its stock body intact behind the injected return.
+        assertFacebookAppEventsOff(classes)
     }
 }

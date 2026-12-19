@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.11",
+  "version": "1.1.12",
   "patches": [
     {
       "name": "Unlock Pro",
@@ -68,7 +68,7 @@
         {
           "key": "mapsApiKey",
           "title": "Google Maps API key (optional)",
-          "description": "Leave blank to keep Transit's original Maps key. Supply your own compatible key only if needed.",
+          "description": "Leave blank to use the bundled Maps key or supply a compatible Android Maps key.",
           "required": false,
           "type": "kotlin.String",
           "default": "",

@@ -57,7 +57,7 @@ public final class Support {
         String path = pathOf(media);
         if (path == null) return null;
         if (!path.startsWith("#EXTM3U")) {
-            String channel = StitchedAds.channelOf(path);
+            String channel = StitchedAds.channelOf(PlaylistProxy.usherOf(path));
             return channel != null ? channel : channelOfRendition(path);
         }
         for (Master.Variant variant : Master.read(path).variants) {

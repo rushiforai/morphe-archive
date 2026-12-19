@@ -99,6 +99,31 @@ public final class HevalControlsEntry {
         }
     }
 
+    /**
+     * Patched in right after SearchBarView.onAttachedToWindow calls super, with the search bar: a
+     * long press on its profile picture (id "avatar", and the warning icon drawn over it,
+     * "invalidAvatarIcon", which shares the picture's tap action) opens Patch settings (#264). A tap
+     * stays stock; the stock code sets no long-press action there. Setting the listener again on
+     * every attach is harmless.
+     */
+    public static void addAvatarShortcut(View searchBar) {
+        try {
+            if (searchBar == null || !MountHost.canOpen(searchBar.getContext())) return;
+            Resources resources = searchBar.getResources();
+            View avatar = findByEntryName(searchBar, "avatar", resources);
+            if (avatar == null) {
+                Log.w(TAG, "Patch settings shortcut not added: no profile picture in the search bar");
+                return;
+            }
+            View.OnLongClickListener open = new OpenControlsOnLongPress();
+            avatar.setOnLongClickListener(open);
+            View warning = findByEntryName(searchBar, "invalidAvatarIcon", resources);
+            if (warning != null) warning.setOnLongClickListener(open);
+        } catch (Throwable failure) {
+            Log.e(TAG, "Patch settings shortcut not added: " + failure.getClass().getName());
+        }
+    }
+
     /** A gear icon at the size of the stock row's start icon, tinted like it. */
     private static void setIcon(TextView row, TextView stock, Context context) {
         Drawable icon = context.getDrawable(android.R.drawable.ic_menu_manage);
@@ -171,6 +196,16 @@ public final class HevalControlsEntry {
         @Override
         public void onClick(View view) {
             if (view != null) MountHost.open(view.getContext());
+        }
+    }
+
+    /** The long-press variant of {@link OpenControls}; it consumes the press. */
+    static final class OpenControlsOnLongPress implements View.OnLongClickListener {
+        @Override
+        public boolean onLongClick(View view) {
+            if (view == null) return false;
+            MountHost.open(view.getContext());
+            return true;
         }
     }
 

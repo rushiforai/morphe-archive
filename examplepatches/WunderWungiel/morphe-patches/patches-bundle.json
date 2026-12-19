@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-17T20:29:10",
+  "description": "## [1.7.3](https://github.com/WunderWungiel/morphe-patches/compare/v1.7.2...v1.7.3) (2026-12-17)\n\n### Bug Fixes\n\n* drop LICENSE references from bundle metadata ([f22b4db](https://github.com/WunderWungiel/morphe-patches/commit/f22b4dbddad1ea320a65acf7ac3256f7e381c5b8))",
+  "download_url": "https://github.com/WunderWungiel/morphe-patches/releases/download/v1.7.3/morphe-patches-1.7.3.mpp",
+  "signature_download_url": "",
+  "version": "1.7.3"
+}

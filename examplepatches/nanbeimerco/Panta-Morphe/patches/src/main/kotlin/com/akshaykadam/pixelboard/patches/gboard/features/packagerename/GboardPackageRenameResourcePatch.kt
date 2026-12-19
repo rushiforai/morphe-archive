@@ -241,6 +241,35 @@ internal fun applyGboardApplicationDisplayName(
     label.value = displayName
 }
 
+private const val APP_NAME_STRING = "panta_app_name"
+
+/**
+ * Moves the application's label into a string resource. Gboard reads its own name only from
+ * the label's resource: with the name written straight into the manifest it finds none, and
+ * its first-run screens say "[]".
+ */
+context(context: ResourcePatchContext)
+internal fun applyGboardApplicationDisplayNameResource(displayName: String) = with(context) {
+    document("res/values/strings.xml").use { strings ->
+        strings.documentElement.appendChild(
+            strings.createElement("string").apply {
+                setAttribute("name", APP_NAME_STRING)
+                setAttribute("formatted", "false")
+                textContent = androidStringResourceValue(displayName)
+            },
+        )
+    }
+    document("AndroidManifest.xml").use { manifest ->
+        checkNotNull(
+            manifest.documentElement.childElements("application").single().androidAttribute("label"),
+        ).value = "@string/$APP_NAME_STRING"
+    }
+}
+
+/** A name as a string resource has to spell it: in quotes, so that nothing in it is dropped. */
+internal fun androidStringResourceValue(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 internal val GBOARD_PACKAGE_RENAME_MAPPINGS = listOf(
     mapping("manifest", null, "package", GBOARD_PACKAGE_NAME, GBOARD_PATCHED_PACKAGE_NAME),
     androidMapping(

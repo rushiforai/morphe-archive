@@ -23,15 +23,33 @@
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/FloatingNavigationView.java:
  * package renamed; the settings and patch-time stubs replaced by GlassConfig constants and ids
  * resolved at run time, unused helpers (wrap, settings preview) removed, tab-count guard added.
+ * 2026-12-17: the settings are read again from the Navigation bar page (FloatingBarSetting,
+ * GlassSetting, SelectionSetting, LabelsSetting; GlassConfig holds the defaults), with reload() for
+ * the page's preview. A long press released over a long-clickable tab no longer also opens it.
  * Every override and listener is guarded: the first failure is reported once and the view stops
  * drawing glass and handling touches (GlassFailure); tab ripples, labels and widths stay as set.
+ * 2026-12-18: Material's active indicator is hidden inside the glass selection (shown again on
+ * failure); with labels off Material itself lays the tabs out unlabelled (MaterialLabels, no icon
+ * jump on tab switches), and the bar's narrowest width and lowest height come from the icons.
+ * 2026-12-18: the page's look choices (tint colour, rounded ends, refraction, shine, grain) and the
+ * selected-tab-only labels mode.
+ * 2026-12-18: Hide on scroll (HideOnScroll, off by default): the window scroll listener also slides
+ * the bar out and back; tab changes, the stock bar hiding, detaching and failures put it back.
+ * 2026-12-18: on a Light or Dark tint the tabs are drawn in colours readable on that glass
+ * (GlassInk; the app's own colours where they stay readable), and an optional round search button
+ * beside the bar (GlassSearchButton, #279; only where GlassConfig names a search screen) with the
+ * bar's glass, moving and hiding with the bar. Beside the button the tabs may shrink to a compact
+ * width; on a chosen tint the selection pill is strengthened to show against the glass.
  */
 package app.template.extension.fotmob.glass;
 
 import java.util.List;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -92,11 +110,16 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private static final Object ACTION_ITEM = new Object();
 
+    /** Material's active indicator inside each tab, resolved in the icon id's package. */
+    private static final String ACTIVE_INDICATOR_ID = "navigation_bar_item_active_indicator_view";
+
+    private final MaterialLabels materialLabels = new MaterialLabels();
+
     private final GlassSurface surface;
 
     private final TabIndicator indicator;
 
-    private final TabLens lens;
+    private TabLens lens;
 
     private final RectF lensBounds = new RectF();
 
@@ -148,7 +171,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private final RectF indicatorBounds = new RectF();
 
-    private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::invalidate;
+    private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::onPageScrolled;
+
+    /** Hide on scroll (#279); off unless the Behaviour switch is on. */
+    private final HideOnScroll hideOnScroll;
 
     private final Drawable rippleReceiver = new ColorDrawable(Color.TRANSPARENT);
 
@@ -203,6 +229,44 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     /** The stock bar background, moved into the glass tint; put back if the glass fails. */
     private Drawable movedBackground;
 
+    /** The app's own label colours of the selected and another tab, as last read. */
+    private int stockAccent;
+
+    private int stockNeutral;
+
+    /** False until the tab colours were read for the current glass (a Tint change reads them again). */
+    private boolean inksRead;
+
+    /** Whether the selected or the other tabs are drawn in GlassInk colours instead of their own. */
+    private boolean recolorsSelected;
+
+    private boolean recolorsOthers;
+
+    private final Rect selectedBounds = new Rect();
+
+    /** The search button beside the bar and its glass; null where the app has no search screen. */
+    private final GlassSearchButton searchButton;
+
+    private final GlassSurface searchSurface;
+
+    private final int searchGap;
+
+    private boolean searchAtStart;
+
+    /** The Search button switch is on (the button may still not fit beside the bar, see measureGlass). */
+    private boolean searchWanted;
+
+    /** This bar logged that the search button had no room (once per live bar, never the preview). */
+    private boolean loggedNoRoom;
+
+    /** The live bar's last layout had no room for the search button (the page shows a hint). */
+    private static volatile boolean liveSearchHasNoRoom;
+
+    private final float compactTabWidth;
+
+    /** False in the page's preview, where the search button does nothing. */
+    private boolean opensSearch = true;
+
     FloatingNavigationView(Context context, int iconId, int labelId, int sourceId) {
         super(context);
         this.enabled = true;
@@ -213,34 +277,209 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.labelledTabWidth = dpExact(context, LABELLED_TAB_WIDTH_DP);
         this.labelledBarHeight = dp(context, LABELLED_BAR_HEIGHT_DP);
         setWillNotDraw(!this.enabled);
-        this.surface = new GlassSurface(context, GlassConfig.BLUR_STRENGTH_DP);
+        this.surface = new GlassSurface(context, GlassSetting.blurStrengthDp(context));
+        this.surface.setTintColor(GlassChoice.TINT.read(context));
         this.indicator = new TabIndicator(this, this.surface.indicatorInk());
         this.lens = new TabLens(context, this.surface.isDark());
         this.pressedBarGrowth = dpExact(context, PRESSED_BAR_GROWTH_DP);
         this.rubberBand = dpExact(context, RUBBER_BAND_DP);
-        this.tabs = new NavigationTabs(iconId, labelId);
+        this.tabs = new NavigationTabs(iconId, labelId, siblingId(context, iconId, ACTIVE_INDICATOR_ID));
         this.indicatorInset = dpExact(context, INDICATOR_INSET_DP);
         this.indicatorPadding = dpExact(context, INDICATOR_PADDING_DP);
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         this.buttonSlot = dpExact(context, BUTTON_SLOT_DP);
         this.maxBarWidth = dpExact(context, MAX_BAR_WIDTH_DP);
         this.itemGap = dpExact(context, ITEM_GAP_DP);
+        this.hideOnScroll = new HideOnScroll(this);
+        this.searchGap = dp(context, GlassConfig.SEARCH_GAP_DP);
+        this.compactTabWidth = dpExact(context, GlassConfig.COMPACT_TAB_DP);
+        if (GlassConfig.SEARCH_ACTIVITY != null) {
+            this.searchSurface = new GlassSurface(context, GlassSetting.blurStrengthDp(context));
+            this.searchButton = new GlassSearchButton(context);
+            this.searchButton.setOnClickListener((view) -> openSearch());
+            addView(this.searchButton); // GONE until loadSettings; navigation() skips it
+        } else {
+            this.searchSurface = null;
+            this.searchButton = null;
+        }
         loadSettings(context);
     }
 
+    /** The wrapped stock bar: the first child that is not the search button. */
+    private View navigation() {
+        for (int index = 0; index < getChildCount(); index++) {
+            final View child = getChildAt(index);
+            if (child != this.searchButton) {
+                return child;
+            }
+        }
+        return null;
+    }
+
+    /** The page's preview: the search button is shown but opens nothing. */
+    void previewOnly() {
+        this.opensSearch = false;
+    }
+
+    /** The app's label colours of the selected and the other tabs, 0 until read (for the preview). */
+    int stockSelectedColor() {
+        return this.stockAccent;
+    }
+
+    int stockOtherColor() {
+        return this.stockNeutral;
+    }
+
+    /** A copy of the stock bar colour the glass is tinted with on Auto (for the preview), or null. */
+    Drawable tintCopy() {
+        return copyOf(this.movedBackground);
+    }
+
+    private Drawable copyOf(Drawable drawable) {
+        final Drawable.ConstantState state = (drawable != null) ? drawable.getConstantState() : null;
+        return (state != null) ? state.newDrawable(getResources()).mutate() : null;
+    }
+
+    /** The button is wanted and fits beside the bar in the current layout. */
+    /** Whether the live bar's last layout hid the search button for lack of room. */
+    static boolean searchButtonHasNoRoom() {
+        return liveSearchHasNoRoom;
+    }
+
+    private boolean showsSearchButton() {
+        return this.searchWanted && this.searchButton != null && this.searchButton.getVisibility() == View.VISIBLE;
+    }
+
+    /** Opens the app's search screen; a failure is reported and leaves the bar as it is. */
+    private void openSearch() {
+        if (!this.opensSearch || GlassConfig.SEARCH_ACTIVITY == null) {
+            return;
+        }
+        try {
+            final Context context = getContext();
+            final Intent search = new Intent().setClassName(context.getPackageName(), GlassConfig.SEARCH_ACTIVITY);
+            if (activityOf(context) == null) {
+                search.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(search);
+        } catch (Throwable failure) {
+            try {
+                HevalSettings.reportFailure(FloatingNavigationBar.FEATURE, failure);
+            } catch (Throwable ignored) {
+                // Reporting must not crash the tap.
+            }
+        }
+    }
+
+    private static Activity activityOf(Context context) {
+        Context current = context;
+        while (current instanceof ContextWrapper wrapper) {
+            if (current instanceof Activity activity) {
+                return activity;
+            }
+            current = wrapper.getBaseContext();
+        }
+        return null;
+    }
+
+    /** Re-reads the Navigation bar page settings (the page's live preview). */
+    void reload() {
+        loadSettings(getContext());
+        final View navigation = navigation();
+        if (navigation != null) {
+            navigation.invalidateOutline(); // Rounded ends changes the clip shape
+        }
+        requestLayout();
+        invalidate();
+    }
+
+    /** The Navigation bar page settings, read when the bar is created; defaults are GlassConfig's. */
     private void loadSettings(Context context) {
-        this.labelsMode = LabelsMode.of(GlassConfig.SHOW_LABELS);
-        this.dragsIndicator = GlassConfig.SWIPE_BETWEEN_TABS;
-        this.ticksOnTabCrossing = GlassConfig.HAPTIC_FEEDBACK;
-        this.switchesWhileDragging = GlassConfig.SWIPE_BETWEEN_TABS && GlassConfig.SWITCH_WHILE_DRAGGING;
-        this.indicator.setGrowsIntoLens(GlassConfig.GLASS_LENS && GlassShaders.isSupported());
-        this.heightFraction = GlassConfig.fraction(GlassConfig.HEIGHT_PERCENT);
-        this.widthFraction = GlassConfig.WIDTH_STEP / (float) GlassConfig.WIDTH_STEPS;
-        this.bottomMargin = Math.round(dpExact(context, GlassConfig.BOTTOM_MARGIN_DP));
-        this.buttonSpacing = dpExact(context, GlassConfig.BUTTON_SPACING_DP);
-        this.surface.setBlurStrengthDp(GlassConfig.BLUR_STRENGTH_DP);
-        this.surface.setEdgeStrength(GlassConfig.fraction(GlassConfig.EDGE_PERCENT));
-        this.surface.setTintAlpha(GlassConfig.TINT_ALPHA);
+        this.labelsMode = LabelsSetting.mode(context);
+        this.dragsIndicator = SelectionSetting.SWIPE.isActive(context);
+        this.ticksOnTabCrossing = SelectionSetting.HAPTICS.isActive(context);
+        this.switchesWhileDragging = SelectionSetting.SWITCH_WHILE_DRAGGING.isActive(context);
+        this.indicator.setGrowsIntoLens(SelectionSetting.LENS.isActive(context));
+        this.heightFraction = GlassConfig.fraction(FloatingBarSetting.HEIGHT.value(context));
+        this.widthFraction = FloatingBarSetting.WIDTH.fractionOfRange(FloatingBarSetting.WIDTH.value(context));
+        this.bottomMargin = Math.round(dpExact(context, FloatingBarSetting.BOTTOM_MARGIN.value(context)));
+        this.buttonSpacing = dpExact(context, FloatingBarSetting.BUTTON_SPACING.value(context));
+        this.surface.setBlurStrengthDp(GlassSetting.blurStrengthDp(context));
+        this.surface.setEdgeStrength(GlassConfig.fraction(FloatingBarSetting.EDGE.value(context)));
+        this.surface.setTintAlpha(GlassSetting.tintAlpha(context));
+        final boolean wasDark = this.surface.isDark();
+        this.surface.setTintColor(GlassChoice.TINT.read(context));
+        if (this.surface.isDark() != wasDark) {
+            this.indicator.setInk(this.surface.indicatorInk());
+            this.lens = new TabLens(context, this.surface.isDark());
+        }
+        final boolean roundEnds = GlassChoice.hasRoundEnds(context);
+        this.surface.setRoundEnds(roundEnds);
+        this.indicator.setMaxRadius(roundEnds ? Float.MAX_VALUE
+                : Math.max(0f, this.surface.cornerRadius(Integer.MAX_VALUE) - this.indicatorInset));
+        this.surface.setRefraction(GlassSetting.refraction(context));
+        this.surface.setSheen(GlassSetting.SHINE.read(context), GlassSetting.GRAIN.read(context));
+        this.hideOnScroll.setEnabled(BehaviourSetting.HIDE_ON_SCROLL.isEnabled(context));
+        this.inksRead = false; // the Tint colour may have changed: pick the tab colours again
+        if (this.searchButton != null) {
+            loadSearchButton(context, roundEnds);
+        }
+    }
+
+    /** The search button's switch and side, and the bar's look on its glass. */
+    private void loadSearchButton(Context context, boolean roundEnds) {
+        final boolean shown = !this.failure.isFailed() && GlassConfig.showsSearchButton(GlassConfig.SEARCH_ACTIVITY,
+                BehaviourSetting.SEARCH_BUTTON.isEnabled(context));
+        this.searchWanted = shown;
+        this.searchButton.setVisibility(shown ? View.VISIBLE : View.GONE);
+        this.searchAtStart = GlassChoice.searchAtStart(context);
+        final GlassSurface glass = this.searchSurface;
+        glass.setBlurStrengthDp(GlassSetting.blurStrengthDp(context));
+        glass.setEdgeStrength(GlassConfig.fraction(FloatingBarSetting.EDGE.value(context)));
+        glass.setTintAlpha(GlassSetting.tintAlpha(context));
+        glass.setTintColor(GlassChoice.TINT.read(context));
+        glass.setRoundEnds(roundEnds);
+        glass.setRefraction(GlassSetting.refraction(context));
+        glass.setSheen(GlassSetting.SHINE.read(context), GlassSetting.GRAIN.read(context));
+        this.searchButton.setInk(GlassInk.iconInk(this.stockNeutral, glass.hasChosenTint(), glass.isDark(),
+                glass.inkBackground()));
+    }
+
+    /** A scrolling view of the page, watched by Hide on scroll (BottomSpace hands over what it pads). */
+    void trackScroller(View list) {
+        if (!this.failure.isFailed()) {
+            this.hideOnScroll.track(list);
+        }
+    }
+
+    private void onPageScrolled() {
+        invalidate();
+        if (this.failure.isFailed()) {
+            return;
+        }
+        try {
+            this.hideOnScroll.onScrolled(this.pressed || this.dragging);
+        } catch (Throwable failure) {
+            fail(failure);
+        }
+    }
+
+    /** The visible tabs of the wrapped bar (for the page's preview). */
+    List<View> tabItems() {
+        final View navigation = navigation();
+        if (navigation == null) {
+            return new java.util.ArrayList<>();
+        }
+        this.tabs.refresh(navigation);
+        return new java.util.ArrayList<>(this.tabs.items());
+    }
+
+    int iconId() {
+        return this.iconId;
+    }
+
+    int labelId() {
+        return this.labelId;
     }
 
     private int sourceId() {
@@ -249,6 +488,19 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private static int badgeId() {
         return 0;
+    }
+
+    /** The id named {@code name} in the same package as {@code knownId}, or 0. */
+    private static int siblingId(Context context, int knownId, String name) {
+        if (knownId == 0) {
+            return 0;
+        }
+        try {
+            final android.content.res.Resources resources = context.getResources();
+            return resources.getIdentifier(name, "id", resources.getResourcePackageName(knownId));
+        } catch (RuntimeException notFound) {
+            return 0;
+        }
     }
 
     @Override
@@ -272,6 +524,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             parent.setClipChildren(false);
         }
         this.surface.resolveBackdropColor(this);
+        if (this.searchSurface != null) {
+            this.searchSurface.resolveBackdropColor(this);
+        }
+        this.inksRead = false; // the window colour behind the glass is known now
         getViewTreeObserver().addOnScrollChangedListener(this.scrollListener);
         getViewTreeObserver().addOnPreDrawListener(this);
     }
@@ -280,6 +536,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     protected void onDetachedFromWindow() {
         try {
             removeListeners();
+            this.hideOnScroll.stop();
             if (!this.failure.isFailed()) {
                 this.indicator.jumpToTarget();
             }
@@ -339,7 +596,25 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             // The tree observer may already be dead.
         }
         try {
-            final View navigation = getChildAt(0);
+            this.hideOnScroll.stop(); // never leave the fallback bar slid out
+        } catch (Throwable ignored) {
+            // Best effort: only the translation is reset.
+        }
+        try {
+            this.tabs.restoreIndicators();
+        } catch (Throwable ignored) {
+            // Best effort: the stock bar then just lacks its indicator.
+        }
+        try {
+            if (this.searchButton != null) {
+                this.searchWanted = false;
+                this.searchButton.setVisibility(View.GONE); // the stock fallback has no search button
+            }
+        } catch (Throwable ignored) {
+            // Best effort: the button is only hidden.
+        }
+        try {
+            final View navigation = navigation();
             if (navigation != null) {
                 navigation.setClipToOutline(false);
                 navigation.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
@@ -365,7 +640,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     }
 
     void clipNavigation() {
-        final View navigation = getChildAt(0);
+        final View navigation = navigation();
         if (!this.enabled || navigation == null) {
             return;
         }
@@ -390,18 +665,28 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     }
 
     private boolean preDrawGlass() {
-        final View navigation = getChildAt(0);
+        final View navigation = navigation();
         if (navigation == null) {
             return true;
         }
         moveBackgroundToTint(navigation);
         if (hideWithNavigation(navigation)) {
+            this.hideOnScroll.stop();
             return true;
         }
         final View selected = this.tabs.refresh(navigation);
         this.tabs.makeRipplesTransparent();
+        this.tabs.hideIndicators();
+        if (selected != this.selected && this.selected != null) {
+            this.hideOnScroll.show(true); // another tab: its page starts with the bar shown
+        } else {
+            this.hideOnScroll.check();
+        }
         this.selected = selected;
-        if (this.tabs.showLabels(this.labelsMode)) {
+        if (this.materialLabels.follow(navigation, this.labelsMode)) {
+            return false;
+        }
+        if (this.tabs.showLabels(this.labelsMode, this.materialLabels.handles(this.labelsMode) ? null : selected)) {
             return false;
         }
         if (!this.indicator.isLens()) {
@@ -414,7 +699,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 this.indicator.slideTo(boundsOf(selected));
             }
         }
-        if (this.surface.backdropNeedsRedraw(source(), navigation)) {
+        final boolean barBackdrop = this.surface.backdropNeedsRedraw(source(), navigation);
+        final boolean buttonBackdrop = showsSearchButton()
+                && this.searchSurface.backdropNeedsRedraw(source(), this.searchButton);
+        if (barBackdrop || buttonBackdrop) {
             invalidate();
         }
         return true;
@@ -463,7 +751,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     // their super calls belong to the same measure, layout or draw pass.
     @SuppressLint("WrongCall")
     private void measureGlass(int widthMeasureSpec, int heightMeasureSpec) {
-        final View navigation = getChildAt(0);
+        final View navigation = navigation();
         if (!this.enabled || navigation == null) {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             return;
@@ -480,8 +768,14 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         final int width = MeasureSpec.getSize(widthMeasureSpec);
         this.tabs.refresh(navigation);
         final int count = this.tabs.items().size();
-        final float roundPill = Math.round(baseHeight * this.heightFraction) - 2 * this.indicatorInset;
-        final float narrowestTab = this.labelsMode.showsLabels() ? this.labelledTabWidth : this.minimumTouch;
+        final boolean labels = this.labelsMode.showsLabels();
+        int pillHeight = Math.round(baseHeight * this.heightFraction);
+        if (!labels) {
+            // Without labels the bar may be lower than the stock row, but never below a touch target.
+            pillHeight = Math.max(pillHeight, Math.round(this.minimumTouch));
+        }
+        final float roundPill = pillHeight - 2 * this.indicatorInset;
+        final float narrowestTab = labels ? this.labelledTabWidth : this.minimumTouch;
         final int minimumWidth = (count == 0) ? width : Math.min(width,
                 Math.round(narrowestFit(Math.max(narrowestTab, roundPill)) + 2 * this.indicatorInset));
         final int fullWidth = Math.max(minimumWidth, Math.min(width, Math.round(this.maxBarWidth)));
@@ -493,9 +787,17 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         navigation.measure(MeasureSpec.makeMeasureSpec(barWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         final int rowHeight = rowHeight(navigation);
-        final int contentHeight = Math.max(Math.min(rowHeight, baseHeight), Math.round(this.minimumTouch));
+        final int contentHeight = GlassConfig.contentHeight(labels, rowHeight, baseHeight, this.tabs.tallestIcon(),
+                Math.round(this.indicatorInset + this.indicatorPadding), Math.round(this.minimumTouch));
         final int barHeight = Math.max(Math.round(baseHeight * this.heightFraction), contentHeight);
         centerRow(navigation, Math.max(0, barHeight - Math.max(rowHeight, Math.round(this.minimumTouch))));
+        if (this.searchWanted && this.searchButton != null && count > 0) {
+            // Beside the button the tabs may be narrower than their natural fit, down to a compact
+            // width (labels then ellipsize), so the button fits next to five labelled tabs on a phone.
+            final int compact = Math.min(minimumWidth, GlassConfig.compactBarWidth(count,
+                    Math.round(labels ? this.compactTabWidth : this.minimumTouch), Math.round(2 * this.indicatorInset)));
+            barWidth = fitSearchButton(barWidth, compact, width, barHeight);
+        }
         navigation.measure(MeasureSpec.makeMeasureSpec(barWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(barHeight, MeasureSpec.EXACTLY));
         int height = barHeight + this.bottomMargin;
@@ -503,6 +805,39 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             height = Math.min(height, MeasureSpec.getSize(heightMeasureSpec));
         }
         setMeasuredDimension(width, height);
+    }
+
+    /**
+     * Makes room for the search button: a square of the bar's height, else of the touch size, beside
+     * the bar, which gives up that room and the gap. When even the compact bar leaves no room (many
+     * tabs on a narrow screen) the button is hidden (INVISIBLE) for this layout, so nothing runs off
+     * the screen; the live bar logs it once and the Navigation bar page shows a hint.
+     */
+    private int fitSearchButton(int barWidth, int minimumWidth, int width, int barHeight) {
+        final int size = GlassConfig.searchButtonSize(width, minimumWidth, barHeight, Math.round(this.minimumTouch),
+                this.searchGap);
+        if (size <= 0) {
+            if (this.searchButton.getVisibility() != View.INVISIBLE) {
+                this.searchButton.setVisibility(View.INVISIBLE);
+            }
+            if (this.opensSearch) {
+                liveSearchHasNoRoom = true;
+                if (!this.loggedNoRoom) {
+                    this.loggedNoRoom = true;
+                    android.util.Log.i("Morphe-Glass", "Search button hidden: no room beside the bar");
+                }
+            }
+            return barWidth;
+        }
+        if (this.opensSearch) {
+            liveSearchHasNoRoom = false;
+        }
+        if (this.searchButton.getVisibility() != View.VISIBLE) {
+            this.searchButton.setVisibility(View.VISIBLE);
+        }
+        this.searchButton.measure(MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY));
+        return GlassConfig.barWidthBesideButton(barWidth, width, size, this.searchGap);
     }
 
     private void forgetCenteringIfRowPaddingChanged(View navigation) {
@@ -540,8 +875,11 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         final boolean weighted = sharesWidthByWeight();
         float widest = narrowestSlot;
         float total = 0f;
+        final boolean labels = this.labelsMode.showsLabels();
         for (View item : this.tabs.items()) {
-            final float slot = Math.max(narrowestSlot, tabWidth(item) + this.itemGap);
+            final int itemWidth = tabWidth(item);
+            final int content = GlassConfig.tabContentWidth(labels, itemWidth, labels ? 0 : this.tabs.iconWidth(item));
+            final float slot = Math.max(narrowestSlot, content + this.itemGap);
             widest = Math.max(widest, slot);
             total += slot;
             if (weighted) {
@@ -619,13 +957,28 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     @SuppressLint("WrongCall")
     private void layoutGlass(boolean changed, int left, int top, int right, int bottom) {
-        final View navigation = getChildAt(0);
+        final View navigation = navigation();
         if (!this.enabled || navigation == null) {
             super.onLayout(changed, left, top, right, bottom);
             return;
         }
-        final int barLeft = (getMeasuredWidth() - navigation.getMeasuredWidth()) / 2;
-        navigation.layout(barLeft, 0, barLeft + navigation.getMeasuredWidth(), navigation.getMeasuredHeight());
+        final int barWidth = navigation.getMeasuredWidth();
+        if (!showsSearchButton()) {
+            final int barLeft = (getMeasuredWidth() - barWidth) / 2;
+            navigation.layout(barLeft, 0, barLeft + barWidth, navigation.getMeasuredHeight());
+        } else {
+            // The bar and the button are centred together; the button at the chosen side.
+            final int size = this.searchButton.getMeasuredWidth();
+            final int groupLeft = (getMeasuredWidth() - barWidth - this.searchGap - size) / 2;
+            final boolean buttonOnLeft = GlassConfig.searchButtonOnLeft(this.searchAtStart,
+                    getLayoutDirection() == View.LAYOUT_DIRECTION_RTL);
+            final int barLeft = buttonOnLeft ? groupLeft + size + this.searchGap : groupLeft;
+            final int buttonLeft = buttonOnLeft ? groupLeft : barLeft + barWidth + this.searchGap;
+            navigation.layout(barLeft, 0, barLeft + barWidth, navigation.getMeasuredHeight());
+            final int buttonTop = Math.max(0, (navigation.getMeasuredHeight() - size) / 2);
+            this.searchButton.layout(buttonLeft, buttonTop, buttonLeft + size, buttonTop + size);
+            this.searchSurface.setSize(size, size);
+        }
         this.surface.setSize(navigation.getWidth(), navigation.getHeight());
         this.indicator.setBarWidth(navigation.getWidth());
     }
@@ -651,7 +1004,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     @SuppressLint("WrongCall")
     private void drawGlass(Canvas canvas) {
-        final View navigation = getChildAt(0);
+        final View navigation = navigation();
         if (!this.enabled || navigation == null || navigation.getWidth() <= 0 || navigation.getHeight() <= 0) {
             super.dispatchDraw(canvas);
             return;
@@ -674,6 +1027,8 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         clipToBar(canvas, navigation);
         if (lensed && this.neutral != 0) {
             drawTabs(canvas, navigation);
+        } else if (this.recolorsSelected || this.recolorsOthers) {
+            drawRecoloredTabs(canvas, navigation);
         } else {
             super.dispatchDraw(canvas);
         }
@@ -689,6 +1044,65 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             }
         }
         canvas.restoreToCount(shifted);
+        drawSearchButton(canvas);
+    }
+
+    /**
+     * The tabs on a Light or Dark tint where the app's colours would not be readable: the selected
+     * tab and the others each in their GlassInk colour (or as they are where that colour is kept).
+     * The colour is applied to everything a tab draws (SRC_IN), so a Material badge in the tab's
+     * overlay takes the tab's colour too; the tab stays readable, the badge loses its own colour.
+     */
+    private void drawRecoloredTabs(Canvas canvas, View navigation) {
+        final View selected = this.selected;
+        final boolean hasSelected = selected != null && this.tabs.items().contains(selected);
+        if (hasSelected) {
+            this.selectedBounds.set(itemRect(selected));
+        }
+        drawNavigationPart(canvas, navigation, hasSelected ? this.selectedBounds : null, false,
+                this.recolorsOthers ? this.neutralPaint : null);
+        if (hasSelected) {
+            drawNavigationPart(canvas, navigation, this.selectedBounds, true,
+                    this.recolorsSelected ? this.accentPaint : null);
+        }
+    }
+
+    private void drawNavigationPart(Canvas canvas, View navigation, Rect selected, boolean inside, Paint ink) {
+        final int save = canvas.save();
+        if (selected != null) {
+            if (inside) {
+                canvas.clipRect(selected);
+            } else {
+                canvas.clipOutRect(selected);
+            }
+        }
+        if (ink != null) {
+            canvas.saveLayer(navigation.getLeft(), navigation.getTop(), navigation.getRight(), navigation.getBottom(),
+                    ink);
+        }
+        canvas.translate(navigation.getLeft(), navigation.getTop());
+        navigation.draw(canvas);
+        canvas.restoreToCount(save);
+    }
+
+    /** The search button: its glass (with a glow while pressed), its icon, then its edge. */
+    private void drawSearchButton(Canvas canvas) {
+        final GlassSearchButton button = this.searchButton;
+        if (button == null || button.getVisibility() != View.VISIBLE || button.getWidth() <= 0) {
+            return;
+        }
+        final int save = canvas.save();
+        canvas.translate(button.getLeft(), button.getTop());
+        this.searchSurface.drawBehind(canvas, source(), button);
+        if (button.isPressed()) {
+            this.searchSurface.drawGlow(canvas, button.getWidth() / 2f, 1f);
+        }
+        canvas.restoreToCount(save);
+        drawChild(canvas, button, getDrawingTime());
+        final int edge = canvas.save();
+        canvas.translate(button.getLeft(), button.getTop());
+        this.searchSurface.drawEdge(canvas);
+        canvas.restoreToCount(edge);
     }
 
     private void drawUnderLens(Canvas canvas, View navigation, float press) {
@@ -781,10 +1195,34 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         return this.rubberBand * Math.signum(fraction) * (1f - remaining * remaining);
     }
 
+    /**
+     * The colours of the selected and the other tabs: the app's label colours, or on a Light or Dark
+     * tint the GlassInk colours readable on that glass (also used for the lens and the search icon).
+     */
     private void readTabColors(View selected) {
         final View other = this.tabs.firstUnselected(selected);
-        final int accent = (selected != null) ? this.tabs.labelColor(selected) : 0;
-        final int neutral = (other != null) ? this.tabs.labelColor(other) : 0;
+        final int stockAccent = (selected != null) ? this.tabs.labelColor(selected) : 0;
+        final int stockNeutral = (other != null) ? this.tabs.labelColor(other) : 0;
+        if (this.inksRead && stockAccent == this.stockAccent && stockNeutral == this.stockNeutral) {
+            return;
+        }
+        this.inksRead = true;
+        this.stockAccent = stockAccent;
+        this.stockNeutral = stockNeutral;
+        final boolean chosen = this.surface.hasChosenTint();
+        final boolean dark = this.surface.isDark();
+        final int behind = this.surface.inkBackground();
+        // On a chosen tint the selection pill is made strong enough to show against the glass; the
+        // selected tab then sits on the pill.
+        final int pill = GlassInk.selectionInk(this.surface.indicatorInk(), chosen, dark, behind);
+        this.indicator.setInk(pill);
+        final int accent = GlassInk.tabInk(stockAccent, true, chosen, dark, GlassInk.over(pill, behind | 0xFF000000));
+        final int neutral = GlassInk.tabInk(stockNeutral, false, chosen, dark, behind);
+        this.recolorsSelected = accent != stockAccent;
+        this.recolorsOthers = neutral != stockNeutral;
+        if (this.searchButton != null) {
+            this.searchButton.setInk(GlassInk.iconInk(stockNeutral, chosen, dark, this.searchSurface.inkBackground()));
+        }
         if (accent != this.accent) {
             this.accent = accent;
             this.accentPaint.setColorFilter(tabTint(accent));
@@ -844,6 +1282,9 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 follow(event.getX(index));
                 return true;
             case MotionEvent.ACTION_UP:
+                if (!this.pressed) {
+                    return false; // a touch on the search button, not on the bar
+                }
                 final View tapped = this.hoveredItem;
                 release();
                 if (tapped != null && insideBar(event.getX(), event.getY()) && tapped == itemAt(event.getX())
@@ -902,7 +1343,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 final View switched = this.switchedItem;
                 final View item = tracked ? releasedItem(event.getX(), event.getY()) : null;
                 release();
-                if (item != null && !(dragged && (item == this.selected || item == switched))) {
+                // A long press in place (the tab's own long-click action, for example Patch settings) is
+                // not a tap; a slow drag that ends on a tab still opens it.
+                if (item != null && !(dragged && (item == this.selected || item == switched))
+                        && (dragged || !longPressed(item, event))) {
                     open(item);
                 }
                 return true;
@@ -927,7 +1371,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     }
 
     private boolean insideBar(float x, float y) {
-        final View navigation = getChildAt(0);
+        final View navigation = navigation();
         return navigation != null && x >= navigation.getLeft() && x < navigation.getRight() && y >= navigation.getTop()
                 && y < navigation.getBottom();
     }
@@ -947,7 +1391,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     private void follow(float x) {
         final RectF target = this.indicator.target();
         final float half = target.width() / 2f;
-        final View navigation = getChildAt(0);
+        final View navigation = navigation();
         final float center = Math.max(navigation.getLeft() + this.indicatorInset + half,
                 Math.min(navigation.getRight() - this.indicatorInset - half, x));
         this.indicatorBounds.set(center - half, target.top, center + half, target.bottom);
@@ -1029,7 +1473,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
 
     private RectF boundsOf(View item) {
         final Rect bounds = itemRect(item);
-        final View navigation = getChildAt(0);
+        final View navigation = navigation();
         final float top = navigation.getTop() + this.indicatorInset;
         final float bottom = navigation.getBottom() - this.indicatorInset;
         final float radius = (bottom - top) / 2f;
@@ -1081,6 +1525,12 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             this.surface.setTint(fill);
             this.movedBackground = fill;
             navigation.setBackground(this.rippleReceiver);
+            if (this.searchSurface != null) {
+                // The button's glass takes its own copy: a drawable has one set of bounds.
+                final Drawable copy = copyOf(fill);
+                this.searchSurface.setTint((copy != null) ? copy
+                        : new ColorDrawable(GlassInk.glassColor(this.searchSurface.isDark())));
+            }
         }
     }
 

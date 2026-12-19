@@ -21,6 +21,17 @@ import java.util.zip.ZipFile
 private const val PKG = "com.fillobotto.mp3tagger"
 private const val BANNER_UNIT = "ca-app-pub-8785732201600906/4728926010"
 private const val REWARDED_UNIT = "ca-app-pub-8785732201600906/9060528872"
+private const val LIB_ARM64 = "lib/arm64-v8a/libtaglib.so"
+private const val LIB_ARM64_LENGTH = 1_259_320
+private const val WRITE_GATE_OFFSET = 0x0F37E4
+
+private fun hexBytes(hex: String): ByteArray {
+    require(hex.length % 2 == 0) { "odd hex length" }
+    return ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+}
+
+private val WRITE_GATE_PROLOGUE = hexBytes("fd7bbca9f85f01a9f65702a9f44f03a9fd030091e10400b4")
+private val WRITE_GATE_ALWAYS_ALLOW = hexBytes("20008052c0035fd6")
 
 class Mp3TaggerSmokeTest {
 
@@ -133,6 +144,14 @@ class Mp3TaggerSmokeTest {
             call?.definingClass == "Lhelpers/Auth;" && call.name == "isOriginal"
         }
         check(originalityCall >= 0) { "originality check has no isOriginal call" }
+
+        val stockLib = ZipFile(apk).use { zip ->
+            val entry = zip.getEntry(LIB_ARM64) ?: error("$LIB_ARM64 missing from ${apk.path}")
+            zip.getInputStream(entry).use { it.readBytes() }
+        }
+        check(stockLib.size == LIB_ARM64_LENGTH) { "unexpected stock $LIB_ARM64 size ${stockLib.size}" }
+        check(stockLib.copyOfRange(WRITE_GATE_OFFSET, WRITE_GATE_OFFSET + WRITE_GATE_PROLOGUE.size)
+            .contentEquals(WRITE_GATE_PROLOGUE)) { "stock write gate is not at 0x${WRITE_GATE_OFFSET.toString(16)}" }
 
         val patched = applyPatches(
             apk = apk, workDir = workDir, pkg = PKG, version = "2.4.8",
@@ -263,6 +282,24 @@ class Mp3TaggerSmokeTest {
         check(patchedOriginality.drop(originalityCall + 2).map { it.opcode } ==
             originality.instructions().drop(originalityCall + 2).map { it.opcode }) {
             "the originality check method changed outside the isOriginal call"
+        }
+
+        // Disable signature check (native): the dependent rawResourcePatch rewrites only the write
+        // gate entry in libtaglib.so, leaving every other byte of the arm64 library identical.
+        val patchedApks = workDir.walkTopDown()
+            .filter { it.isFile && it.extension == "apk" }
+            .filter { candidate -> ZipFile(candidate).use { zip -> zip.getEntry(LIB_ARM64) != null } }
+            .toList()
+        check(patchedApks.size == 1) {
+            "expected one patched APK with $LIB_ARM64, found ${patchedApks.map { it.path }}"
+        }
+        val patchedLib = ZipFile(patchedApks.single()).use { zip ->
+            zip.getInputStream(zip.getEntry(LIB_ARM64)).use { it.readBytes() }
+        }
+        check(patchedLib.size == stockLib.size) { "the patched $LIB_ARM64 changed size" }
+        val expectedLib = stockLib.copyOf().also { WRITE_GATE_ALWAYS_ALLOW.copyInto(it, WRITE_GATE_OFFSET) }
+        check(patchedLib.contentEquals(expectedLib)) {
+            "patched $LIB_ARM64 differs from stock outside the write gate entry at 0x${WRITE_GATE_OFFSET.toString(16)}"
         }
     }
 

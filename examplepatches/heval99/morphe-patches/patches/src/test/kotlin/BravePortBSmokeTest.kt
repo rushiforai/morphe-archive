@@ -37,14 +37,15 @@ class BravePortBSmokeTest {
     @Test
     fun `batch B patches rewrite their anchors and coexist with Userscripts`() {
         val root = repoRoot()
-        val apk = File(root, "apks/brave/base.apk")
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        // MORPHE_BRAVE_APK: run against another 1.101.66 build too (the Play/Mono build is a separate R8 run).
+        val apk = System.getenv("MORPHE_BRAVE_APK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(root, "apks/brave/base.apk")
+        assumeTrue(apk.exists(), "skipping: Brave APK not present at ${apk.path}")
 
         val classes: List<ClassDef> = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.63",
+            version = "1.101.66",
             patchNames = setOf(
                 "Strip tracking parameters",
                 "Force copy and paste",

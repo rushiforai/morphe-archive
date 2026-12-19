@@ -277,6 +277,49 @@ public class SystemCameraTest {
         }
     }
 
+    @Test public void aVideoTheCameraAppSaysIsAFileOrOneOfThisAppsOwnStaysOut() {
+        String own = app.getPackageName();
+        assertNotNull(app.getPackageManager().resolveContentProvider(own + ".hush.settings", 0));
+        Settings.preferences.edit().putBoolean(CameraActivity.ASK, true).commit();
+        for (String named : new String[] {"file:///data/data/" + own + "/shared_prefs/hushmessenger.xml",
+                "content://" + own + ".hush.settings/hushmessenger", "content://0@" + own + CameraProvider.AUTHORITY_SUFFIX + "/VID_1.mp4"}) {
+            try (ActivityController<CameraActivity> controller = Robolectric.buildActivity(CameraActivity.class).setup()) {
+                ShadowActivity screen = shadowOf(controller.get());
+                shadowOf(choice().getListView()).performItemClick(1);
+                Intent camera = screen.getNextStartedActivityForResult().intent;
+                screen.receiveResult(camera, Activity.RESULT_OK, new Intent().setData(Uri.parse(named)));
+                assertTrue(named, controller.get().isFinishing());
+                assertEquals(named, Activity.RESULT_CANCELED, screen.getResultCode());
+                assertEquals("The empty capture file goes", 0, CameraProvider.directory(app).listFiles().length);
+            }
+        }
+    }
+
+    @Test public void theProviderOpensTheCaptureOnlyForReadingOrWritingIt() throws Exception {
+        Uri uri = CameraProvider.uriFor(app, captured("IMG_7.jpg"));
+        for (String mode : new String[] {"r", "w", "wt", "rw", "rwt"}) provider.openFile(uri, mode).close();
+        for (String mode : new String[] {"wa", "rwa", "", "x", null})
+            assertThrows(String.valueOf(mode), java.io.FileNotFoundException.class, () -> provider.openFile(uri, mode));
+        // Before Android attaches it, the provider has no context and answers nothing rather than fail.
+        CameraProvider unattached = new CameraProvider();
+        assertThrows(java.io.FileNotFoundException.class, () -> unattached.openFile(uri, "r"));
+        assertNull(unattached.getType(uri));
+        assertNull(unattached.query(uri, null, null, null, null));
+    }
+
+    @Test public void eachCaptureGetsItsOwnRandomName() throws Exception {
+        File folder = CameraProvider.directory(app);
+        assertTrue(folder.isDirectory() || folder.mkdirs());
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (int i = 0; i < 50; i++) {
+            File capture = CameraActivity.freshFile(folder, i % 2 == 1);
+            assertTrue(capture.isFile());
+            assertEquals(0, capture.length());
+            assertTrue(capture.getName(), names.add(capture.getName()));
+            assertEquals("Its provider serves the name", capture, CameraProvider.fileFor(app, CameraProvider.uriFor(app, capture)));
+        }
+    }
+
     @Test public void aCancelledPhotoLeavesTheChatAsItWasAndItsFileGoes() {
         try (ActivityController<CameraActivity> controller = Robolectric.buildActivity(CameraActivity.class).setup()) {
             ShadowActivity screen = shadowOf(controller.get());

@@ -1,0 +1,9 @@
+[versions]
+morphe-patcher = "1.15.1"
+#noinspection GradleDependency
+smali = "d92701d947"
+
+[libraries]
+# Gradle plugin adds the dependency during build; this declaration is here for dependabot and explicit references.
+#noinspection UnusedVersionCatalogEntry
+morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }

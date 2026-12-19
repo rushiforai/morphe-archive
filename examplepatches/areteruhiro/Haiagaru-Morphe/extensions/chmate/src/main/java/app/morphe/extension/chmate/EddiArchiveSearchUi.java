@@ -951,8 +951,9 @@ final class EddiArchiveSearchUi {
         CheckBox lock=new CheckBox(activity);
         lock.setText("検索欄と結果一覧の高さを固定（つまみを隠す）");
         lock.setChecked(ArchiveSearchLayout.locked(activity));content.addView(lock);
-        Button originalSite=button("専用ビューア1／2を選ぶ");
-        originalSite.setOnClickListener(v->ArchiveSearchLayout.choose(activity));content.addView(originalSite);
+        Button originalSite=button(ArchiveSearchLayout.viewerChoiceLabel(activity));
+        originalSite.setOnClickListener(v->ArchiveSearchLayout.choose(activity,
+                ()->originalSite.setText(ArchiveSearchLayout.viewerChoiceLabel(activity))));content.addView(originalSite);
         new HaiagaruDialog.Builder(activity).setTitle("過去ログ検索の表示設定")
                 .setView(content).setNegativeButton("キャンセル", null)
                 .setNeutralButton("標準に戻す", (dialog, which) -> {

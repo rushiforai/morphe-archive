@@ -5,9 +5,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_MONEYCONTROL
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.shared.misc.ads.GMA_LOAD_HOOKS
 import app.template.patches.shared.misc.ads.failFlutterGmaPluginLoads
-import app.template.patches.shared.misc.ads.neuterAdHooks
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -24,21 +22,33 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 // So the patch empties that ad config on the device, the same "no slot configured" path the app
 // already takes, and backstops the SDKs that could still be reached.
 //
-// MobileAds.initialize is left alone on purpose: the bundled google_mobile_ads Flutter plugin
-// and the JJT ad SDK wait on its completion listener, so no-op'ing it could stall them. With
-// every load below neutered the SDK initializes but never requests an ad.
+// Since 14.6.4 every ad goes through Google's next-gen Mobile Ads SDK
+// (com.google.android.libraries.ads.mobile.sdk): the app (CommonAdLoader, AndBeyondHelper,
+// Utility's interstitial), the JJT SDK and the google_mobile_ads Flutter plugin all moved to it.
+// The classic com.google.android.gms.ads classes left in the APK are only the mediation-adapter
+// compatibility layer; nothing loads through them.
 //
-// Load callbacks (checked on 14.6.2): the Java-side GMA loads (step 4) return without calling
-// back, on purpose. No Java caller waits on the result, and a failure would do harm:
-// - Utility's interstitial (AdManagerInterstitialAd.load) is fire-and-forget: it shows the ad
-//   from onAdLoaded; onAdFailedToLoad only clears the page's "already shown" mark (so the next
-//   page view would try again) and sends a CleverTap "Failed" event.
-// - The JJT SDK walks a waterfall: a GAM failure moves on to its next ad unit, which can be a
-//   Yandex banner or interstitial. JJT's interstitial handler is never created by the app; its
-//   banners (AndBeyondHelper) only reset an "in progress" flag on failure.
+// MobileAds.initialize is left alone on purpose: the Flutter plugin and the JJT SDK wait on its
+// completion listener, so no-op'ing it could stall them. With every load below neutered the SDK
+// initializes but never requests an ad.
+//
+// Load callbacks (checked again on 14.6.4): the Java-side GMA loads (step 4) return without
+// calling back, on purpose. No Java caller waits on the result, and a failure would do harm:
+// - Utility's interstitial (InterstitialAd.load) is fire-and-forget: it shows the ad from
+//   onAdLoaded; a failure only clears the page's "already shown" mark (so the next page view
+//   would try again) and sends a CleverTap "Failed" event.
+// - The JJT SDK walks a waterfall: a GAM failure moves on to its next ad unit. JJT's
+//   interstitial handler is never created by the app; its banners (AndBeyondHelper) only reset
+//   an "in progress" flag on failure.
 // The Flutter screens' ads are Dart code that cannot be checked, so step 6 reports their loads
 // to Dart as failed instead (the plugin then never reaches the Java loads).
-private const val GMA = "Lcom/google/android/gms/ads/"
+private const val GMA = "Lcom/google/android/libraries/ads/mobile/sdk/"
+private const val GMA_LOAD_CALLBACK = "${GMA}common/AdLoadCallback;"
+private const val GMA_NATIVE_CALLBACK = "${GMA}nativead/NativeAdLoaderCallback;"
+private const val GMA_BANNER_VIEW = "${GMA}banner/AdView;"
+private const val GMA_BANNER_REQUEST = "${GMA}banner/BannerAdRequest;"
+private const val GMA_PRELOADER = "${GMA}common/AdPreloader;"
+private val GMA_PRELOAD_START = listOf("Ljava/lang/String;", "${GMA}common/PreloadConfiguration;", "${GMA}common/PreloadCallback;")
 private const val TABOOLA_UNIT = "Lcom/taboola/android/TBLClassicUnit;"
 private const val HASH_MAP = "Ljava/util/HashMap;"
 private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
@@ -48,14 +58,22 @@ private const val ACTIVITY = "Landroidx/fragment/app/FragmentActivity;"
 // URL is null, "" or "null".
 private val PREROLL_URL_FIELDS = setOf("video_preroll_url", "tv_preroll_url")
 
-// Banner views: an AdView that never loads still measures to its AdSize (BaseAdView.onMeasure
-// falls back to it with no child), so loadAd hides the view instead of leaving a blank slot.
-// AdManagerAdView.loadAd(AdManagerAdRequest) does not call super.
-private val GMA_BANNERS = listOf(GMA + "BaseAdView;", GMA + "admanager/AdManagerAdView;")
-
-// GMA loads with nothing to show: return at once. The app (CommonAdLoader, AndBeyondHelper,
-// Utility's interstitial, the JJT SDK) only ever reaches these and the banners above.
-private val GMA_LOADS = GMA_LOAD_HOOKS - GMA_BANNERS.toSet()
+// Next-gen GMA full-screen and native loads. Class names are public API and kept; the load
+// methods are R8-renamed (a/b/c), so they are found by their load-callback parameter. Each
+// format has a static entry on the ad class and the Companion it delegates to; both are hooked,
+// and each format needs at least one. Their callers on 14.6.4: InterstitialAd (Utility, JJT,
+// Flutter plugin), NativeAdLoader (CommonAdLoader, JJT, Flutter plugin), RewardedAd,
+// RewardedInterstitialAd and AppOpenAd (Flutter plugin only).
+private val GMA_LOADERS = listOf(
+    listOf("${GMA}interstitial/InterstitialAd;", "${GMA}interstitial/InterstitialAd\$Companion;") to GMA_LOAD_CALLBACK,
+    listOf("${GMA}rewarded/RewardedAd;", "${GMA}rewarded/RewardedAd\$Companion;") to GMA_LOAD_CALLBACK,
+    listOf(
+        "${GMA}rewardedinterstitial/RewardedInterstitialAd;",
+        "${GMA}rewardedinterstitial/RewardedInterstitialAd\$Companion;",
+    ) to GMA_LOAD_CALLBACK,
+    listOf("${GMA}appopen/AppOpenAd;", "${GMA}appopen/AppOpenAd\$Companion;") to GMA_LOAD_CALLBACK,
+    listOf("${GMA}nativead/NativeAdLoader;", "${GMA}nativead/NativeAdLoader\$Companion;") to GMA_NATIVE_CALLBACK,
+)
 
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
@@ -122,27 +140,61 @@ val disableAdsPatch = bytecodePatch(
             getters.forEach { it.addInstructionsChecked(0, "const/4 v0, 0x0\nreturn-object v0") }
         }
 
-        // 4. GMA backstops for any slot that does not come from the repository. They return
-        // without calling back on purpose (see the load-callback notes at the top).
-        neuterAdHooks(GMA_LOADS)
-        for (owner in GMA_BANNERS) {
-            val targets = (mutableClassDefByOrNull(owner) ?: throw PatchException("Disable ads: $owner not found"))
-                .methods.filter {
-                    it.name == "loadAd" && it.returnType == "V" && it.parameterTypes.size == 1 && it.implementation != null
-                }
-            if (targets.isEmpty()) throw PatchException("Disable ads: no concrete $owner->loadAd")
-            // The request parameter is dead once we return, so p1 carries View.GONE.
-            targets.forEach {
-                it.addInstructionsChecked(
-                    0,
-                    """
-                        const/16 p1, 0x8
-                        invoke-virtual {p0, p1}, Landroid/view/View;->setVisibility(I)V
-                        return-void
-                    """,
-                )
+        // 4. Next-gen GMA backstops for any slot that does not come from the repository. They
+        // return without calling back on purpose (see the load-callback notes at the top).
+        // 4a. Full-screen and native loads.
+        // Every owner must yield a load: the app's own code calls the static entries, the JJT SDK
+        // calls the Companions directly, so one side drifting alone would let ads through.
+        GMA_LOADERS.forEach { (owners, callback) ->
+            owners.forEach { owner ->
+                val loads = (mutableClassDefByOrNull(owner) ?: throw PatchException("Disable ads: $owner not found"))
+                    .methods.filter {
+                        it.implementation != null && it.returnType == "V" &&
+                            callback in it.parameterTypes.map(CharSequence::toString)
+                    }
+                if (loads.isEmpty()) throw PatchException("Disable ads: no GMA load taking $callback on $owner")
+                loads.forEach { it.addInstructionsChecked(0, "return-void") }
             }
         }
+
+        // 4b. Banners: AdView's load (BannerAdRequest, AdLoadCallback) hides the view, so a banner
+        // the app already placed leaves no blank slot. The request is dead once we return, so p1
+        // carries View.GONE. AdView must be a framework View for the setVisibility call. Every
+        // 14.6.4 caller loads on the main thread (JJT switches to Dispatchers.Main first); a future
+        // off-main load of an attached view would throw here, so check callers on updates.
+        val bannerView = mutableClassDefByOrNull(GMA_BANNER_VIEW) ?: throw PatchException("Disable ads: $GMA_BANNER_VIEW not found")
+        val viewChain = generateSequence(bannerView.superclass) { classDefByOrNull(it)?.superclass }.toList()
+        if (viewChain.none { it.startsWith("Landroid/view/") || it.startsWith("Landroid/widget/") }) {
+            throw PatchException("Disable ads: $GMA_BANNER_VIEW does not extend a framework view ($viewChain)")
+        }
+        val bannerLoads = bannerView.methods.filter {
+            it.implementation != null && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(GMA_BANNER_REQUEST, GMA_LOAD_CALLBACK)
+        }
+        if (bannerLoads.isEmpty()) throw PatchException("Disable ads: no ($GMA_BANNER_REQUEST, $GMA_LOAD_CALLBACK)V load on $GMA_BANNER_VIEW")
+        bannerLoads.forEach {
+            it.addInstructionsChecked(
+                0,
+                """
+                    const/16 p1, 0x8
+                    invoke-virtual {p0, p1}, Landroid/view/View;->setVisibility(I)V
+                    return-void
+                """,
+            )
+        }
+
+        // 4c. Preloading (the Flutter plugin's MobileAds#startPreloading): every format's
+        // preloader Companion extends AdPreloader and starts through its super method, which now
+        // answers false ("not started"); a later poll then finds no ad.
+        val preloadStarts = (mutableClassDefByOrNull(GMA_PRELOADER) ?: throw PatchException("Disable ads: $GMA_PRELOADER not found"))
+            .methods.filter {
+                it.implementation != null && it.returnType == "Z" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.parameterTypes.map(CharSequence::toString) == GMA_PRELOAD_START
+            }
+        val preloadStart = preloadStarts.singleOrNull()
+            ?: throw PatchException("Disable ads: expected one preload start on $GMA_PRELOADER, found ${preloadStarts.size}")
+        // The tag parameter is dead once we return, so p1 carries the false.
+        preloadStart.addInstructionsChecked(0, "const/4 p1, 0x0\nreturn p1")
 
         // 5. Taboola's "Below Article Thumbnails" sponsored links (news and article detail):
         // fetchContent hides the unit (and the progress bar the app showed first) and fetches

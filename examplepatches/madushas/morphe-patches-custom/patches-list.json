@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.2",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -12,40 +12,101 @@
           "packageName": "com.strava",
           "name": "Strava",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APKS",
           "appIconColor": "#FC4C02",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "490.15",
+              "version": "486.9",
               "versionCodes": {
-                "ARM64_V8A": 12400619
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "486.11",
               "versionCodes": {
                 "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED dark theme",
+      "description": "Replaces standard dark mode with pure black backgrounds on OLED/AMOLED screens — saves battery and looks cleaner at night. The dark surface colors (#141413 / #21211f / #43423f) are remapped to a black ladder; light mode is untouched.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
               "version": "486.9",
               "versionCodes": {
                 "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -57,26 +118,27 @@
       "name": "Allow standalone install (split-less APK)",
       "description": "Removes Pdb's base-APK split requirement (requiredSplitTypes=base__abi,base__density) so the single patched APK installs. Required when patching the App Bundle's base APK.",
       "default": true,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -88,7 +150,7 @@
       "name": "Bypass PairIP",
       "description": "Disables Glassdoor's PairIP integrity/licence verification (full VM + native check), restores the real Application class, removes the licence activity, and restores the runtime strings the VM would have provided.",
       "default": true,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.glassdoor.app",
@@ -104,7 +166,10 @@
             {
               "version": "13.16.0",
               "versionCodes": {
-                "ARM64_V8A": 125340
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -113,7 +178,10 @@
             {
               "version": "13.15.1",
               "versionCodes": {
-                "ARM64_V8A": 125125
+                "ARM64_V8A": 125125,
+                "ARMEABI_V7A": 125125,
+                "X86_64": 125125,
+                "X86": 125125
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -128,7 +196,7 @@
       "name": "Bypass PairIP",
       "description": "Disables Shima+'s PairIP licence/trial verification, restores the real Application class and removes the licence activity.",
       "default": true,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.piyush.island",
@@ -162,13 +230,13 @@
       "name": "Bypass PairIP license check",
       "description": "Disables Material Capsule's PairIP / Play licence verification so the app runs after Morphe re-signs it. Restores the real Application class (com.pryshedko.mtisland.App).",
       "default": true,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pryshedko.mtisland",
           "name": "Material Capsule",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#6750A4",
           "signatures": [
             "63e05db5ac02a4147a134b5209edca396cce8c46a9edb09b3173d3d5c821341e"
@@ -193,26 +261,27 @@
       "name": "Bypass PairIP license check",
       "description": "Disables Pdb's PairIP / Play licence verification so the app runs after Morphe re-signs it. Restores the real Application class (pdb.app.App).",
       "default": true,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -224,7 +293,7 @@
       "name": "Bypass PairIP license check",
       "description": "Disables Pluralsight's PairIP / Play licence verification (including its custom-trial re-check) so the app runs after Morphe re-signs it. Launch gate only — subscriptions and course access are validated by Pluralsight's servers.",
       "default": true,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pluralsight",
@@ -240,7 +309,10 @@
             {
               "version": "2026.11.05",
               "versionCodes": {
-                "ARM64_V8A": 903935
+                "ARM64_V8A": 903935,
+                "ARMEABI_V7A": 903935,
+                "X86_64": 903935,
+                "X86": 903935
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -255,7 +327,7 @@
       "name": "Bypass PairIP license check",
       "description": "Disables We Love Deals' PairIP / Play licence verification (including its custom-trial re-check) so the app runs after Morphe re-signs it. Launch gate only — the Flutter deals logic and any server-side checks are untouched.",
       "default": true,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.thina.welovedeals",
@@ -271,7 +343,10 @@
             {
               "version": "1.2.0",
               "versionCodes": {
-                "ARM64_V8A": 87
+                "ARM64_V8A": 87,
+                "ARMEABI_V7A": 87,
+                "X86_64": 87,
+                "X86": 87
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -286,26 +361,71 @@
       "name": "Chat button on profiles",
       "description": "Adds a 'Chat' entry to the profile screen's ⋯ menu: opens your conversation with that user when one exists, otherwise their profile (channels are server-created — no fake channel making).",
       "default": false,
-      "category": "Features",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom API response rewrites",
+      "description": "Rewrites fields in the API responses the app receives (plan locks, subscription state, catalogue flags) using `from|to` pairs supplied at patch time in the RUNNA_RESPONSE_REWRITES environment variable. Unset → the patch does nothing.",
+      "default": true,
+      "category": "Customisation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -317,7 +437,7 @@
       "name": "Custom app name",
       "description": "Renames the Runna app on your home screen (Settings > Apps) to the value of the runnaAppName option. Leave the option empty to keep the original name.",
       "default": false,
-      "category": "Tools",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.runbuddy.prod",
@@ -325,19 +445,31 @@
           "description": null,
           "apkFileType": "APKS",
           "appIconColor": "#1B1B1B",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9",
-            "3eaaa88532e8fba9a423c6b0bfe9cbc3f943ddd242df2ccbf86e06a0dc4e7864"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "8.63.0",
               "versionCodes": {
-                "ARM64_V8A": 2090
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -349,7 +481,7 @@
           "title": "Custom launcher name",
           "description": "The app name shown in the launcher and app drawer. Empty = keep \"Runna\".",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         }
@@ -365,40 +497,45 @@
           "packageName": "com.strava",
           "name": "Strava",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APKS",
           "appIconColor": "#FC4C02",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "490.15",
+              "version": "486.9",
               "versionCodes": {
-                "ARM64_V8A": 12400619
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "486.11",
               "versionCodes": {
                 "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             },
             {
-              "version": "486.9",
+              "version": "490.15",
               "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -410,17 +547,342 @@
           "title": "Custom launcher name",
           "description": "The app name shown in the launcher and app drawer. Empty = keep \"Strava\".",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "",
           "values": null
         }
       ]
     },
     {
+      "name": "Custom app name",
+      "description": "Renames the Strava app on your home screen (Settings > Apps) to the value of the stravaAppName option. Leave the option empty to keep the original name.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "486.9",
+              "versionCodes": {
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stravaAppName",
+          "title": "Custom launcher name",
+          "description": "The app name shown in the launcher and app drawer. Empty = keep \"Strava\".",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom share-screen overlays",
+      "description": "Swaps the share-screen SVG overlays (gradient, Parkrun gradient, Running Day logo) for custom artwork. The files are picked at patch time with the RUNNA_SHARE_GRADIENT / RUNNA_SHARE_PARKRUN / RUNNA_SHARE_LOGO / RUNNA_SHARE_LOGO_MONO environment variables; unset variables keep the stock overlay, so the patch does nothing on its own.",
+      "default": true,
+      "category": "Customisation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom string overrides",
+      "description": "Swaps hardcoded strings in the Hermes bundle using a list of same-length replacements (`from|to` per line), read from the file named by the RUNNA_STRING_OVERRIDES environment variable. Unset → the patch does nothing.",
+      "default": true,
+      "category": "Customisation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Data viewer capture",
+      "description": "Records the app's own account/service API payloads (balance, usage, quota, plans, tier points, device info) into Morphe settings → Data viewer. Secrets are redacted, data stays on the device.",
+      "default": true,
+      "category": "Utility",
+      "compatiblePackages": [
+        {
+          "packageName": "test.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debug: log premium hooks (alpha)",
+      "description": "ALPHA ONLY — log markers for the premium entitlement spoof and the plan-response rewrite gate (tag MorpheRunna). Use to triage freezes and verify the gate scopes correctly. Remove before any release build.",
+      "default": false,
+      "category": "Debug",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable AppsFlyer",
       "description": "No-ops AppsFlyer's start() and logEvent() entry points, so no install attribution or analytics events are sent.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.glassdoor.app",
@@ -436,7 +898,10 @@
             {
               "version": "13.16.0",
               "versionCodes": {
-                "ARM64_V8A": 125340
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -445,7 +910,10 @@
             {
               "version": "13.15.1",
               "versionCodes": {
-                "ARM64_V8A": 125125
+                "ARM64_V8A": 125125,
+                "ARMEABI_V7A": 125125,
+                "X86_64": 125125,
+                "X86": 125125
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -460,7 +928,7 @@
       "name": "Disable AppsFlyer",
       "description": "No-ops AppsFlyer's start() and logEvent() entry points, so no install attribution or analytics events are sent.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "jooble.org",
@@ -476,7 +944,10 @@
             {
               "version": "1.49.0",
               "versionCodes": {
-                "ARM64_V8A": 264064
+                "ARM64_V8A": 264064,
+                "ARMEABI_V7A": 264064,
+                "X86_64": 264064,
+                "X86": 264064
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -485,7 +956,10 @@
             {
               "version": "1.47.0",
               "versionCodes": {
-                "ARM64_V8A": 247611
+                "ARM64_V8A": 247611,
+                "ARMEABI_V7A": 247611,
+                "X86_64": 247611,
+                "X86": 247611
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -503,32 +977,119 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -540,7 +1101,7 @@
       "name": "Disable Blueshift engagement SDK",
       "description": "No-ops Blueshift's SDK initialisation, identification and event endpoints, so no campaign, push or in-app-message engagement data is sent. Off by default: Blueshift also drives rich push and the in-app inbox, so enabling this can stop in-app messages and inbox content from appearing.",
       "default": false,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.skillshare.Skillshare",
@@ -577,32 +1138,119 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -612,7 +1260,7 @@
     },
     {
       "name": "Disable Expo OTA updates",
-      "description": "Stops the app from downloading a production JavaScript bundle over the embedded one on every launch. Required by bundle patches so a later Expo update cannot replace the patched JavaScript, and removes a network round trip from each cold start.",
+      "description": "Stops the app from downloading a production JavaScript bundle over the patched one on every launch. Required by bundle patches so a later Expo update cannot replace the patched JavaScript, and removes a network round trip from each cold start. On by default. Turn it off in Morphe settings > Performance.",
       "default": true,
       "category": "Performance",
       "compatiblePackages": [
@@ -622,19 +1270,119 @@
           "description": null,
           "apkFileType": "APKS",
           "appIconColor": "#1B1B1B",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9",
-            "3eaaa88532e8fba9a423c6b0bfe9cbc3f943ddd242df2ccbf86e06a0dc4e7864"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "8.63.0",
               "versionCodes": {
-                "ARM64_V8A": 2090
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Facebook app events",
+      "description": "Drops the purchase, product, push-open and profile events that Runna's JavaScript logs through the Facebook bridge; login keeps working. On by default. Turn it off in Morphe settings > Privacy.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Firebase Analytics events",
+      "description": "Drops the analytics events, screen views and user properties that Runna's JavaScript logs through the Firebase bridge; push notifications keep working. On by default. Turn it off in Morphe settings > Privacy.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -649,32 +1397,163 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Intercom event tracking",
+      "description": "Skips Intercom's analytics event logging while Help Center and Support conversations keep working. On by default. Turn it off in Morphe settings > Privacy.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -686,15 +1565,15 @@
       "name": "Disable PairIP license check",
       "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
       "default": false,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
     {
       "name": "Disable SSL pinning",
       "description": "Unpins the react-native-ssl-pinning OkHttp client so HTTPS traffic can be intercepted, and trusts user-installed CAs (targetSdk 35). Normal TLS validation stays intact.",
-      "default": false,
-      "category": "Security",
+      "default": true,
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.omobio.etisalatone",
@@ -731,32 +1610,119 @@
       "category": "Security",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -776,19 +1742,31 @@
           "description": null,
           "apkFileType": "APKS",
           "appIconColor": "#1B1B1B",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9",
-            "3eaaa88532e8fba9a423c6b0bfe9cbc3f943ddd242df2ccbf86e06a0dc4e7864"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "8.63.0",
               "versionCodes": {
-                "ARM64_V8A": 2090
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -800,7 +1778,7 @@
       "name": "Disable root checks (RootBeer)",
       "description": "Forces the RootBeer library's detection methods to report a non-rooted device, for apps that use it to refuse to run. Only affects RootBeer; app-specific root checks are not covered.",
       "default": false,
-      "category": "Security",
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -808,7 +1786,7 @@
       "name": "Disable security checks",
       "description": "Stops Hutch from refusing to run on rooted, adb-enabled, developer-options or emulator devices. The device-integrity probes (jail-monkey + react-native-device-info) all answer \"clean\".",
       "default": true,
-      "category": "Security",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.omobio.etisalatone",
@@ -845,32 +1823,119 @@
       "category": "Security",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -880,9 +1945,9 @@
     },
     {
       "name": "Disable startup trackers",
-      "description": "Stops Embrace (APM), Iterable (marketing messaging), AppsFlyer (attribution), Mixpanel (analytics) and the Sentry native bridge from initialising. They all hook app startup; disabling them shortens cold start and stops their background collection. Marketing push through Iterable and Sentry crash reporting stop working. Intercom is left alone so the Support tab keeps working.",
+      "description": "Installs runtime switches for the five startup SDKs: Embrace (APM), Iterable (marketing), AppsFlyer (attribution), Mixpanel (analytics) and the Sentry bridge. All off by default — configure them in Morphe settings > Startup trackers.",
       "default": true,
-      "category": "Privacy",
+      "category": "Trackers",
       "compatiblePackages": [
         {
           "packageName": "com.runbuddy.prod",
@@ -890,19 +1955,31 @@
           "description": null,
           "apkFileType": "APKS",
           "appIconColor": "#1B1B1B",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9",
-            "3eaaa88532e8fba9a423c6b0bfe9cbc3f943ddd242df2ccbf86e06a0dc4e7864"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "8.63.0",
               "versionCodes": {
-                "ARM64_V8A": 2090
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -914,7 +1991,7 @@
       "name": "Disable tracker components",
       "description": "Disables the AppsFlyer install-referrer receiver/provider and any Google measurement component, turns Crashlytics and Firebase/Google-Analytics collection off, and removes the install-referrer permission. FCM push is kept.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.glassdoor.app",
@@ -930,7 +2007,10 @@
             {
               "version": "13.16.0",
               "versionCodes": {
-                "ARM64_V8A": 125340
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -939,7 +2019,10 @@
             {
               "version": "13.15.1",
               "versionCodes": {
-                "ARM64_V8A": 125125
+                "ARM64_V8A": 125125,
+                "ARMEABI_V7A": 125125,
+                "X86_64": 125125,
+                "X86": 125125
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -954,7 +2037,7 @@
       "name": "Disable tracker components",
       "description": "Disables Adobe's extension-discovery service and messaging activities and sets the Firebase Analytics collection opt-outs.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nike.plusgps",
@@ -1000,7 +2083,7 @@
       "name": "Disable tracker components",
       "description": "Disables Heap's two auto-init ContentProviders (behavioural session recording) and sets the Firebase analytics collection opt-outs. FCM push and remote config are kept.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pluralsight",
@@ -1016,7 +2099,10 @@
             {
               "version": "2026.11.05",
               "versionCodes": {
-                "ARM64_V8A": 903935
+                "ARM64_V8A": 903935,
+                "ARMEABI_V7A": 903935,
+                "X86_64": 903935,
+                "X86": 903935
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1031,7 +2117,7 @@
       "name": "Disable trackers",
       "description": "Disables Google Analytics for Firebase collection (the app's only third-party analytics) and removes the advertising-ID permissions. Push notifications keep working.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.omobio.etisalatone",
@@ -1065,7 +2151,7 @@
       "name": "Disable trackers",
       "description": "Disables AppsFlyer/Facebook/Google measurement components, switches Facebook app events and Firebase/Crashlytics/Google-Analytics collection off, and removes the install-referrer permission. Push notifications are kept.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "jooble.org",
@@ -1081,7 +2167,10 @@
             {
               "version": "1.49.0",
               "versionCodes": {
-                "ARM64_V8A": 264064
+                "ARM64_V8A": 264064,
+                "ARMEABI_V7A": 264064,
+                "X86_64": 264064,
+                "X86": 264064
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1090,7 +2179,10 @@
             {
               "version": "1.47.0",
               "versionCodes": {
-                "ARM64_V8A": 247611
+                "ARM64_V8A": 247611,
+                "ARMEABI_V7A": 247611,
+                "X86_64": 247611,
+                "X86": 247611
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1105,13 +2197,13 @@
       "name": "Disable trackers",
       "description": "Disables Google Analytics for Firebase measurement and switches off Firebase Analytics / Advertising-ID data collection via the official opt-out flags.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pryshedko.mtisland",
           "name": "Material Capsule",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#6750A4",
           "signatures": [
             "63e05db5ac02a4147a134b5209edca396cce8c46a9edb09b3173d3d5c821341e"
@@ -1139,32 +2231,119 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1176,7 +2355,7 @@
       "name": "Disable trackers",
       "description": "Disables Adobe (Omniture) analytics by stopping the Adobe Experience Platform extension registration, so no tracking payload is built or sent.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nike.plusgps",
@@ -1222,26 +2401,27 @@
       "name": "Disable trackers",
       "description": "Disables Google Analytics measurement and Yandex AppMetrica telemetry, and turns off Crashlytics/Analytics data collection via their official opt-out flags.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1253,7 +2433,7 @@
       "name": "Disable trackers",
       "description": "No-ops Pluralsight's own Firebase Analytics event sink (pa1.a), so no usage event and no analytics user-id is sent. SDK components are disabled by 'Disable tracker components'. Mux video analytics is deliberately left alone (see the docs): it is reachable only through suspend wrappers.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pluralsight",
@@ -1269,7 +2449,10 @@
             {
               "version": "2026.11.05",
               "versionCodes": {
-                "ARM64_V8A": 903935
+                "ARM64_V8A": 903935,
+                "ARMEABI_V7A": 903935,
+                "X86_64": 903935,
+                "X86": 903935
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1284,7 +2467,7 @@
       "name": "Disable trackers",
       "description": "Adds the official analytics/Crashlytics collection opt-out flags, disables any Google measurement component and removes the install-referrer permission. Shima+ itself ships no telemetry SDK.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.piyush.island",
@@ -1318,7 +2501,7 @@
       "name": "Disable trackers",
       "description": "No-ops the crash-reporting (Sentry), attribution (Singular), the app-owned analytics event sink and the Crashlytics user-identity custom keys, so no crash report, install-attribution or usage event is sent and no username or membership flag is attached to crash reports. Firebase push and install-ID are left intact.",
       "default": true,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.skillshare.Skillshare",
@@ -1352,7 +2535,7 @@
       "name": "Enable app-wide dark theme",
       "description": "Extends Nike Run Club's dark theme to the View-based screens (top bar, toolbars, settings shell) by pointing the light theme alias at Nike's own shipped dark theme. Pairs with 'Enable dark mode', which covers the Compose surface.",
       "default": true,
-      "category": "Theme",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nike.plusgps",
@@ -1398,7 +2581,7 @@
       "name": "Enable dark mode",
       "description": "Turns on Nike Run Club's built-in dark theme by forcing the DefaultDesignManager colour-mode gate, so the Compose UI renders dark.",
       "default": true,
-      "category": "Theme",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nike.plusgps",
@@ -1441,6 +2624,106 @@
       "options": []
     },
     {
+      "name": "Expert: script Morphe switches from adb",
+      "description": "EXPERT ONLY — lets adb set the Morphe switches (activity start extras or a shell-only broadcast), so every switch combination can be exercised on a real device. Remove before any release build.",
+      "default": false,
+      "category": "Expert",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Export Strava's internal tools",
+      "description": "Makes Strava's own debug and diagnostic screens startable from outside the app: Network log, Network settings, Analytics cache, Map settings, feature switches, language switch and the other internal tools.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "486.9",
+              "versionCodes": {
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Extra settings screen",
       "description": "Adds a dedicated 'Extra Settings' menu at the top of the app Settings to toggle patch features on or off — theme mode switching, patch toggles and patch info. Accent color is a build-time option.",
       "default": true,
@@ -1450,40 +2733,45 @@
           "packageName": "com.strava",
           "name": "Strava",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APKS",
           "appIconColor": "#FC4C02",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "490.15",
+              "version": "486.9",
               "versionCodes": {
-                "ARM64_V8A": 12400619
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "486.11",
               "versionCodes": {
                 "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             },
             {
-              "version": "486.9",
+              "version": "490.15",
               "versionCodes": {
-                "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1495,7 +2783,7 @@
           "title": "Accent color",
           "description": "Replaces the Strava orange brand color family app-wide.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Strava orange",
           "values": {
             "Strava orange": "Strava orange",
@@ -1514,7 +2802,7 @@
           "title": "Export SuperUser debug console",
           "description": "Exports Strava's hidden SuperUserToolsActivity for adb access (feature-switch console, modular-UI tools, network settings). DEBUG-ONLY: any on-device app could then launch it. Off by default.",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -1523,7 +2811,7 @@
           "title": "Unlock share overlay designs",
           "description": "Removes the subscriber lock from the sticker/share overlay carousel (all client-rendered designs become selectable).",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         }
@@ -1541,19 +2829,31 @@
           "description": null,
           "apkFileType": "APKS",
           "appIconColor": "#1B1B1B",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9",
-            "3eaaa88532e8fba9a423c6b0bfe9cbc3f943ddd242df2ccbf86e06a0dc4e7864"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "8.63.0",
               "versionCodes": {
-                "ARM64_V8A": 2090
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1571,40 +2871,257 @@
           "packageName": "com.strava",
           "name": "Strava",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APKS",
           "appIconColor": "#FC4C02",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "490.15",
+              "version": "486.9",
               "versionCodes": {
-                "ARM64_V8A": 12400619
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "486.11",
               "versionCodes": {
                 "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Extract native libraries (emulator support)",
+      "description": "Flips android:extractNativeLibs to true so the ARM-only libraries are unpacked to disk. Required to run Strava on x86_64 emulators with ARM translation (otherwise it dies at startup with 'couldn't find DSO to load'). On real devices it only costs disk space.",
+      "default": false,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
               "version": "486.9",
               "versionCodes": {
                 "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Feature switch overrides",
+      "description": "Lets Morphe settings override Strava's own feature switches. Without this, anything written into Strava's preferences is overwritten by its server sync, so the switch panel and the internal-tools unlock cannot stick.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "486.9",
+              "versionCodes": {
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Feature switches (Morphe settings)",
+      "description": "Lists Strava's own feature switches with their shipped names and descriptions. Turn one on to expose a feature the app ships behind a server flag, or turn one off to remove one, in Morphe Settings. Overrides win over anything the server sends.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "486.9",
+              "versionCodes": {
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Firebase (push after re-signing)",
+      "description": "Makes Firebase Installations (and therefore FCM push registration) work again by sending the original app certificate hash to Firebase instead of the re-signing certificate. Fixes the 403 on FirebaseInstallations registration.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1616,7 +3133,7 @@
       "name": "Fix Firebase after re-signing",
       "description": "Fixes Firebase services (push notifications, Remote Config, Firebase Auth) that break after Morphe re-signs the app with a different certificate.\n\nApply with Original app certificate patch — no other config needed.",
       "default": false,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -1627,32 +3144,119 @@
       "category": "Compatibility",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1664,26 +3268,27 @@
       "name": "Fix app icon",
       "description": "Gives the default launcher icon a real foreground. The base APK ships an adaptive icon with a null foreground (the visible icon normally comes from a theme alias enabled at runtime).",
       "default": true,
-      "category": "Interface",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1695,7 +3300,7 @@
       "name": "Fix launcher theme (PairIP VM)",
       "description": "Points the launcher activity at the AppCompat @style/AppTheme instead of the splash theme, whose runtime theme-swap lives in the removed PairIP VM.",
       "default": false,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.glassdoor.app",
@@ -1711,7 +3316,10 @@
             {
               "version": "13.16.0",
               "versionCodes": {
-                "ARM64_V8A": 125340
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1720,7 +3328,10 @@
             {
               "version": "13.15.1",
               "versionCodes": {
-                "ARM64_V8A": 125125
+                "ARM64_V8A": 125125,
+                "ARMEABI_V7A": 125125,
+                "X86_64": 125125,
+                "X86": 125125
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -1735,26 +3346,27 @@
       "name": "Floating power button",
       "description": "Adds a draggable quick-actions bubble to the main screen (profile IDs / receipts / pause toggles, copy your profile id, open Pdb Extras). Toggle: Pdb Extras → Quick → 'Show floating power button'.",
       "default": true,
-      "category": "Interface",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1766,7 +3378,7 @@
       "name": "GmsCore support (MicroG)",
       "description": "Routes Google Play Services calls through MicroG instead of real GPS.\n\nWorks for: Google apps (YouTube, Maps, News, Photos) and third-party apps using classic Google Sign-In (Android 13 and below).\n\nDoes not work for: Android 14+ Credential Manager sign-in (most modern third-party apps), Play Integrity / SafetyNet checks, or apps with custom auth.\n\nRequires MicroG RE installed. Apply with Original app certificate patch.",
       "default": false,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -1774,7 +3386,7 @@
           "title": "MicroG package name",
           "description": "Which MicroG / GmsCore app is installed on your device. Check your device's app list for \"MicroG\" or \"GmsCore\" if unsure — most users should leave this as the default.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "app.revanced.android.gms",
           "values": {
             "app.revanced.android.gms (default)": "app.revanced.android.gms",
@@ -1791,7 +3403,7 @@
           "title": "Main activity class (optional)",
           "description": "The app's main Activity class name ending with a semicolon, e.g. /MainActivity; Used to inject the MicroG check at startup. Leave blank for auto-detection.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         },
@@ -1800,7 +3412,7 @@
           "title": "Custom package name (optional)",
           "description": "Rename the app to this package name. Leave blank to keep the original. Must be a valid package name (e.g. com.example.myapp).",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         }
@@ -1813,32 +3425,119 @@
       "category": "Utility",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1850,7 +3549,7 @@
           "title": null,
           "description": null,
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "127.0.0.1",
           "values": null
         },
@@ -1859,7 +3558,7 @@
           "title": null,
           "description": null,
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "8080",
           "values": null
         }
@@ -1872,32 +3571,119 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -1909,13 +3695,13 @@
       "name": "Mock Pro (client-side)",
       "description": "Forces the client-side Pro entitlement (custom colors, card/anim controls, full-size player, app search, widgets, gestures). Material Capsule's premium is a local flag derived from a Play purchase query and stored AES-encrypted on-device — it is NOT server-re-validated, so the whole set opens. No purchase is fabricated; real purchases and restore still work.",
       "default": true,
-      "category": "Premium",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pryshedko.mtisland",
           "name": "Material Capsule",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#6750A4",
           "signatures": [
             "63e05db5ac02a4147a134b5209edca396cce8c46a9edb09b3173d3d5c821341e"
@@ -1940,26 +3726,398 @@
       "name": "Mock Pro (client-side)",
       "description": "Forces the app's client-side pro flag (isProUser → true) and the local ProStatus model: premium-badge UI, client-gated perks (unlimited rewinds, hide online, extra IRL slots) and pro-only screens open. Honestly: features the SERVER re-validates (premium Soul filters, coins, boosts, some AI limits) still refuse — that is a backend check no client patch can lift.",
       "default": true,
-      "category": "Premium",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe Settings resources",
+      "description": "Registers the Morphe Settings activity and bundles its resources so the custom settings menu integrates into the Strava UI; also applies the accent color.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "486.9",
+              "versionCodes": {
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stravaAccent",
+          "title": "Accent color",
+          "description": "Replaces the Strava orange brand color family app-wide.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Strava orange",
+          "values": {
+            "Strava orange": "Strava orange",
+            "Material You (Android 12+)": "Material You (Android 12+)",
+            "Blue": "Blue",
+            "Green": "Green",
+            "Purple": "Purple",
+            "Pink": "Pink",
+            "Teal": "Teal",
+            "Red": "Red",
+            "Mono": "Mono"
+          }
+        },
+        {
+          "key": "suConsoleExport",
+          "title": "Export SuperUser debug console",
+          "description": "Exports Strava's hidden SuperUserToolsActivity for adb access (feature-switch console, modular-UI tools, network settings). DEBUG-ONLY: any on-device app could then launch it. Off by default.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "false",
+          "values": {
+            "true": "true",
+            "false": "false"
+          }
+        },
+        {
+          "key": "unlockShareOverlays",
+          "title": "Unlock share overlay designs",
+          "description": "Removes the subscriber lock from the sticker/share overlay carousel (all client-rendered designs become selectable).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "true",
+          "values": {
+            "true": "true",
+            "false": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native Morphe settings entry inside the app's settings page, with runtime privacy switches, recovery, backup/restore and diagnostics. Static compatibility changes remain built in.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "test.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a native Morphe settings entry (own launcher icon) with runtime privacy switches, recovery, backup/restore and diagnostics. Static compatibility changes remain built in.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings screen",
+      "description": "Adds a dedicated 'Morphe Settings' menu at the top of the app Settings to toggle patch features on or off — theme mode switching, patch toggles and patch info. Accent color is a build-time option.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "486.9",
+              "versionCodes": {
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Neutralize JavaScript event trackers",
+      "description": "Points Runna's in-app JavaScript event uploader at a dead endpoint so app events never leave the device. The Snowplow endpoint is resolved at runtime and cannot be rewritten statically. Works as soon as you patch it in, with no switch.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2017,26 +4175,27 @@
       "name": "No profile-visitor limit",
       "description": "Lifts Pdb's client-side cap of 3 profile-visitor views per hour (the 'slow down' sheet). Toggle: Pdb Extras → Limits → 'No profile-visitor limit'. The bytecode ships always-on and is inert until the switch is on.",
       "default": true,
-      "category": "Limits",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2056,26 +4215,127 @@
       "name": "Pdb Extras feature menu",
       "description": "Adds a single Pdb Extras entry to the top of Pdb's Settings screen.",
       "default": true,
-      "category": "Tools",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pdb Extras — resources",
+      "description": "Adds the Pdb Extras entry to the Settings screen and registers the extension components.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pdb.app",
+          "name": "Pdb",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#6C5CE7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.135.1",
+              "versionCodes": {
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Preview Power Plan offers",
+      "description": "Requests the Power Plan catalogue in Quick Add-on for browsing. Does not unlock eligibility, activation, or redemption. Experimental; 18.7.x only.",
+      "default": false,
+      "category": "Utility",
+      "compatiblePackages": [
+        {
+          "packageName": "test.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2087,7 +4347,7 @@
       "name": "Provide Original app certificate",
       "description": "Automatically reads the signing certificate from the APK you are patching — no original app installed or file provided needed. Only fill the options below if you are patching an APK that was already re-signed (e.g. a previously patched build): in that case point to the original APK file, or enter the certificate manually.",
       "default": false,
-      "category": "Security",
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -2095,7 +4355,7 @@
           "title": "Path to original APK (if uninstalled)",
           "description": "Full path to the original APK or .apks bundle. Example: /sdcard/Download/Waze.apks",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         },
@@ -2104,7 +4364,7 @@
           "title": "Certificate SHA-1 (manual)",
           "description": "40-char hex. Found on APKMirror under app signature info.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         },
@@ -2113,7 +4373,7 @@
           "title": "Certificate SHA-256 (manual)",
           "description": "64-char hex. Optional companion to SHA-1.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         },
@@ -2122,7 +4382,7 @@
           "title": "Certificate Base64 DER (manual)",
           "description": "Needed only for Signature spoof patch. Get it with: apksigner verify --print-certs original.apk",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         }
@@ -2132,26 +4392,27 @@
       "name": "Relocate runtime MMKV copy",
       "description": "Copies the bundled MMKV library to a fresh file name so a stale copy from another ABI can never be loaded (fixes emulator crashes; no effect on a clean device).",
       "default": false,
-      "category": "Tools",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2161,37 +4422,124 @@
     },
     {
       "name": "Remove AI assistant FAB (+ footer patch id)",
-      "description": "Removes the server-driven AI overlay FAB from every screen and surfaces the Morphe patch version on the side-menu footer (\"ID ⚡<version>\" next to the device id).",
+      "description": "Removes the AI overlay FAB button itself (not just its menu) from every screen, and surfaces the Morphe patch version on the side-menu footer (\"ID ⚡<version>\" next to the device id).",
       "default": true,
       "category": "Ads",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2203,7 +4551,7 @@
       "name": "Remove Expo dev tools",
       "description": "Strips the leftover expo-development-client deep links (staging/dev/prod schemes) from the production app, so it no longer advertises itself as an Expo development client.",
       "default": true,
-      "category": "Tools",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.runbuddy.prod",
@@ -2211,19 +4559,31 @@
           "description": null,
           "apkFileType": "APKS",
           "appIconColor": "#1B1B1B",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9",
-            "3eaaa88532e8fba9a423c6b0bfe9cbc3f943ddd242df2ccbf86e06a0dc4e7864"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "8.63.0",
               "versionCodes": {
-                "ARM64_V8A": 2090
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2235,7 +4595,7 @@
       "name": "Remove ads",
       "description": "Removes the advertising-ID, ad-services and install-referrer permissions (and disables any ad-SDK init provider). Glassdoor ships no third-party ad SDK.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.glassdoor.app",
@@ -2251,7 +4611,10 @@
             {
               "version": "13.16.0",
               "versionCodes": {
-                "ARM64_V8A": 125340
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2260,7 +4623,10 @@
             {
               "version": "13.15.1",
               "versionCodes": {
-                "ARM64_V8A": 125125
+                "ARM64_V8A": 125125,
+                "ARMEABI_V7A": 125125,
+                "X86_64": 125125,
+                "X86": 125125
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -2275,7 +4641,7 @@
       "name": "Remove ads",
       "description": "Blocks Hutch's server-driven ads (the home banner carousel and the popup banner) by breaking their API routes in the Hermes bundle, so ad data is never fetched and the ad components render nothing. Hutch bundles no ad SDK; this covers the app's own ad delivery.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.omobio.etisalatone",
@@ -2309,7 +4675,7 @@
       "name": "Remove ads",
       "description": "Stops Google Mobile Ads from initialising (removes the AdMob app id) and strips the advertising-ID, ad-services and install-referrer permissions. Ad slots in the Flutter UI cannot be removed, but they no longer fill.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "jooble.org",
@@ -2325,7 +4691,10 @@
             {
               "version": "1.49.0",
               "versionCodes": {
-                "ARM64_V8A": 264064
+                "ARM64_V8A": 264064,
+                "ARMEABI_V7A": 264064,
+                "X86_64": 264064,
+                "X86": 264064
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2334,7 +4703,10 @@
             {
               "version": "1.47.0",
               "versionCodes": {
-                "ARM64_V8A": 247611
+                "ARM64_V8A": 247611,
+                "ARMEABI_V7A": 247611,
+                "X86_64": 247611,
+                "X86": 247611
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2349,13 +4721,13 @@
       "name": "Remove ads",
       "description": "Material Capsule ships no ad SDK or ad placement; this additionally disables any ad-SDK auto-init provider and removes the advertising-ID / ad-services permissions so no advertising ID is exposed.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pryshedko.mtisland",
           "name": "Material Capsule",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#6750A4",
           "signatures": [
             "63e05db5ac02a4147a134b5209edca396cce8c46a9edb09b3173d3d5c821341e"
@@ -2380,7 +4752,7 @@
       "name": "Remove ads",
       "description": "Nike Run Club ships no ad SDK or placement; this disables any ad-SDK auto-init provider and removes the advertising-ID / ad-services / referrer permissions so no advertising ID is exposed.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nike.plusgps",
@@ -2426,26 +4798,27 @@
       "name": "Remove ads",
       "description": "Disables Pdb's ad SDKs (GMS, AppLovin, Vungle, Yandex, Pangle) and turns off in-app ad initialisation.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2457,7 +4830,7 @@
       "name": "Remove ads",
       "description": "Shima+ ships no ad SDK or ad placement; this additionally disables any ad-SDK auto-init provider and removes the advertising-ID / ad-services / install-referrer permissions so no advertising ID is exposed.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.piyush.island",
@@ -2491,7 +4864,7 @@
       "name": "Remove ads",
       "description": "Skillshare ships no ad SDK or ad placement; this additionally disables any ad-SDK auto-init provider and removes the advertising-ID / ad-services permissions so no advertising ID is exposed.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.skillshare.Skillshare",
@@ -2525,7 +4898,7 @@
       "name": "Remove ads",
       "description": "We Love Deals ships no ad SDK, no ad placement and no advertising permission. This only disables any ad-SDK auto-init provider for future builds and removes the vestigial Play-licence permission.",
       "default": true,
-      "category": "Ads",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.thina.welovedeals",
@@ -2541,7 +4914,10 @@
             {
               "version": "1.2.0",
               "versionCodes": {
-                "ARM64_V8A": 87
+                "ARM64_V8A": 87,
+                "ARMEABI_V7A": 87,
+                "X86_64": 87,
+                "X86": 87
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -2553,10 +4929,54 @@
       "options": []
     },
     {
+      "name": "Remove advertising identifier permissions",
+      "description": "Strips the AD_ID and ACCESS_ADSERVICES_* permissions from the manifest so Play services returns a zeroed advertising ID. Works as soon as you patch it in, with no switch.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove privacy-sensitive permissions",
       "description": "Strips selected capability permissions (notifications, camera, microphone, media/storage, location, contacts, calendar, nearby devices, sensors, installed-apps visibility) from the app's manifest. Off by default — disabling a permission the app needs breaks the feature that uses it.",
       "default": false,
-      "category": "Privacy",
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -2564,7 +4984,7 @@
           "title": "Notifications",
           "description": "android.permission.POST_NOTIFICATIONS",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2573,7 +4993,7 @@
           "title": "Camera",
           "description": "android.permission.CAMERA",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2582,7 +5002,7 @@
           "title": "Microphone",
           "description": "Record/capture audio permissions",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2591,7 +5011,7 @@
           "title": "Media & storage",
           "description": "External-storage and media read permissions",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2600,7 +5020,7 @@
           "title": "Location",
           "description": "Fine/coarse/background location",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2609,7 +5029,7 @@
           "title": "Contacts & accounts",
           "description": "Read/write contacts, GET_ACCOUNTS",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2618,7 +5038,7 @@
           "title": "Calendar",
           "description": "Read/write calendar",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2627,7 +5047,7 @@
           "title": "Nearby devices",
           "description": "Bluetooth scan/connect, nearby WiFi, UWB",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2636,7 +5056,7 @@
           "title": "Body sensors & activity",
           "description": "Body sensors, activity recognition",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -2645,7 +5065,7 @@
           "title": "Installed-apps visibility",
           "description": "QUERY_ALL_PACKAGES",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         }
@@ -2661,40 +5081,228 @@
           "packageName": "com.strava",
           "name": "Strava",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APKS",
           "appIconColor": "#FC4C02",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "490.15",
+              "version": "486.9",
               "versionCodes": {
-                "ARM64_V8A": 12400619
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "486.11",
               "versionCodes": {
                 "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry",
+      "description": "Blocks hidden background tracking: strips Sentry, Embrace, Facebook and Snowplow analytics, disables Firebase analytics, empties the advertising ID and suppresses the local analytics-event cache — better privacy and less background data. Push notifications keep working; the first-party Strava network sender remains active.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
               "version": "486.9",
               "versionCodes": {
                 "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove unnecessary permissions",
+      "description": "Removes the advertising id and Privacy Sandbox attribution permissions from the manifest (AD_ID, ACCESS_ADSERVICES_*, install-referrer binding) and disables Firebase Analytics auto-init. Feature permissions are kept; the trackers themselves stay switchable at runtime.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "test.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2712,40 +5320,372 @@
           "packageName": "com.strava",
           "name": "Strava",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APKS",
           "appIconColor": "#FC4C02",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "490.15",
+              "version": "486.9",
               "versionCodes": {
-                "ARM64_V8A": 12400619
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "486.11",
               "versionCodes": {
                 "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove upsells & promos",
+      "description": "Hides subscription banners, upgrade pop-ups, promo cards and feed clutter. Covers Strava's server-driven modular promos (matched by shape so new server types stay covered), the subscription bottom-sheet upsells and the dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device Connect). Runtime toggles in Morphe Settings; the Settings Subscriptions section is stripped.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
               "version": "486.9",
               "versionCodes": {
                 "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Runtime overlay colours (Morphe settings)",
+      "description": "Recolours Runna's share gradients, personal-best badges and other Skia SVG overlays from a Morphe settings table: pick a palette preset (or match the app theme) and optionally override colours per overlay, in Morphe settings → Appearance. Overlays stay stock when nothing is configured.",
+      "default": true,
+      "category": "Customisation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Runtime theme colours (Morphe settings)",
+      "description": "Resolves the app's colour tokens from the theme preset chosen in Morphe settings → Appearance (Light / Dark / AMOLED): light surface tints become dark ones and dark text becomes light, keeping the brand purple. Takes effect at the next app start. Unknown presets leave the stock bundle untouched.",
+      "default": true,
+      "category": "Customisation",
+      "compatiblePackages": [
+        {
+          "packageName": "test.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Runtime theme colours (Morphe settings)",
+      "description": "Resolves the app's colour tokens from a Morphe settings table at every start: pick a preset (AMOLED, Nord, Rose, Neon, Ocean) or custom hex colours in Morphe settings → Appearance. Changes apply after an app restart.",
+      "default": true,
+      "category": "Customisation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Strava's internal tools",
+      "description": "Opens Strava's own debug and diagnostic screens: the HTTP network log, the analytics-event cache (browse, filter and export), network endpoint and canary overrides, map diagnostics, a 24-language in-app language switch, and the feature-switch editor. Reachable from Morphe Settings or with `adb shell am start`.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "486.9",
+              "versionCodes": {
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2757,26 +5697,27 @@
       "name": "Show profile IDs on names",
       "description": "Appends the numeric profile id (#1234567) after every profile name — Soul cards, chat headers, lists. Toggle: Pdb Extras → 'Show profile IDs on names'. The bytecode ships always-on and is inert until the switch is enabled, so the toggle works without rebuilding.",
       "default": true,
-      "category": "Interface",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2788,26 +5729,27 @@
       "name": "Soul history",
       "description": "Records every Soul profile you see or like into a local, on-device history (Pdb Extras / power button → 'Soul history'), so swipes survive the server's short feed window.",
       "default": true,
-      "category": "Features",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APK",
           "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.135.1",
               "versionCodes": {
-                "ARM64_V8A": 2709
+                "ARM64_V8A": 2709,
+                "ARMEABI_V7A": 2709,
+                "X86_64": 2709,
+                "X86": 2709
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2819,7 +5761,7 @@
       "name": "Spoof Widevine / DRM level",
       "description": "Reports Widevine L1 (hardware DRM) to apps that check DRM level locally.\n\nUseful for apps that refuse to play HD/4K content on L3 devices or after re-signing.\n\nDoes not bypass server-side DRM - Netflix, Disney+ and similar are not affected.",
       "default": false,
-      "category": "Security",
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -2827,7 +5769,7 @@
           "title": "Widevine security level to report",
           "description": "L1 = hardware DRM (highest quality). L3 = software only. Default L1.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "L1",
           "values": {
             "L1 (highest — hardware)": "L1",
@@ -2840,7 +5782,7 @@
           "title": "HDCP level to report",
           "description": "HDCP_V2_2 is required for 4K content on most streaming apps.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "HDCP_V2_2",
           "values": {
             "HDCP 2.2": "HDCP_V2_2",
@@ -2855,7 +5797,7 @@
       "name": "Spoof app signature",
       "description": "Makes the app think its signing certificate is unchanged after Morphe re-signs it.\n\nUseful when an app crashes or shows a tamper warning because it checks its own certificate.\n\nDoes not bypass Play Integrity / SafetyNet hardware attestation.\n\nApply with Original app certificate patch.",
       "default": false,
-      "category": "Security",
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -2863,7 +5805,7 @@
           "title": "Package name override (optional)",
           "description": "Leave blank — read automatically from the app. Only set this if you changed the app's package name and the patch is using the wrong one.",
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         }
@@ -2873,7 +5815,7 @@
       "name": "Spoof install source",
       "description": "Makes the app think it was installed from a specific store (default: Google Play).\n\nUseful when an app blocks features or shows errors because it detects it was not installed from the Play Store.\n\nOnly affects what the app itself sees - does not change the real system install record.",
       "default": false,
-      "category": "Compatibility",
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -2881,7 +5823,7 @@
           "title": "Store to impersonate",
           "description": "Most apps only check for the Google Play Store, so the default is usually correct. Pick from the list, or type any package name directly if your app checks for a different store.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "com.android.vending",
           "values": {
             "Google Play Store": "com.android.vending",
@@ -2901,32 +5843,163 @@
       "category": "Compatibility",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress the TTS engine prompt",
+      "description": "Runna asks the user to install a text-to-speech engine when none is available. This patch makes the module report itself ready, so the modal never appears. Voice coaching stays silent on devices without a TTS engine.",
+      "default": false,
+      "category": "Experience",
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2936,7 +6009,7 @@
     },
     {
       "name": "Unlock Premium",
-      "description": "Reports an active `premium` entitlement to Runna's JavaScript layer, clears the backend's client-side plan lock flags and subscription status, unlocking premium screens, all plan weeks and the plan footer without a Play purchase.",
+      "description": "Reports an active premium entitlement and unlocks plan weeks, share images and stickers on-device, and removes the join-Premium banners. Subscription management and restore purchases stay truthful. On by default. Turn it off in Morphe settings > Premium.",
       "default": true,
       "category": "Premium",
       "compatiblePackages": [
@@ -2946,19 +6019,31 @@
           "description": null,
           "apkFileType": "APKS",
           "appIconColor": "#1B1B1B",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9",
-            "3eaaa88532e8fba9a423c6b0bfe9cbc3f943ddd242df2ccbf86e06a0dc4e7864"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
               "version": "8.63.0",
               "versionCodes": {
-                "ARM64_V8A": 2090
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 2098,
+                "ARMEABI_V7A": 2098,
+                "X86_64": 2098,
+                "X86": 2098
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -2976,40 +6061,101 @@
           "packageName": "com.strava",
           "name": "Strava",
           "description": null,
-          "apkFileType": null,
+          "apkFileType": "APKS",
           "appIconColor": "#FC4C02",
-          "signatures": [
-            "fad6269b06c93a481d23b166a53648af5c204f1648af3c8b69f77bfb52a15ab9"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "490.15",
+              "version": "486.9",
               "versionCodes": {
-                "ARM64_V8A": 12400619
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "486.11",
               "versionCodes": {
                 "ARM64_V8A": 12400195,
-                "ARMEABI_V7A": 12400195
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": null,
               "description": null
             },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks paid Strava Subscriber features — training analysis, advanced stats and the subscriber surfaces — by spoofing the PAID subscription state with a far-future expiry. Also re-enables password login after OTP.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
             {
               "version": "486.9",
               "versionCodes": {
                 "ARM64_V8A": 12400193,
-                "ARMEABI_V7A": 12400193
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
-              "minSdk": 29,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "486.11",
+              "versionCodes": {
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "490.15",
+              "versionCodes": {
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -3021,7 +6167,7 @@
       "name": "Unlock Pro",
       "description": "Forces every \"pro_unlock\" entitlement check to true, unlocking the client-side Pro features without touching the signed purchase store.",
       "default": true,
-      "category": "Premium",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.piyush.island",
@@ -3055,7 +6201,7 @@
           "title": "Unlock Pro",
           "description": "Force all pro_unlock entitlement checks to true.",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": true,
           "values": null
         }
@@ -3068,32 +6214,119 @@
       "category": "Utility",
       "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
+          "packageName": "test.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
-          "apkFileType": "APKS",
+          "apkFileType": "APK",
           "appIconColor": "#F26522",
-          "signatures": [
-            "ab239f5f54863c5fe48f50035b95426724f05ea93b0e4a47087aeecac57b2c2f"
-          ],
+          "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.0",
+              "version": "18.7.3",
               "versionCodes": {
-                "ARM64_V8A": 1130100232
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             },
             {
               "version": "18.6.5",
               "versionCodes": {
-                "ARM64_V8A": 1130100213
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
               },
               "isExperimental": false,
-              "minSdk": 24,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "net.omobio.dialogsc",
+          "name": "MyDialog",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F26522",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 1130100235,
+                "ARMEABI_V7A": 1130100235,
+                "X86_64": 1130100235,
+                "X86": 1130100235
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.2",
+              "versionCodes": {
+                "ARM64_V8A": 1130100233,
+                "ARMEABI_V7A": 1130100233,
+                "X86_64": 1130100233,
+                "X86": 1130100233
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 1130100213,
+                "ARMEABI_V7A": 1130100213,
+                "X86_64": 1130100213,
+                "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
               "description": null
             }
           ]
@@ -3121,7 +6354,10 @@
             {
               "version": "1.2.0",
               "versionCodes": {
-                "ARM64_V8A": 87
+                "ARM64_V8A": 87,
+                "ARMEABI_V7A": 87,
+                "X86_64": 87,
+                "X86": 87
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -3136,7 +6372,7 @@
       "name": "Unlock premium (client-side)",
       "description": "Forces the app's client-side entitlement flags (isMember → true, isLocked → false) so premium badges, paywall CTAs and locked-lesson chrome are gone and every lesson row is playable/downloadable in the UI. Honestly: the video stream itself is served by Skillshare's backend, so premium lessons may still fail to play — that is a server-side check.",
       "default": true,
-      "category": "Premium",
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.skillshare.Skillshare",

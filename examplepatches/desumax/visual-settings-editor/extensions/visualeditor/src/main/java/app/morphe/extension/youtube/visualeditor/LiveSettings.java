@@ -20,7 +20,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -71,7 +73,9 @@ final class LiveSettings {
                 if (r == null && n == null) continue; // no row in this build: not in the editor
                 JSONObject m = new JSONObject();
                 m.put("type", typeOf(s));
-                m.put("available", s.isAvailable());
+                boolean available = s.isAvailable();
+                m.put("available", available);
+                if (!available) m.put("blockedBy", blockedBy(s));
                 m.put("rebootApp", s.rebootApp);
                 Object d = s.defaultValue;
                 m.put("default", d instanceof Enum<?> e ? e.name() : (d instanceof Boolean || d instanceof Number) ? d : String.valueOf(d));
@@ -200,6 +204,75 @@ final class LiveSettings {
             }
         }
         return out;
+    }
+
+    /** What holds each locked setting locked now ({@link #blockedBy}), sent with every availability answer. */
+    static JSONObject blocked() {
+        JSONObject out = new JSONObject();
+        for (Setting<?> s : new ArrayList<>(Setting.allLoadedSettings())) { // (a copy: called from the bridge's thread)
+            try {
+                if (!s.isAvailable()) out.put(s.key, blockedBy(s));
+            } catch (Exception ignored) {
+                // a setting whose rule can't be read keeps the page's own words for its lock
+            }
+        }
+        return out;
+    }
+
+    /**
+     * What holds a locked setting locked: the parent settings of the parts of its rule that are not
+     * met now, each with the value it needs where that is certain (Morphe's own parent() and
+     * parentNot() of one switch), else null. The page names them on the locked card and leads there.
+     * Setting.getParentSettings() alone is not enough: Morphe's parentsAll(Availability...) is a
+     * lambda that lists no parents (Glass player controls background, Dec 18, was locked by Hide
+     * player controls background and its card could only say "Not available"), so the parts are
+     * read from the rule's own fields. Empty when the rule names no setting (a check of the device
+     * or of Morphe's code).
+     */
+    static JSONObject blockedBy(Setting<?> s) {
+        JSONObject out = new JSONObject();
+        try {
+            // (by name: the field is private, and a library that renames it gets the fallback below;
+            // scripts/check_morphe_api.py looks the name up in the libraries in use)
+            Field rule = Setting.class.getDeclaredField("availability");
+            rule.setAccessible(true);
+            unmet(rule.get(s), 0, out);
+        } catch (Throwable ex) {
+            try {
+                for (Setting<?> parent : s.getParentSettings()) out.put(parent.key, JSONObject.NULL);
+            } catch (Throwable ignored) {
+                // nothing to name: the page says so
+            }
+        }
+        return out;
+    }
+
+    private static void unmet(Object part, int depth, JSONObject out) throws Exception {
+        if (part instanceof Setting<?> held) { // a rule of Morphe's code that holds the setting it reads
+            out.put(held.key, JSONObject.NULL);
+            return;
+        }
+        if (!(part instanceof Setting.Availability rule) || depth > 4 || rule.isAvailable()) return;
+        List<Setting<?>> parents = rule.getParentSettings();
+        if (parents != null && !parents.isEmpty()) {
+            // one of Setting's own rules over a single switch: unmet, so it needs the other value
+            boolean sure = parents.size() == 1 && parents.get(0) instanceof BooleanSetting
+                    && rule.getClass().getName().startsWith(Setting.class.getName() + "$");
+            for (Setting<?> parent : parents) {
+                out.put(parent.key, sure ? (Object) !((BooleanSetting) parent).get() : JSONObject.NULL);
+            }
+            return;
+        }
+        for (Field f : rule.getClass().getDeclaredFields()) { // a rule made of rules: the parts it holds
+            if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+            f.setAccessible(true);
+            Object held = f.get(rule);
+            if (held instanceof Object[] parts) {
+                for (Object p : parts) unmet(p, depth + 1, out);
+            } else {
+                unmet(held, depth + 1, out);
+            }
+        }
     }
 
     private static final class Row {

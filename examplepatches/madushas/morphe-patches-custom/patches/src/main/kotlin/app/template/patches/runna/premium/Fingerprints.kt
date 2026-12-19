@@ -1,12 +1,9 @@
 package app.template.patches.runna.premium
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.decode
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-
-
 
 /**
  * Matches `EntitlementInfosMapperKt.map(EntitlementInfos)` of RevenueCat's
@@ -42,7 +39,10 @@ object EntitlementInfosMapperFingerprint : Fingerprint(
  * UTF-8 and resolves a `String` promise. That combination is unique in the app.
  *
  * The resolver interface name is R8-owned and will change between app builds —
- * re-verify on every app update (8.61.0 used `Lfj/s;`, 8.63.0 uses `Lkj/s;`).
+ * re-verify on every app update (8.61.0 used `Lfj/s;`, 8.63.0 `Lkj/s;`,
+ * 9.0.0 `LOj/s;` and the lambda class moved `Vi/e$c` → `zj/e$c`). Everything
+ * else the custom match keys on — one parameter, the `String([B, Charset)`
+ * decode, the `resolve(String)` interface call — is behaviour, not naming.
  */
 object ExpoFetchTextResponseFingerprint : Fingerprint(
     returnType = "V",
@@ -60,7 +60,7 @@ object ExpoFetchTextResponseFingerprint : Fingerprint(
             instructions.any { instruction ->
                 instruction.opcode == Opcode.INVOKE_INTERFACE &&
                     instruction.getReference<MethodReference>()?.let { reference ->
-                        reference.definingClass == "Lkj/s;" &&
+                        reference.definingClass == "LOj/s;" &&
                             reference.name == "resolve" &&
                             reference.parameterTypes == listOf("Ljava/lang/String;")
                     } == true

@@ -46,7 +46,7 @@ public final class BydGps {
     private static final String TAG = "BydGps";
     private static final String PREFS = "byd_gps";
     private static final String KEY_INTERVAL = "fix_interval_ms", KEY_MEASURED_AT = "measured_at";
-    /** The two switches in Morphe BYD Settings (both on by default). */
+    /** The two switches in BYD Settings (both on by default). */
     private static final String KEY_RATE = "rate_on", KEY_FLICKER = "flicker_on";
     public static final String TITLE = "BYD GPS stability";
 
@@ -193,7 +193,7 @@ public final class BydGps {
 
     // ---- Settings ----
 
-    /** Turned on by the BYD GPS stability patch: its settings are in Morphe BYD Settings. */
+    /** Turned on by the BYD GPS stability patch: its settings are in BYD Settings. */
     public static boolean patched() {
         return false;
     }
@@ -220,20 +220,27 @@ public final class BydGps {
     }
 
     public static void openPage(Activity host) {
-        SettingsPage.open(host, null, TITLE, () -> {
+        SettingsPage.open(host, null, "GPS", () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
-            SharedPreferences p = prefs();
-            rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
-                    on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
-                            : "Maps asks for GPS every 100 ms during guidance", on(KEY_RATE),
-                    value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); }));
-            rows.add(SettingsPage.Row.toggle("Hide brief location flips",
-                    "Maps shows \"Turn on location\" only after location has been off for 3 s", on(KEY_FLICKER),
-                    value -> { if (p != null) p.edit().putBoolean(KEY_FLICKER, value).apply(); }));
-            rows.add(SettingsPage.Row.info("Changes apply to Maps' next GPS request",
-                    "Location flips hidden this time: " + flips + (BydCar.isByd() ? "" : " · not a BYD head unit")));
+            addRows(host, rows);
             return rows;
         });
+    }
+
+    /** Its two switches, on the main page's GPS group; the notes are in their summaries. */
+    public static void addRows(Activity host, List<SettingsPage.Row> rows) {
+        {
+            SharedPreferences p = prefs();
+            String byd = BydCar.isByd() ? "" : " · not a BYD head unit";
+            rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
+                    (on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
+                            : "Maps asks for GPS every 100 ms during guidance") + byd, on(KEY_RATE),
+                    value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); }));
+            rows.add(SettingsPage.Row.toggle("Hide brief location flips",
+                    "Maps shows \"Turn on location\" only after location has been off for 3 s. Hidden this time: " + flips,
+                    on(KEY_FLICKER),
+                    value -> { if (p != null) p.edit().putBoolean(KEY_FLICKER, value).apply(); }));
+        }
     }
 
     // ---- Location flicker ----

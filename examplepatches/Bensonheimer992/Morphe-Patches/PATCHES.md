@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.1** (`main`) · **5 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.1** (`main`) · **17 patches** across **4 apps** · back to [README](README.md)
 
 ---
 
@@ -23,6 +23,36 @@
 
 | Patch | Details |
 |---|---|
+| **AMOLED black theme** | Makes the backgrounds of the dark theme true black, so AMOLED screens turn those pixels off.<br><sub>Options: Black surfaces</sub> |
 | **Custom Firebase configuration** | Replaces the Firebase project of the app, which 3CX uses for push notifications and crash reports, with the one of a google-services.json. Push notifications from a 3CX phone system then no longer arrive, unless something sends them with this Firebase project. Without push, turn on "Keep active" in 3CX so it stays connected. Not tested on a device.<br><sub>Options: google-services.json</sub> |
+
+---
+
+## Fully Kiosk Browser (de.ozerov.fully)
+
+**Supported versions:** `62`
+
+| Patch | Details |
+|---|---|
+| **Block third-party cookies** | Reject third-party cookies in kiosk WebViews. Embedded sign-in flows may require them. |
+| **Disable crash reporting** | Skip Fully's Sentry crash reporter initialization even if a reporting URL is configured. |
+| **Local PLUS** | Use PLUS mode locally, hide the trial watermark and PIN hint, and report PLUS to local integrations. Does not grant cloud access. |
+| **Require tap for media** | Require a user gesture before WebView media playback. Leave disabled for autoplay signage. |
+| **Restrict local file pages** | Prevent file URL scripts from reading other files or arbitrary origins. May break offline dashboards. |
+
+---
+
+## School Planner (daldev.android.gradehelper)
+
+**Supported versions:** `9.1.0`
+
+| Patch | Details |
+|---|---|
+| **Disable Firebase Analytics** | Deactivates Firebase Analytics collection in School Planner. |
+| **Disable automatic crash reports** | Turns off automatic Firebase Crashlytics uploads. Crash reports may still be stored locally. |
+| **Hide iOS and Mac promotion** | Removes the Get on iOS &amp; Mac entry from the navigation drawer. |
+| **Hide rating prompt** | Stops School Planner from asking you to rate the app on Google Play. |
+| **Prevent Play Store redirect** | Skips the Google Play installation check that can redirect a patched app to the store at launch. |
+| **Remove ads and Premium prompts** | Stops full-screen ads and hides Premium offers on the home screen, in the drawer, in Account and in Cloud Sync. Keeps subscription management and paid feature requirements unchanged. |
 
 ---

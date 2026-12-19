@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-23.
  * Modified by lavin33, 2026-12-04
@@ -21,6 +22,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.Utils.printInfo
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.fingerprint.matchSingle
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -47,6 +49,8 @@ private const val READ = "$INSPECTOR\$Read;"
 private const val SWAP_SOURCE = "Lapp/morphe/extension/music/patches/downloads/StreamSwapDataSource;"
 private const val URI = "Landroid/net/Uri;"
 private const val STRING = "Ljava/lang/String;"
+private const val PAIR_TRACE = "Lapp/morphe/extension/music/patches/downloads/PairTrackSelection;"
+private const val PAIR_TRACK = $$"Lapp/morphe/extension/music/patches/downloads/PairTrackSelection$Track;"
 
 private data class PlaybackAbi(
     val coordinator: String,
@@ -212,6 +216,7 @@ internal fun BytecodePatchContext.preparePlaybackSourceInspector(fileReader: Cla
             invoke-virtual {v0, v${result.registerA}}, $READ->returned(I)V
         """, returnRead)
         extensionGate.returnEarly(true)
+        installPairTrackTrace(formatClass, uri)
         printInfo("Playback source inspector: active clip, selected tracks and positive file reads hooked.")
     }
 }
@@ -338,6 +343,46 @@ private fun BytecodePatchContext.preparePlaybackFormatDispatch(
         "current video/audio are no longer the first two format event arguments"
     }
     return PlaybackFormatDispatch(events, receiver, forwarded)
+}
+
+/** Record the filter input and the two track arrays passed to its result constructor, without modifying either. */
+private fun BytecodePatchContext.installPairTrackTrace(format: MutableClass, uri: FieldReference) {
+    try {
+        val match = Fingerprint(strings = listOf("c.supportedViewport")).matchSingle()
+        val filter = mutableClassDefBy(match.classDef.type).findMutableMethodOf(match.method)
+        val collection = "Ljava/util/Collection;"
+        val set = "Ljava/util/Set;"
+        val nativeArray = "[${format.type}"
+        check(!AccessFlags.STATIC.isSet(filter.accessFlags) &&
+            filter.parameterTypes.drop(1).take(5).map(CharSequence::toString)
+                .let { it.size == 5 && it[0] == collection && it[1] == collection &&
+                    it[2].startsWith("L") && it[3] == set && it[4] == set })
+        val constructorSites = filter.implementation!!.instructions.mapIndexedNotNull { index, instruction ->
+            val method = instruction.getReference<MethodReference>()
+            if (instruction.opcode != Opcode.INVOKE_DIRECT_RANGE || method?.name != "<init>" ||
+                method.definingClass != filter.returnType ||
+                method.parameterTypes.take(2).map(CharSequence::toString) != listOf(nativeArray, nativeArray)
+            ) return@mapIndexedNotNull null
+
+            index to (instruction as RegisterRangeInstruction).startRegister + 1
+        }
+        check(constructorSites.isNotEmpty())
+
+        format.interfaces.add(PAIR_TRACK)
+        format.addDownloadsBridge("rvxPairTrackUri", emptyList(), URI, 2, """
+            iget-object v0, p0, $uri
+            return-object v0
+        """)
+        val output = "$PAIR_TRACE->output([Ljava/lang/Object;[Ljava/lang/Object;)V"
+        constructorSites.asReversed().forEach { (index, video) ->
+            filter.addInstructions(index, "invoke-static/range {v$video .. v${video + 1}}, $output")
+        }
+        val input = "$PAIR_TRACE->input($collection${collection}Ljava/lang/Object;$set$set)V"
+        filter.addInstructions(0, "invoke-static/range {p2 .. p6}, $input")
+        printInfo("Playback source inspector: local video filter traced on ${filter.definingClass}->${filter.name}.")
+    } catch (ex: Exception) {
+        printWarn("Playback source inspector: video filter trace unavailable: ${ex.message}")
+    }
 }
 
 private fun sampleFormats(

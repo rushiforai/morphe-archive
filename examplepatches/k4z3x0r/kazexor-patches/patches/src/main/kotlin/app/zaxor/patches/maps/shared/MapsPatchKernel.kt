@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/maps/shared/MapsPatchKernel.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / 100% Clean-Room KazeXor DEX, API Identity, Play Services & MicroG-RE Kernel for Google Maps
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / KazeXor DEX, API Identity, Play Services & MicroG-RE Kernel for Google Maps
 
 package app.zaxor.patches.maps.shared
 
@@ -117,7 +113,7 @@ internal fun Method.mapsLocalRegisterCount(): Int {
 }
 
 /**
- * 100% clean-room KazeXor MicroG-RE / Morphe GmsCore service, account, location, and Phenotype
+ * KazeXor MicroG-RE / Morphe GmsCore service, account, location, and Phenotype
  * routing table for Google Maps (verified directly against MicroG-RE manifest declarations).
  */
 internal class MapsMicroGRouteTable(
@@ -351,8 +347,7 @@ internal object MapsPatchKernel {
 
     /**
      * Resolves the host `<application android:name="...">` class from `AndroidManifest.xml`,
-     * walks its superclass chain to find `onCreate()V`, and injects a single clean-room
-     * bootstrap call into [RUNTIME_CLASS] `->onApplicationCreate(Landroid/app/Application;)V`.
+     * walks its superclass chain to find `onCreate()V`, and injects a single      * bootstrap call into [RUNTIME_CLASS] `->onApplicationCreate(Landroid/app/Application;)V`.
      */
     fun ensureMapsLifecycleHooked() {
         val state = currentMapsState()
@@ -408,7 +403,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * Installs KazeXor's clean-room Maps API identity bridge (fixes #84 & #85):
+     * Installs KazeXor's Maps API identity bridge (fixes #84 & #85):
      * 1. Redirects `URLConnection.setRequestProperty`/`addRequestProperty` to normalize
      *    `X-Android-Package` & `X-Android-Cert`.
      * 2. Redirects `MessageDigest` (`digest`/`update`/`reset`) so SHA-1/SHA-256 digests computed
@@ -486,7 +481,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * Clean-room, zero-obfuscation Cronet & gRPC Status observer for auto-healing MicroG-RE
+     *, zero-obfuscation Cronet & gRPC Status observer for auto-healing MicroG-RE
      * OAuth project-mismatch tokens (e.g. MicroG-RE v7.5.0 AuthRequest.app() hijacking legacy
      * 38918a45... to com.google.android.gms project 745476177629):
      * 1. Registers every Cronet `BidirectionalStream$Builder` / `UrlRequest$Builder` with its
@@ -604,7 +599,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * Installs KazeXor's clean-room GMS Location Service Router (fixes #84):
+     * Installs KazeXor's GMS Location Service Router (fixes #84):
      * redirects `Context.bindService` calls so FusedLocationProvider binds to stock
      * `com.google.android.gms` whenever real Google Play Services is installed (avoiding
      * Android 14–17 BAL blocks on MicroG-RE's `AskPermissionActivity`), while transparently
@@ -731,7 +726,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * Clean-room structural Jetpack Compose Material 3 {@code ColorScheme} AMOLED hook (#85):
+     * structural Jetpack Compose Material 3 {@code ColorScheme} AMOLED hook (#85):
      * discovers Google Maps' Compose dark {@code ColorScheme} factory via its invariant Material 3
      * dark surface {@code const-wide} palette ({@code #ff131314}, {@code #ff1e1f20},
      * {@code #ff282a2c}, {@code #ff333537}, {@code #ff1b1b1b}), maps the exact surface parameter
@@ -881,7 +876,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * Clean-room structural Google Maps Geo/GM3 Compose color palette AMOLED hook (#85):
+     * structural Google Maps Geo/GM3 Compose color palette AMOLED hook (#85):
      * Maps' {@code GmmComposeView} Settings & sheets read dark surfaces ({@code #131314},
      * {@code #1e1f20}, {@code #282a2c}, {@code #333537}, {@code #1b1b1b}) from its internal
      * 90+-token GM3 Compose palette singletons (separate from {@code androidx.compose.material3.ColorScheme}).
@@ -1201,7 +1196,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * Clean-room structural Better Offline Maps region area-limit expansion (#85):
+     * structural Better Offline Maps region area-limit expansion (#85):
      * locates Maps' `OfflineMapsParameters` protobuf structurally via its invariant `<init>()`
      * constants (`117649L` km² max selectable offline area, `86400`, `2500`, `7200`, `12.0f`) —
      * zero hardcoded R8 names — and routes every `iget-wide` read of that `maxAreaKm2` field
@@ -1536,7 +1531,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * 100% clean-room, zero-R8-hardcoding Play Protect / GmsDeviceCompliance certification guard
+     * , zero-R8-hardcoding Play Protect / GmsDeviceCompliance certification guard
      * (fixes Issue #84 "This device isn't Play Protect certified" blocker on re-signed/Clone/MicroG-RE builds):
      * 1. Neutralizes Google's `GmsDeviceCompliance` status result class (structurally matched via
      *    `toString()` containing `"ENFORCE"`, `"DO_NOT_ENFORCE"`, `"NOT_SET"`, `"UNKNOWN"`): forces
@@ -2372,7 +2367,7 @@ internal object MapsPatchKernel {
             isMapsSubtypeOf(ref.definingClass, ownerClass)
 
     /**
-     * Installs clean-room LocationManager bridges (shared idempotently by Virtual GPS Shield
+     * Installs LocationManager bridges (shared idempotently by Virtual GPS Shield
      * and Hardware GPS-Only / Network Location Switcher): intercepts getLastKnownLocation,
      * requestLocationUpdates (4-arg & 5-arg Looper), removeUpdates, and isProviderEnabled.
      */
@@ -2424,7 +2419,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * Clean-room Android SDK TextToSpeech.speak(...) bridge (zero hardcoded obfuscation):
+     * Android SDK TextToSpeech.speak(...) bridge (zero hardcoded obfuscation):
      * routes live Google Maps navigation voice prompts through ElevenLabs AI Voice (with local MP3
      * cache) and applies BYD navigation voice volume scaling, delegating seamlessly to stock TTS
      * when offline or unconfigured.
@@ -2466,7 +2461,7 @@ internal object MapsPatchKernel {
     }
 
     /**
-     * Clean-room Android SDK TelephonyManager SIM/network country spoof bridge
+     * Android SDK TelephonyManager SIM/network country spoof bridge
      * (unlocks Timeline & Location History on region-restricted SIMs without root).
      */
     fun ensureMapsTelephonyRegionBridged(): Int {

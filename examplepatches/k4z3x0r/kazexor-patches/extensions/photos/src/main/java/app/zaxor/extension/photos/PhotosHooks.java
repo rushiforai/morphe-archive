@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosHooks.java
 // Java / Android API 26+ / Runtime-toggleable bytecode hook entrypoints & live telemetry counters for Photos X0R
@@ -887,7 +883,7 @@ public final class PhotosHooks {
         return PhotosTimelineFilter.rewriteTimelineSql(sql);
     }
 
-    // ---- Clean-Room Pixel Device Profile & Capability Matrix ----
+    // ---- Pixel Device Profile & Capability Matrix ----
 
     public static String resolveDeviceManufacturer(String original) {
         return PhotosDeviceProfileEngine.resolveBuildIdentity(PhotosDeviceProfileEngine.SLOT_MANUFACTURER, original);

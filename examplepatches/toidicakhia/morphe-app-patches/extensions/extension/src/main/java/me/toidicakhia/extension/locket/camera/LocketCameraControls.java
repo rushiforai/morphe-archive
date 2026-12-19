@@ -63,8 +63,7 @@ public final class LocketCameraControls {
     private static volatile boolean lambdaUiStateResolved;
     private static volatile Field uiStateVideoModeField;
     private static volatile boolean uiStateVideoModeResolved;
-    private static volatile Field uiStateFrontFacingField;
-    private static volatile boolean uiStateFrontFacingResolved;
+    private static volatile java.lang.reflect.Method cameraFrontFacingMethod;
     private static volatile Field uiStateZoomField;
     private static volatile boolean uiStateZoomResolved;
     private static volatile Field zoomMinField;
@@ -87,6 +86,34 @@ public final class LocketCameraControls {
 
     public static boolean isFrontFacing() {
         return frontFacing;
+    }
+
+    public static void setFrontFacing(boolean front) {
+        frontFacing = front;
+    }
+
+    public static void onCameraBound(Object camera) {
+        if (camera == null) {
+            return;
+        }
+        try {
+            java.lang.reflect.Method method = cameraFrontFacingMethod;
+            if (method == null) {
+                method = Class.forName("z22").getMethod("f");
+                method.setAccessible(true);
+                cameraFrontFacingMethod = method;
+            }
+            Object result = method.invoke(camera);
+            if (result instanceof Boolean) {
+                boolean front = (Boolean) result;
+                if (frontFacing != front) {
+                    frontFacing = front;
+                    LocketLogger.d(TAG, "Camera bound front=" + front);
+                }
+            }
+        } catch (Throwable error) {
+            LocketLogger.e(TAG, "Failed to read bound camera facing", error);
+        }
     }
 
     public static float zoomMinRatio() {
@@ -116,10 +143,6 @@ public final class LocketCameraControls {
                 Boolean mode = readVideoMode(lambda);
                 if (mode != null) {
                     videoMode = mode;
-                }
-                Boolean front = readFrontFacing(lambda);
-                if (front != null) {
-                    frontFacing = front;
                 }
                 readZoom(lambda);
             }
@@ -166,14 +189,6 @@ public final class LocketCameraControls {
         Field modeField = uiState != null ? uiStateVideoModeField(uiState.getClass()) : null;
         return modeField != null && modeField.getType() == boolean.class
                 ? modeField.getBoolean(uiState)
-                : null;
-    }
-
-    private static Boolean readFrontFacing(Object lambda) throws Exception {
-        Object uiState = captureUiState(lambda);
-        Field facingField = uiState != null ? uiStateFrontFacingField(uiState.getClass()) : null;
-        return facingField != null && facingField.getType() == boolean.class
-                ? facingField.getBoolean(uiState)
                 : null;
     }
 
@@ -244,14 +259,6 @@ public final class LocketCameraControls {
             uiStateVideoModeResolved = true;
         }
         return uiStateVideoModeField;
-    }
-
-    private static Field uiStateFrontFacingField(Class<?> cls) {
-        if (!uiStateFrontFacingResolved) {
-            uiStateFrontFacingField = findField(cls, "E");
-            uiStateFrontFacingResolved = true;
-        }
-        return uiStateFrontFacingField;
     }
 
     private static Field uiStateZoomField(Class<?> cls) {

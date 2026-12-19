@@ -1,13 +1,10 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/SysAdminDoc/HushMessenger, https://github.com/SysAdminDoc/HushFacebook, https://github.com/andrewliang25/morphe-patches (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerSignature.java
-// Java / Android API 26+ / Clean-Room KazeXor re-signed certificate identity & family link fallback bridge
+// Java / Android API 26+ / KazeXor re-signed certificate identity & family link fallback bridge
 
 package app.zaxor.extension.messenger;
 
@@ -34,7 +31,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Clean-room KazeXor runtime bridge supplying the public stock Meta APK signing certificate
+ * KazeXor runtime bridge supplying the public stock Meta APK signing certificate
  * to Messenger's internal self-verification and push-service checks on re-signed builds,
  * plus safe standard-Intent fallback when family-app verification blocks cross-app links.
  */

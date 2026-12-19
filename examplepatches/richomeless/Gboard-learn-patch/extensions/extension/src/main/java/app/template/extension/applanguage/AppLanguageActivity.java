@@ -7,8 +7,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.Editable;
@@ -97,9 +95,10 @@ public class AppLanguageActivity extends Activity {
         loadOptions();
 
         LinearLayout root = ui.root("App keyboard language");
+        LinearLayout header = ui.listHeader();
 
-        root.addView(ui.hint("Pick the keyboard language Gboard switches to in each app. "
-                + "\"Default\" leaves the keyboard as it is."), ui.wrapParams(0, 0));
+        header.addView(ui.hint("Pick the keyboard language Gboard switches to in each app. "
+                + "\"Default\" leaves the keyboard as it is."));
 
         EditText search = ui.searchField("Search apps");
         search.addTextChangedListener(new TextWatcher() {
@@ -117,29 +116,24 @@ public class AppLanguageActivity extends Activity {
             public void afterTextChanged(Editable s) {
             }
         });
-        root.addView(search, ui.wrapParams(0, 12));
+        header.addView(search, ui.headerParams(0, 16));
 
         status = ui.hint("Loading apps...");
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, ui.dp(24), 0, ui.dp(24));
-        root.addView(status, ui.wrapParams(0, 0));
+        header.addView(status);
 
         ListView list = new ListView(this);
         listView = list;
+        ui.attachList(root, list, header);
         adapter = new AppAdapter();
         list.setAdapter(adapter);
-        list.setDivider(new ColorDrawable(Color.TRANSPARENT));
-        list.setDividerHeight(ui.dp(2));
-        list.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        list.setVerticalScrollBarEnabled(false);
-        list.setClipToPadding(false);
-        list.setPadding(0, 0, 0, ui.dp(24));
         list.setOnItemClickListener((parent, view, position, id) -> {
-            if (position >= 0 && position < shown.size()) {
-                chooseLanguage(shown.get(position));
+            int index = position - list.getHeaderViewsCount();
+            if (index >= 0 && index < shown.size()) {
+                chooseLanguage(shown.get(index));
             }
         });
-        root.addView(list, ui.fillParams());
 
         setContentView(root);
         loadApps();
@@ -341,8 +335,8 @@ public class AppLanguageActivity extends Activity {
             LinearLayout row = new LinearLayout(AppLanguageActivity.this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(ui.dp(72));
-            row.setPaddingRelative(ui.dp(16), ui.dp(10), ui.dp(20), ui.dp(10));
+            row.setMinimumHeight(ui.dp(64));
+            row.setPaddingRelative(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
 
             holder.icon = new ImageView(AppLanguageActivity.this);
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(

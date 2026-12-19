@@ -1,3 +1,17 @@
+## [1.15.5](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.4...v1.15.5) (2026-12-19)
+
+### ✨ New Features
+
+* **claude:** support 1.261216.19 ([#155](https://github.com/toidicakhia/morphe-app-patches/issues/155)) ([dc43194](https://github.com/toidicakhia/morphe-app-patches/commit/dc43194b3c71b7ca511dfa7c0c1df4f2e76fe278))
+* **gnav:** add G Navigation 2.9 (2148) compatibility target ([#153](https://github.com/toidicakhia/morphe-app-patches/issues/153)) ([ead8aea](https://github.com/toidicakhia/morphe-app-patches/commit/ead8aea3168ce8b3bc0eecabbec9cb14e599feb8))
+* **universalcopy:** support 8.0.1 (115) ([#162](https://github.com/toidicakhia/morphe-app-patches/issues/162)) ([445f806](https://github.com/toidicakhia/morphe-app-patches/commit/445f806253dcc9f0595e5a634ba6464f9eb47cab))
+
+### 🚀 Updated App Support
+
+* **proxyman:** support Proxyman 1.34.0 ([#167](https://github.com/toidicakhia/morphe-app-patches/issues/167)) ([ee8a22d](https://github.com/toidicakhia/morphe-app-patches/commit/ee8a22dd20aa48044bc7baaf22544aa08d93363b))
+* **terabox:** update patches for TeraBox 4.31.0 ([#165](https://github.com/toidicakhia/morphe-app-patches/issues/165)) ([d7bef8e](https://github.com/toidicakhia/morphe-app-patches/commit/d7bef8e20202db7e930a3a9f2de481f7b140a549))
+* **vtvgo:** support VTVGo 12.12.18 (260950) ([#164](https://github.com/toidicakhia/morphe-app-patches/issues/164)) ([bc87364](https://github.com/toidicakhia/morphe-app-patches/commit/bc87364aec76b65baea93e363204bdc0d3c7dceb))
+
 ## [1.15.4](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.3...v1.15.4) (2026-12-18)
 
 ### 🐛 Bug Fixes

@@ -46,14 +46,24 @@ public final class SpotifySupport {
     }
 
     /**
+     * The app on Spotify's list that a patched Maps connects as: Google Maps, or Waze for Spotify 9.2, whose list has
+     * no Google Maps (the patch replaces this method's body then).
+     */
+    public static String connectAs() {
+        return MAPS;
+    }
+
+    /**
      * Injection point: the start of Spotify's onGetRoot (the package asking to connect, and its user id). A patched
-     * Maps is answered as Google Maps; every other app keeps its own name.
+     * Maps is answered as an app on Spotify's list ({@link #connectAs()}); every other app keeps its own name.
      */
     public static String callerName(String name, int uid) {
         if (!isPatchedMaps(name)) return name;
         if (uidIsMaps(uid)) {
-            Log.i(TAG, "Spotify: " + name + " connects as Google Maps");
-            return MAPS;
+            SpotifyLyrics.start();
+            String as = connectAs();
+            Log.i(TAG, "Spotify: " + name + " connects as " + as);
+            return as;
         }
         Log.w(TAG, "Spotify: " + name + " asked to connect, but user id " + uid + " isn't Maps (or Spotify can't see it)");
         return name;
@@ -61,11 +71,11 @@ public final class SpotifySupport {
 
     /**
      * Injection point: the start of Spotify's caller check (user id, package). True for a patched Maps asking as
-     * Google Maps (see {@link #callerName}), renamed or not, which can't pass Google's certificate check; Spotify
+     * Google Maps or {@link #connectAs()} (see {@link #callerName}), renamed or not, which can't pass Google's certificate check; Spotify
      * checks the rest.
      */
     public static boolean trusted(int uid, String name) {
-        return (MAPS.equals(name) || isPatchedMaps(name)) && uidIsMaps(uid);
+        return (MAPS.equals(name) || connectAs().equals(name) || isPatchedMaps(name)) && uidIsMaps(uid);
     }
 
     private static Context context() {

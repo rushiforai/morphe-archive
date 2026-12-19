@@ -37,7 +37,7 @@ function Invoke-Report([string]$InitScript) {
                 $code = $LASTEXITCODE
             } else {
                 # Names the queue's own functions don't use (see Invoke-InHushTelegramQueue).
-                $gradlew = Join-Path $Root 'gradlew.bat'
+                $gradlew = Get-GradleWrapperPath -Root $Root
                 $gradleRoot = $Root
                 $gradleTasks = $tasks
                 $code = Invoke-InHushTelegramQueue -Job 'host advisory alignment' -ScriptBlock { & $gradlew -p $gradleRoot @gradleTasks }

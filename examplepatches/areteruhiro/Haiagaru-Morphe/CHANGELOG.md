@@ -1,3 +1,104 @@
+# Haiagaru v1.78.0 (2026-12-18)
+
+### 修正
+
+おすすめ・広告削除プリセットの別保存先も説明どおりに切り替え、画像取得と動画サムネイルの注意点を明記。
+
+設定変更の * 表示を両UIの通信量・一覧画像・関連スレ・レスメニュー・ﾜｯﾁｮｲ長押し項目に対応させ、各項目の実際の初期値に合わせる。
+
+GitHubのRelease名と更新履歴の見出しを「v1.x.x」形式にしました。Morpheの自動更新が参照するタグと配布JSONのバージョン表記は従来形式を維持し、既存の更新検出との互換性を保ちます。
+
+謝辞一覧はREADMEに集約し、リリースノートの共通欄は寄付案内だけにしました。
+
+
+### 追加機能
+
+標準ChMate設定の変更マークを191/226で修正し、ビューア選択後は現在のエッヂ過去ログ画面にも反映します。
+
+全板検索からスレを開いている間のHOME再描画を抑え、タブレットのスレ切替時に重複する再読み込みを防ぎます。242レスメニューの空タイトル項目を除外します。
+
+設定画面のカテゴリ・数値設定・検索、エッヂ認証、サポート案内を改善し、作業監査と回帰確認資料を追加します。
+
+191／226の標準設定画面に、標準値から変更された設定を示す「*」表示を追加しました。Haiagaru UIとChMate UIの両方で、初期値・おすすめプリセット・広告削除プリセットの基準を分けて個別設定を判定します。数値設定は項目行から値を編集できるダイアログを開きます。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.78.0-dev.3 (2026-12-18)
+
+### 追加機能
+
+標準ChMate設定の変更マークを191/226で修正し、ビューア選択後は現在のエッヂ過去ログ画面にも反映します。
+
+全板検索からスレを開いている間のHOME再描画を抑え、タブレットのスレ切替時に重複する再読み込みを防ぎます。242レスメニューの空タイトル項目を除外します。
+
+設定画面のカテゴリ・数値設定・検索、エッヂ認証、サポート案内を改善し、作業監査と回帰確認資料を追加します。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru v1.78.0-dev.2 (2026-12-18)
+
+### 修正
+
+GitHubのRelease名と更新履歴の見出しを「v1.x.x」形式にしました。Morpheの自動更新が参照するタグと配布JSONのバージョン表記は従来形式を維持し、既存の更新検出との互換性を保ちます。
+
+謝辞一覧はREADMEに集約し、リリースノートの共通欄は寄付案内だけにしました。
+
+## 寄付による開発支援
+
+開発の継続を支援していただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+# Haiagaru 1.78.0-dev.1 (2026-12-18)
+
+### 追加機能
+
+191／226の標準設定画面に、標準値から変更された設定を示す「*」表示を追加しました。Haiagaru UIとChMate UIの両方で、初期値・おすすめプリセット・広告削除プリセットの基準を分けて個別設定を判定します。数値設定は項目行から値を編集できるダイアログを開きます。
+
+## 謝辞
+
+ご支援いただいている皆様、ありがとうございます。README掲載の支援者の皆様へ感謝申し上げます。
+
+- Kitadai 様
+- フォルダブル野郎 様
+- ポジ 様
+- yujirox 様
+- ﾜｯﾁｮｲ 8f01-uDul 様
+- toya0717 様
+- MUMEI 様
+- タケヨシキ 様
+- 無名 様
+- ｵｲｺﾗﾐﾈｵ 様
+- Red Frame X 様
+- ﾜｯﾁｮｲ 3f3c-gNc7 様
+- chikuwadon 様（外部チェッカーとの連携をご快諾いただき、ありがとうございます）
+- rikunode 様（226／242のDroid＋ツールバー対応）
+- tesu tesu（ﾜｯﾁｮｲ 12fb-0bb6 ID:.0MKHNvk00）様（エッヂのNG判定高速化の調査・情報提供）
+
+## 開発継続へのご支援のお願い
+
+開発の継続を応援していただける場合は、よろしければ[GitHubのStar](https://github.com/areteruhiro/Haiagaru-Morphe)だけでもお願いします。励みになります。さらにご支援いただける場合は、以下から寄付を受け付けています。
+
+- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
+- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+
+皆様からのご報告・検証・ご支援が開発の励みになっています。
+
+[Siki PC版との同期プラグイン](https://github.com/areteruhiro/siki-haiagaru-sync)
+
+## 更新内容
+
 # Haiagaru 1.77.2 (2026-12-17)
 
 ### 修正

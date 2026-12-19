@@ -1,9 +1,25 @@
 package app.morphe.patches.youtube.layout.fullscreen
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val PLAYER_ASPECT_RATIO_SCREEN_KEY = "morphe_yt_aspect_ratio_screen"
+private const val ASPECT_RATIO_PLAYER_TYPE_CLASS =
+    "Lapp/morphe/extension/youtube/shared/PlayerType;"
+
+private object YtAspectRatioPlayerTypeSetCurrentFingerprint : Fingerprint(
+    definingClass = ASPECT_RATIO_PLAYER_TYPE_CLASS,
+    name = "setCurrent",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf(ASPECT_RATIO_PLAYER_TYPE_CLASS)
+)
 
 @Suppress("unused")
 val portraitPlayerAspectRatioPatch = patch(
@@ -96,6 +112,35 @@ val portraitPlayerAspectRatioPatch = patch(
 
     finalize {
         hookYouTubePreferenceFragmentIfNeeded()
+
+        // Optional native hook on Morphe's PlayerType.setCurrent(PlayerType) so we track exact
+        // inline watch vs fullscreen vs miniplayer state immediately.
+        YtAspectRatioPlayerTypeSetCurrentFingerprint.clearMatch()
+        runCatching { YtAspectRatioPlayerTypeSetCurrentFingerprint.matchOrNull() }
+            .getOrNull()
+            ?.method
+            ?.apply {
+                val impl = implementation ?: return@apply
+                val alreadyHooked = impl.instructions.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+                    ref != null
+                        && ref.definingClass == PLAYER_ASPECT_RATIO_EXTENSION_CLASS
+                        && ref.name == "onPlayerTypeChanged"
+                }
+                if (alreadyHooked) {
+                    return@apply
+                }
+                val instrs = impl.instructions.toList()
+                for (i in instrs.indices.reversed()) {
+                    if (instrs[i].opcode == Opcode.RETURN_VOID) {
+                        addInstruction(
+                            i,
+                            "invoke-static/range { p0 .. p0 }, " +
+                                "$PLAYER_ASPECT_RATIO_EXTENSION_CLASS->onPlayerTypeChanged(Ljava/lang/Object;)V"
+                        )
+                    }
+                }
+            }
 
         YtFullscreenMainActivityOnCreateFingerprint.let {
             it.clearMatch()

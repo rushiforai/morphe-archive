@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosMediaConverterEngine.java
-// Java / Android API 26+ / Clean-room HEIC/AVIF/WEBP->JPEG Converter & Lossless Hardware MediaExtractor/MediaMuxer Video Trimmer
+// Java / Android API 26+ / HEIC/AVIF/WEBP->JPEG Converter & Lossless Hardware MediaExtractor/MediaMuxer Video Trimmer
 
 package app.zaxor.extension.photos;
 

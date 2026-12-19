@@ -13,6 +13,7 @@ import app.template.patches.sofascore.controls.sofascoreControls
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.BuilderSwitchPayload
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -69,6 +70,12 @@ private fun BytecodePatchContext.enumWith(anchor: String, names: Collection<Stri
     }
     return found.singleOrNull() ?: throw PatchException("Expected one $what enum, found ${found.map { it.type }}")
 }
+
+/** The constant names of the Details module enum (its <clinit> strings), for features that drop modules by name. */
+internal fun BytecodePatchContext.detailModuleNames(): Set<String> =
+    enumWith("TV_CHANNELS", DETAIL_MODULE_HIDDEN_NAMES + DETAIL_MODULE_SPOILER_NAMES, "Details module")
+        .methods.single { it.name == "<clinit>" }.implementation!!.instructions
+        .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
 
 // EventDetailsFragment's module adder (26.11.16: p0(List, Z)V, called once by onViewCreated): the one
 // (List, Z)V method of the kept fragment class. It walks the module list and adds each module's view
@@ -142,7 +149,10 @@ private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference
 private fun Instruction.written(): Int? =
     if (opcode.setsRegister() && opcode != Opcode.CHECK_CAST) (this as? OneRegisterInstruction)?.registerA else null
 
-/** The registers an instruction reads (every register but the one it writes; none for unknown formats). */
+/**
+ * The registers an instruction reads (every register but the one it writes, except the *_2ADDR
+ * forms, which also read their A register; none for unknown formats).
+ */
 private fun Instruction.read(): List<Int> {
     val all = when (this) {
         is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
@@ -152,7 +162,53 @@ private fun Instruction.read(): List<Int> {
         is OneRegisterInstruction -> listOf(registerA)
         else -> emptyList()
     }
-    return if (written() != null) all.drop(1) else all
+    return if (written() != null && !opcode.name.endsWith("_2ADDR")) all.drop(1) else all
+}
+
+/**
+ * Whether [register] is dead at instruction [start]: on every path from there (fall-through, branch
+ * and switch targets, and the exception handlers covering each instruction that can throw) it is
+ * written before it is read. A wide read of the register below also counts as a read.
+ */
+private fun MutableMethod.registerDeadAt(register: Int, start: Int): Boolean {
+    val impl = implementation!!
+    val insns = impl.instructions.toList()
+    val addresses = IntArray(insns.size)
+    var address = 0
+    insns.forEachIndexed { i, insn -> addresses[i] = address; address += insn.codeUnits }
+    val indexAt = addresses.withIndex().associate { (i, a) -> a to i }
+    val handlers = impl.tryBlocks.map { block ->
+        Triple(block.startCodeAddress, block.startCodeAddress + block.codeUnitCount, block.exceptionHandlers.map { it.handlerCodeAddress })
+    }
+    val seen = HashSet<Int>()
+    val work = ArrayDeque(listOf(start))
+    while (work.isNotEmpty()) {
+        val i = work.removeLast()
+        if (i !in insns.indices || !seen.add(i)) continue
+        val insn = insns[i]
+        val wide = insn.opcode.name.let { "WIDE" in it || "LONG" in it || "DOUBLE" in it }
+        val reads = insn.read().let { r -> if (wide) r + r.map { it + 1 } else r }
+        if (register in reads) return false
+        if (insn.opcode.canThrow()) {
+            handlers.filter { (from, to, _) -> addresses[i] in from until to }
+                .forEach { (_, _, targets) -> targets.forEach { indexAt[it]?.let(work::add) } }
+        }
+        if (insn.written() == register) continue
+        when {
+            insn.opcode == Opcode.PACKED_SWITCH || insn.opcode == Opcode.SPARSE_SWITCH -> {
+                val payload = (insn as BuilderOffsetInstruction).target.location.instruction as BuilderSwitchPayload
+                payload.switchElements.forEach { work.add(it.target.location.index) }
+                work.add(i + 1)
+            }
+            insn.opcode == Opcode.FILL_ARRAY_DATA -> work.add(i + 1)
+            insn is BuilderOffsetInstruction -> {
+                work.add(insn.target.location.index)
+                if (insn.opcode.canContinue()) work.add(i + 1)
+            }
+            insn.opcode.canContinue() -> work.add(i + 1)
+        }
+    }
+    return true
 }
 
 internal fun BytecodePatchContext.mediaBannerSite(): MediaBannerSite {
@@ -179,14 +235,10 @@ internal fun BytecodePatchContext.mediaBannerSite(): MediaBannerSite {
     if (moved.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$label: requireContext() is not followed by move-result-object")
     val scratch = (moved as OneRegisterInstruction).registerA
     if (scratch == fragment || scratch > 255) throw PatchException("$label: no usable scratch register at the banner (v$scratch)")
-    // The scratch register must be dead at the skip target: written before any read, in straight-line code.
-    for (i in skip until insns.size) {
-        val insn = insns[i]
-        if (scratch in insn.read()) throw PatchException("$label: v$scratch is read at $i after the banner, before it is written")
-        if (insn.written() == scratch) break
-        if (!insn.opcode.canContinue() || insn is BuilderOffsetInstruction) {
-            throw PatchException("$label: v$scratch is not written before a branch after the banner (at $i)")
-        }
+    // The scratch register must be dead at the skip target: written before any read on every path
+    // (26.11.30: straight after it; 26.12.07: the next module's null check branches first).
+    if (!observer.registerDeadAt(scratch, skip)) {
+        throw PatchException("$label: v$scratch may be read after the banner (from $skip) before it is written")
     }
     val adds = (at until skip).filter { i ->
         insns[i].opcode == Opcode.INVOKE_STATIC && insns[i].methodRef()?.let {

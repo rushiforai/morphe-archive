@@ -1,0 +1,12 @@
+[versions]
+morphe-patcher = "2.9.0"
+smali = "d92701d947"
+antlr-runtime = "3.5.2"
+gson = "2.11.0"
+
+[libraries]
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
+smali-assembler = { module = "com.github.MorpheApp.smali:smali", version.ref = "smali" }
+smali-dexlib2 = { module = "com.github.MorpheApp.smali:smali-dexlib2", version.ref = "smali" }
+antlr-runtime = { module = "org.antlr:antlr-runtime", version.ref = "antlr-runtime" }

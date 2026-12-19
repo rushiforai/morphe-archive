@@ -17,6 +17,11 @@ extension's own scenarios (`tests/BaconReader.VsCodeExtension.E2E`) play here: `
 - **Node 22** (the dev container's `node` feature): the extension's unit tests,
   `node --test tools/vscode-extension/test/*.test.js`.
 - **ffmpeg** and **Playwright's Chromium**: `tools/e2e/record.sh` records the extension's scenarios.
+- **The GitHub CLI**, `gh` (the dev container's `github-cli` feature): `tools/e2e/fork-pr.sh` takes the owner's commits
+  and recordings to a pull request from a fork ([CONTRIBUTING.md](../CONTRIBUTING.md), "A pull request from a fork"). It
+  needs `gh` signed in as you, not with the Codespace's own `GITHUB_TOKEN`: until it is, each new terminal says so, with
+  the command to run once, `env -u GITHUB_TOKEN gh auth login -h github.com -p https -w` (answer "Set up gh as your Git
+  credential helper").
 - **Zsh**, as in [my-claude-code-setup](https://github.com/JoanComasFdz/my-claude-code-setup/tree/main/.devcontainer):
   Oh My Zsh + the Spaceship prompt, with `git`, `zsh-autosuggestions`, `zsh-syntax-highlighting`, `sudo`, `zoxide` (`z`
   to jump around), `extract`, `history`, `docker` and `npm`; `eza` (the `l` alias). It is the terminal's shell.
@@ -38,8 +43,8 @@ Without one, the prompt still works, with boxes in place of its icons. A phone's
 
 ## Files
 
-- `devcontainer.json`: the image (`mcr.microsoft.com/devcontainers/base:noble`), Node, the machine size, the VS Code
-  extensions and settings, and the two commands below.
+- `devcontainer.json`: the image (`mcr.microsoft.com/devcontainers/base:noble`), Node, the GitHub CLI, the machine
+  size, the VS Code extensions and settings, and the two commands below.
 - `postCreateCommand.sh`: runs once, when the container is created; runs each feature's script, in order, and stops at
   the first that fails.
 - `1-install-dotnet.sh`: `dotnet-sdk-10.0` from Ubuntu's archive, then `dotnet restore`.
@@ -48,6 +53,7 @@ Without one, the prompt still works, with boxes in place of its icons. A phone's
   system libraries.
 - `4-install-zsh-config.sh`: zsh, Oh My Zsh, Spaceship, the plugins, zoxide, eza and `~/.zshrc`.
 - `5-install-tmux.sh`: tmux, `~/.tmux.conf` and the aliases in `~/.zshrc` (after step 4, which writes it).
+- `7-install-gh-login-check.sh`: the check in `~/.zshrc` that says how to sign `gh` in until it is (after step 4).
 - `6-install-e2e-recordings-extension.sh`: runs each time VS Code attaches (`postAttachCommand`): packs the extension's
   `.vsix` (the e2e tool's `pack-vsix`: [tools/e2e/README.md](../tools/e2e/README.md); the first attach builds the tool)
   and installs it in the VS Code attached.

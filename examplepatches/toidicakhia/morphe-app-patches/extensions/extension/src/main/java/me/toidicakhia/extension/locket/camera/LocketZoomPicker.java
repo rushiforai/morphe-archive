@@ -38,6 +38,7 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
@@ -77,7 +78,7 @@ public final class LocketZoomPicker {
     private static boolean callbacksRegistered;
     private static WeakReference<Activity> trackedActivityRef = new WeakReference<>(null);
     private static WeakReference<ViewGroup> trackedDecorRef = new WeakReference<>(null);
-    private static WeakReference<PickerViews> trackedViewsRef = new WeakReference<>(null);
+    private static final AtomicReference<PickerViews> trackedViewsRef = new AtomicReference<>();
     private static volatile boolean pollerPaused;
     private static final Runnable POLL_RUNNABLE = LocketZoomPicker::pollEmbed;
 
@@ -103,9 +104,12 @@ public final class LocketZoomPicker {
             if (previousDecor != null) {
                 previousDecor.removeCallbacks(POLL_RUNNABLE);
             }
+            PickerViews previousViews = trackedViewsRef.getAndSet(null);
+            if (previousViews != null) {
+                detach(previousViews.container);
+            }
             trackedActivityRef = new WeakReference<>(activity);
             trackedDecorRef = new WeakReference<>(decor);
-            trackedViewsRef = new WeakReference<>(null);
             pollerPaused = false;
         }
         decor.post(() -> {
@@ -119,7 +123,7 @@ public final class LocketZoomPicker {
                 return;
             }
             PickerViews views = new PickerViews(activity);
-            trackedViewsRef = new WeakReference<>(views);
+            trackedViewsRef.set(views);
             embedInPreview(activity, decor, views);
         });
     }
@@ -171,9 +175,12 @@ public final class LocketZoomPicker {
                 if (decor != null) {
                     decor.removeCallbacks(POLL_RUNNABLE);
                 }
+                PickerViews views = trackedViewsRef.getAndSet(null);
+                if (views != null) {
+                    detach(views.container);
+                }
                 trackedActivityRef.clear();
                 trackedDecorRef.clear();
-                trackedViewsRef.clear();
             }
 
             @Override
@@ -375,21 +382,18 @@ public final class LocketZoomPicker {
         if (activity.isFinishing() || activity.isDestroyed()) {
             decor.removeCallbacks(POLL_RUNNABLE);
             if (trackedActivityRef.get() == activity) {
+                detach(views.container);
+                trackedViewsRef.set(null);
                 trackedActivityRef.clear();
                 trackedDecorRef.clear();
-                trackedViewsRef.clear();
             }
             return;
         }
 
-        View parent = views.container.getParent() instanceof View
-                ? (View) views.container.getParent() : null;
-        View host = parent != null && parent.isAttachedToWindow()
-                && parent.getWidth() > 0 && parent.getHeight() > 0
-                ? parent
-                : LocketCameraControls.findPreviewHost(decor);
+        View host = LocketCameraControls.findPreviewHost(decor);
         if (!(host instanceof FrameLayout)) {
             detach(views.container);
+            views.container.setVisibility(View.GONE);
         } else {
             if (views.container.getParent() != host) {
                 detach(views.container);

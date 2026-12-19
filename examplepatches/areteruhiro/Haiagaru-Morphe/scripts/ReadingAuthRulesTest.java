@@ -14,7 +14,7 @@ public final class ReadingAuthRulesTest {
             check(ReadingAuthRules.page(url).equals("https://bbs.eddibb.cc/liveedge/"));
         }
         for(String url:new String[]{"https://other.invalid/liveedge/subject.txt","https://bbs.eddibb.cc.other.invalid/liveedge/subject.txt",
-                "https://user@bbs.eddibb.cc/liveedge/subject.txt","http://bbs.eddibb.cc/liveedge/subject.txt",
+                "https://user@bbs.eddibb.cc/liveedge/subject.txt",
                 "https://bbs.eddibb.cc:8443/liveedge/subject.txt","https://bbs.eddibb.cc/test/bbs.cgi","bad url"}){
             check(ReadingAuthRules.page(url).equals(url));check(!ReadingAuthRules.isPage(url));
         }
@@ -24,6 +24,10 @@ public final class ReadingAuthRulesTest {
         check(!ReadingAuthRules.isReadingRequest(ReadingAuthRules.BOARD_PAGE,"GET"));
         check(ReadingAuthRules.isPage("https://bbs.eddibb.cc/liveedge/?test=1"));
         check(!ReadingAuthRules.isPage("https://bbs.eddibb.cc/liveedge/subject.txt"));
+        String oldNativeRequest="http://bbs.eddibb.cc/liveedge/subject.txt";
+        check(ReadingAuthRules.isReadingRequest(oldNativeRequest,"GET"));
+        check(ReadingAuthRules.page(oldNativeRequest).equals(ReadingAuthRules.BOARD_PAGE));
+        check(!ReadingAuthRules.isPage("http://bbs.eddibb.cc/liveedge/subject.txt"));
         check(ReadingAuthRules.page(null)==null);check(!ReadingAuthRules.isPage(null));
         for(String title:new String[]{"Just a moment...","Attention Required! | Cloudflare","確認が必要です","しばらくお待ちください","Access denied"})check(ReadingAuthRules.challengeTitle(title));
         check(!ReadingAuthRules.challengeTitle("エッヂ掲示板"));

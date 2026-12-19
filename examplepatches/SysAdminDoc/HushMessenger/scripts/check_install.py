@@ -383,23 +383,54 @@ def native_extraction(output: str) -> bool:
     return values[0] if values else True
 
 
+# Each ABI Messenger ships builds for: its ELF class byte, machine (EM_AARCH64, EM_ARM), header size, where the
+# program-header offset and the entry size and count sit, the entry size, and an entry's layout up to p_align.
+ELF_ABIS = {
+    "arm64-v8a": (2, 183, 64, ("<Q", 32), 54, 56, "<IIQQQQQQ"),
+    "armeabi-v7a": (1, 40, 52, ("<I", 28), 42, 32, "<IIIIIIII"),
+}
+
+
+def _load_segments(abi: str, table: bytes, size: int, count: int):
+    """(offset, address, file size, memory size, alignment) of each PT_LOAD entry, in either ELF class."""
+    layout = ELF_ABIS[abi][6]
+    for number in range(count):
+        fields = struct.unpack_from(layout, table, number * size)
+        if fields[0] != 1:
+            continue
+        if abi == "arm64-v8a":
+            _, _, file_offset, address, _, file_size, memory_size, alignment = fields
+        else:
+            _, file_offset, address, _, file_size, memory_size, _, alignment = fields
+        yield file_offset, address, file_size, memory_size, alignment
+
+
 def native_libraries(
     path: Path, page_size: int, extract: bool
-) -> tuple[dict[str, str], int, int]:
-    """Validate packaged arm64 ELF segments and hash decompressed library bytes."""
+) -> tuple[dict[str, str], int, int, str]:
+    """Validate packaged ELF segments for the APK's one ABI and hash decompressed library bytes."""
     libraries = {}
     alignments = []
     compressed = 0
+    abis = set()
     with ZipFile(path) as archive, path.open("rb") as raw:
         for entry in archive.infolist():
             if not entry.filename.startswith("lib/") or not entry.filename.endswith(
                 ".so"
             ):
                 continue
-            if not re.fullmatch(r"lib/arm64-v8a/[^/]+\.so", entry.filename):
+            folder = re.fullmatch(r"lib/([^/]+)/[^/]+\.so", entry.filename)
+            if not folder or folder[1] not in ELF_ABIS:
                 raise ValueError(
-                    "The APK must contain only the supported arm64-v8a libraries"
+                    "The APK must contain only arm64-v8a or armeabi-v7a libraries"
                 )
+            abis.add(folder[1])
+            if len(abis) > 1:
+                raise ValueError(
+                    "The APK must contain libraries for one ABI, arm64-v8a or armeabi-v7a"
+                )
+            abi = folder[1]
+            elf_class, machine, header_size, (offset_format, offset_at), entry_at, entry_size, _ = ELF_ABIS[abi]
             if entry.filename in libraries or entry.flag_bits & 1:
                 raise ValueError("Duplicate or encrypted native library entry")
             if entry.compress_type not in {ZIP_STORED, ZIP_DEFLATED}:
@@ -420,21 +451,21 @@ def native_libraries(
                     )
             compressed += entry.compress_type != ZIP_STORED
             with archive.open(entry) as source:
-                header = source.read(64)
+                header = source.read(header_size)
                 if (
-                    len(header) != 64
-                    or header[:7] != b"\x7fELF\x02\x01\x01"
-                    or struct.unpack_from("<HH", header, 16) != (3, 183)
+                    len(header) != header_size
+                    or header[:7] != b"\x7fELF" + bytes([elf_class, 1, 1])
+                    or struct.unpack_from("<HH", header, 16) != (3, machine)
                 ):
                     raise ValueError(
-                        "A packaged library is not a valid arm64 ELF shared object"
+                        f"A packaged library is not a valid {abi} ELF shared object"
                     )
-                offset = struct.unpack_from("<Q", header, 32)[0]
-                size, count = struct.unpack_from("<HH", header, 54)
+                offset = struct.unpack_from(offset_format, header, offset_at)[0]
+                size, count = struct.unpack_from("<HH", header, entry_at)
                 if (
-                    size != 56
+                    size != entry_size
                     or not count
-                    or offset < 64
+                    or offset < header_size
                     or offset + size * count > entry.file_size
                 ):
                     raise ValueError("Invalid ELF program-header table")
@@ -443,19 +474,9 @@ def native_libraries(
                 if len(table) != size * count:
                     raise ValueError("Truncated ELF program-header table")
                 loads = 0
-                for number in range(count):
-                    (
-                        kind,
-                        _,
-                        file_offset,
-                        address,
-                        _,
-                        file_size,
-                        memory_size,
-                        alignment,
-                    ) = struct.unpack_from("<IIQQQQQQ", table, number * size)
-                    if kind != 1:
-                        continue
+                for file_offset, address, file_size, memory_size, alignment in _load_segments(
+                    abi, table, size, count
+                ):
                     loads += 1
                     if (
                         file_offset + file_size > entry.file_size
@@ -480,8 +501,8 @@ def native_libraries(
                 if source.tell() != entry.file_size:
                     raise ValueError("Truncated native-library ZIP data")
     if not libraries:
-        raise ValueError("The APK has no packaged arm64-v8a native libraries")
-    return libraries, min(alignments), compressed
+        raise ValueError("The APK has no packaged arm64-v8a or armeabi-v7a native libraries")
+    return libraries, min(alignments), compressed, abis.pop()
 
 
 def check_native(
@@ -490,8 +511,6 @@ def check_native(
     abis = run(adb + ["shell", "getprop", "ro.product.cpu.abilist"]).strip().split(",")
     if not abis or any(not re.fullmatch(r"[A-Za-z0-9_-]+", abi) for abi in abis):
         raise ValueError("Cannot read the device ABI list")
-    if "arm64-v8a" not in abis:
-        raise ValueError("The selected Android device cannot run this arm64-v8a APK")
     page_size = int(run(adb + ["shell", "getconf", "PAGE_SIZE"]).strip())
     if page_size < 4096 or page_size > 65536 or page_size & (page_size - 1):
         raise ValueError("Cannot establish the device memory page size")
@@ -499,9 +518,11 @@ def check_native(
     extract = native_extraction(
         run([aapt, "dump", "xmltree", str(args.apk), "--file", "AndroidManifest.xml"])
     )
-    libraries, alignment, compressed = native_libraries(args.apk, page_size, extract)
+    libraries, alignment, compressed, apk_abi = native_libraries(args.apk, page_size, extract)
+    if apk_abi not in abis:
+        raise ValueError(f"The selected Android device cannot run this {apk_abi} APK")
     print(
-        f"Native APK ABI: arm64-v8a; device ABIs: {', '.join(abis)}; page size: {page_size} bytes"
+        f"Native APK ABI: {apk_abi}; device ABIs: {', '.join(abis)}; page size: {page_size} bytes"
     )
     print(
         f"Native libraries: {len(libraries)} ({compressed} compressed); minimum ELF alignment: {alignment} bytes"
@@ -518,7 +539,7 @@ def check_native(
         raise ValueError(
             "Stock baseline SHA-256 does not match the tested original for this build"
         )
-    stock, _, _ = native_libraries(baseline, page_size, True)
+    stock, _, _, _ = native_libraries(baseline, page_size, True)
     if libraries != stock:
         raise ValueError(
             "Native library names or decompressed bytes differ from the stock baseline"

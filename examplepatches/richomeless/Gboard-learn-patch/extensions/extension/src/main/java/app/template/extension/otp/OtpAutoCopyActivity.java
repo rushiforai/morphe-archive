@@ -8,8 +8,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -40,11 +38,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Gboard settings screen "OTP auto copy": every app with a launcher icon and an On / Off next to
- * it. Gboard copies the verification code from the notifications of the apps that are On.
- * The top row shows whether Gboard has notification access and opens the system screen for it.
+ * Gboard settings screen "OTP auto copy": every app with a launcher icon and a switch. Gboard
+ * copies the verification code from the notifications of the apps that are switched on.
+ * The first group shows whether Gboard has notification access and opens the system screen for it.
  *
- * Icons are loaded lazily on a background thread, like in the "App keyboard language" screen.
+ * Apps that were on when the screen opened are listed first; switching an app does not move it,
+ * so the list never jumps under your finger. Icons are loaded lazily on a background thread, like
+ * in the "App keyboard language" screen.
  */
 public class OtpAutoCopyActivity extends Activity {
     private static final class AppItem {
@@ -57,13 +57,16 @@ public class OtpAutoCopyActivity extends Activity {
         ImageView icon;
         TextView name;
         TextView pkg;
-        TextView state;
+        GboardUi.M3Switch toggle;
         int kind = -1;
+        String boundPkg;
     }
 
     private final List<AppItem> allApps = new ArrayList<>();
     private final List<AppItem> shown = new ArrayList<>();
     private Set<String> allowed = new HashSet<>();
+    /** The apps that were on when the screen opened: they are listed first. */
+    private Set<String> onTop = new HashSet<>();
     private final ExecutorService iconPool = Executors.newFixedThreadPool(2);
     private final Set<String> pendingIcons = new HashSet<>();
     private LruCache<String, Bitmap> iconCache;
@@ -92,19 +95,23 @@ public class OtpAutoCopyActivity extends Activity {
         };
 
         allowed = new HashSet<>(OtpStore.read(this));
+        onTop = new HashSet<>(allowed);
 
         LinearLayout root = ui.root("OTP auto copy");
+        LinearLayout header = ui.listHeader();
 
-        root.addView(ui.hint("Gboard copies the verification code from the notifications of the "
-                + "apps turned On below. Tap an app to turn it On or Off; it applies at once."),
-                ui.wrapParams(0, 0));
+        header.addView(ui.hint("Gboard copies the verification code from the notifications of the "
+                + "apps you switch on below. Changes apply at once."));
 
-        LinearLayout accessRow = ui.row(GboardUi.ICON_NONE, "Notification access", "Checking...");
+        header.addView(ui.sectionHeader("Notification access"));
+        LinearLayout accessRow = ui.row(GboardUi.ICON_NONE, "Allow Gboard to read notifications",
+                "Checking...");
         accessRow.setBackground(ui.rowBackground(GboardUi.KIND_SINGLE));
         accessRow.setOnClickListener(v -> openAccessSettings());
         accessSummary = findSummary(accessRow);
-        root.addView(accessRow, ui.wrapParams(0, 12));
+        header.addView(accessRow, ui.headerParams(0, 0));
 
+        header.addView(ui.sectionHeader("Apps"));
         EditText search = ui.searchField("Search apps");
         search.addTextChangedListener(new TextWatcher() {
             @Override
@@ -121,29 +128,24 @@ public class OtpAutoCopyActivity extends Activity {
             public void afterTextChanged(Editable s) {
             }
         });
-        root.addView(search, ui.wrapParams(0, 12));
+        header.addView(search, ui.headerParams(0, 12));
 
         status = ui.hint("Loading apps...");
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, ui.dp(24), 0, ui.dp(24));
-        root.addView(status, ui.wrapParams(0, 0));
+        header.addView(status);
 
         ListView list = new ListView(this);
         listView = list;
+        ui.attachList(root, list, header);
         adapter = new AppAdapter();
         list.setAdapter(adapter);
-        list.setDivider(new ColorDrawable(Color.TRANSPARENT));
-        list.setDividerHeight(ui.dp(2));
-        list.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        list.setVerticalScrollBarEnabled(false);
-        list.setClipToPadding(false);
-        list.setPadding(0, 0, 0, ui.dp(24));
         list.setOnItemClickListener((parent, view, position, id) -> {
-            if (position >= 0 && position < shown.size()) {
-                toggle(shown.get(position));
+            int index = position - list.getHeaderViewsCount();
+            if (index >= 0 && index < shown.size()) {
+                toggle(shown.get(index));
             }
         });
-        root.addView(list, ui.fillParams());
 
         setContentView(root);
         loadApps();
@@ -196,10 +198,9 @@ public class OtpAutoCopyActivity extends Activity {
         }
         boolean granted = accessGranted();
         accessSummary.setText(granted
-                ? "Allowed. Codes are copied from the apps that are On."
-                : "Not allowed yet. Tap to allow Gboard to read notifications. If Android says "
-                + "\"Restricted setting\", open Gboard's App info, tap the three dots and choose "
-                + "Allow restricted settings.");
+                ? "Allowed. Codes are copied from the apps that are switched on."
+                : "Not allowed yet. Tap to allow it. If Android says \"Restricted setting\", open "
+                + "Gboard's App info, tap the three dots and choose Allow restricted settings.");
         accessSummary.setTextColor(granted ? ui.textSecondary : ui.accent);
     }
 
@@ -230,7 +231,7 @@ public class OtpAutoCopyActivity extends Activity {
             allowed.add(item.pkg);
         }
         OtpStore.write(this, allowed);
-        applyFilter();
+        adapter.notifyDataSetChanged();
     }
 
     /** Loads only names; icons are loaded lazily, row by row, while the list is shown. */
@@ -279,8 +280,8 @@ public class OtpAutoCopyActivity extends Activity {
         Collections.sort(shown, new Comparator<AppItem>() {
             @Override
             public int compare(AppItem a, AppItem b) {
-                boolean ca = allowed.contains(a.pkg);
-                boolean cb = allowed.contains(b.pkg);
+                boolean ca = onTop.contains(a.pkg);
+                boolean cb = onTop.contains(b.pkg);
                 if (ca != cb) {
                     return ca ? -1 : 1;
                 }
@@ -360,8 +361,8 @@ public class OtpAutoCopyActivity extends Activity {
             LinearLayout row = new LinearLayout(OtpAutoCopyActivity.this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(ui.dp(72));
-            row.setPaddingRelative(ui.dp(16), ui.dp(10), ui.dp(20), ui.dp(10));
+            row.setMinimumHeight(ui.dp(64));
+            row.setPaddingRelative(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
 
             holder.icon = new ImageView(OtpAutoCopyActivity.this);
             LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(
@@ -380,9 +381,11 @@ public class OtpAutoCopyActivity extends Activity {
             row.addView(texts, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            holder.state = ui.text("", 14, ui.textSecondary);
-            holder.state.setPaddingRelative(ui.dp(12), 0, 0, 0);
-            row.addView(holder.state);
+            holder.toggle = ui.switchView(false);
+            LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            switchParams.setMarginStart(ui.dp(12));
+            row.addView(holder.toggle, switchParams);
 
             row.setTag(holder);
             return row;
@@ -413,8 +416,10 @@ public class OtpAutoCopyActivity extends Activity {
             holder.name.setText(item.label);
             holder.pkg.setText(item.pkg);
             boolean on = allowed.contains(item.pkg);
-            holder.state.setText(on ? "On" : "Off");
-            holder.state.setTextColor(on ? ui.accent : ui.textSecondary);
+            // Animate only when this very row flips; a recycled row just shows its state.
+            boolean sameApp = item.pkg.equals(holder.boundPkg);
+            holder.toggle.setChecked(on, sameApp && holder.toggle.isChecked() != on);
+            holder.boundPkg = item.pkg;
 
             Bitmap cached = iconCache.get(item.pkg);
             if (cached != null) {

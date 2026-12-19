@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.messenger;
 
@@ -245,6 +241,7 @@ public final class MessengerRuntime {
             public void onActivityPaused(Activity activity) {
                 MessengerAppLock.onActivityPaused(activity);
                 MessengerWave16Helpers.unregisterShakeListener();
+                ensureDynamicShortcutPresent(activity);
             }
 
             @Override
@@ -267,7 +264,7 @@ public final class MessengerRuntime {
     private static void ensureDynamicShortcutPresent(Context ctx) {
         if (ctx == null || Build.VERSION.SDK_INT < 25) return;
         long now = System.currentTimeMillis();
-        if (now - lastShortcutCheckMs < 15_000L) return;
+        if (now - lastShortcutCheckMs < 3_000L) return;
         lastShortcutCheckMs = now;
         try {
             ShortcutManager sm = ctx.getSystemService(ShortcutManager.class);
@@ -297,10 +294,6 @@ public final class MessengerRuntime {
                     .setIntent(intent)
                     .setRank(0)
                     .build();
-            if (Build.VERSION.SDK_INT >= 30) {
-                Api30ShortcutHelper.push(sm, info);
-                return;
-            }
             java.util.List<ShortcutInfo> cur = sm.getDynamicShortcuts();
             int max = sm.getMaxShortcutCountPerActivity();
             if (max > 0 && cur.size() >= max) {
@@ -314,6 +307,10 @@ public final class MessengerRuntime {
                 if (!hasOurs && !cur.isEmpty()) {
                     sm.removeDynamicShortcuts(Collections.singletonList(cur.get(cur.size() - 1).getId()));
                 }
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                Api30ShortcutHelper.push(sm, info);
+                return;
             }
             sm.addDynamicShortcuts(Collections.singletonList(info));
         } catch (Throwable t) {

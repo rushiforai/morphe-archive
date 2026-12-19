@@ -14,62 +14,62 @@ public final class GboardLongPressQuickActionsPolicyTest {
 
     @Test
     public void mapsAllEnglishLowerAndUppercaseTargetKeysToExactActions() throws Exception {
-        assertPlan(0x7f0b18d4, "a", -0x2766, 0x7f0804c1,
+        assertPlan(0x7f0b18bc, "a", -0x2766, 0x7f0804c6,
                 "Select all", 0x102001f);
-        assertPlan(0x7f0b17f7, "A", -0x2766, 0x7f0804c1,
+        assertPlan(0x7f0b17df, "A", -0x2766, 0x7f0804c6,
                 "Select all", 0x102001f);
-        assertPlan(0x7f0b1a0d, "z", -0x273d, 0x7f0804fd,
+        assertPlan(0x7f0b19f5, "z", -0x273d, 0x7f0804fe,
                 "Undo", 0);
-        assertPlan(0x7f0b18ad, "Z", -0x273d, 0x7f0804fd,
+        assertPlan(0x7f0b1895, "Z", -0x273d, 0x7f0804fe,
                 "Undo", 0);
-        assertPlan(0x7f0b18e9, "c", -0x2767, 0x7f08042b,
+        assertPlan(0x7f0b18d1, "c", -0x2767, 0x7f080435,
                 "Copy", 0x1020021);
-        assertPlan(0x7f0b1808, "C", -0x2767, 0x7f08042b,
+        assertPlan(0x7f0b17f0, "C", -0x2767, 0x7f080435,
                 "Copy", 0x1020021);
-        assertPlan(0x7f0b1a03, "x", -0x2769, 0x7f08042c,
+        assertPlan(0x7f0b19eb, "x", -0x2769, 0x7f080436,
                 "Cut", 0x1020020);
-        assertPlan(0x7f0b18a8, "X", -0x2769, 0x7f08042c,
+        assertPlan(0x7f0b1890, "X", -0x2769, 0x7f080436,
                 "Cut", 0x1020020);
-        assertPlan(0x7f0b19fb, "v", -0x2768, 0x7f08042e,
+        assertPlan(0x7f0b19e3, "v", -0x2768, 0x7f080438,
                 "Paste", 0x1020022);
-        assertPlan(0x7f0b18a3, "V", -0x2768, 0x7f08042e,
+        assertPlan(0x7f0b188b, "V", -0x2768, 0x7f080438,
                 "Paste", 0x1020022);
-        assertPlan(0x7f0b1a06, "y", -0x27a3, 0x7f0804bd,
+        assertPlan(0x7f0b19ee, "y", -0x27a3, 0x7f0804c2,
                 "Redo", 0);
-        assertPlan(0x7f0b18a9, "Y", -0x27a3, 0x7f0804bd,
+        assertPlan(0x7f0b1891, "Y", -0x27a3, 0x7f0804c2,
                 "Redo", 0);
     }
 
     @Test
     public void rejectsMismatchedPayloadsUnknownKeysAndDuplicateActions() throws Exception {
-        Assert.assertNull(invokePlan(0x7f0b18d4, "A", new int[0]));
-        Assert.assertNull(invokePlan(0x7f0b17f7, "a", new int[0]));
+        Assert.assertNull(invokePlan(0x7f0b18bc, "A", new int[0]));
+        Assert.assertNull(invokePlan(0x7f0b17df, "a", new int[0]));
         Assert.assertNull(invokePlan(0x7f0b19f6, "q", new int[0]));
-        Assert.assertNull(invokePlan(0x7f0b18d4, null, new int[0]));
-        Assert.assertNull(invokePlan(0x7f0b18d4, "a", new int[] {-0x2766}));
-        Assert.assertNotNull(invokePlan(0x7f0b18d4, "a", new int[] {-0x2767}));
+        Assert.assertNull(invokePlan(0x7f0b18bc, null, new int[0]));
+        Assert.assertNull(invokePlan(0x7f0b18bc, "a", new int[] {-0x2766}));
+        Assert.assertNotNull(invokePlan(0x7f0b18bc, "a", new int[] {-0x2767}));
     }
 
     @Test
     public void exposesContextMenuActionsOnlyForExactEligibleLongPressEvents()
             throws Exception {
         Assert.assertEquals(Integer.valueOf(0x102001f),
-                contextMenuActionFor(0x7f0b18d4, "a", "LONG_PRESS", -0x2766));
+                contextMenuActionFor(0x7f0b18bc, "a", "LONG_PRESS", -0x2766));
         Assert.assertEquals(Integer.valueOf(0x1020021),
-                contextMenuActionFor(0x7f0b1808, "C", "LONG_PRESS", -0x2767));
+                contextMenuActionFor(0x7f0b17f0, "C", "LONG_PRESS", -0x2767));
         Assert.assertEquals(Integer.valueOf(0x1020020),
-                contextMenuActionFor(0x7f0b1a03, "x", "LONG_PRESS", -0x2769));
+                contextMenuActionFor(0x7f0b19eb, "x", "LONG_PRESS", -0x2769));
         Assert.assertEquals(Integer.valueOf(0x1020022),
-                contextMenuActionFor(0x7f0b18a3, "V", "LONG_PRESS", -0x2768));
+                contextMenuActionFor(0x7f0b188b, "V", "LONG_PRESS", -0x2768));
 
         Assert.assertNull(contextMenuActionFor(
-                0x7f0b1a0d, "z", "LONG_PRESS", -0x273d));
+                0x7f0b19f5, "z", "LONG_PRESS", -0x273d));
         Assert.assertNull(contextMenuActionFor(
-                0x7f0b18a9, "Y", "LONG_PRESS", -0x27a3));
+                0x7f0b1891, "Y", "LONG_PRESS", -0x27a3));
         Assert.assertNull(contextMenuActionFor(
-                0x7f0b18d4, "a", "PRESS", -0x2766));
+                0x7f0b18bc, "a", "PRESS", -0x2766));
         Assert.assertNull(contextMenuActionFor(
-                0x7f0b18d4, "a", "LONG_PRESS", -0x2767));
+                0x7f0b18bc, "a", "LONG_PRESS", -0x2767));
         Assert.assertNull(contextMenuActionFor(
                 0x7f0b19f6, "q", "LONG_PRESS", -0x2766));
     }
@@ -77,34 +77,34 @@ public final class GboardLongPressQuickActionsPolicyTest {
     @Test
     public void recognizesAllExactInjectedActionEvents() throws Exception {
         Assert.assertTrue(isQuickActionEvent(
-                0x7f0b18d4, "a", "LONG_PRESS", -0x2766));
+                0x7f0b18bc, "a", "LONG_PRESS", -0x2766));
         Assert.assertTrue(isQuickActionEvent(
-                0x7f0b1a0d, "z", "LONG_PRESS", -0x273d));
+                0x7f0b19f5, "z", "LONG_PRESS", -0x273d));
         Assert.assertTrue(isQuickActionEvent(
-                0x7f0b18e9, "c", "LONG_PRESS", -0x2767));
+                0x7f0b18d1, "c", "LONG_PRESS", -0x2767));
         Assert.assertTrue(isQuickActionEvent(
-                0x7f0b1a03, "x", "LONG_PRESS", -0x2769));
+                0x7f0b19eb, "x", "LONG_PRESS", -0x2769));
         Assert.assertTrue(isQuickActionEvent(
-                0x7f0b19fb, "v", "LONG_PRESS", -0x2768));
+                0x7f0b19e3, "v", "LONG_PRESS", -0x2768));
         Assert.assertTrue(isQuickActionEvent(
-                0x7f0b18a9, "Y", "LONG_PRESS", -0x27a3));
+                0x7f0b1891, "Y", "LONG_PRESS", -0x27a3));
 
         Assert.assertFalse(isQuickActionEvent(
-                0x7f0b18d4, "a", "PRESS", -0x2766));
+                0x7f0b18bc, "a", "PRESS", -0x2766));
         Assert.assertFalse(isQuickActionEvent(
-                0x7f0b18d4, "a", "LONG_PRESS", -0x2767));
+                0x7f0b18bc, "a", "LONG_PRESS", -0x2767));
         Assert.assertFalse(isQuickActionEvent(
-                0x7f0b18d4, "A", "LONG_PRESS", -0x2766));
+                0x7f0b18bc, "A", "LONG_PRESS", -0x2766));
     }
 
     @Test
     public void recognizesOnlyTheAssignedActionInsidePatchedMetadata() throws Exception {
         Assert.assertTrue(containsAssignedAction(
-                0x7f0b1a03, "x", new int[] {-0x2769}));
+                0x7f0b19eb, "x", new int[] {-0x2769}));
         Assert.assertTrue(containsAssignedAction(
-                0x7f0b19fb, "v", new int[] {-0x2767, -0x2768}));
+                0x7f0b19e3, "v", new int[] {-0x2767, -0x2768}));
         Assert.assertFalse(containsAssignedAction(
-                0x7f0b1a03, "x", new int[] {-0x2768}));
+                0x7f0b19eb, "x", new int[] {-0x2768}));
         Assert.assertFalse(containsAssignedAction(
                 0x7f0b19f6, "q", new int[] {-0x2769}));
     }
@@ -113,13 +113,13 @@ public final class GboardLongPressQuickActionsPolicyTest {
     public void globeChordUsesEnglishMappings() {
         Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.SELECT_ALL,
                 GboardLongPressQuickActionsPolicy.shortcutForChord(
-                        0x7f0b18d4, "a", 'a', -10043, -10009));
+                        0x7f0b18bc, "a", 'a', -10043, -10009));
         Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CUT,
                 GboardLongPressQuickActionsPolicy.shortcutForChord(
-                        0x7f0b1a03, "x", -10009, -10043, -10009));
+                        0x7f0b19eb, "x", -10009, -10043, -10009));
         Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.REDO,
                 GboardLongPressQuickActionsPolicy.shortcutForPointerTarget(
-                        0x7f0b1a06, "y", -10043, -10043));
+                        0x7f0b19ee, "y", -10043, -10043));
         Assert.assertNull(GboardLongPressQuickActionsPolicy.shortcutForChord(
                 0x7f0b19f6, "q", 'q', -10043, -10009));
     }

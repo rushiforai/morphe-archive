@@ -6,6 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.feed.flyoutmenu
@@ -13,6 +14,7 @@ package app.morphe.patches.youtube.feed.flyoutmenu
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -38,6 +40,20 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val EXTENSION_FLYOUT_MENU_ITEM_INTERFACE =
     "Lapp/morphe/extension/youtube/patches/feed/FeedPatch\$FlyoutMenuItem;"
 
+private fun MutableMethod.filterBottomSheetTitle(titleResultIndex: Int) {
+    val titleRegister = getInstruction<OneRegisterInstruction>(titleResultIndex).registerA
+    val filterMethod = "$FEED_CLASS_DESCRIPTOR->hideFlyoutMenu" +
+            "(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
+
+    addInstructions(
+        titleResultIndex + 1,
+        """
+            invoke-static/range { v$titleRegister .. v$titleRegister }, $filterMethod
+            move-result-object v$titleRegister
+        """,
+    )
+}
+
 @Suppress("unused")
 val feedFlyoutMenuPatch = bytecodePatch(
     HIDE_FEED_FLYOUT_MENU.title,
@@ -53,16 +69,14 @@ val feedFlyoutMenuPatch = bytecodePatch(
 
         // region patch for phone
 
-        bottomSheetMenuItemBuilderFingerprint.methodOrThrow().apply {
-            val insertIndex = indexOfSpannedCharSequenceInstruction(this) + 2
-            val insertRegister = getInstruction<OneRegisterInstruction>(insertIndex - 1).registerA
+        val itemBuilder = bottomSheetMenuItemBuilderFingerprint.methodOrThrow()
+        itemBuilder.filterBottomSheetTitle(indexOfSpannedCharSequenceInstruction(itemBuilder) + 1)
 
-            addInstructions(
-                insertIndex, """
-                    invoke-static {v$insertRegister}, $FEED_CLASS_DESCRIPTOR->hideFlyoutMenu(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
-                    move-result-object v$insertRegister
-                    """
-            )
+        // Not all app versions have the direct renderer in addition to the legacy item builder.
+        DirectBottomSheetMenuItemBuilderFingerprint.matchOrNull()?.let { directRenderer ->
+            if (directRenderer.method != itemBuilder) {
+                directRenderer.method.filterBottomSheetTitle(directRenderer.instructionMatches[3].index)
+            }
         }
 
         // endregion

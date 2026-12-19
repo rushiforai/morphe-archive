@@ -18,8 +18,9 @@ val hideFrequentlyCalledContactsPatch = truecallerControls.featurePatch(
         name = "Hide frequently called contacts",
         description = "Hides the row of frequently called contacts above the call log.",
         category = TruecallerControlsCategory.CALL_LOG,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // The revamped call log's list builder adds the row as the LazyColumn item
     // "frequent_contacts_id" behind if-eqz on its show flag (set from the Family onboarding and

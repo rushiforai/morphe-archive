@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt
 // Kotlin / Morphe Patcher 2.x / Modular 50-Patch Zalo Studio & Feature Catalog (43 Flagship Suites + 7 Standalone, 135 internal modules, zero feature loss)
@@ -255,7 +251,7 @@ val zaloPureJavaCallRecorderPatch = patch(
 @Suppress("unused")
 val zaloVideoCallBeautyVolumeHudPatch = patch(
     name = "Video Call Beauty, Rotation, Volume Boost & HUD",
-    description = "Adds clean-room GPU Bilateral Video Call Beauty Studio (6 presets, 5 sliders), smooth landscape rotation, live Wi-Fi/4G/5G call network quality HUD, earpiece/speaker volume boost, and silences Call-Ended toasts.",
+    description = "Adds GPU Bilateral Video Call Beauty Studio (6 presets, 5 sliders), smooth landscape rotation, live Wi-Fi/4G/5G call network quality HUD, earpiece/speaker volume boost, and silences Call-Ended toasts.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)
@@ -642,7 +638,7 @@ val zaloCustomReactionsThanosDeletePatch = patch(
 @Suppress("unused")
 val zaloPrismGlassAgslChromePatch = patch(
     name = "PrismGlass AGSL Nav Dock, Chat & Context Menu",
-    description = "Renders clean-room Cauchy-dispersion PrismGlass refractive glass across the navigation dock, chat chrome, and conversation context menus, plus an opt-in Full-Bleed iOS 26 Floating Glass mode.",
+    description = "Renders Cauchy-dispersion PrismGlass refractive glass across the navigation dock, chat chrome, and conversation context menus, plus an opt-in Full-Bleed iOS 26 Floating Glass mode.",
     default = true,
 ) {
     compatibleWith(ZALO_COMPATIBILITY)

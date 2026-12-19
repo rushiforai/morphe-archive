@@ -47,6 +47,10 @@ class TimelineCardsFixtureTest {
         check(hideSuggestedTagsPatch, "hideSuggestedTags", "suggestedTagCards")
 
     @Test
+    fun `Hide the followed tags row reads carousels and turns its switch on`() =
+        check(hideFollowedTagsRowPatch, "hideFollowedTagsRow", "followedTagsRow")
+
+    @Test
     fun `Hide Watch it rows reads carousels and turns its switch on`() =
         check(hideWatchItRowsPatch, "hideWatchItRows", "watchItRows")
 

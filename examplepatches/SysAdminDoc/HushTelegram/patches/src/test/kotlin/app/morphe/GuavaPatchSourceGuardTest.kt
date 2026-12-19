@@ -13,10 +13,14 @@ import org.junit.Test
 class GuavaPatchSourceGuardTest {
     @Test
     fun patchSourcesDoNotImportGuavaDirectly() {
-        val root = File("patches/src/main")
-        if (!root.exists()) return
-        val violations = root.walk()
-            .filter { it.extension == "kt" || it.extension == "java" }
+        // Gradle runs this with patches/ as the working directory; an IDE may use the repo root.
+        val root = listOf(File("src/main"), File("patches/src/main")).firstOrNull { it.isDirectory }
+            ?: throw AssertionError(
+                "patches/src/main not found from ${File(".").absolutePath}; the guard would check nothing"
+            )
+        val sources = root.walk().filter { it.extension == "kt" || it.extension == "java" }.toList()
+        assertTrue("No patch sources found under ${root.absolutePath}", sources.isNotEmpty())
+        val violations = sources.asSequence()
             .flatMap { file ->
                 file.readLines()
                     .filter { it.trimStart().startsWith("import com.google.common") }

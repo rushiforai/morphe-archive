@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSearchAndFilterEngine.java
-// Java / Android API 26+ / Clean-room Offline Instant EXIF/Media Search (#3), Full Sort-By-Size Explorer (#14) & Boolean Missing-Metadata Auditor (#18)
+// Java / Android API 26+ / Offline Instant EXIF/Media Search (#3), Full Sort-By-Size Explorer (#14) & Boolean Missing-Metadata Auditor (#18)
 
 package app.zaxor.extension.photos;
 
@@ -32,7 +28,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Clean-room local-first gallery search, storage ranking, and negative-boolean metadata auditor:
+ * local-first gallery search, storage ranking, and negative-boolean metadata auditor:
  * <ol>
  *   <li><b>Offline Instant Media &amp; EXIF Search (#3):</b> Replaces slow AI "Ask Photos" with
  *       sub-100ms multi-token local queries across filenames, folders, dates, MIME/extensions,

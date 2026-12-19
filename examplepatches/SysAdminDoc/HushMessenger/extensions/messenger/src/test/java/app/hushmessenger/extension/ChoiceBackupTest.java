@@ -724,6 +724,32 @@ public class ChoiceBackupTest {
         }
     }
 
+    @Test public void pickerCannotPointTheChoicesFileAtAPath() throws Exception {
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            SettingsActivity activity = screen.get();
+            // A file URI that names a host still opens a path, and with Messenger's own access.
+            for (String path : new String[] {"file:///data/data/x/shared_prefs/hushmessenger.xml",
+                    "file://choices.external/data/data/x/shared_prefs/hushmessenger.xml"}) {
+                Uri uri = Uri.parse(path);
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                Shadows.shadowOf(activity.getContentResolver()).registerOutputStream(uri, output);
+                Shadows.shadowOf(activity.getContentResolver()).registerInputStream(uri,
+                    new ByteArrayInputStream((ChoiceCodec.HEADER + "\nstories=true\n").getBytes(StandardCharsets.UTF_8)));
+                Map<String, ?> before = Settings.preferences.getAll();
+                ShadowToast.reset();
+                activity.getWindow().getDecorView().findViewWithTag("read_choices_file").performClick();
+                activity.onActivityResult(SettingsActivity.READ_CHOICES, Activity.RESULT_OK, new Intent().setData(uri));
+                awaitToast("Couldn't read that file");
+                assertEquals(path, before, Settings.preferences.getAll());
+                ShadowToast.reset();
+                activity.getWindow().getDecorView().findViewWithTag("save_choices_file").performClick();
+                activity.onActivityResult(SettingsActivity.SAVE_CHOICES, Activity.RESULT_OK, new Intent().setData(uri));
+                awaitToast("Couldn't save your choices to the file");
+                assertEquals(path, 0, output.size());
+            }
+        }
+    }
+
     @Test public void mediaDestinationsRequireKnownForeignOwnershipBeforeOpeningForWrite() throws Exception {
         for (String authority : new String[] {"media", "0@media", "com.android.providers.media.documents", "com.android.externalstorage.documents"}) {
             for (String owner : new String[] {RuntimeEnvironment.getApplication().getPackageName(), "org.example.files", "", "missing", "error"}) {

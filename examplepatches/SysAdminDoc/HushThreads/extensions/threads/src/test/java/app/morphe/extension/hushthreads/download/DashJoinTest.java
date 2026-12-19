@@ -174,6 +174,46 @@ public class DashJoinTest {
         }
     }
 
+    /**
+     * A sound file with no samples leaves the picture's times as they are. Its getSampleTime of -1
+     * read as a first sample a microsecond before zero, and every picture went in that much late.
+     */
+    @Test
+    public void anEmptySoundTrackLeavesThePictureTimesAlone() {
+        Samples.sounds = 0;
+        Downloader.Result result = DashSave.save(context, video, audio, new Gallery(), policy, Downloader.MAX_BYTES,
+                Downloader.SILENT);
+
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        List<Long> times = FaultyMuxer.timesOf(0);
+        assertEquals(PICTURES, times.size());
+        for (int at = 0; at < PICTURES; at++) assertEquals("picture " + at, at * 33_333L, (long) times.get(at));
+        assertTrue(FaultyMuxer.timesOf(1).isEmpty());
+    }
+
+    /**
+     * A B-frame shown before the first picture in decode order goes in at zero. The lead-in comes
+     * from each track's first sample, so its time came out negative, MediaMuxer refused it, and
+     * the whole join failed.
+     */
+    @Test
+    public void aPictureShownBeforeTheFirstGoesInAtZero() {
+        Samples.pictureTime = at -> at == 1 ? -33_333L : at * 33_333L;
+        Downloader.Result result = DashSave.save(context, video, audio, new Gallery(), policy, Downloader.MAX_BYTES,
+                Downloader.SILENT);
+
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        List<Long> times = FaultyMuxer.timesOf(0);
+        assertEquals(PICTURES, times.size());
+        assertEquals(0L, (long) times.get(0));
+        assertEquals("the early picture", 0L, (long) times.get(1));
+        assertEquals(66_666L, (long) times.get(2));
+        assertEquals(SOUNDS, FaultyMuxer.timesOf(1).size());
+        synchronized (FaultyMuxer.written) {
+            for (long[] sample : FaultyMuxer.written) assertTrue("a negative time went in", sample[1] >= 0);
+        }
+    }
+
     @Test
     public void aNormalJoinCopiesEverySampleAndReleasesEverything() {
         long started = System.nanoTime();
@@ -672,6 +712,11 @@ public class DashJoinTest {
         static final AtomicInteger readBack = new AtomicInteger();
         /** The largest sample each track declares, or 0 to declare none. */
         static volatile int maxInputSize;
+        /** How many samples the picture and the sound file hold. */
+        static volatile int pictures = PICTURES;
+        static volatile int sounds = SOUNDS;
+        /** A picture sample's time by its place in decode order, or null for 30 a second from zero. */
+        static volatile java.util.function.IntToLongFunction pictureTime;
 
         private boolean picture;
         /** A joined file: the picture's track, then the sound's. */
@@ -683,6 +728,9 @@ public class DashJoinTest {
             released.set(0);
             readBack.set(0);
             maxInputSize = 0;
+            pictures = PICTURES;
+            sounds = SOUNDS;
+            pictureTime = null;
         }
 
         @Implementation
@@ -713,7 +761,12 @@ public class DashJoinTest {
         }
 
         private int count() {
-            return picture ? PICTURES : SOUNDS;
+            return picture ? pictures : sounds;
+        }
+
+        @Implementation
+        protected int getSampleTrackIndex() {
+            return selected && at < count() ? 0 : -1;
         }
 
         @Implementation
@@ -734,6 +787,8 @@ public class DashJoinTest {
         @Implementation
         protected long getSampleTime() {
             if (at >= count()) return -1;
+            java.util.function.IntToLongFunction time = pictureTime;
+            if (picture && time != null) return time.applyAsLong(at);
             return picture ? at * 33_333L : at * 23_220L;
         }
 
@@ -766,8 +821,20 @@ public class DashJoinTest {
         static volatile boolean failRelease;
         /** Run after each sample is written, on the save's thread. */
         static volatile Runnable afterWrite;
+        /** Each written sample's track and presentation time, in the order written. */
+        static final List<long[]> written = java.util.Collections.synchronizedList(new ArrayList<>());
+
+        /** The presentation times written to [track], in order. */
+        static List<Long> timesOf(int track) {
+            List<Long> times = new ArrayList<>();
+            synchronized (written) {
+                for (long[] sample : written) if (sample[0] == track) times.add(sample[1]);
+            }
+            return times;
+        }
 
         static void reset() {
+            written.clear();
             writes.set(0);
             stops.set(0);
             released.set(0);
@@ -791,6 +858,7 @@ public class DashJoinTest {
             if (writes.get() == failWriteAt) throw new IllegalStateException(WRITE_FAILED);
             ShadowMediaMuxer.nativeWriteSampleData(nativeObject, trackIndex, byteBuf, offset, size,
                     presentationTimeUs, flags);
+            written.add(new long[] {trackIndex, presentationTimeUs});
             writes.incrementAndGet();
             Runnable after = afterWrite;
             if (after != null) after.run();

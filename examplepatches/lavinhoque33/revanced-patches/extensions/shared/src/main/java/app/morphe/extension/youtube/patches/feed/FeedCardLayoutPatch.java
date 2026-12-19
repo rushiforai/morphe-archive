@@ -5,6 +5,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3801
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-12-04.
@@ -113,6 +114,8 @@ import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupMet
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupMetadataViewModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupPadding;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupPlaybackCommands;
+import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupPlaybackSource;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupViewModel;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.LockupViewModelHolder;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.MetadataPart;
@@ -152,6 +155,7 @@ import app.morphe.extension.youtube.innertube.IconOuterClass.Icon;
 import app.morphe.extension.youtube.innertube.IconOuterClass.YTIconType;
 import app.morphe.extension.youtube.innertube.PlaylistEdit;
 import app.morphe.extension.youtube.innertube.queue.PlaylistQueueRenderer;
+import app.morphe.extension.youtube.patches.SaveToWatchLaterPatch;
 import app.morphe.extension.youtube.patches.components.FeedComponentsFilter;
 import app.morphe.extension.youtube.patches.components.PremiumExclusiveVideoFilter;
 import app.morphe.extension.youtube.patches.components.ShortsShelfFilter;
@@ -244,6 +248,7 @@ public class FeedCardLayoutPatch {
      */
     private static final VideoTemplate CLASSIC = new VideoTemplate(CLASSIC_TEMPLATE, 232954548, 6, 29);
     private static final VideoTemplate CARD = new VideoTemplate(CARD_TEMPLATE, 413471385, 4, 6);
+    private static final int CLASSIC_INLINE_PLAYBACK_RESULT_FIELD = 46;
     /**
      * Bottom overlay of the thumbnails, with the same model of the cards.
      */
@@ -1386,18 +1391,25 @@ public class FeedCardLayoutPatch {
                             saveItemsIndex++;
                         }
 
-                        // The commands of the save items of the classic layout.
                         final String videoId = lockupViewModel.getContentId();
-                        var saveToWatchLater = PlaylistQueueRenderer.MenuServiceItem.newBuilder()
-                                .setText(PlaylistQueueRenderer.Text.newBuilder()
-                                        .setSimpleText(SAVE_TO_WATCH_LATER.toString()))
-                                .setIcon(Icon.newBuilder().setYtIconType(YTIconType.ADD_TO_WATCH_LATER))
-                                .setServiceEndpoint(PlaylistQueueRenderer.NavigationEndpoint.newBuilder()
-                                        .setPlaylistEditEndpoint(PlaylistQueueRenderer.PlaylistEditEndpoint.newBuilder()
-                                                .setPlaylistId(WATCH_LATER_PLAYLIST_ID)
-                                                .addActions(PlaylistQueueRenderer.PlaylistEditAction.newBuilder()
-                                                        .setAction(ACTION_ADD_VIDEO)
-                                                        .setAddedVideoId(videoId))));
+                        var menuWithSaveItems = menu.toBuilder();
+                        String watchLaterTitle = SAVE_TO_WATCH_LATER.toString();
+
+                        if (SaveToWatchLaterPatch.shouldAddFeedMenuItem(watchLaterTitle)) {
+                            var playlistEdit = PlaylistQueueRenderer.PlaylistEditEndpoint.newBuilder()
+                                    .setPlaylistId(WATCH_LATER_PLAYLIST_ID)
+                                    .addActions(PlaylistQueueRenderer.PlaylistEditAction.newBuilder()
+                                            .setAction(ACTION_ADD_VIDEO)
+                                            .setAddedVideoId(videoId));
+                            var saveToWatchLater = PlaylistQueueRenderer.MenuServiceItem.newBuilder()
+                                    .setText(PlaylistQueueRenderer.Text.newBuilder().setSimpleText(watchLaterTitle))
+                                    .setIcon(Icon.newBuilder().setYtIconType(YTIconType.ADD_TO_WATCH_LATER))
+                                    .setServiceEndpoint(PlaylistQueueRenderer.NavigationEndpoint.newBuilder()
+                                            .setPlaylistEditEndpoint(playlistEdit));
+                            menuWithSaveItems.addItems(saveItemsIndex++, PlaylistQueueRenderer.MenuItem.newBuilder()
+                                    .setMenuServiceItemRenderer(saveToWatchLater));
+                        }
+
                         var saveToPlaylist = PlaylistQueueRenderer.MenuNavigationItem.newBuilder()
                                 .setText(PlaylistQueueRenderer.Text.newBuilder()
                                         .setSimpleText(SAVE_TO_PLAYLIST.toString()))
@@ -1406,10 +1418,7 @@ public class FeedCardLayoutPatch {
                                         .setAddToPlaylistEndpoint(
                                                 PlaylistQueueRenderer.AddToPlaylistEndpoint.newBuilder()
                                                         .setVideoId(videoId)));
-                        menu = menu.toBuilder()
-                                .addItems(saveItemsIndex, PlaylistQueueRenderer.MenuItem.newBuilder()
-                                        .setMenuServiceItemRenderer(saveToWatchLater))
-                                .addItems(saveItemsIndex + 1, PlaylistQueueRenderer.MenuItem.newBuilder()
+                        menu = menuWithSaveItems.addItems(saveItemsIndex, PlaylistQueueRenderer.MenuItem.newBuilder()
                                         .setMenuNavigationItemRenderer(saveToPlaylist))
                                 .build();
 
@@ -1425,6 +1434,7 @@ public class FeedCardLayoutPatch {
                     RendererContext rendererContext = lockupViewModel.getRendererContext();
                     String label = ThumbnailQueuePatch.markConvertedClassicLabel(
                             lockupViewModel, rendererContext.getAccessibilityContext().getLabel());
+                    ByteString inlinePlayback = inlinePlaybackForClassic(lockupViewModel);
                     VideoWithContextModel classic = VideoWithContextModel.newBuilder()
                             .setData(VideoWithContextData.newBuilder()
                                     .setCollectionStack(isPlaylist ? 1 : 0)
@@ -1433,7 +1443,7 @@ public class FeedCardLayoutPatch {
                                     .setMenuAccessibilityText(menuButton.getAccessibilityText())
                                     .setOnTap(rendererContext.getCommandContext().getOnTap())
                                     .setMenuOnTap(menuOnTap.toByteString())
-                                    .setInlinePlayback(lockupViewModel.getInlinePlayback().getInlinePlayback()))
+                                    .setInlinePlayback(inlinePlayback))
                             .setContext(setCardExperiments(card.getContext(), false))
                             .setEnvironment(card.getEnvironment())
                             .build();
@@ -1441,7 +1451,8 @@ public class FeedCardLayoutPatch {
                     converted = componentType.toBuilder()
                             .setTemplateConfig(templateConfig(templateUri))
                             .setModel(ElementModel.newBuilder().setVideoWithContextModel(classic))
-                            .setSubscriptionConfig(subscriptionConfig(componentType.getSubscriptionConfig(), CLASSIC))
+                            .setSubscriptionConfig(classicSubscriptions(
+                                    componentType.getSubscriptionConfig(), inlinePlayback))
                             .build();
                 }
 
@@ -1475,6 +1486,34 @@ public class FeedCardLayoutPatch {
 
     private static boolean usesCards(FeedCardLayout layout) {
         return layout == FeedCardLayout.CARDS || layout == FeedCardLayout.CARDS_WITH_ACTION_BUTTONS;
+    }
+
+    private static ByteString inlinePlaybackForClassic(LockupViewModel video) throws InvalidProtocolBufferException {
+        ByteString source = video.getPlaybackSource();
+        if (!source.isEmpty()) {
+            // The native lockup presenter takes the newer start/stop commands from its playback source.
+            ByteString inline = LockupPlaybackSource.parseFrom(source).getInlinePlayback();
+            if (!inline.isEmpty()) {
+                LockupPlaybackCommands commands = LockupPlaybackCommands.parseFrom(inline);
+                return commands.getStart().isEmpty() || commands.getDisabled() ? ByteString.EMPTY : inline;
+            }
+        }
+
+        return video.getInlinePlayback().getInlinePlayback();
+    }
+
+    private static SubscriptionConfig classicSubscriptions(SubscriptionConfig source, ByteString inlinePlayback) {
+        SubscriptionConfig config = subscriptionConfig(source, CLASSIC);
+        if (inlinePlayback.isEmpty()) {
+            return config;
+        }
+
+        // The Classic template subscribes to the inline player state separately from its start/stop commands.
+        return config.toBuilder()
+                .setInlinePlaybackSubscriptionConfig(source.getInlinePlaybackSubscriptionConfig().toBuilder()
+                        .setModelField(CLASSIC.modelField)
+                        .setResultField(CLASSIC_INLINE_PLAYBACK_RESULT_FIELD))
+                .build();
     }
 
     private static void rememberTemplate(ComponentType componentType, String uri, VideoTemplate template) {

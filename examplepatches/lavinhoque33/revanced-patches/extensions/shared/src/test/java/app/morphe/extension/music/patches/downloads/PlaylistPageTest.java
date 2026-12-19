@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by dmitrcher, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-18.
@@ -85,6 +86,12 @@ public class PlaylistPageTest {
     @Test public void onlyTheAvailableTracksAreDownloaded() throws Exception {
         PlaylistPage.Page page = PlaylistPage.read(firstPage(track(FIRST), unavailable(), track(SECOND)));
         assertEquals(List.of(FIRST, SECOND), PlaylistPage.available(page.videoIds()));
+    }
+
+    @Test public void playlistTotalCountsRepeatedSongsButNotUnavailableRows() throws Exception {
+        PlaylistPage.Page page = PlaylistPage.read(firstPage(
+                unavailable(), track(FIRST), track(SECOND), unavailable(), track(FIRST)));
+        assertEquals(3, PlaylistPage.availableCount(page.videoIds()));
     }
 
     @Test public void aContinuationPageKeepsUnavailableRowsAndPassesTheNextToken() throws Exception {

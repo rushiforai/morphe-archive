@@ -174,11 +174,10 @@ public final class ExternalBrowser {
      */
     static Uri shimDestination(Uri uri) {
         if (uri.isOpaque()) return null;
-        String host = uri.getHost();
+        String host = bareHost(uri.getHost());
         String path = uri.getPath();
         if (host == null) return null;
 
-        host = host.toLowerCase(Locale.ROOT);
         boolean shim;
         if (isExactly(host, SHIM_HOSTS)) {
             shim = true;
@@ -229,11 +228,22 @@ public final class ExternalBrowser {
         return false;
     }
 
+    /**
+     * {@code host} in lower case without the root's trailing dot, as {@code LinkCleaner.host} reads
+     * one, or null. "threads.com." is the same site as "threads.com" to DNS and to a browser, and
+     * read as another host it slipped past the tracker unwrap and the Meta links kept in the app.
+     */
+    static String bareHost(String host) {
+        if (host == null) return null;
+        String lower = host.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".") ? lower.substring(0, lower.length() - 1) : lower;
+    }
+
     /** Whether {@code host} is one of {@code domains}, or a subdomain of one. */
     private static boolean isOn(String host, String[] domains) {
-        if (host == null) return false;
+        String lower = bareHost(host);
+        if (lower == null) return false;
 
-        String lower = host.toLowerCase(Locale.ROOT);
         for (String domain : domains) {
             // The dot keeps "notthreads.com" from a match with "threads.com".
             if (lower.equals(domain) || lower.endsWith("." + domain)) return true;

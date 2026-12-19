@@ -273,7 +273,7 @@ class NetflixExtensionSyncTest {
             "NetflixGenreCatalog.java",
             "HiddenCategoriesActivity.java",
             "SurpriseMeActivity.java",
-            // Wave X / Y / Z Clean-Room Studios & 2026 Feedback Killers
+            // Wave X / Y / Z Studios & 2026 Feedback Killers
             "NetflixExternalSubtitles.java",
             "NetflixSubtitlePickerActivity.java",
             "NetflixCinemaHud.java",

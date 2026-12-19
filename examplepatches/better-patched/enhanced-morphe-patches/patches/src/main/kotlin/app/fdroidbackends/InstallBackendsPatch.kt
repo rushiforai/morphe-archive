@@ -35,6 +35,16 @@ internal fun hasExtensionHook(method: com.android.tools.smali.dexlib2.iface.Meth
         ref?.definingClass?.startsWith("Lapp/fdroidbackends/") == true
     } == true
 
+private fun hasSpecificCall(
+    method: com.android.tools.smali.dexlib2.iface.Method,
+    definingClass: String,
+    methodName: String,
+): Boolean =
+    method.implementation?.instructions?.any { insn ->
+        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == definingClass && ref.name == methodName
+    } == true
+
 private val sessionRequestPreapprovalFingerprint = Fingerprint(
     definingClass = "Lorg/fdroid/install/SessionInstallManager;",
     name = "requestPreapproval",
@@ -346,7 +356,7 @@ val installBackendsPatch = bytecodePatch(
 
         // 6. Hook FDroidContent: apply pure black AMOLED ColorScheme when selected
         val themeMethod = fdroidContentFingerprint.method
-        if (!hasExtensionHook(themeMethod)) {
+        if (!hasSpecificCall(themeMethod, "Lapp/fdroidbackends/extension/ThemeHelper;", "maybeApplyAmoledColorScheme")) {
             val themeInsns = themeMethod.implementation!!.instructions.toList()
             val materialThemeIndex = themeInsns.indexOfFirst { insn ->
                 val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
@@ -367,7 +377,7 @@ val installBackendsPatch = bytecodePatch(
 
         // 7. Add "amoled" to F-Droid's Theme picker list
         val settingsListMethod = settingsThemeListFingerprint.method
-        if (!hasExtensionHook(settingsListMethod)) {
+        if (!hasSpecificCall(settingsListMethod, "Lapp/fdroidbackends/extension/ThemeHelper;", "getThemeOptions")) {
             val settingsListInsns = settingsListMethod.implementation!!.instructions.toList()
             val followSystemIndex = settingsListInsns.indexOfFirst { insn ->
                 ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "followSystem"

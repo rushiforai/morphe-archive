@@ -4,15 +4,20 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import app.morphed.extension.twitch.net.Web;
+import app.morphed.extension.twitch.patches.DebugLog;
 
 /**
  * HTTP/1.1 through the VPN tunnel. Connections are kept and reused (a stream asks the same few servers every
@@ -24,6 +29,8 @@ public final class TunnelWeb implements Web {
 
     private final IpStack stack;
     private final Map<String, ArrayDeque<Pooled>> idle = new HashMap<>();
+    private javax.net.ssl.SSLContext tls; // made on the first HTTPS request (its own: see TlsStream.newContext)
+    private final TunnelNames names;
 
     private static final class Pooled {
         final TcpConnection tcp;
@@ -38,8 +45,59 @@ public final class TunnelWeb implements Web {
         }
     }
 
-    public TunnelWeb(IpStack stack) {
+    /** Public DNS servers that answer over HTTPS at their address (their certificates name it). */
+    static final String[] HTTPS_DNS = {"1.1.1.1", "8.8.8.8"};
+    /** With several addresses, each but the last gets this long to connect and finish TLS. */
+    static final int ADDRESS_MS = 3000;
+
+    /**
+     * place: the VPN server's name (looked-up addresses are kept for each server). Host names are asked, in this
+     * order: of public DNS servers over HTTPS through the tunnel (the answer is then the one for the VPN's place,
+     * and TCP through the tunnel answers when its DNS over UDP stays silent for seconds after connecting), of the
+     * config's DNS server through the tunnel, and last of the phone's own DNS (whose answer is for the phone's
+     * place: a server there can close a connection that comes from the VPN's; it is kept for this tunnel only).
+     */
+    public TunnelWeb(IpStack stack, String place) {
         this.stack = stack;
+        List<TunnelNames.Named> sources = new ArrayList<>();
+        for (String server : HTTPS_DNS) {
+            sources.add(new TunnelNames.Named(server + " over HTTPS through the VPN", true,
+                    (host, timeoutMs) -> dnsAnswer(send(dnsRequest(server, host, timeoutMs)))));
+        }
+        sources.add(new TunnelNames.Named("the VPN's DNS server", true, stack::ask));
+        sources.add(new TunnelNames.Named("the phone's DNS", false, TunnelWeb::phoneNames));
+        this.names = new TunnelNames(place, sources, System::currentTimeMillis);
+    }
+
+    TunnelWeb(IpStack stack, TunnelNames names) {
+        this.stack = stack;
+        this.names = names;
+    }
+
+    /** A DNS query for the host's addresses as an HTTPS request to a DNS server's address (RFC 8484). */
+    static Request dnsRequest(String server, String host, int timeoutMs) {
+        String query = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(IpStack.Dns.query(host, 0));
+        return Request.get("https://" + server + "/dns-query?dns=" + query).header("Accept", "application/dns-message")
+                .timeout(timeoutMs);
+    }
+
+    static IpStack.Dns.Answer dnsAnswer(Response response) throws IOException {
+        if (response.status != 200) throw new IOException("it answered " + response.status);
+        return IpStack.Dns.parse(response.body);
+    }
+
+    /** How long an answer of the phone's DNS is kept, by its tunnel (it doesn't say how long it holds). */
+    static final int PHONE_TTL_S = 60;
+
+    /** The system's lookup (it has no time limit of its own: the one asking leaves it behind when it takes too long). */
+    static IpStack.Dns.Answer phoneNames(String host, int timeoutMs) throws IOException {
+        return ipv4Only(InetAddress.getAllByName(host));
+    }
+
+    static IpStack.Dns.Answer ipv4Only(InetAddress[] all) {
+        List<byte[]> addresses = new ArrayList<>();
+        for (InetAddress address : all) if (address instanceof Inet4Address) addresses.add(address.getAddress());
+        return new IpStack.Dns.Answer(addresses, PHONE_TTL_S);
     }
 
     private Pooled take(String key) {
@@ -92,18 +150,79 @@ public final class TunnelWeb implements Web {
         }
     }
 
+    /**
+     * A new connection to the host: each of its addresses is tried in turn until one connects (and finishes TLS),
+     * as a name's addresses aren't all served from everywhere. IOException saying why the last one failed.
+     */
     private Pooled open(String host, int port, boolean tls, int timeoutMs) throws IOException {
-        byte[] address = stack.resolve(host);
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        List<byte[]> addresses = names.addresses(host, timeoutMs);
+        IOException last = null;
+        int tried = 0;
+        for (int i = 0; i < addresses.size(); i++) {
+            int left = (int) (deadline - System.currentTimeMillis());
+            if (left < TunnelNames.MIN_MS && i > 0) break; // (the first is tried even when the lookup took it all)
+            int share = Math.max(TunnelNames.MIN_MS, i < addresses.size() - 1 ? Math.min(left, ADDRESS_MS) : left);
+            byte[] address = addresses.get(i);
+            long started = System.currentTimeMillis();
+            tried++;
+            try {
+                Pooled opened = openAt(host, address, port, tls, share);
+                if (DebugLog.isOn()) DebugLog.log("VPN: connected to " + host + " at " + TunnelNames.text(address) + " in "
+                        + (System.currentTimeMillis() - started) + " ms");
+                return opened;
+            } catch (IOException e) {
+                last = e;
+                names.failed(host, address);
+                if (DebugLog.isOn()) DebugLog.log("VPN: " + host + " at " + TunnelNames.text(address) + " failed after "
+                        + (System.currentTimeMillis() - started) + " ms: " + e);
+            }
+        }
+        if (last == null) throw new IOException(host + " has no address"); // (never: a lookup gives one or throws)
+        if (tried < 2) throw last;
+        throw new IOException(last.getMessage() + " (at each of the " + tried + " addresses of " + host + " tried)", last);
+    }
+
+    private Pooled openAt(String host, byte[] address, int port, boolean tls, int timeoutMs) throws IOException {
         TcpConnection tcp = stack.connect(address, port, timeoutMs);
         tcp.setTimeout(timeoutMs);
         if (!tls) return new Pooled(tcp, tcp.input, tcp.output);
+        long[] counted = new long[2]; // bytes sent, received during the handshake (for the debug log)
+        InputStream countingIn = new java.io.FilterInputStream(tcp.input) {
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                int n = super.read(b, off, len);
+                if (n > 0) counted[1] += n;
+                return n;
+            }
+        };
+        OutputStream countingOut = new java.io.FilterOutputStream(tcp.output) {
+            @Override
+            public void write(byte[] b, int off, int len) throws IOException {
+                out.write(b, off, len);
+                counted[0] += len;
+            }
+        };
+        long started = System.currentTimeMillis();
         try {
-            TlsStream stream = new TlsStream(host, port, tcp.input, tcp.output);
+            TlsStream stream = new TlsStream(tls(), host, port, countingIn, countingOut);
             return new Pooled(tcp, stream.input, stream.output);
         } catch (IOException e) {
+            if (DebugLog.isOn()) DebugLog.log("VPN: TLS with " + host + " at " + TunnelNames.text(address) + " failed after "
+                    + (System.currentTimeMillis() - started) + " ms, " + counted[0] + " bytes sent and " + counted[1]
+                    + " received: " + e);
             tcp.reset();
             throw e;
         }
+    }
+
+    private synchronized javax.net.ssl.SSLContext tls() throws IOException {
+        if (tls == null) {
+            tls = TlsStream.newContext();
+            if (DebugLog.isOn()) DebugLog.log("VPN: TLS from " + tls.getProvider().getName() + " ("
+                    + String.join("/", tls.getDefaultSSLParameters().getProtocols()) + ")");
+        }
+        return tls;
     }
 
     @Override

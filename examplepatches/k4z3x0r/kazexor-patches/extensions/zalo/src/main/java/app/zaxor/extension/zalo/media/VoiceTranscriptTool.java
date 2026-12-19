@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/zalo/src/main/java/app/zaxor/extension/zalo/media/VoiceTranscriptTool.java
-// Java / Android API 26+ / Clean-room On-Device Voice-to-Text Transcript Engine (MediaCodec -> 16kHz PCM -> SpeechRecognizer)
+// Java / Android API 26+ / On-Device Voice-to-Text Transcript Engine (MediaCodec -> 16kHz PCM -> SpeechRecognizer)
 
 package app.zaxor.extension.zalo.media;
 
@@ -60,7 +56,7 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
- * Clean-room on-device Voice-to-Text transcript tool for Zalo voice messages.
+ * on-device Voice-to-Text transcript tool for Zalo voice messages.
  *
  * <p>Decodes local {@code .amr/.m4a/.aac/.ogg/.opus} voice notes via {@link MediaExtractor} and
  * {@link MediaCodec}, downmixes and resamples to 16 kHz mono 16-bit PCM, and feeds the PCM stream

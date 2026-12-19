@@ -53,6 +53,8 @@ final class FakeArchive extends Dispatcher implements AutoCloseable {
     volatile boolean anyAuthor;
     /** The archive answers this many requests and fails after that (status 500). Negative: no such limit. */
     volatile int failAfter = -1;
+    /** Asked about things by their ids, the archive returns everything of that kind it has. */
+    volatile boolean anyId;
 
     // With this held.
     /** Requests wait for this before they are answered. Null: none waits. */
@@ -224,7 +226,16 @@ final class FakeArchive extends Dispatcher implements AutoCloseable {
                 }
                 return response.code(200).body(found).build();
             }
-            if (path.equals("/api/posts/ids")) return response.code(200).body(ids(url)).build();
+            if (path.equals("/api/posts/ids") || path.equals("/api/comments/ids")) {
+                for (String id : url.queryParameter("ids").split(",")) {
+                    // One id that is no number of 64 bits, and the real one turns the whole question down.
+                    if (!id.matches("[0-9a-z]{1,13}") || (id.length() == 13 && id.compareTo("3w5e11264sgsf") > 0)) {
+                        return response.code(400).body("{\"data\":null,\"error\":"
+                                + "\"'ids' must be a 64-bit base36-encoded number\"}").build();
+                    }
+                }
+                return response.code(200).body(ids(url, path.contains("posts") ? posts : comments)).build();
+            }
             return response.code(404).body("{\"error\":\"no such thing\"}").build();
         } catch (Exception e) {
             return new MockResponse.Builder().code(500).body(String.valueOf(e)).build();
@@ -251,16 +262,24 @@ final class FakeArchive extends Dispatcher implements AutoCloseable {
         return new JSONObject().put("data", data).toString();
     }
 
-    /** As the archive does: of each post it has, the fields that were asked for and that the post has. */
-    private String ids(HttpUrl url) throws Exception {
-        String[] fields = url.queryParameter("fields").split(",");
+    /**
+     * As the archive does: of each thing it has, the fields that were asked for and that
+     * the thing has, or all of them if none were named. A thing it does not have is left out.
+     */
+    private String ids(HttpUrl url, List<JSONObject> things) throws Exception {
+        String named = url.queryParameter("fields");
         JSONArray data = new JSONArray();
-        for (String id : url.queryParameter("ids").split(",")) {
-            for (JSONObject post : posts) {
-                if (!id.equals(post.optString("id"))) continue;
+        for (String id : anyId ? new String[]{""} : url.queryParameter("ids").split(",")) {
+            for (JSONObject thing : things) {
+                if (!anyId && !id.equals(thing.optString("id"))) continue;
+                if (named == null) {
+                    data.put(thing);
+                    continue;
+                }
                 JSONObject out = new JSONObject();
-                for (String field : fields) {
-                    if (post.has(field)) out.put(field, post.get(field));
+                for (String field : named.split(",")) {
+                    // What became of a thing is not handed out by name.
+                    if (thing.has(field) && !field.equals("_meta")) out.put(field, thing.get(field));
                 }
                 data.put(out);
             }

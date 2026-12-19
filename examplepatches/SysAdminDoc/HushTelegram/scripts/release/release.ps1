@@ -17,8 +17,8 @@
                  "chore(release): prepare X.Y.Z for publication".
       preflight  What a release gate would otherwise only reach late, in about five minutes: every
                  tracked PowerShell script parses, the release text and stage order tests, the facts
-                 check, a source census from the last 14 days (the index stage holds the release to
-                 it), the build advisory scan (the dependency report under strict verification,
+                 check, the source ledger's rules (a census past 14 days is named, not refused),
+                 the build advisory scan (the dependency report under strict verification,
                  held to OSV and to the Gradle list), the patch tests without the fixture suite, and the translation tests. Then
                  push with HUSHTELEGRAM_SKIP_PRE_PUSH=1: the build stage runs the same full suite
                  and applies every patch to every fixture on the pushed commit, so the pre-push gate
@@ -46,7 +46,7 @@
 
     Everything this starts runs at release priority in the machine build queue BUILD_QUEUE_SCRIPT
     names. Gradle goes through HUSHTELEGRAM_BUILD_WRAPPER, as the pre-push gate's does, or
-    gradlew.bat inside a queue slot when no wrapper is set.
+    the Gradle wrapper inside a queue slot when no wrapper is set.
 
 .EXAMPLE
     scripts/release/release.ps1 -Stage prepare -Version 0.0.12
@@ -207,7 +207,7 @@ function Invoke-ReleaseGradle {
             $code = $LASTEXITCODE
         } else {
             # Names the queue's own functions don't use (see Invoke-InHushTelegramQueue).
-            $gradlew = Join-Path $Root 'gradlew.bat'
+            $gradlew = Get-GradleWrapperPath -Root $Root
             $gradleRoot = $Root
             $gradleTasks = $Tasks
             $code = Invoke-InHushTelegramQueue -Job 'release gradle' -ScriptBlock { & $gradlew -p $gradleRoot @gradleTasks }

@@ -120,6 +120,8 @@ public class SupportTest {
         support("cohhcarnage");
         try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
             support.when(() -> Support.pathOf("player")).thenReturn(USHER);
+            support.when(() -> Support.pathOf("proxied")).thenReturn("https://eu2.luminous.dev/live/cohhcarnage");
+            PlaylistProxy.ORIGINS.put("https://eu2.luminous.dev/live/cohhcarnage", USHER);
             support.when(() -> Support.pathOf("video")).thenReturn("https://usher.ttvnw.net/vod/1.m3u8");
             // A path that is one of the stream's renditions, or the master's text listing them (Twitch's native
             // player's): the stream A1 noted the rendition for.
@@ -138,6 +140,8 @@ public class SupportTest {
             StitchedAds.RENDITIONS.clear();
             assertNull(Support.channelOfPlayer("rendition"));
             assertEquals("cohhcarnage", Support.channelOfPlayer("player"));
+            assertEquals("cohhcarnage", Support.channelOfPlayer("proxied"));
+            PlaylistProxy.ORIGINS.clear();
             assertTrue(Support.watchesPlayer("player"));
             assertNull(Support.channelOfPlayer("video"));
             assertFalse(Support.watchesPlayer("video"));

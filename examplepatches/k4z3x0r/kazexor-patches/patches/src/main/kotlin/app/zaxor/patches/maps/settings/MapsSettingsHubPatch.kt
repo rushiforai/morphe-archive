@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/maps/settings/MapsSettingsHubPatch.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-Room Base Maps X0R Aurora v5.1 Hub & Android 18 Guard
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Base Maps X0R Aurora v5.1 Hub & Android 18 Guard
 
 package app.zaxor.patches.maps.settings
 
@@ -45,7 +41,7 @@ private val mapsDefaultLanguageOption = stringOption(
 @Suppress("unused")
 val mapsAuroraHubSuitePatch = patch(
     name = "Maps Aurora Control Hub & Android 18 Guard",
-    description = "[9 Features] • 100% Clean-Room Application Lifecycle Bootstrap (Zero Obfuscated Anchors) • Clean-Room Maps API Identity Bridge (X-Android-Package/X-Android-Cert & Self-Cert Digest) & Play Services Check Guard • Android 15–18 Beta Edge-to-Edge, PendingIntent & Receiver Guard • Aurora X0R v5.1 Spatial Glass Hub (248 Locales / 17 RTL) • Draggable Floating X0R Hub Pill & zaxor-maps://settings Deep Link • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode & Crash Flight Recorder • Portable .kxprof & SAF JSON Backup • Opt-In X0R Update Radar & PII-Redacted Diagnostics",
+    description = "[9 Features] Application Lifecycle Bootstrap (Zero Obfuscated Anchors) • Maps API Identity Bridge (X-Android-Package/X-Android-Cert & Self-Cert Digest) & Play Services Check Guard • Android 15–18 Beta Edge-to-Edge, PendingIntent & Receiver Guard • Aurora X0R v5.1 Spatial Glass Hub (248 Locales / 17 RTL) • Draggable Floating X0R Hub Pill & zaxor-maps://settings Deep Link • 1-Tap Smart Scenarios & Undo • 1-Tap Safe Mode & Crash Flight Recorder • Portable .kxprof & SAF JSON Backup • Opt-In X0R Update Radar & PII-Redacted Diagnostics",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)

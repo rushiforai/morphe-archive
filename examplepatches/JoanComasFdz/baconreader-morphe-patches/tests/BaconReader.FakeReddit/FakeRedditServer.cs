@@ -149,8 +149,17 @@ public sealed class FakeRedditServer : IAsyncDisposable
                 context.Response.Body = body;
                 if (await WaitAsync(trouble.Delay, context))
                 {
-                    answer.Position = 0;
-                    await answer.CopyToAsync(body, context.RequestAborted);
+                    var bytes = answer.ToArray();
+                    if (trouble.Damages)
+                    {
+                        // Damaged: as long as the answer, so it downloads whole, but no longer what its type says.
+                        for (var i = 0; i < bytes.Length; i++)
+                        {
+                            bytes[i] = (byte)~bytes[i];
+                        }
+                    }
+
+                    await body.WriteAsync(bytes, context.RequestAborted);
                 }
 
                 return;

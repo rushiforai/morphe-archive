@@ -1,0 +1,84 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.0.3",
+  "patches": [
+    {
+      "name": "GmsCore support",
+      "description": "Uses GmsCore (MicroG-RE) instead of Google Play services, so maps and Google sign-in keep working after patching. Requires GmsCore. Disables Wear OS support.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.regasoftware.udisc",
+          "name": "UDisc",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#EE7124",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "24.3.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "24.3.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pebble support",
+      "description": "Adds scoring on Pebble smartwatches. Requires the UDisc Pebble watchapp and the Pebble phone app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.regasoftware.udisc",
+          "name": "UDisc",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#EE7124",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "24.3.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "24.3.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "openWatchappOnRoundStart",
+          "title": "Open watchapp when a round starts",
+          "description": "Opens the UDisc watchapp on the Pebble when a round starts on the phone, and closes it when the round ends.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

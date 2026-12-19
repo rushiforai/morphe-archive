@@ -24,9 +24,6 @@
 package app.template.patches.shared
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.classDefForEach
-
-
 
 /**
  * Fail-closed guard for scan-then-mutate patches.
@@ -70,7 +67,7 @@ fun requireAnchor(value: Any?, what: String): Nothing? {
  * or library) must first call this. Framework classes are safe in practice, but libraries
  * get stripped by R8 whenever the app stops using them.
  */
-fun requireClass(type: String, what: String) {
+fun app.morphe.patcher.patch.BytecodePatchContext.requireClass(type: String, what: String) {
     // Platform classes are provided by the OS at runtime and are never present in the
     // APK's own dex, so checking them would always fail. The guard targets classes the
     // app is expected to *bundle* (androidx/…, com.google.…, app SDKs, …).
@@ -95,7 +92,7 @@ private val PLATFORM_PREFIXES = listOf(
 )
 
 /** [requireClass] for every type in [types]; throws on the first missing one. */
-fun requireClasses(
+fun app.morphe.patcher.patch.BytecodePatchContext.requireClasses(
     types: List<String>,
     what: String,
 ) = types.forEach { requireClass(it, what) }

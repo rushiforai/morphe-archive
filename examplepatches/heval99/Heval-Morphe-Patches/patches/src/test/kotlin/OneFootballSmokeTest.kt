@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -68,7 +69,7 @@ class OneFootballSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "15.153.1",
+            version = "15.155.0",
             patchNames = setOf("Disable ads", "Disable telemetry", "Hide betting content"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -158,6 +159,108 @@ class OneFootballSmokeTest {
 
         assertTelemetry(classes)
         assertBetting(classes)
+    }
+
+    /**
+     * Exact times: every DateUtils.getRelativeTimeSpanString call (18 x (J), 1 x (Context, J),
+     * 4 x (J, J, J, I) on 15.153.1) now calls the ExactTimes method with the same name and
+     * descriptor, with the same opcode and registers at the same index, and nothing else in those
+     * methods changed. The widget formatter returns ExactTimes.exact(Context, item time) first and
+     * otherwise runs its stock code unchanged.
+     */
+    @Test
+    fun `Exact times redirects every relative time`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/onefootball/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk)
+        val patched = applyPatches(
+            apk = apk, workDir = workDir, pkg = PKG, version = "15.155.0",
+            patchNames = setOf("Exact times"),
+            allPatches = loadAllPatches(newestPatchBundle(root)),
+        )
+        val byType = patched.associateBy { it.type }
+        val dateUtils = "Landroid/text/format/DateUtils;"
+        val exact = "Lapp/template/extension/exacttimes/ExactTimes;"
+        fun Instruction.relative(owner: String) = methodRef()?.takeIf {
+            it.definingClass == owner && it.name == "getRelativeTimeSpanString" &&
+                (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE)
+        }
+        fun Instruction.registers(): List<Int> = when (this) {
+            is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction ->
+                (startRegister until startRegister + registerCount).toList()
+            is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction ->
+                listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+            else -> error("not an invoke: $opcode")
+        }
+
+        val perOverload = sortedMapOf<String, Int>()
+        for (cls in stock) for (method in cls.methods) {
+            val before = method.instructions()
+            if (before.none { it.relative(dateUtils) != null }) continue
+            val after = (byType[cls.type] ?: error("${cls.type} missing")).method(method.name, method.params()).instructions()
+            check(before.size == after.size && before.map { it.opcode } == after.map { it.opcode }) {
+                "${cls.type}.${method.name}: shape changed"
+            }
+            for ((index, insn) in before.withIndex()) {
+                val call = insn.relative(dateUtils)
+                if (call == null) {
+                    check(insn.refString() == after[index].refString()) { "${cls.type}.${method.name}[$index]: reference changed" }
+                    continue
+                }
+                val redirected = after[index].relative(exact)
+                check(
+                    redirected != null && redirected.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
+                        redirected.returnType == call.returnType && after[index].registers() == insn.registers()
+                ) { "${cls.type}.${method.name}[$index]: not redirected to $exact with the same descriptor and registers" }
+                val key = call.parameterTypes.joinToString(",")
+                perOverload[key] = (perOverload[key] ?: 0) + 1
+            }
+        }
+        assertEquals(mapOf("J" to 18, "J,J,J,I" to 4, "Landroid/content/Context;,J" to 1), perOverload.toMap(), "relative-time calls per overload")
+        val leftover = patched.filter { cls -> cls.type != exact && cls.methods.any { m -> m.instructions().any { it.relative(dateUtils) != null } } }
+        check(leftover.isEmpty()) { "DateUtils relative-time calls remain in ${leftover.map { it.type }}" }
+
+        // ExactTimes itself must keep its real DateUtils fallbacks (and the day-label passthrough):
+        // redirected to itself they would recurse forever.
+        val helper = byType[exact] ?: error("$exact not merged")
+        val overloads = listOf(listOf("J"), listOf("Landroid/content/Context;", "J"), listOf("J", "J", "J", "I"))
+        for (params in overloads) {
+            val twin = helper.method("getRelativeTimeSpanString", params)
+            check(twin.returnType == "Ljava/lang/CharSequence;") { "ExactTimes twin $params" }
+            val fallbacks = twin.instructions().mapNotNull { it.methodRef() }.filter { it.name == "getRelativeTimeSpanString" }
+            check(fallbacks.isNotEmpty() && fallbacks.all { it.definingClass == dateUtils }) {
+                "ExactTimes.getRelativeTimeSpanString$params no longer falls back to DateUtils: ${fallbacks.map { it.definingClass }}"
+            }
+        }
+        val selfCalls = helper.methods.sumOf { m -> m.instructions().count { it.relative(exact) != null } }
+        assertEquals(0, selfCalls, "ExactTimes calls its own getRelativeTimeSpanString")
+
+        // Widget: stock (Context, J) hands its own time (p1, p2) on as the second and third argument.
+        val utils = "Lde/motain/iliga/utils/DateTimeUtils;"
+        val oneArg = stock.single { it.type == utils }.method("formatRelativeTime", listOf("Landroid/content/Context;", "J"))
+        val oneArgCall = oneArg.instructions().single { it.methodRef()?.name == "formatRelativeTime" }
+        val oneArgParams = oneArg.implementation!!.registerCount - 3
+        assertEquals(listOf(oneArgParams, oneArgParams + 1, oneArgParams + 2), oneArgCall.registers().take(3), "stock widget time arguments")
+
+        val full = listOf("Landroid/content/Context;", "J", "J", "J", "J")
+        val stockWidget = stock.single { it.type == utils }.method("formatRelativeTime", full)
+        val widget = byType.getValue(utils).method("formatRelativeTime", full)
+        val insns = widget.instructions()
+        val firstParam = widget.implementation!!.registerCount - 9
+        val hook = insns[0]
+        check(
+            hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.methodRef()?.let { it.definingClass == exact && it.name == "exact" } == true &&
+                hook.registers() == listOf(firstParam, firstParam + 1, firstParam + 2)
+        ) { "widget hook does not call exact(p0, p1/p2)" }
+        val result = (insns[1] as OneRegisterInstruction).registerA
+        check(insns[1].opcode == Opcode.MOVE_RESULT_OBJECT && result < firstParam) { "widget hook result register" }
+        check(insns[2].opcode == Opcode.IF_EQZ && (insns[2] as OneRegisterInstruction).registerA == result) { "widget hook null check" }
+        check(insns[3].opcode == Opcode.RETURN_OBJECT && (insns[3] as OneRegisterInstruction).registerA == result) { "widget hook return" }
+        val target = widget.implementation!!.instructions.take(2).sumOf { it.codeUnits } +
+            (insns[2] as com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction).codeOffset
+        assertEquals(widget.implementation!!.instructions.take(4).sumOf { it.codeUnits }, target, "the null check jumps to the stock code")
+        assertEquals(stockWidget.instructions().map { it.opcode }, insns.drop(4).map { it.opcode }, "stock widget code after the hook")
     }
 
     private fun Instruction.ref(): Any? = (this as? ReferenceInstruction)?.reference

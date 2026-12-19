@@ -16,6 +16,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 from scripts import check_install as checker
 
 LIBRARY = "lib/arm64-v8a/libsample.so"
+LIBRARY_V7A = "lib/armeabi-v7a/libsample.so"
 MANIFEST = "E: manifest (line=1)\n  E: application (line=2)\n    A: http://schemas.android.com/apk/res/android:extractNativeLibs(0x010104ea)=true\n"
 
 
@@ -28,6 +29,17 @@ def elf(alignment=16384, machine=183, address=0):
     struct.pack_into(
         "<IIQQQQQQ", data, 64, 1, 4, 0, address, 0, len(data), len(data), alignment
     )
+    return bytes(data)
+
+
+def elf32(alignment=4096):
+    # A 32-bit ARM shared object: 52-byte header, one 32-byte PT_LOAD entry right after it.
+    data = bytearray(116)
+    data[:7] = b"\x7fELF\x01\x01\x01"
+    struct.pack_into("<HHI", data, 16, 3, 40, 1)
+    struct.pack_into("<I", data, 28, 52)
+    struct.pack_into("<HHH", data, 40, 52, 32, 1)
+    struct.pack_into("<IIIIIIII", data, 52, 1, 0, 0, 0, len(data), len(data), 5, alignment)
     return bytes(data)
 
 
@@ -49,7 +61,7 @@ class NativeChecks(unittest.TestCase):
                 apk_file(path, compression=compression)
                 for page_size in (4096, 16384):
                     with self.subTest(compression=compression, page_size=page_size):
-                        libraries, alignment, compressed = checker.native_libraries(
+                        libraries, alignment, compressed, abi = checker.native_libraries(
                             path, page_size, True
                         )
                         self.assertEqual(
@@ -57,6 +69,24 @@ class NativeChecks(unittest.TestCase):
                         )
                         self.assertEqual(alignment, 16384)
                         self.assertEqual(compressed, int(compression == ZIP_DEFLATED))
+                        self.assertEqual(abi, "arm64-v8a")
+
+    def test_a_32_bit_build_is_read_as_armeabi_v7a_and_abis_never_mix(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "native.apk"
+            apk_file(path, elf32(), name=LIBRARY_V7A)
+            libraries, alignment, _, abi = checker.native_libraries(path, 4096, True)
+            self.assertEqual(libraries, {LIBRARY_V7A: hashlib.sha256(elf32()).hexdigest()})
+            self.assertEqual((alignment, abi), (4096, "armeabi-v7a"))
+            for name, data in ((LIBRARY_V7A, elf()), (LIBRARY, elf32())):
+                apk_file(path, data, name=name)
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, "not a valid"):
+                    checker.native_libraries(path, 4096, True)
+            with ZipFile(path, "w") as archive:
+                archive.writestr(LIBRARY, elf())
+                archive.writestr(LIBRARY_V7A, elf32())
+            with self.assertRaisesRegex(ValueError, "one ABI"):
+                checker.native_libraries(path, 4096, True)
 
     def test_direct_mapping_requires_uncompressed_aligned_zip_data(self):
         with tempfile.TemporaryDirectory() as root:

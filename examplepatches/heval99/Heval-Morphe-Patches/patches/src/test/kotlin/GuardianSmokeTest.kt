@@ -28,7 +28,7 @@ private const val STRING = "Ljava/lang/String;"
 private const val METERING_RETROFIT_API = "Lcom/theguardian/metering/api/RetrofitApi;"
 private const val GMA = "Lcom/google/android/gms/ads/"
 private const val AD_MANAGER_AD_VIEW = "${GMA}admanager/AdManagerAdView;"
-private const val SWITCH_KEY = "Lcom/guardian/util/switches/RemoteSwitches\$Companion\$Key;"
+private const val SWITCH_KEY = "Lcom/theguardian/remoteswitches/RemoteSwitches\$Key;"
 private const val FIREBASE_ANALYTICS = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
 private const val NATIVE_APP_SUBMISSION = "Lophan/thrift/nativeapp/NativeAppSubmission;"
 private const val PUSH_RECEIVED_URL = "https://mobile-events.guardianapis.com/notification/received?platform=android"
@@ -92,7 +92,7 @@ class GuardianSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "6.244.23684",
+            version = "6.244.23717",
             patchNames = setOf("Disable article limit", "Disable ads", "Disable telemetry", "Spoof signature"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

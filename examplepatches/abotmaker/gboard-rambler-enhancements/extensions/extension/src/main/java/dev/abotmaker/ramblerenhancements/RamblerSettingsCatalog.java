@@ -1,5 +1,6 @@
 package dev.abotmaker.ramblerenhancements;
 
+import android.content.Context;
 import android.graphics.Color;
 
 import java.util.ArrayList;
@@ -12,22 +13,30 @@ import java.util.Locale;
  */
 final class RamblerSettingsCatalog {
     static final String KEY_TRY_SANDBOX = "try_sandbox";
+    static final String KEY_UI_LANGUAGE = "ui_language";
 
     static final class WaveformPreset {
         final String id;
         final String label;
+        final int labelResId;
         final int dotColor;
         final RamblerWaveformSettings.SettingsSnapshot snapshot;
 
         WaveformPreset(
                 String id,
                 String label,
+                int labelResId,
                 int dotColor,
                 RamblerWaveformSettings.SettingsSnapshot snapshot) {
             this.id = id;
             this.label = label;
+            this.labelResId = labelResId;
             this.dotColor = dotColor;
             this.snapshot = snapshot;
+        }
+
+        String localizedLabel(Context context) {
+            return RamblerText.get(context, labelResId);
         }
     }
 
@@ -68,6 +77,7 @@ final class RamblerSettingsCatalog {
         presets.add(new WaveformPreset(
                 "hex_pearl",
                 "Hex Pearl",
+                R.string.rambler_preset_hex_pearl,
                 Color.parseColor("#DBD4C4"),
                 new RamblerWaveformSettings.SettingsSnapshot(
                         RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
@@ -81,6 +91,7 @@ final class RamblerSettingsCatalog {
         presets.add(new WaveformPreset(
                 "ocean_glow",
                 "Ocean Glow",
+                R.string.rambler_preset_ocean_glow,
                 Color.parseColor("#22D3EE"),
                 new RamblerWaveformSettings.SettingsSnapshot(
                         RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
@@ -94,6 +105,7 @@ final class RamblerSettingsCatalog {
         presets.add(new WaveformPreset(
                 "amber_warmth",
                 "Amber Warmth",
+                R.string.rambler_preset_amber_warmth,
                 Color.parseColor("#FBBF24"),
                 new RamblerWaveformSettings.SettingsSnapshot(
                         RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
@@ -107,6 +119,7 @@ final class RamblerSettingsCatalog {
         presets.add(new WaveformPreset(
                 "neon_matrix",
                 "Neon Matrix",
+                R.string.rambler_preset_neon_matrix,
                 Color.parseColor("#34D399"),
                 new RamblerWaveformSettings.SettingsSnapshot(
                         RamblerWaveformSettings.LISTENING_HEX_ANDROID_WAVE,
@@ -120,6 +133,7 @@ final class RamblerSettingsCatalog {
         presets.add(new WaveformPreset(
                 "minimal",
                 "Minimal",
+                R.string.rambler_preset_minimal,
                 Color.parseColor("#8AB4F8"),
                 new RamblerWaveformSettings.SettingsSnapshot(
                         RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE,
@@ -169,124 +183,136 @@ final class RamblerSettingsCatalog {
     }
 
     static List<SettingSearchItem> allSearchableSettings() {
+        return allSearchableSettings(null);
+    }
+
+    static List<SettingSearchItem> allSearchableSettings(Context context) {
         List<SettingSearchItem> items = new ArrayList<SettingSearchItem>();
+        String hubLabel = RamblerText.get(context, R.string.rambler_section_hub_short);
 
         items.add(new SettingSearchItem(
-                KEY_TRY_SANDBOX, null, null, "Hub",
-                "Try Rambler here",
-                "Interactive dictation sandbox & Search bar mode tester inside Settings.",
+                KEY_TRY_SANDBOX, null, null, hubLabel,
+                RamblerText.get(context, R.string.rambler_hub_sandbox_title),
+                RamblerText.get(context, R.string.rambler_cat_sandbox_summary),
                 "sandbox test try practice dictation microphone search bar ime",
                 RamblerUiKit.IconType.SANDBOX));
 
+        items.add(new SettingSearchItem(
+                KEY_UI_LANGUAGE, null, null, hubLabel,
+                RamblerText.get(context, R.string.rambler_ui_language_title),
+                RamblerText.get(context, R.string.rambler_ui_language_summary),
+                RamblerText.get(context, R.string.rambler_ui_language_search_keywords),
+                RamblerUiKit.IconType.LANGUAGE));
+
         if (RamblerDynamicConfig.FEATURE_WAVEFORM) {
             String sec = RamblerEnhancementsActivity.SECTION_WAVEFORM;
-            String secLabel = "Waveform animation";
+            String secLabel = RamblerText.get(context, R.string.rambler_section_waveform_short);
             items.add(new SettingSearchItem(
                     "waveform_presets", null, sec, secLabel,
-                    "Waveform presets",
-                    "1-tap Hex Pearl, Ocean Glow, Amber Warmth, Neon Matrix, and Minimal themes.",
+                    RamblerText.get(context, R.string.rambler_cat_presets_title),
+                    RamblerText.get(context, R.string.rambler_cat_presets_summary),
                     "preset theme look style pearl ocean amber neon minimal",
                     RamblerUiKit.IconType.WAVEFORM));
             items.add(new SettingSearchItem(
                     "listening_animation", null, sec, secLabel,
-                    "Listening animation",
-                    "Choose Hex Dot Scope, Hex Android Wave, or Gboard Default.",
+                    RamblerText.get(context, R.string.rambler_wf_row_listening_title),
+                    RamblerText.get(context, R.string.rambler_cat_listening_summary),
                     "waveform speaking animation scope wave stock bar",
                     RamblerUiKit.IconType.WAVEFORM));
             items.add(new SettingSearchItem(
                     "processing_animation", null, sec, secLabel,
-                    "Processing animation",
-                    "Choose Flow, Pulse, or Sweep while Rambler transcribes.",
+                    RamblerText.get(context, R.string.rambler_wf_row_processing_title),
+                    RamblerText.get(context, R.string.rambler_cat_processing_summary),
                     "transcribing loading commit flow pulse sweep",
                     RamblerUiKit.IconType.WAVEFORM));
             items.add(new SettingSearchItem(
                     "listening_color", null, sec, secLabel,
-                    "Listening color",
-                    "Waveform color shown while you speak.",
+                    RamblerText.get(context, R.string.rambler_wf_row_listening_color_title),
+                    RamblerText.get(context, R.string.rambler_wf_row_listening_color_summary),
                     "color palette tint hex custom speaking",
                     RamblerUiKit.IconType.WAVEFORM));
             items.add(new SettingSearchItem(
                     "processing_color", null, sec, secLabel,
-                    "Processing color",
-                    "Animation color shown while Rambler transcribes.",
+                    RamblerText.get(context, R.string.rambler_wf_row_processing_color_title),
+                    RamblerText.get(context, R.string.rambler_wf_row_processing_color_summary),
                     "color palette tint hex custom loading",
                     RamblerUiKit.IconType.WAVEFORM));
             items.add(new SettingSearchItem(
                     "hex_tuning", null, sec, secLabel,
-                    "Hex tuning",
-                    "Glow style (Strip trace or iOS halo), dot spacing, glow strength, and voice response.",
+                    RamblerText.get(context, R.string.rambler_wf_row_tuning_title),
+                    RamblerText.get(context, R.string.rambler_wf_row_tuning_summary),
                     "halo glow spacing sensitivity slider tuning",
                     RamblerUiKit.IconType.WAVEFORM));
         }
 
         if (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
             String sec = RamblerEnhancementsActivity.SECTION_CUSTOM_INSTRUCTIONS;
-            String secLabel = "Instructions & app rules";
+            String secLabel = RamblerText.get(context, R.string.rambler_section_custom_instructions);
             items.add(new SettingSearchItem(
                     "default_instruction", null, sec, secLabel,
-                    "Default instruction",
-                    "Fallback custom prompt applied in apps without a matching rule.",
+                    RamblerText.get(context, R.string.rambler_ci_row_default_title),
+                    RamblerText.get(context, R.string.rambler_cat_default_instr_summary),
                     "prompt style tone grammar system instruction template",
                     RamblerUiKit.IconType.INSTRUCTIONS));
             if (RamblerDynamicConfig.FEATURE_SCRIPT_OUTPUT) {
                 items.add(new SettingSearchItem(
                         "output_script", null, sec, secLabel,
-                        "Prefer native Indic script (Experimental)",
-                        "Very unstable. Native-script output is not guaranteed.",
+                        RamblerText.get(context, R.string.rambler_cat_indic_title),
+                        RamblerText.get(context, R.string.rambler_cat_indic_summary),
                         "language Devanagari Hindi Bengali Hinglish romanization transliteration",
                         RamblerUiKit.IconType.INSTRUCTIONS));
             }
             items.add(new SettingSearchItem(
                     "app_rules", null, sec, secLabel,
-                    "Per-app rules & behavior overrides",
-                    "Named custom instructions and behavior overrides for chosen apps.",
+                    RamblerText.get(context, R.string.rambler_ci_sec_app_rules),
+                    RamblerText.get(context, R.string.rambler_cat_app_rules_summary),
                     "per app rule override chat slack gmail whatsapp casual email",
                     RamblerUiKit.IconType.INSTRUCTIONS));
             items.add(new SettingSearchItem(
                     "locale_rules", null, sec, secLabel,
-                    "Per-language rules",
-                    "Automatic tone or spelling instructions by keyboard locale (en-gb, es, de, ja).",
+                    RamblerText.get(context, R.string.rambler_cat_locale_rules_title),
+                    RamblerText.get(context, R.string.rambler_cat_locale_rules_summary),
                     "language locale british spelling bilingual",
                     RamblerUiKit.IconType.INSTRUCTIONS));
             items.add(new SettingSearchItem(
                     "disabled_apps", null, sec, secLabel,
-                    "Disabled apps",
-                    "Never send any custom instructions in selected apps.",
+                    RamblerText.get(context, R.string.rambler_ci_row_disabled_title),
+                    RamblerText.get(context, R.string.rambler_cat_disabled_apps_summary),
                     "exclude blacklist turn off apps",
                     RamblerUiKit.IconType.INSTRUCTIONS));
         }
 
         if (RamblerDynamicConfig.FEATURE_WRITING_TOOLS) {
             String sec = RamblerEnhancementsActivity.SECTION_WRITING_TOOLS;
-            String secLabel = "AI Rewrite enhancements";
+            String secLabel = RamblerText.get(context, R.string.rambler_section_writing_tools);
             items.add(new SettingSearchItem(
                     "writing_tools_prompt_fix", null, sec, secLabel,
-                    "Fix \"Describe your edit\" (v10)",
-                    "Repairs Gboard Writing Tools V2 server prompt formatting and <DRAFT> recovery.",
+                    RamblerText.get(context, R.string.rambler_wt_row_fix_title),
+                    RamblerText.get(context, R.string.rambler_cat_wt_fix_summary),
                     "ai rewrite ai write writing tools describe your edit v10 prompt fix jarvis",
                     RamblerUiKit.IconType.AI_REWRITE));
             items.add(new SettingSearchItem(
                     "writing_tools_saved_prompts_bar", null, sec, secLabel,
-                    "Show saved prompts on AI Rewrite bar",
-                    "Show quick-tap saved instruction chips and a save star button in AI Rewrite.",
+                    RamblerText.get(context, R.string.rambler_wt_row_bar_title),
+                    RamblerText.get(context, R.string.rambler_cat_wt_bar_summary),
                     "ai rewrite ai write chips quick bar star bookmark describe your edit",
                     RamblerUiKit.IconType.AI_REWRITE));
             items.add(new SettingSearchItem(
                     "writing_tools_main_placement", null, sec, secLabel,
-                    "Saved prompt position on AI Rewrite bar",
-                    "Choose where saved prompts appear relative to built-in AI Rewrite styles.",
+                    RamblerText.get(context, R.string.rambler_wt_row_placement_title),
+                    RamblerText.get(context, R.string.rambler_cat_wt_placement_summary),
                     "ai rewrite saved prompt position order bar built-in styles",
                     RamblerUiKit.IconType.AI_REWRITE));
             items.add(new SettingSearchItem(
                     "writing_tools_saved_prompts", null, sec, secLabel,
-                    "Saved AI Rewrite prompts",
-                    "Add, edit, reorder, or delete custom edit instructions shown in AI Rewrite.",
+                    RamblerText.get(context, R.string.rambler_cat_wt_saved_title),
+                    RamblerText.get(context, R.string.rambler_cat_wt_saved_summary),
                     "saved prompts custom instructions presets manage ai rewrite ai write chips",
                     RamblerUiKit.IconType.AI_REWRITE));
             items.add(new SettingSearchItem(
                     "writing_tools_byok_config", "writing_tools_byok_enabled", sec, secLabel,
-                    "Custom LLM API (BYOK)",
-                    "Use Groq, Gemini, OpenRouter, OpenAI, or Ollama for AI Rewrite.",
+                    RamblerText.get(context, R.string.rambler_hub_byok_title),
+                    RamblerText.get(context, R.string.rambler_cat_wt_byok_summary),
                     "byok api key groq qwen gemini openai openrouter ollama custom llm translate long text ai rewrite",
                     RamblerUiKit.IconType.LLM_API));
         }
@@ -295,30 +321,30 @@ final class RamblerSettingsCatalog {
                 || RamblerDynamicConfig.FEATURE_APP_CONTEXT
                 || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             String sec = RamblerEnhancementsActivity.SECTION_BEHAVIOR;
-            String secLabel = "Dictation & reliability";
+            String secLabel = RamblerText.get(context, R.string.rambler_section_behavior);
             if (RamblerDynamicConfig.FEATURE_CURSOR_EDITING) {
                 items.add(new SettingSearchItem(
                         "append_only", null, sec, secLabel,
-                        "Append-only dictation",
-                        "Insert new speech purely at the cursor instead of rewriting earlier words.",
+                        RamblerText.get(context, R.string.rambler_beh_append_title),
+                        RamblerText.get(context, R.string.rambler_cat_append_summary),
                         "append overwrite rewrite cursor insert",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "cursor_editing", null, sec, secLabel,
-                        "Cursor-aware editing",
-                        "Send text after the cursor and enable selected-text spoken edits.",
+                        RamblerText.get(context, R.string.rambler_beh_cursor_title),
+                        RamblerText.get(context, R.string.rambler_cat_cursor_summary),
                         "selection edit mid-text cursor",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "smart_cursor", null, sec, secLabel,
-                        "Smart cursor after edit",
-                        "Place the cursor right after changed words instead of jumping to the end.",
+                        RamblerText.get(context, R.string.rambler_beh_smart_cursor_title),
+                        RamblerText.get(context, R.string.rambler_cat_smart_cursor_summary),
                         "caret position cursor edit",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "reselect_after_edit", null, sec, secLabel,
-                        "Re-select after edit",
-                        "Keep edited text highlighted for chained voice edits.",
+                        RamblerText.get(context, R.string.rambler_beh_reselect_title),
+                        RamblerText.get(context, R.string.rambler_cat_reselect_summary),
                         "highlight chain selection",
                         RamblerUiKit.IconType.BEHAVIOR));
             }
@@ -326,154 +352,154 @@ final class RamblerSettingsCatalog {
                     || RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
                 items.add(new SettingSearchItem(
                         "keep_transcript_undo", null, sec, secLabel,
-                        "Keep transcript on undo",
-                        "Toggle Undo back and forth between Full transcript and Cleaned up.",
+                        RamblerText.get(context, R.string.rambler_beh_keep_undo_title),
+                        RamblerText.get(context, R.string.rambler_cat_keep_undo_summary),
                         "revert undo raw transcript",
                         RamblerUiKit.IconType.BEHAVIOR));
             }
             if (RamblerDynamicConfig.FEATURE_APP_CONTEXT) {
                 items.add(new SettingSearchItem(
                         "app_context", null, sec, secLabel,
-                        "App context",
-                        "Share active app name, input type, and field hint so Rambler adapts tone.",
+                        RamblerText.get(context, R.string.rambler_beh_app_ctx_title),
+                        RamblerText.get(context, R.string.rambler_cat_app_ctx_summary),
                         "context hint field tone",
                         RamblerUiKit.IconType.BEHAVIOR));
             }
             if (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
                 items.add(new SettingSearchItem(
                         "strip_trailing_period", null, sec, secLabel,
-                        "Strip trailing period",
-                        "Remove the final period on casual dictations while keeping abbreviations.",
+                        RamblerText.get(context, R.string.rambler_beh_strip_period_title),
+                        RamblerText.get(context, R.string.rambler_cat_strip_period_summary),
                         "punctuation dot period casual",
                         RamblerUiKit.IconType.BEHAVIOR));
                 if (RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
                     items.add(new SettingSearchItem(
                             "minimize_keyboard_button", null, sec, secLabel,
-                            "Minimize keyboard button on Rambler bar",
-                            "Show a downward arrow on the left of the Rambler bar to collapse the keyboard while dictating.",
+                            RamblerText.get(context, R.string.rambler_beh_minimize_btn_title),
+                            RamblerText.get(context, R.string.rambler_cat_minimize_summary),
                             "minimize collapse hide keyboard arrow chevron compact bar fold screen space",
                             RamblerUiKit.IconType.BEHAVIOR));
                 }
                 if (RamblerDynamicConfig.FEATURE_ROTATION_GRACE) {
                     items.add(new SettingSearchItem(
                             "survive_screen_rotation", null, sec, secLabel,
-                            "Survive screen rotation",
-                            "Give active dictation 2.5 seconds to reconnect when the keyboard detaches.",
+                            RamblerText.get(context, R.string.rambler_beh_rotation_title),
+                            RamblerText.get(context, R.string.rambler_cat_rotation_summary),
                             "orientation rotate portrait landscape reconnect",
                             RamblerUiKit.IconType.BEHAVIOR));
                     items.add(new SettingSearchItem(
                             "rescue_detached_transcript", null, sec, secLabel,
-                            "Rescue detached transcript to clipboard",
-                            "Copy the finalized transcript if the original text field stays detached.",
+                            RamblerText.get(context, R.string.rambler_beh_rescue_title),
+                            RamblerText.get(context, R.string.rambler_cat_rescue_summary),
                             "clipboard rescue copy transcript detached rotation",
                             RamblerUiKit.IconType.BEHAVIOR));
                 }
                 items.add(new SettingSearchItem(
                         "dictation_haptics", null, sec, secLabel,
-                        "Dictation haptics",
-                        "Crisp tactile cues when Rambler starts, stops, cancels, or finishes.",
+                        RamblerText.get(context, R.string.rambler_beh_haptics_title),
+                        RamblerText.get(context, R.string.rambler_cat_haptics_summary),
                         "vibration vibrate tactile feedback",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "dictation_sounds", null, sec, secLabel,
-                        "Dictation sounds",
-                        "Custom Start & Commit audio cues replacing Gboard's stock mic beep.",
+                        RamblerText.get(context, R.string.rambler_beh_sounds_title),
+                        RamblerText.get(context, R.string.rambler_cat_sounds_summary),
                         "audio chime beep tone sound",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "sound_style", "dictation_sounds", sec, secLabel,
-                        "Sound style",
-                        "Choose Soft, Click, Wood, Thock, or Classic audio cues.",
+                        RamblerText.get(context, R.string.rambler_beh_sound_style_title),
+                        RamblerText.get(context, R.string.rambler_cat_sound_style_summary),
                         "soft click wood thock classic chime audio sound",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "sound_volume", "dictation_sounds", sec, secLabel,
-                        "Sound volume",
-                        "Choose Subtle, Balanced, or Crisp cue volume.",
+                        RamblerText.get(context, R.string.rambler_beh_sound_volume_title),
+                        RamblerText.get(context, R.string.rambler_cat_sound_volume_summary),
                         "loudness quiet loud subtle balanced crisp audio volume",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "headphones_only", "dictation_sounds", sec, secLabel,
-                        "Headphones & earbuds only",
-                        "Only play dictation sounds over wired or Bluetooth headphones/earbuds.",
+                        RamblerText.get(context, R.string.rambler_beh_headphones_title),
+                        RamblerText.get(context, R.string.rambler_cat_headphones_summary),
                         "earbuds bluetooth speaker silent audio",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "auto_parallel_retry", null, sec, secLabel,
-                        "Auto parallel retry (flaky networks)",
-                        "Buffer PCM audio locally and silently retry when Wi-Fi or 5G drops.",
+                        RamblerText.get(context, R.string.rambler_beh_retry_title),
+                        RamblerText.get(context, R.string.rambler_cat_retry_summary),
                         "network offline flaky wifi 5g retry buffer",
                         RamblerUiKit.IconType.BEHAVIOR));
                 items.add(new SettingSearchItem(
                         "max_duration", null, sec, secLabel,
-                        "Max dictation duration",
-                        "Override Rambler's session timeout for long voice dumps.",
+                        RamblerText.get(context, R.string.rambler_beh_duration_title),
+                        RamblerText.get(context, R.string.rambler_cat_duration_summary),
                         "timeout length minutes seconds long recording",
                         RamblerUiKit.IconType.BEHAVIOR));
             }
             items.add(new SettingSearchItem(
                     "toolbar_button", null, sec, secLabel,
-                    "Toolbar quick-access button",
-                    "Adds a draggable Rambler button in Gboard's 4-dots toolbar menu.",
+                    RamblerText.get(context, R.string.rambler_beh_toolbar_title),
+                    RamblerText.get(context, R.string.rambler_cat_toolbar_summary),
                     "pin shortcut toolbar icon quick access",
                     RamblerUiKit.IconType.BEHAVIOR));
             items.add(new SettingSearchItem(
                     "spacebar_long_press", null, sec, secLabel,
-                    "Long-press spacebar for Rambler",
-                    "Hold the spacebar stationary to trigger Rambler right under your thumb.",
+                    RamblerText.get(context, R.string.rambler_beh_spacebar_title),
+                    RamblerText.get(context, R.string.rambler_cat_spacebar_summary),
                     "spacebar hold ptt push to talk trigger",
                     RamblerUiKit.IconType.BEHAVIOR));
             items.add(new SettingSearchItem(
                     "spacebar_mode", "spacebar_long_press", sec, secLabel,
-                    "Spacebar trigger mode",
-                    "Switch between Smart hybrid, Hold to talk, and Hands-free toggle.",
+                    RamblerText.get(context, R.string.rambler_beh_spacebar_mode_title),
+                    RamblerText.get(context, R.string.rambler_cat_spacebar_mode_summary),
                     "hybrid hold toggle ptt spacebar",
                     RamblerUiKit.IconType.BEHAVIOR));
         }
 
         if (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             String sec = RamblerEnhancementsActivity.SECTION_PRODUCTIVITY;
-            String secLabel = "Voice actions, snippets & replace";
+            String secLabel = RamblerText.get(context, R.string.rambler_section_productivity);
             items.add(new SettingSearchItem(
                     "voice_send", null, sec, secLabel,
-                    "Voice send suffix",
-                    "Say a trigger phrase like \"hit send\" to insert and tap Send automatically.",
+                    RamblerText.get(context, R.string.rambler_prod_voice_send_title),
+                    RamblerText.get(context, R.string.rambler_cat_voice_send_summary),
                     "send message hands free suffix trigger",
                     RamblerUiKit.IconType.PRODUCTIVITY));
             items.add(new SettingSearchItem(
                     "voice_search", null, sec, secLabel,
-                    "Voice search suffix",
-                    "Say a trigger phrase like \"hit search\" to submit Search fields.",
+                    RamblerText.get(context, R.string.rambler_prod_voice_search_title),
+                    RamblerText.get(context, R.string.rambler_cat_voice_search_summary),
                     "search query hands free suffix trigger",
                     RamblerUiKit.IconType.PRODUCTIVITY));
             items.add(new SettingSearchItem(
                     "search_strip_period", null, sec, secLabel,
-                    "Auto-strip period in search bars",
-                    "Automatically remove trailing periods in Search bars and address bars.",
+                    RamblerText.get(context, R.string.rambler_prod_search_strip_title),
+                    RamblerText.get(context, R.string.rambler_cat_search_strip_summary),
                     "browser url dot period search bar",
                     RamblerUiKit.IconType.PRODUCTIVITY));
             items.add(new SettingSearchItem(
                     "auto_search", null, sec, secLabel,
-                    "Auto-search on commit",
-                    "Immediately submit Search bars after dictation finishes in chosen apps.",
+                    RamblerText.get(context, R.string.rambler_prod_auto_search_title),
+                    RamblerText.get(context, R.string.rambler_cat_auto_search_summary),
                     "chrome youtube auto submit search apps",
                     RamblerUiKit.IconType.PRODUCTIVITY));
             items.add(new SettingSearchItem(
                     "voice_snippets", null, sec, secLabel,
-                    "Voice snippets",
-                    "Expand spoken phrases into exact emails, URLs, handles, or templates.",
+                    RamblerText.get(context, R.string.rambler_prod_sec_snippets),
+                    RamblerText.get(context, R.string.rambler_cat_snippets_summary),
                     "macros templates email link calendar shortcut expansion",
                     RamblerUiKit.IconType.PRODUCTIVITY));
             items.add(new SettingSearchItem(
                     "auto_learn", null, sec, secLabel,
-                    "Auto-learn from my fixes",
-                    "Automatically learn misheard words after you correct them twice.",
+                    RamblerText.get(context, R.string.rambler_prod_autolearn_title),
+                    RamblerText.get(context, R.string.rambler_cat_autolearn_summary),
                     "beta correction learning typos fix",
                     RamblerUiKit.IconType.PRODUCTIVITY));
             items.add(new SettingSearchItem(
                     "find_replace", null, sec, secLabel,
-                    "Find & replace",
-                    "Automatically fix recurring misspellings with plain text or regex rules.",
+                    RamblerText.get(context, R.string.rambler_prod_sec_replace),
+                    RamblerText.get(context, R.string.rambler_cat_replace_summary),
                     "regex substitution replace spelling",
                     RamblerUiKit.IconType.PRODUCTIVITY));
         }
@@ -481,38 +507,44 @@ final class RamblerSettingsCatalog {
         if (RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY
                 || RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
             String sec = RamblerEnhancementsActivity.SECTION_DICTIONARY;
-            String secLabel = "Voice dictionary & contacts";
+            String secLabel = RamblerText.get(context, R.string.rambler_section_dictionary);
             if (RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY) {
                 items.add(new SettingSearchItem(
                         "use_dictionary", null, sec, secLabel,
-                        "Use dictionary words",
-                        "Send stored MUSE_STATS biasing words with every Rambler dictation.",
+                        RamblerText.get(context, R.string.rambler_dict_use_title),
+                        RamblerText.get(context, R.string.rambler_dict_use_summary),
                         "vocabulary jargon custom words dictionary",
                         RamblerUiKit.IconType.DICTIONARY));
                 items.add(new SettingSearchItem(
                         "stored_words", null, sec, secLabel,
-                        "Stored words & import/export",
-                        "Browse, add, import (.txt), or export your personal voice dictionary.",
+                        RamblerText.get(context, R.string.rambler_cat_stored_words_title),
+                        RamblerText.get(context, R.string.rambler_cat_stored_words_summary),
                         "add words import export txt list",
                         RamblerUiKit.IconType.DICTIONARY));
             }
             items.add(new SettingSearchItem(
                     "strict_guard", null, sec, secLabel,
-                    "Strict name & word guard",
-                    "Require exact phonetic match before substituting contact or dictionary words.",
+                    RamblerText.get(context, R.string.rambler_dict_strict_title),
+                    RamblerText.get(context, R.string.rambler_cat_strict_guard_summary),
                     "false positive phonetic accuracy guard",
                     RamblerUiKit.IconType.DICTIONARY));
             items.add(new SettingSearchItem(
                     "dual_stream", null, sec, secLabel,
-                    "Dual-stream phonetic arbitration",
-                    "Run biased and unbiased recognition in parallel for cleaner name swaps.",
+                    RamblerText.get(context, R.string.rambler_dict_dual_title),
+                    RamblerText.get(context, R.string.rambler_cat_dual_stream_summary),
                     "experimental accuracy phonetic arbitration",
                     RamblerUiKit.IconType.DICTIONARY));
             if (RamblerDynamicConfig.FEATURE_CONTACT_NAMES) {
                 items.add(new SettingSearchItem(
+                        "auto_sync_contacts", null, sec, secLabel,
+                        RamblerText.get(context, R.string.rambler_dict_auto_sync_title),
+                        RamblerText.get(context, R.string.rambler_cat_auto_sync_summary),
+                        "people contacts address book auto sync disable stop",
+                        RamblerUiKit.IconType.DICTIONARY));
+                items.add(new SettingSearchItem(
                         "sync_contacts", null, sec, secLabel,
-                        "Sync contact names",
-                        "Seed up to 1,000 contact names into Rambler's voice dictionary.",
+                        RamblerText.get(context, R.string.rambler_dict_sync_now_title),
+                        RamblerText.get(context, R.string.rambler_cat_sync_contacts_summary),
                         "people contacts address book sync",
                         RamblerUiKit.IconType.DICTIONARY));
             }
@@ -520,26 +552,26 @@ final class RamblerSettingsCatalog {
 
         if (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
             String sec = RamblerEnhancementsActivity.SECTION_HISTORY;
-            String secLabel = "Dictation stats & history";
+            String secLabel = RamblerText.get(context, R.string.rambler_section_history);
             items.add(new SettingSearchItem(
                     "dictation_stats", null, sec, secLabel,
-                    "On-device dictation stats",
-                    "Local WPM, cloud latency, words dictated, and estimated time saved.",
+                    RamblerText.get(context, R.string.rambler_stats_card_title),
+                    RamblerText.get(context, R.string.rambler_cat_stats_summary),
                     "wpm speed metrics analytics typing baseline",
                     RamblerUiKit.IconType.HISTORY));
             items.add(new SettingSearchItem(
                     "dictation_history", null, sec, secLabel,
-                    "Dictation history",
-                    "Browse, search, copy, fix & learn, or delete your last 50 dictations.",
+                    RamblerText.get(context, R.string.rambler_section_history_list),
+                    RamblerText.get(context, R.string.rambler_cat_history_summary),
                     "recent log transcripts undo delete history",
                     RamblerUiKit.IconType.HISTORY));
         }
 
         items.add(new SettingSearchItem(
                 "backup_export", null, RamblerEnhancementsActivity.SECTION_BACKUP,
-                "Backup & restore",
-                "Export & import backup (.json)",
-                "Save or restore all settings, rules, snippets, and dictionary words.",
+                RamblerText.get(context, R.string.rambler_section_backup),
+                RamblerText.get(context, R.string.rambler_cat_backup_title),
+                RamblerText.get(context, R.string.rambler_cat_backup_summary),
                 "json restore transfer export import backup",
                 RamblerUiKit.IconType.BACKUP));
 
@@ -547,6 +579,10 @@ final class RamblerSettingsCatalog {
     }
 
     static List<SettingSearchItem> filterSettings(String rawQuery) {
+        return filterSettings(null, rawQuery);
+    }
+
+    static List<SettingSearchItem> filterSettings(Context context, String rawQuery) {
         if (rawQuery == null) {
             return Collections.emptyList();
         }
@@ -559,7 +595,7 @@ final class RamblerSettingsCatalog {
         List<SettingSearchItem> titleMatch = new ArrayList<SettingSearchItem>();
         List<SettingSearchItem> bodyMatch = new ArrayList<SettingSearchItem>();
 
-        for (SettingSearchItem item : allSearchableSettings()) {
+        for (SettingSearchItem item : allSearchableSettings(context)) {
             String titleL = item.title.toLowerCase(Locale.ROOT);
             String haystack = titleL + " "
                     + item.summary.toLowerCase(Locale.ROOT) + " "

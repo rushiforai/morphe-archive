@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/booking/src/main/java/app/zaxor/extension/booking/BookingSettingsDialog.java
 
@@ -43,13 +39,13 @@ public final class BookingSettingsDialog {
         String[] changelog = vi
                 ? new String[]{
                         "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "Bộ 19 bản vá Clean-Room cho Booking 71.8: Tổng giá gồm thuế, Giá/đêm, Soi giá gạch ngang, Theo dõi giá, So sánh đa nền tảng & Liên hệ trực tiếp",
+                        "Bộ 19 bản vá cho Booking 71.8: Tổng giá gồm thuế, Giá/đêm, Soi giá gạch ngang, Theo dõi giá, So sánh đa nền tảng & Liên hệ trực tiếp",
                         "Chặn quảng cáo/hối thúc/bảo hiểm tầng Model, Ghi nhớ sắp xếp, Chế độ Stays-Only, Mở trình duyệt ngoài & Đồng bộ giao diện hệ thống",
                         "100% không cần Root, hỗ trợ MicroG/GmsCore, gỡ quyền thừa & cài song song Booking X0R"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "19 Clean-Room modular patches for Booking 71.8: All-Inclusive & Per-Night Rates, Crossed-Out Deal Audit, Price Watch, Compare & Direct Contact",
+                        "19 modular patches for Booking 71.8: All-Inclusive & Per-Night Rates, Crossed-Out Deal Audit, Price Watch, Compare & Direct Contact",
                         "Model-layer Ad/Urgency/Insurance Filter, Persistent Sort, Stays-Only Focus, External Browser & Adaptive System Theme Sync",
                         "100% non-root architecture with MicroG/GmsCore Bridge, Permission Sanitizers & Side-by-Side Clone"
                 };

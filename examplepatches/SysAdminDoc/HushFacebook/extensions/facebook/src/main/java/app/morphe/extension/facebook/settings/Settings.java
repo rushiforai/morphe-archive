@@ -2689,7 +2689,8 @@ public class Settings extends BaseSettings {
     /**
      * A button on a feed video that shows its speed and steps it on a tap: 1x, 1.25x, 1.5x, 2x,
      * then 0.5x (#239). Needs Hold a reel for 2x in the build, whose patch reaches the player's
-     * speed. Live videos don't get it. Starts off.
+     * speed. Facebook's full screen player gets it too, and with Keep the video speed on a pick
+     * carries to the next videos (#749). Live videos don't get it. Starts off.
      */
     public static final BooleanSetting FEED_VIDEO_SPEED_BUTTON =
             new BooleanSetting("hushfacebook_feed_video_speed_button", FALSE) {
@@ -2717,6 +2718,19 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting FEED_VIDEO_SEEK_BAR_LENGTH =
             new BooleanSetting("hushfacebook_feed_video_seek_bar_length", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    FeedVideoControls.settingsChanged();
+                }
+            };
+
+    /**
+     * With {@link #FEED_VIDEO_SEEK_BAR_TIMES} on, the time so far and the video's length show
+     * together at the bar's left end, "0:03 / 2:27", as Facebook's own feed player writes them, in
+     * place of one at each end (#730). Starts off.
+     */
+    public static final BooleanSetting FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER =
+            new BooleanSetting("hushfacebook_feed_video_seek_bar_times_together", FALSE) {
                 @Override
                 protected void onValueChanged() {
                     FeedVideoControls.settingsChanged();
@@ -4241,6 +4255,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_STATUS_BAR =
             new BooleanSetting("hushfacebook_hide_status_bar", FALSE);
+
+    /**
+     * With the status bar hidden, the Reels tab stops below the phone's camera cutout, the notch or
+     * the punch hole, instead of running up under it (#745). Off by default, which keeps the reel
+     * at the top edge as before (#466). Asked each time Facebook pads the main screen for the
+     * status bar, which a change of tab asks for, so a change shows on the next visit to the tab.
+     */
+    public static final BooleanSetting REELS_BELOW_CAMERA =
+            new BooleanSetting("hushfacebook_reels_below_camera", FALSE, Setting.parent(HIDE_STATUS_BAR));
 
     /**
      * On a tablet or an unfolded phone, the feed and the other lists on the main screen and the

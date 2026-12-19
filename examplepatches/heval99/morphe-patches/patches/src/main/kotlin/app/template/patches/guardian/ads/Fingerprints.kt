@@ -34,14 +34,15 @@ internal object LoadAdFingerprint : Fingerprint(
 )
 
 // ShouldLoadAds (6.238: sub.a()), the app's own "ads on" check: the ads remote switch (a
-// RemoteSwitches$Companion$Key constant) is on, the user is not premium (isPremium()) and the
+// RemoteSwitches$Key constant; com.guardian.util.switches.RemoteSwitches$Companion$Key until
+// 6.244.23684) is on, the user is not premium (isPremium()) and the
 // network is available. Article HTML gets ad slots and the article pager gets interstitial pages
 // only when it answers true.
 internal object ShouldLoadAdsFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf(),
     filters = listOf(
-        fieldAccess(type = "Lcom/guardian/util/switches/RemoteSwitches\$Companion\$Key;", opcode = Opcode.SGET_OBJECT),
+        fieldAccess(type = "Lcom/theguardian/remoteswitches/RemoteSwitches\$Key;", opcode = Opcode.SGET_OBJECT),
         methodCall(name = "isPremium", parameters = listOf(), returnType = "Z"),
     ),
 )

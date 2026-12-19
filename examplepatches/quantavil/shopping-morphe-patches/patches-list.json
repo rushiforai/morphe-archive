@@ -1,0 +1,442 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.11.0",
+  "patches": [
+    {
+      "name": "Block analytics and tracking",
+      "description": "Removes ad-ID, AdServices and install-referrer permissions, disables AdMob start-up and measurement components, and turns Firebase Analytics, Crashlytics, Performance, AppsFlyer, Facebook App Events, and Amazon APS/Nexus metrics into no-ops. Shopping, login, payments, push notifications and the stores' own sponsored listings are not touched.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.amazon.mShop.android.shopping",
+          "name": "Amazon India",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.20.2.300",
+              "versionCodes": {
+                "ARM64_V8A": 1243262206,
+                "ARMEABI_V7A": 1243262206,
+                "X86_64": 1243262206,
+                "X86": 1243262206
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.flipkart.android",
+          "name": "Flipkart",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2874F0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.16",
+              "versionCodes": {
+                "ARM64_V8A": 3251200,
+                "ARMEABI_V7A": 3251200,
+                "X86_64": 3251200,
+                "X86": 3251200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.myntra.android",
+          "name": "Myntra",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF3F6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2611.16",
+              "versionCodes": {
+                "ARM64_V8A": 80110602,
+                "ARMEABI_V7A": 80110602,
+                "X86_64": 80110602,
+                "X86": 80110602
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.meesho.supply",
+          "name": "Meesho",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9F2089",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "30.3",
+              "versionCodes": {
+                "ARM64_V8A": 889,
+                "ARMEABI_V7A": 889,
+                "X86_64": 889,
+                "X86": 889
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "in.pricehistory.app",
+          "name": "Price History",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#6A1B9A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "20.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 2040,
+                "ARMEABI_V7A": 2040,
+                "X86_64": 2040,
+                "X86": 2040
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass Play license check",
+      "description": "Stops the Google Play license check that blocks the app with \"Something went wrong\" when it is installed outside the Play Store. Without this patch the patched app cannot be used.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.pricehistory.app",
+          "name": "Price History",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#6A1B9A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "20.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 2040,
+                "ARMEABI_V7A": 2040,
+                "X86_64": 2040,
+                "X86": 2040
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Install alongside original",
+      "description": "Installs the patched app under its own package name and app name, so the original app stays installed. Push notifications and some sign-in options may not work in the separate copy. Disable it to replace the original app instead.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.amazon.mShop.android.shopping",
+          "name": "Amazon India",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.20.2.300",
+              "versionCodes": {
+                "ARM64_V8A": 1243262206,
+                "ARMEABI_V7A": 1243262206,
+                "X86_64": 1243262206,
+                "X86": 1243262206
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.flipkart.android",
+          "name": "Flipkart",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2874F0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.16",
+              "versionCodes": {
+                "ARM64_V8A": 3251200,
+                "ARMEABI_V7A": 3251200,
+                "X86_64": 3251200,
+                "X86": 3251200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.myntra.android",
+          "name": "Myntra",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF3F6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2611.16",
+              "versionCodes": {
+                "ARM64_V8A": 80110602,
+                "ARMEABI_V7A": 80110602,
+                "X86_64": 80110602,
+                "X86": 80110602
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.meesho.supply",
+          "name": "Meesho",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9F2089",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "30.3",
+              "versionCodes": {
+                "ARM64_V8A": 889,
+                "ARMEABI_V7A": 889,
+                "X86_64": 889,
+                "X86": 889
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "in.pricehistory.app",
+          "name": "Price History",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#6A1B9A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "20.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 2040,
+                "ARMEABI_V7A": 2040,
+                "X86_64": 2040,
+                "X86": 2040
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageSuffix",
+          "title": "Package name suffix",
+          "description": "Appended to the original package name, e.g. com.meesho.supply.morphe. Every copy installed on a device needs a different suffix.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "morphe",
+          "values": null
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Name shown under the launcher icon. \"Default\" keeps the original name (or adds \" Morphe\" if \"Add \\\"Morphe\\\" to app name\" is enabled).",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Default",
+          "values": null
+        },
+        {
+          "key": "addMorpheToName",
+          "title": "Add \"Morphe\" to app name",
+          "description": "Appends \" Morphe\" to the launcher name when App name is \"Default\" so the sideloaded icon is easy to tell apart from the original.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Sort by number of ratings",
+      "description": "Adds Sort (off / most / top / best rated), 4★+, Hide ads, a 'Ranked' list, and Price History lookup to Amazon India search and product pages.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.amazon.mShop.android.shopping",
+          "name": "Amazon India",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF9900",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.20.2.300",
+              "versionCodes": {
+                "ARM64_V8A": 1243262206,
+                "ARMEABI_V7A": 1243262206,
+                "X86_64": 1243262206,
+                "X86": 1243262206
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort by number of ratings",
+      "description": "Adds Sort (off / most / top / best rated), 4★+, Hide ads, a 'Ranked' list, and Price History lookup to Flipkart listings and product pages.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.flipkart.android",
+          "name": "Flipkart",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2874F0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.16",
+              "versionCodes": {
+                "ARM64_V8A": 3251200,
+                "ARMEABI_V7A": 3251200,
+                "X86_64": 3251200,
+                "X86": 3251200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort by number of ratings",
+      "description": "Adds Sort (off / most / top / best rated), 4★+, Hide ads, a 'Ranked' list, and Price History lookup to Meesho listings and product pages.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.meesho.supply",
+          "name": "Meesho",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#9F2089",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "30.3",
+              "versionCodes": {
+                "ARM64_V8A": 889,
+                "ARMEABI_V7A": 889,
+                "X86_64": 889,
+                "X86": 889
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort by number of ratings",
+      "description": "Adds Sort (off / most / top / best rated), 4★+, Hide ads, a 'Ranked' list, and Price History lookup to Myntra listings and product pages.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.myntra.android",
+          "name": "Myntra",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF3F6C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.2611.16",
+              "versionCodes": {
+                "ARM64_V8A": 80110602,
+                "ARMEABI_V7A": 80110602,
+                "X86_64": 80110602,
+                "X86": 80110602
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

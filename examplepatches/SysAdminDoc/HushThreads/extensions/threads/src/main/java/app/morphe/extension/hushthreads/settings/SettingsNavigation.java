@@ -168,21 +168,12 @@ final class SettingsNavigation extends BaseAdapter {
         listMode = looks.getBoolean(LIST_VIEW, false);
         gridMode = looks.getBoolean(GRID_VIEW, false);
         // Stable English route IDs survive a locale change; the displayed names are localized.
-        String feedDetail = PatchFamily.HIDE_SUGGESTED_USERS.inBuild()
-                ? (PatchFamily.HIDE_ADS.inBuild() ? L10n.t("Ads and suggested accounts in your feed")
-                : L10n.t("Suggested accounts in your feed"))
-                : PatchFamily.HIDE_ADS.inBuild() ? L10n.t("Sponsored posts in For you and Following")
-                : PatchFamily.RETURN_REFRESH.inBuild() ? L10n.t("Where you left off in your feed")
-                : PatchFamily.VIDEO_AUTOPLAY.inBuild() || PatchFamily.VIDEO_LOOPING.inBuild()
-                ? L10n.t("Videos in your feed")
-                : L10n.t("Sponsored posts in For you and Following");
         // What Threads users change most comes first within each group.
-        section("Feed", L10n.t("Feed"), feedDetail);
+        section("Feed", L10n.t("Feed"), feedDetail());
         section("Privacy", L10n.t("Privacy"), L10n.t("Tracking in links and analytics uploads"));
         section("Comments", L10n.t("Comments"), L10n.t("Spam replies by words or links"));
         section("Downloads", L10n.t("Downloads"), L10n.t("Photos and videos you save from posts"));
-        section("Posts", L10n.t("Posts"), PatchFamily.EXACT_POST_TIMES.inBuild()
-                ? L10n.t("Copy text and exact post times") : L10n.t("Copy text when you hold a post"));
+        section("Posts", L10n.t("Posts"), postsDetail());
         section("Appearance", L10n.t("Appearance"), null);
         section("Links", L10n.t("Links"), null);
         section("Updates", L10n.t("Updates"), null);
@@ -376,6 +367,37 @@ final class SettingsNavigation extends BaseAdapter {
         gridToggle.setTitle(gridMode ? L10n.t("Show categories as rows") : L10n.t("Show categories as a grid"));
         gridToggle.setIcon(SettingsIcons.icon(screen.getContext(), gridMode ? SettingsIcons.MENU : SettingsIcons.LAYOUT,
                 android.graphics.Color.WHITE));
+    }
+
+    /**
+     * Feed's line on the main page, naming a switch this build carries. A build without Hide ads
+     * never promises sponsored posts; a build with no feed switch has no Feed page, so no line.
+     */
+    @Nullable
+    static String feedDetail() {
+        boolean ads = PatchFamily.HIDE_ADS.inBuild();
+        if (PatchFamily.HIDE_SUGGESTED_USERS.inBuild()) {
+            return ads ? L10n.t("Ads and suggested accounts in your feed") : L10n.t("Suggested accounts in your feed");
+        }
+        if (ads) return L10n.t("Sponsored posts in For you and Following");
+        if (PatchFamily.RETURN_REFRESH.inBuild()) return L10n.t("Where you left off in your feed");
+        if (PatchFamily.VIDEO_AUTOPLAY.inBuild() || PatchFamily.VIDEO_LOOPING.inBuild()) {
+            return L10n.t("Videos in your feed");
+        }
+        if (PatchFamily.HIDE_INTEREST_PROMPTS.inBuild()) return L10n.t("Interest prompts in your feed");
+        if (PatchFamily.MAX_IMAGE_QUALITY.inBuild()) return L10n.t("Full size photos in your feed");
+        if (PatchFamily.SWIPE_TO_SEARCH.inBuild()) return L10n.t("Swiping from your feed into Search");
+        return null;
+    }
+
+    /** Posts' line on the main page. Copy text is in every build; the rest only when patched in. */
+    static String postsDetail() {
+        boolean times = PatchFamily.EXACT_POST_TIMES.inBuild();
+        boolean buttons = PatchFamily.HIDE_POST_BUTTONS.inBuild() || PatchFamily.HOLD_TO_REPOST.inBuild();
+        if (times && buttons) return L10n.t("Copy text, post times and post buttons");
+        if (times) return L10n.t("Copy text and exact post times");
+        if (buttons) return L10n.t("Copy text and the buttons on posts");
+        return L10n.t("Copy text when you hold a post");
     }
 
     /** A section, found by the title its category was given, so a renamed category needs its title changed here too. */

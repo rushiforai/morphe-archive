@@ -1,0 +1,160 @@
+name: Diagnose TMDb connection (Free)
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free:
+        description: "I confirm Workers Free; allow one temporary private diagnostic Worker, automatically removed"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: cinemana-tmdb-cache
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: ${{ inputs.confirm_free && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment: tmdb-cache
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Compare GitHub and isolated Cloudflare connectivity
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$TMDB_TOKEN" && -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" ]]
+          [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
+          export PROBE_NAME="cinemana-tmdb-probe-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          export PROBE_NONCE="$(openssl rand -hex 32)"
+          echo "::add-mask::$PROBE_NONCE"
+          tmp="$(mktemp -d)"
+          chmod 700 "$tmp"
+          cd "$tmp"
+          # Direct request uses the exact secret stored in the existing GitHub environment.
+          node --input-type=module <<'JS'
+          try {
+            const r=await fetch("https://api.themoviedb.org/3/movie/550",{
+              headers:{accept:"application/json",authorization:"Bearer "+process.env.TMDB_TOKEN.trim()},
+              redirect:"manual",signal:AbortSignal.timeout(12000)
+            });
+            console.log("GITHUB_TMDB_HTTP="+r.status);
+            await r.body?.cancel();
+          } catch(e) {
+            console.log("GITHUB_TMDB_HTTP=0");
+          }
+          JS
+          # Independent diagnostic Worker. No D1, no production code, no background tasks.
+          cat > wrangler.toml <<EOF
+          name = "$PROBE_NAME"
+          main = "probe.mjs"
+          compatibility_date = "2026-12-17"
+          workers_dev = true
+          preview_urls = false
+          EOF
+          cat > probe.mjs <<'JS'
+          const target="https://api.themoviedb.org/3/movie/550";
+          function reason(e,signal) {
+            if(signal?.aborted||["TimeoutError","AbortError"].includes(e?.name))return "timeout";
+            const m=String(e?.message||"");
+            for(const [re,id] of [
+              [/illegal invocation/i,"invocation"],
+              [/redirect/i,"redirect"],
+              [/dns|resolve|name resolution/i,"dns"],
+              [/ssl|tls|certificate/i,"tls"],
+              [/network connection lost|connection reset|ECONNRESET/i,"connection_reset"],
+              [/refused|ECONNREFUSED/i,"connection_refused"],
+              [/header|bytestring/i,"header"],
+              [/I\/O.*different request/i,"request_context"],
+              [/fetch failed|network error|network connection/i,"network"],
+              [/internal error/i,"internal"]
+            ]) if(re.test(m))return id;
+            return "other";
+          }
+          async function probe(url,token,timeout,redirect) {
+            const start=Date.now();
+            let signal;
+            try {
+              signal=AbortSignal.timeout(timeout);
+              const headers={accept:"application/json"};
+              if(token)headers.authorization="Bearer "+token;
+              const r=await globalThis.fetch(url,{headers,redirect,signal});
+              const result={http:r.status,ms:Date.now()-start};
+              if(r.status>=300&&r.status<400) {
+                // No redirect targets or credentials are returned.
+                try {result.redirect_same_host=new URL(r.headers.get("location"),url).hostname===new URL(url).hostname;}
+                catch {result.redirect_same_host=false;}
+              }
+              await r.body?.cancel().catch(()=>{});
+              return result;
+            } catch(e) {
+              return {http:0,ms:Date.now()-start,reason:reason(e,signal)};
+            }
+          }
+          export default {
+            async fetch(request,env) {
+              if(request.method!=="POST"||new URL(request.url).pathname!=="/probe"||
+                !env.PROBE_NONCE||request.headers.get("x-probe-nonce")!==env.PROBE_NONCE)
+                return new Response("not found",{status:404});
+              const token=String(env.TMDB_TOKEN||"").trim();
+              const [control,anonymous,productionOptions,relaxed]=await Promise.all([
+                probe("https://example.com/",null,12000,"manual"),
+                probe(target,null,12000,"manual"),
+                probe(target,token,4000,"error"),
+                probe(target,token,12000,"manual")
+              ]);
+              return Response.json({control,anonymous,productionOptions,relaxed},{headers:{"cache-control":"no-store"}});
+            }
+          };
+          JS
+          # Private nonce and existing TMDb token never go in tracked files or logs.
+          umask 077
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          fs.writeFileSync("secrets.json",JSON.stringify({TMDB_TOKEN:process.env.TMDB_TOKEN,PROBE_NONCE:process.env.PROBE_NONCE}));
+          JS
+          cleanup() {
+            result=$?
+            trap - EXIT
+            # Delete only the exact uniquely-named probe created by this run, not the production Worker.
+            node --input-type=module <<'JS' || result=1
+          const id=process.env.CLOUDFLARE_ACCOUNT_ID,name=process.env.PROBE_NAME;
+          if(!/^[0-9a-f]{32}$/i.test(id)||!/^cinemana-tmdb-probe-[0-9]+-[0-9]+$/.test(name))process.exit(1);
+          try {
+            const r=await fetch("https://api.cloudflare.com/client/v4/accounts/"+id+"/workers/scripts/"+name,{
+              method:"DELETE",headers:{authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN},signal:AbortSignal.timeout(15000)
+            });
+            if(r.ok||r.status===404)console.log("Temporary Worker cleanup: OK");
+            else {console.error("Temporary Worker cleanup failed HTTP "+r.status+"; remove only "+name);process.exitCode=1;}
+          }catch {console.error("Temporary Worker cleanup could not be confirmed; remove only "+name);process.exitCode=1;}
+          JS
+            cd / && rm -rf -- "$tmp"
+            exit "$result"
+          }
+          trap cleanup EXIT
+          npx --yes wrangler@4 deploy --config wrangler.toml --secrets-file secrets.json
+          rm -f secrets.json
+          node --input-type=module <<'JS'
+          const url="https://"+process.env.PROBE_NAME+".cinemana.workers.dev/probe";
+          try {
+            const r=await fetch(url,{method:"POST",headers:{"x-probe-nonce":process.env.PROBE_NONCE},signal:AbortSignal.timeout(25000)});
+            if(!r.ok){console.log("PROBE_HTTP="+r.status);process.exitCode=1;}
+            else {
+              const x=await r.json();
+              // Log only known diagnostic fields, never secret, body or raw exception.
+              for(const key of ["control","anonymous","productionOptions","relaxed"]){
+                const v=x[key]||{};
+                console.log("CLOUDFLARE_"+key+"="+JSON.stringify({http:v.http,ms:v.ms,reason:v.reason,redirect_same_host:v.redirect_same_host}));
+              }
+            }
+          } catch {console.error("PROBE_HTTP=0");process.exitCode=1;}
+          JS

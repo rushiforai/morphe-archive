@@ -1,5 +1,5 @@
 // extensions/netflix/src/test/java/app/zaxor/extension/netflix/NetflixCleanRoomTest.java
-// Java / Pure JVM JUnit 4 / Behavioral tests for KazeXor clean-room Netflix GenreCatalog, AutoSkipper, and RotationLock
+// Java / Pure JVM JUnit 4 / Behavioral tests for KazeXor Netflix GenreCatalog, AutoSkipper, and RotationLock
 
 package app.zaxor.extension.netflix;
 

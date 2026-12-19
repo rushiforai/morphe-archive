@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosExifHudController.java
-// Java / Android API 26+ / Clean-room On-Demand Live EXIF & Camera Metadata HUD Chip for Full-Screen Photo Viewer
+// Java / Android API 26+ / On-Demand Live EXIF & Camera Metadata HUD Chip for Full-Screen Photo Viewer
 
 package app.zaxor.extension.photos;
 
@@ -45,7 +41,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Clean-room KazeXor Live EXIF &amp; Camera Metadata HUD inside Google Photos full-screen viewer.
+ * KazeXor Live EXIF &amp; Camera Metadata HUD inside Google Photos full-screen viewer.
  *
  * <p>Attaches a tiny, non-intrusive translucent {@code EXIF} pill at the top-end corner of viewer
  * activities (zero background ViewGroup traversal, zero UI-thread disk I/O). On tap, resolves the

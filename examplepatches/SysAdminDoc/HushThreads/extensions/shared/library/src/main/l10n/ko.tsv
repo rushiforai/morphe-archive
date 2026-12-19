@@ -477,3 +477,10 @@ Videos stop at the end instead of starting over.	동영상이 처음부터 다�
 Notification setup fix	알림 설정 수정
 Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Threads의 예전 알림 등록 방식은 Android 12 이상에서 앱을 멈추게 할 수 있었습니다. 이 수정으로 그 문제가 생기지 않습니다.
 the notification setup fix	알림 설정 수정
+# context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
+Interest prompts in your feed	피드의 관심 질문
+Full size photos in your feed	피드의 원본 크기 사진
+Swiping from your feed into Search	피드에서 검색으로 스와이프
+# context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
+Copy text, post times and post buttons	텍스트 복사, 게시 시간과 게시물 버튼
+Copy text and the buttons on posts	텍스트 복사와 게시물 버튼

@@ -84,6 +84,49 @@ public class GlassConfigTest {
         assertArrayEquals(
                 new String[] { "floating_action_button", "toastTextView", "floatingToolbarGroup", "container" },
                 FloatingNavigationBar.LIFTED_IDS);
-        assertArrayEquals(new String[] { "bottom_bar_revamp_divider" }, FloatingNavigationBar.HIDDEN_IDS);
+        assertArrayEquals(
+                new String[] { "bottom_bar_revamp_divider", "floatingToolbarGradient" },
+                FloatingNavigationBar.HIDDEN_IDS);
+    }
+
+    @Test
+    public void tabWidthIgnoresHiddenLabels() {
+        // Labels on: the Material item (label included) as before.
+        assertEquals(210, GlassConfig.tabContentWidth(true, 210, 63));
+        // Labels off: only the icon.
+        assertEquals(63, GlassConfig.tabContentWidth(false, 210, 63));
+        // No measured icon: fall back to the item.
+        assertEquals(210, GlassConfig.tabContentWidth(false, 210, 0));
+    }
+
+    @Test
+    public void labelledContentHeightIsUnchanged() {
+        // The pre-2026-12-18 formula: max(min(row, base), touch).
+        for (int row : new int[] { 100, 168, 210, 260 }) {
+            for (int base : new int[] { 120, 168, 210 }) {
+                assertEquals(Math.max(Math.min(row, base), 126),
+                        GlassConfig.contentHeight(true, row, base, 63, 32, 126));
+            }
+        }
+    }
+
+    @Test
+    public void unlabelledContentHeightFollowsTheIcon() {
+        // Icon 63 + 2 x 30 padding = 123, below the touch minimum 126.
+        assertEquals(126, GlassConfig.contentHeight(false, 210, 210, 63, 30, 126));
+        // A taller icon needs more room, still below the stock row.
+        assertEquals(144, GlassConfig.contentHeight(false, 210, 210, 84, 30, 126));
+        // No measured icon: the stock row as with labels.
+        assertEquals(210, GlassConfig.contentHeight(false, 210, 210, 0, 30, 126));
+    }
+
+    @Test
+    public void materialIconOnlyLayoutCountsAsCentred() {
+        assertTrue(GlassConfig.centeredIcon(0x11, 31, 31));
+        assertTrue(GlassConfig.centeredIcon(0x11, 0, 0));
+        // Material's labelled layout: TOP | CENTER_HORIZONTAL with a top margin.
+        assertFalse(GlassConfig.centeredIcon(0x31, 31, 0));
+        assertFalse(GlassConfig.centeredIcon(0x11, 31, 0));
+        assertEquals(2, GlassConfig.LABEL_VISIBILITY_UNLABELED);
     }
 }

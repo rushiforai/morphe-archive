@@ -1,10 +1,7 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches & Zalo Morphe community contributors (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.ui;
 
@@ -289,7 +286,7 @@ public final class ZaloUi {
                 "Aurora v5.0 Spatial Glass: 20 Curated Flagship Suites (consolidated from 141, zero feature loss) & API 31+ Blur",
                 "Exclusive Studios: Offline VietQR (45+ Banks), Privacy Mosaic & ID Stamp, AES-256 (.kxv) Vault & Quiet VIP Schedule",
                 "Inline expandable When ON / When OFF dual behavior cards on every toggle across 222+ languages & RTL",
-                "Clean-room PrismGlass AGSL, Pure-Java Call Recorder, Anti-Phishing Shield & Fast Push Accelerator"
+                "PrismGlass AGSL, Pure-Java Call Recorder, Anti-Phishing Shield & Fast Push Accelerator"
             };
         String subtitle = vi
             ? "Aurora v5.0 • 20 Bản Vá Tinh Hoa • Không cần Root"

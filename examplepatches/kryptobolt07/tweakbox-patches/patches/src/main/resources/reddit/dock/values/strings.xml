@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tweakbox_reddit_dock_settings_section">Navigation bar</string>
+    <string name="tweakbox_reddit_dock_chat_label">Chat</string>
+    <string name="tweakbox_reddit_dock_chat_action">Go to chat page</string>
+    <string name="tweakbox_reddit_settings_dock">Customize navigation bar</string>
+    <string name="tweakbox_reddit_settings_dock_summary">Choose and order the tabs at the bottom of Reddit</string>
+    <string name="tweakbox_reddit_settings_dock_tabs">Tabs</string>
+    <string name="tweakbox_reddit_settings_dock_move">Move</string>
+    <string name="tweakbox_reddit_settings_dock_note">Up to 6 tabs. Drag tabs to reorder them. Changes apply the next time Reddit starts.</string>
+    <string name="tweakbox_reddit_settings_dock_reset">Reset to Reddit’s bar</string>
+    <string name="tweakbox_reddit_settings_dock_full">Up to 6 tabs fit. Turn one off first.</string>
+</resources>

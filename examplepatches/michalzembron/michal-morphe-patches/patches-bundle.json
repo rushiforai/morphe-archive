@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-13T14:54:14",
+  "description": "## [1.0.1](https://github.com/michalzembron/michal-morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-13)\n\n### 🐛 Bug Fixes\n\n* Do not mark the patched Google News as a clone in Morphe Manager ([1191ca2](https://github.com/michalzembron/michal-morphe-patches/commit/1191ca21703fcb48c3c986568c60a77cf8eb376aaa9969001f1bc9cb6b82a30b))",
+  "download_url": "https://github.com/michalzembron/michal-morphe-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "signature_download_url": "",
+  "version": "1.0.1",
+  "public_key": "KSecBJLJhjUEHteZZPXPmooIm/ogn4/5NHmvmXpFbp8="
+}

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when a release is built. Manually editing this file can break your releases and break third party tools that use this file. Regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "Dark mode",
@@ -528,6 +528,18 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
+            },
+            {
+              "version": "4.22.0",
+              "versionCodes": {
+                "ARM64_V8A": 507,
+                "ARMEABI_V7A": 507,
+                "X86_64": 507,
+                "X86": 507
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -571,6 +583,18 @@
               },
               "isExperimental": false,
               "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "2026.21",
+              "versionCodes": {
+                "ARM64_V8A": 3915,
+                "ARMEABI_V7A": 3915,
+                "X86_64": 3915,
+                "X86": 3915
+              },
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]

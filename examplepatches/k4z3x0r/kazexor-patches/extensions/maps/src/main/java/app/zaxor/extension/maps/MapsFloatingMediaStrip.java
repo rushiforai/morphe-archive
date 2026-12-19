@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/maps/src/main/java/app/zaxor/extension/maps/MapsFloatingMediaStrip.java
-// Java / Android API 26+ / 100% Clean-Room Zero-Permission Playing-Media Strip & Transport Bridge
+// Java / Android API 26+ / Zero-Permission Playing-Media Strip & Transport Bridge
 
 package app.zaxor.extension.maps;
 
@@ -21,7 +17,7 @@ import android.os.SystemClock;
 import android.view.KeyEvent;
 
 /**
- * 100% clean-room compact Now-Playing media bar for Google Maps X0R.
+ * compact Now-Playing media bar for Google Maps X0R.
  *
  * <p>Listens to standard zero-permission Android media metadata broadcasts (Spotify, YouTube Music,
  * ReVanced YT Music, Poweramp, Zing MP3, SoundCloud, Apple Music, Pocket Casts, TIDAL) and

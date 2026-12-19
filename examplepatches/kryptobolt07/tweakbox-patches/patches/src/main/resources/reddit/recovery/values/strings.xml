@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tweakbox_reddit_recovery_settings_section">Search and recovery</string>
+    <string name="tweakbox_reddit_recovered_marker">Recovered from the archive</string>
+    <string name="tweakbox_reddit_settings_archive">Use the archive</string>
+    <string name="tweakbox_reddit_settings_archive_summary">Send post or comment IDs, time ranges and profile names you look up to Arctic Shift, a third-party archive. Archived text may be outdated.</string>
+    <string name="tweakbox_reddit_settings_recover_threads">Deleted comments in threads</string>
+    <string name="tweakbox_reddit_settings_recover_threads_summary">With the archive on, show labelled copies of deleted or removed comments.</string>
+    <string name="tweakbox_reddit_settings_discover_replies">Find comments Reddit leaves out</string>
+    <string name="tweakbox_reddit_settings_discover_replies_summary">With the archive on, add archived comments that Reddit no longer lists in a thread, such as deleted comments without replies. Reads whole threads of up to 1,000 comments from Arctic Shift.</string>
+    <string name="tweakbox_reddit_settings_recover_profiles">Hidden profile activity</string>
+    <string name="tweakbox_reddit_settings_recover_profiles_summary">Show public posts and comments on filtered profiles and in Reddit’s profile search. With the archive on, include archived matches and check unavailable accounts.</string>
+    <string name="tweakbox_reddit_settings_recovery_shapes">Recovery diagnostics</string>
+    <string name="tweakbox_reddit_settings_recovery_shapes_summary">Log response structure for profile and community screens on this device. Excludes text, names and IDs.</string>
+    <string name="tweakbox_reddit_settings_recover_communities">Archived community posts</string>
+    <string name="tweakbox_reddit_settings_recover_communities_summary">With the archive on, send banned or private community names to Arctic Shift to find historical public posts.</string>
+    <string name="tweakbox_reddit_public_marker">From Reddit search</string>
+    <string name="tweakbox_reddit_deleted_account">Deleted account</string>
+    <string name="tweakbox_reddit_suspended_account">Suspended account</string>
+    <string name="tweakbox_reddit_banned_community">Banned community</string>
+    <string name="tweakbox_reddit_private_community">Private community</string>
+
+    <string name="tweakbox_reddit_search_no_matches">No matches in available activity</string>
+    <string name="tweakbox_reddit_search_try_again">Try a different word or phrase.</string>
+    <string name="tweakbox_reddit_search_retry">Retry search</string>
+    <string name="tweakbox_reddit_search_unavailable">Some matches couldn\'t load</string>
+    <string name="tweakbox_reddit_search_busy">The archive is busy. Try again in a moment.</string>
+    <string name="tweakbox_reddit_hidden">Hidden on profile · Reddit search</string>
+    <string name="tweakbox_reddit_removed">Deleted or removed · Archive</string>
+    <string name="tweakbox_reddit_archive_activity">archived activity</string>
+    <string name="tweakbox_reddit_archive_posts">archived posts</string>
+
+    <string name="tweakbox_reddit_filter_group_title">Filter</string>
+    <string name="tweakbox_reddit_filter_activity">Show</string>
+    <string name="tweakbox_reddit_filter_activity_all">All posts</string>
+    <string name="tweakbox_reddit_filter_activity_hidden">Hidden only</string>
+    <string name="tweakbox_reddit_filter_activity_archive">Archived only</string>
+    <string name="tweakbox_reddit_filter_date">Date</string>
+    <string name="tweakbox_reddit_filter_date_any">Any time</string>
+    <string name="tweakbox_reddit_filter_date_day">Past 24 hours</string>
+    <string name="tweakbox_reddit_filter_date_week">Past week</string>
+    <string name="tweakbox_reddit_filter_date_month">Past month</string>
+    <string name="tweakbox_reddit_filter_date_year">Past year</string>
+    <string name="tweakbox_reddit_filter_post_type">Post type</string>
+    <string name="tweakbox_reddit_filter_type_all">All types</string>
+    <string name="tweakbox_reddit_filter_type_text">Text</string>
+    <string name="tweakbox_reddit_filter_type_image">Image</string>
+    <string name="tweakbox_reddit_filter_type_video">Video</string>
+    <string name="tweakbox_reddit_filter_type_gallery">Gallery</string>
+    <string name="tweakbox_reddit_filter_type_link">Link</string>
+    <string name="tweakbox_reddit_filter_type_crosspost">Crosspost</string>
+    <string name="tweakbox_reddit_filter_community">Subreddit</string>
+    <string name="tweakbox_reddit_filter_everywhere">All subreddits</string>
+    <string name="tweakbox_reddit_filter_oldest">Oldest</string>
+    <string name="tweakbox_reddit_filter_archive_tag">Archive</string>
+    <string name="tweakbox_reddit_filter_reset">Reset filters</string>
+    <string name="tweakbox_reddit_filter_custom_dates">Custom dates</string>
+    <string name="tweakbox_reddit_filter_search_communities">Search subreddits</string>
+    <string name="tweakbox_reddit_filter_no_communities">No matching subreddits</string>
+    <string name="tweakbox_reddit_filter_clear_search">Clear search</string>
+    <string name="tweakbox_reddit_filter_comments">Comments</string>
+    <string name="tweakbox_reddit_filter_comments_all">All comments</string>
+    <string name="tweakbox_reddit_filter_flair">Post flair</string>
+    <string name="tweakbox_reddit_filter_all_flairs">All flairs</string>
+</resources>

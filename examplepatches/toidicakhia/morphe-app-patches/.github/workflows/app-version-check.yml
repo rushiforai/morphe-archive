@@ -1,0 +1,105 @@
+name: App Version Check
+
+# Watches the stores for the apps this bundle patches and reports the ones that
+# published something newer than the newest supported version. Each such app
+# gets its own issue (label `app-version-report`) that is updated daily and
+# closed once the app is current again. Results also land in the job summary and
+# an uploaded JSON artifact. Nothing in the repository is modified.
+
+on:
+  schedule:
+    # Daily at 03:17 UTC. The off-hour minute keeps it clear of the weekly
+    # CodeQL run (Mondays 04:31) and the release workflow.
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: 'Comma separated package names (empty = every supported app)'
+        type: string
+        required: false
+        default: ''
+      dry_run:
+        description: 'Print the report without touching issues or webhooks'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: app-version-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check upstream versions
+    runs-on: ubuntu-latest
+
+    services:
+      flaresolverr:
+        image: ghcr.io/flaresolverr/flaresolverr:latest
+        ports:
+          - 8192:8191
+        env:
+          LOG_LEVEL: info
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      # Persist the APKMirror cookie jar between runs. Cloudflare's clearance
+      # cookie is tied to the runner IP, so a run on a new IP still solves a
+      # fresh challenge; the restored jar only saves work when the runner
+      # keeps its address.
+      - name: Restore APKMirror cookie cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/apkmirror-cookies.json
+          key: apkmirror-cookies-${{ github.run_id }}
+          restore-keys: |
+            apkmirror-cookies-
+
+      - name: Wait for FlareSolverr
+        run: |
+          for attempt in $(seq 1 45); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8192/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "FlareSolverr did not become ready" >&2
+          exit 1
+
+      - name: Run version check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          FLARESOLVERR_URL: http://127.0.0.1:8192/v1
+          APKMIRROR_COOKIE_CACHE: .cache/apkmirror-cookies.json
+          DRY_RUN: ${{ inputs.dry_run }}
+          PACKAGES: ${{ inputs.packages }}
+        run: |
+          args=(--json-out app-version-report.json)
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          if [ -n "$PACKAGES" ]; then
+            args+=(--packages "$PACKAGES")
+          fi
+          python3 .github/scripts/check_app_versions.py "${args[@]}"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-version-report
+          path: app-version-report.json
+          if-no-files-found: warn
+          retention-days: 30

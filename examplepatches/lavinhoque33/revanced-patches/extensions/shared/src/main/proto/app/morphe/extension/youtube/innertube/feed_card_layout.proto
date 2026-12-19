@@ -148,14 +148,20 @@ message ShelfHeaderStyle {
     bool modernType = 1;
 }
 
-// Fills the theme and the capabilities of the model when the element is bound.
+// Fills client-owned fields of the model when the element is bound.
 message SubscriptionConfig {
     EnvironmentSubscriptionConfig environmentSubscriptionConfig = 212323971;
+    InlinePlaybackSubscriptionConfig inlinePlaybackSubscriptionConfig = 386334484;
     ThemeSubscriptionConfig themeSubscriptionConfig = 386334485;
     CapabilitiesSubscriptionConfig capabilitiesSubscriptionConfig = 386334486;
 }
 
 message EnvironmentSubscriptionConfig {
+    int32 modelField = 1;
+    int32 resultField = 2;
+}
+
+message InlinePlaybackSubscriptionConfig {
     int32 modelField = 1;
     int32 resultField = 2;
 }
@@ -405,12 +411,23 @@ message LockupViewModel {
     string contentId = 4;
     int32 contentType = 5;
     LockupInlinePlayback inlinePlayback = 6;
+    bytes playbackSource = 7; // LockupPlaybackSource; read when converting to Classic.
     RendererContext rendererContext = 997;
 }
 
 // Inline playback of the thumbnail (feed autoplay), read by lockup_thumbnail.eml.
 message LockupInlinePlayback {
     bytes inlinePlayback = 1; // Same message of the inline playback of the classic layout.
+}
+
+// The newer lockup presenter reads inline playback from this variant of the playback source.
+message LockupPlaybackSource {
+    bytes inlinePlayback = 1; // LockupPlaybackCommands.
+}
+
+message LockupPlaybackCommands {
+    bytes start = 1;
+    bool disabled = 8;
 }
 
 message ContentImage {

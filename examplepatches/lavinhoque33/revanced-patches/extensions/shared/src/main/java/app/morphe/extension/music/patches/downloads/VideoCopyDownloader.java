@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-19.
@@ -25,6 +26,7 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
+import app.morphe.extension.music.patches.misc.SongVideoLookup;
 import app.morphe.extension.music.patches.misc.requests.MusicBrowseRequest;
 import app.morphe.extension.music.patches.spoof.SpoofVideoStreamsPatch;
 import app.morphe.extension.music.settings.Settings;
@@ -39,9 +41,9 @@ import app.morphe.extension.shared.utils.Utils;
  * Saves the video copies of a downloaded playlist or album: for every song that has a music video, the adaptive pair
  * of that video, a video-only stream up to the chosen {@link VideoDownloadQuality} (360p unless the user raised it)
  * and its own selected-quality audio, which the app's own player flips between. Runs after the audio copies of the
- * list. The music video of each song is found from the queue the server lists for the list
- * ({@link VideoPairingLogic}); each video is then downloaded on its own, one at a time, with the downloader's own
- * ranged, retried download. A video that cannot be saved is only counted: it never fails the song or the list.
+ * list. The playlist queue supplies the video where possible; otherwise the song's official video is looked up
+ * separately ({@link VideoPairingLogic}). Video copies are downloaded one at a time. If no client can supply
+ * a usable pair with direct URLs, the song keeps its audio copy without failing the playlist.
  * Videos are saved within the playlist download or sync that needs them. A video that already has a copy is kept
  * as it is, whatever the cap now says.
  */
@@ -54,6 +56,12 @@ final class VideoCopyDownloader {
         int videos() {
             return present + saved;
         }
+    }
+
+    private enum Saving {
+        SAVED,
+        UNAVAILABLE,
+        FAILED
     }
 
     /** More pages than any list needs; a queue that never ends is a radio, not the list. */
@@ -127,8 +135,15 @@ final class VideoCopyDownloader {
 
     private static VideoPairingLogic.Result pairing(String sourceId, List<String> songIds, BooleanSupplier stopped)
             throws Exception {
-        return VideoPairingLogic.pair(songsOf(songIds),
+        List<VideoPairingLogic.Song> songs = songsOf(songIds);
+        VideoPairingLogic.Result queued = VideoPairingLogic.pair(songs,
                 queueOf(sourceId, songIds.get(0), songIds.size(), stopped), VideoCopyDownloader::savedVideoRow);
+        return VideoPairingLogic.complete(queued, songs, VideoCopyDownloader::officialVideoOf, stopped);
+    }
+
+    private static VideoPairingLogic.Lookup officialVideoOf(VideoPairingLogic.Song song) throws Exception {
+        SongVideoLookup.Found found = SongVideoLookup.officialVideoOf(song.videoId(), (int) song.durationSeconds());
+        return new VideoPairingLogic.Lookup(found.videoId(), found.seconds(), found.how());
     }
 
     /**
@@ -164,7 +179,7 @@ final class VideoCopyDownloader {
             Logger.printInfo(() -> "VideoCopy: video pairing: item " + decision.index() + " song="
                     + decision.songId() + " video=" + decision.videoId() + " songSeconds=" + decision.songSeconds()
                     + " videoSeconds=" + decision.videoSeconds() + " by=" + decision.by()
-                    + (decision.differs() || decision.reason() == null ? "" : " (" + decision.reason() + ")"));
+                    + (decision.reason() == null ? "" : " reason=" + decision.reason()));
             if (decision.differs() && !decision.paired()) {
                 Logger.printWarn(() -> "VideoCopy: video pairing: item " + decision.index() + " "
                         + decision.videoId() + " not paired (" + decision.reason() + ")");
@@ -213,13 +228,12 @@ final class VideoCopyDownloader {
             hold.progress(title, position * 100 / pairs.size(),
                     str("morphe_music_playlist_video_progress", position + 1, pairs.size()));
             try {
-                network.transfer(() -> {
-                    if (!saveOne(pair, sourceId, title, quality, videoQuality, network::attemptUsable)) {
-                        throw new IOException("Video copy not saved: " + pair.videoId());
-                    }
-                    return null;
+                Saving result = network.transfer(() -> {
+                    Saving attempt = saveOne(pair, sourceId, title, quality, videoQuality, network::attemptUsable);
+                    if (attempt == Saving.FAILED) throw new IOException("Video copy not saved: " + pair.videoId());
+                    return attempt;
                 });
-                saved++;
+                if (result == Saving.SAVED) saved++;
             } catch (InterruptedException ex) {
                 throw ex;
             } catch (Exception ex) {
@@ -237,16 +251,19 @@ final class VideoCopyDownloader {
      * search, a pair that no longer fits the free space is left for a smaller one, and the next candidates are the
      * same response's before the next client's unless a later client could offer a better pair.
      */
-    private static boolean saveOne(VideoPairingLogic.Pair pair, String sourceId, String title, DownloadQuality quality,
-                                   VideoDownloadQuality videoQuality, BooleanSupplier canTransfer) {
+    private static Saving saveOne(VideoPairingLogic.Pair pair, String sourceId, String title, DownloadQuality quality,
+                                  VideoDownloadQuality videoQuality, BooleanSupplier canTransfer) {
         Set<String> refusedUrls = new HashSet<>();
+        VideoSearchReport report = new VideoSearchReport();
         DownloadCandidates<VideoCopyLogic.Candidate> candidates = videoCandidates(
-                pair.videoId(), quality, videoQuality, refusedUrls, canTransfer);
+                pair.videoId(), quality, videoQuality, refusedUrls, report, canTransfer);
+        boolean tried = false;
         while (canTransfer.getAsBoolean()) {
             VideoCopyLogic.Candidate candidate = candidates.next();
             if (candidate == null) break;
+            tried = true;
             try {
-                if (save(pair, sourceId, title, candidate, videoQuality, refusedUrls)) return true;
+                if (save(pair, sourceId, title, candidate, videoQuality, refusedUrls)) return Saving.SAVED;
             } catch (NoRoomException ex) {
                 Logger.printWarn(() -> "VideoCopy: v=" + pair.videoId() + " video=" + candidate.video().rung()
                         + "p not saved: " + ex.getMessage());
@@ -255,14 +272,22 @@ final class VideoCopyDownloader {
                         + " failed: " + ex);
             }
         }
-        Logger.printWarn(() -> "VideoCopy: v=" + pair.videoId() + " song=" + pair.songId() + " not saved");
-        return false;
+        if (!tried && canTransfer.getAsBoolean() && report.definitelyUnavailable()) {
+            Logger.printWarn(() -> "VideoCopy: v=" + pair.videoId() + " song=" + pair.songId()
+                    + " stays audio-only reason=" + report.reason());
+            return Saving.UNAVAILABLE;
+        }
+
+        boolean attempted = tried;
+        Logger.printWarn(() -> "VideoCopy: v=" + pair.videoId() + " song=" + pair.songId() + " not saved reason="
+                + (attempted ? "every offered pair failed" : report.reason()));
+        return Saving.FAILED;
     }
 
     /** The clients are asked one at a time, and no further one once {@code canTransfer} turns false. */
     private static DownloadCandidates<VideoCopyLogic.Candidate> videoCandidates(
             String videoId, DownloadQuality quality, VideoDownloadQuality videoQuality, Set<String> refusedUrls,
-            BooleanSupplier canTransfer) {
+            VideoSearchReport report, BooleanSupplier canTransfer) {
         Iterator<ClientType> clients = clients().iterator();
         return VideoCopyLogic.search(new Iterator<>() {
             @Override
@@ -274,9 +299,10 @@ final class VideoCopyDownloader {
             public List<VideoCopyLogic.Candidate> next() {
                 ClientType client = clients.next();
                 try {
-                    return resolve(videoId, client, quality, videoQuality);
+                    return resolve(videoId, client, quality, videoQuality, report);
                 } catch (Exception ex) {
                     Logger.printWarn(() -> "VideoCopy: v=" + videoId + " client=" + client + " failed: " + ex);
+                    report.failed(client.name(), ex.toString());
                     return List.of();
                 }
             }
@@ -285,31 +311,38 @@ final class VideoCopyDownloader {
     }
 
     private static List<ClientType> clients() {
-        return StreamOrDetailsDataRequest.buildClientOrder(
+        List<ClientType> order = StreamOrDetailsDataRequest.buildClientOrder(
                 SpoofVideoStreamsPatch.getAvailableClients(), Settings.SPOOF_VIDEO_STREAMS_CLIENT_TYPE.get());
+        order.removeIf(client -> client.requireSABR);
+        return order;
     }
 
     private static List<VideoCopyLogic.Candidate> resolve(String videoId, ClientType client, DownloadQuality quality,
-                                                          VideoDownloadQuality videoQuality) throws Exception {
+                                                          VideoDownloadQuality videoQuality, VideoSearchReport report)
+            throws Exception {
         StreamOrDetailsDataRequest.StreamData stream = StreamOrDetailsDataRequest
                 .fetchRequestForDownload(videoId, List.of(client), client).getStream();
         if (stream == null) {
-            Logger.printDebug(() -> "VideoCopy: v=" + videoId + " client=" + client + " no stream: "
-                    + StreamOrDetailsDataRequest.downloadOutcome(videoId, client));
+            String outcome = StreamOrDetailsDataRequest.downloadOutcome(videoId, client);
+            Logger.printDebug(() -> "VideoCopy: v=" + videoId + " client=" + client + " no stream: " + outcome);
+            report.streamMissing(client.name(), outcome);
             return List.of();
         }
 
         PlayerResponse response = PlayerResponse.parseFrom(stream.streamingData());
-        List<VideoCopyLogic.Candidate> candidates = VideoCopyLogic.candidates(
-                response, quality, videoQuality, VideoDecoderProbe.INSTANCE, String.valueOf(client));
-        if (candidates.isEmpty()) {
-            Logger.printDebug(() -> "VideoCopy: v=" + videoId + " client=" + client + " has no video-only stream up to "
-                    + videoQuality.rung() + "p that this device decodes, with playable audio");
+        if (!videoId.equals(response.getVideoDetails().getVideoId())) {
+            report.failed(client.name(), "its details do not identify the requested video");
             return List.of();
         }
-        if (!videoId.equals(response.getVideoDetails().getVideoId())) {
-            Logger.printDebug(() -> "VideoCopy: v=" + videoId + " client=" + client + " details name another video");
-            return List.of();
+
+        List<VideoCopyLogic.Candidate> candidates = VideoCopyLogic.candidates(
+                response, quality, videoQuality, VideoDecoderProbe.INSTANCE, client.name());
+        if (candidates.isEmpty()) {
+            String reason = VideoCopyLogic.emptyReason(response, videoQuality);
+            Logger.printDebug(() -> "VideoCopy: v=" + videoId + " client=" + client + " offers no pair: " + reason);
+            report.declined(client.name(), reason);
+        } else {
+            report.offered(client.name());
         }
         return candidates;
     }

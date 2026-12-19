@@ -6,6 +6,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -54,6 +55,7 @@ class SmartLauncherSmokeTest {
                 "Spoof signature",
                 "Enable Premium",
                 "Fix Galaxy Buds3 Pro widget",
+                "Hide hidden apps entry",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             versionCode = 660300,
@@ -258,5 +260,106 @@ class SmartLauncherSmokeTest {
             invalidation.instructions().none { it.methodRef()?.name == "updateAppWidgetOptions" },
             "the stock size invalidation is still called",
         )
-    }
+
+        // 7. Hide hidden apps entry. The old menu builder no longer adds the row built from the
+        //    action string; the Compose builder nulls the button unless the list is open and
+        //    drops an empty group; the extension opener calls the drawer panel; the Drawer
+        //    constructor attaches the title listener.
+        val legacyMenu = methods.map { it.second }.filter { m ->
+            m.returnType == "Ljava/util/LinkedList;" && m.params() == listOf("I", "Z") &&
+                m.instructions().any { it.stringRef() == "ginlemon.flower.action_show_hidden_apps" }
+        }.singleOrNull() ?: error("expected one legacy drawer menu builder")
+        val legacyCode = legacyMenu.instructions()
+        val rowAt = legacyCode.indexOfFirst { it.stringRef() == "ginlemon.flower.action_show_hidden_apps" }
+        assertTrue(
+            legacyCode.subList(rowAt, rowAt + 3).none { it.methodRef()?.name == "add" },
+            "the legacy hidden apps row is still added to the menu",
+        )
+        // The other rows are still added (the Private Space row right before it).
+        assertTrue(
+            legacyCode.subList(0, rowAt).any { it.methodRef()?.name == "add" },
+            "the legacy menu lost its other rows",
+        )
+
+        val menuEnum = methods.map { it.second }.single { m ->
+            m.name == "<clinit>" && m.instructions().any { it.stringRef() == "AccessHiddenApps" }
+        }
+        fun enumField(name: String): FieldReference {
+            val at = menuEnum.instructions().indexOfFirst { it.stringRef() == name }
+            return menuEnum.instructions().drop(at).first { it.opcode == Opcode.SPUT_OBJECT }.fieldRef()!!
+        }
+        val access = enumField("AccessHiddenApps")
+        val exit = enumField("ExitHiddenApps")
+        val builders = methods.map { it.second }.filter { m ->
+            m.definingClass != menuEnum.definingClass &&
+                m.instructions().any { it.opcode == Opcode.SGET_OBJECT && it.fieldRef()?.name == access.name && it.fieldRef()?.definingClass == access.definingClass }
+        }
+        assertEquals(1, builders.size, "expected one Compose menu builder")
+        val builderCode = builders.single().instructions()
+        val accessAt = builderCode.indexOfFirst { it.opcode == Opcode.SGET_OBJECT && it.fieldRef()?.name == access.name }
+        val buttonCall = (accessAt until builderCode.size).first { builderCode[it].opcode == Opcode.INVOKE_DIRECT_RANGE }
+        val buttonRegister = (builderCode[buttonCall] as RegisterRangeInstruction).startRegister
+        // Mode check, then the button register is nulled, all before the entry array.
+        assertEquals(Opcode.IF_NEZ, builderCode[buttonCall + 1].opcode, "no hidden-mode check before the entry array")
+        assertEquals(Opcode.CONST_4, builderCode[buttonCall + 2].opcode)
+        assertEquals(buttonRegister, (builderCode[buttonCall + 2] as OneRegisterInstruction).registerA, "the nulled register is not the button")
+        assertEquals(0, (builderCode[buttonCall + 2] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.FILLED_NEW_ARRAY, builderCode[buttonCall + 3].opcode, "the entry array does not follow the guard")
+        // The guard only skips the null when the mode flag is set: it reads the register the
+        // iget-boolean of the mode choice filled, which is the one before the Exit/Access choice.
+        val exitAt = builderCode.indexOfFirst { it.opcode == Opcode.SGET_OBJECT && it.fieldRef()?.name == exit.name }
+        assertEquals(Opcode.IGET_BOOLEAN, builderCode[exitAt - 2].opcode)
+        assertEquals(
+            (builderCode[exitAt - 2] as OneRegisterInstruction).registerA,
+            (builderCode[buttonCall + 1] as OneRegisterInstruction).registerA,
+            "the guard does not test the hidden-mode flag",
+        )
+        // An empty group is nulled: List.isEmpty before the group constructor's next instruction.
+        val groupAt = (buttonCall + 3 until builderCode.size).first {
+            builderCode[it].opcode == Opcode.INVOKE_DIRECT && builderCode[it].methodRef()?.name == "<init>"
+        }
+        assertEquals("isEmpty", builderCode[groupAt + 1].methodRef()?.name, "the empty-group check is missing")
+        assertEquals(Opcode.MOVE_RESULT, builderCode[groupAt + 2].opcode)
+        assertEquals(Opcode.IF_EQZ, builderCode[groupAt + 3].opcode)
+        assertEquals(Opcode.CONST_4, builderCode[groupAt + 4].opcode)
+        assertEquals(
+            (builderCode[groupAt] as FiveRegisterInstruction).registerC,
+            (builderCode[groupAt + 4] as OneRegisterInstruction).registerA,
+            "the nulled register is not the group",
+        )
+
+        val ext = "Lapp/template/extension/smartlauncher/HiddenApps;"
+        val opener = classes.single { it.type == ext }.methods.single { it.name == "openHiddenApps" }
+        val openerCode = opener.instructions()
+        assertEquals(Opcode.CHECK_CAST, openerCode[0].opcode, "the opener placeholder is not rewritten")
+        val panelGetter = openerCode[1].methodRef() ?: error("the opener does not read the drawer panel")
+        assertEquals("Lginlemon/flower/panels/drawer/view/Drawer;", panelGetter.definingClass)
+        assertEquals("Lginlemon/flower/panels/drawer/DrawerPanel;", panelGetter.returnType)
+        val panelOpener = openerCode[4].methodRef() ?: error("the opener does not call the panel")
+        assertEquals("Lginlemon/flower/panels/drawer/DrawerPanel;", panelOpener.definingClass)
+        assertEquals("V", panelOpener.returnType)
+        // The called method is the one that asks for the PIN: it carries the passwordManager check.
+        val panelClass = classes.single { it.type == "Lginlemon/flower/panels/drawer/DrawerPanel;" }
+        assertTrue(
+            panelClass.methods.single { it.name == panelOpener.name && it.params().isEmpty() }
+                .instructions().any { it.stringRef() == "passwordManager" },
+            "the opener does not call the PIN-keeping DrawerPanel method",
+        )
+
+        val drawerConstructor = classes.single { it.type == "Lginlemon/flower/panels/drawer/view/Drawer;" }
+            .methods.single { it.name == "<init>" && it.params() == listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;") }
+        val ctorCode = drawerConstructor.instructions()
+        val attachAt = ctorCode.indexOfFirst { it.methodRef()?.let { r -> r.definingClass == ext && r.name == "attach" } == true }
+        assertTrue(attachAt > 0, "the Drawer constructor does not attach the title listener")
+        assertEquals(Opcode.RETURN_VOID, ctorCode[attachAt + 1].opcode, "the listener is not attached at the end of the constructor")
+        val titleLoad = ctorCode[attachAt - 1]
+        assertEquals(Opcode.IGET_OBJECT, titleLoad.opcode)
+        assertEquals("Landroid/widget/TextView;", titleLoad.fieldRef()?.type)
+        // The field is the one findViewById(id/action_title) is stored into.
+        val titleStore = ctorCode.first { it.opcode == Opcode.IPUT_OBJECT && it.fieldRef()?.type == "Landroid/widget/TextView;" }
+        assertEquals(titleStore.fieldRef()?.name, titleLoad.fieldRef()?.name, "the listener is attached to another field")
+        assertTrue(
+            ctorCode.any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == 0x7f0a004e },
+            "id/action_title is not loaded by the Drawer constructor",
+        )    }
 }

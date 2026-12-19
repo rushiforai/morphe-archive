@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.chat;
 
@@ -34,7 +30,7 @@ import app.zaxor.extension.zalo.passcode.BiometricLock;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
- * Clean-room Stealth Unread Digest (Zero Read Receipts).
+ * Stealth Unread Digest (Zero Read Receipts).
  *
  * <p>Captures an in-memory read-only snapshot of unread conversations observed in Zalo's Messages
  * list and displays them in a single glanceable digest sheet. Tapping any unread item opens

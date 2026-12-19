@@ -90,6 +90,9 @@ private fun MutableMethod.replaceRsubWithField(literal: Int, fieldRef: String, s
         val index = literalIndices(literal, Opcode.RSUB_INT).firstOrNull()
             ?: throw PatchException("rsub-int $literal not found in $definingClass->$name")
         val insn = getInstruction<TwoRegisterInstruction>(index)
+        if (scratch == insn.registerB) {
+            throw PatchException("scratch register aliases source in $definingClass->$name")
+        }
         replaceInstruction(index, "sget v$scratch, $fieldRef")
         addInstructions(index + 1, "sub-int v${insn.registerA}, v$scratch, v${insn.registerB}")
     }
@@ -103,6 +106,9 @@ private fun MutableMethod.replaceRsubWithField(literal: Int, fieldRef: String, s
 private fun MutableMethod.replaceAddLit16WithField(literal: Int, fieldRef: String, scratch: Int) {
     val index = requireLiteralIndices(literal, Opcode.ADD_INT_LIT16).single()
     val insn = getInstruction<TwoRegisterInstruction>(index)
+    if (scratch == insn.registerB) {
+        throw PatchException("scratch register aliases source in $definingClass->$name")
+    }
     replaceInstruction(index, "sget v$scratch, $fieldRef")
     addInstructions(index + 1, "add-int v${insn.registerA}, v$scratch, v${insn.registerB}")
 }
@@ -295,9 +301,18 @@ private const val ADAPTIVE_COMPUTE_BLOCK = """
     iget v0, v2, Landroid/util/DisplayMetrics;->widthPixels:I
     int-to-float v0, v0
     :have_dims
+    const/4 v2, 0x0
+    cmpl-float v3, v0, v2
+    if-lez v3, :bad_dims
+    cmpl-float v3, v1, v2
+    if-lez v3, :bad_dims
     div-float/2addr v1, v0
     const/high16 v0, 0x43900000
     mul-float/2addr v1, v0
+    goto :dims_ok
+    :bad_dims
+    const/high16 v1, 0x44000000
+    :dims_ok
     const/high16 v0, 0x43c00000
     cmpg-float v0, v1, v0
     if-gez v0, :flappy_adaptive_clamped

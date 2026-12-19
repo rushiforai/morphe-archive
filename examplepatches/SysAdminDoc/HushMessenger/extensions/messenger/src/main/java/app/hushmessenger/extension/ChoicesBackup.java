@@ -579,16 +579,14 @@ final class ChoicesBackup {
         @Override public void run() {
             Map<String, Object> choices = null;
             boolean success = false;
+            java.io.File zipFile = null;
             try {
                 if (canceled) return;
                 String authority = uri.getAuthority();
                 if (authority == null || authority.isEmpty()) throw new SecurityException("Choices document has no provider");
+                if (!OutsideContent.fromAnotherApp(context, uri)) throw new SecurityException("Choices document isn't another app's");
                 // ContentResolver strips Android's userId@ prefix before resolving a provider.
                 authority = authority.substring(authority.lastIndexOf('@') + 1);
-                android.content.pm.ProviderInfo provider = context.getPackageManager().resolveContentProvider(authority, 0);
-                if (provider != null && (context.getPackageName().equals(provider.packageName) ||
-                        (provider.applicationInfo != null && provider.applicationInfo.uid == android.os.Process.myUid())))
-                    throw new SecurityException("Choices document belongs to this app");
                 if (request == SAVE_CHOICES) {
                     android.net.Uri media = "media".equals(authority) ? uri : null;
                     boolean mediaDocument = "com.android.providers.media.documents".equals(authority);
@@ -615,12 +613,13 @@ final class ChoicesBackup {
                         }
                     }
                 }
-                // Made whole before "wt" empties the file, so a zip too big to read back never replaces a good one.
+                // Made whole before "wt" empties the file, so a zip too big to read back never replaces a good one. A zip
+                // is made in the cache folder rather than in memory.
                 byte[] saving = null;
                 if (request == SAVE_CHOICES) {
                     try {
-                        saving = zipped ? ChoiceFiles.zip(context, export, Settings.preferences, installed)
-                            : export.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                        if (zipped) zipFile = ChoiceFiles.zip(context, export, Settings.preferences, installed);
+                        else saving = export.getBytes(java.nio.charset.StandardCharsets.UTF_8);
                     } catch (ChoiceCodec.TooLarge oversized) { tooLarge = true; throw oversized; }
                     if (canceled) return;
                 }
@@ -630,13 +629,14 @@ final class ChoicesBackup {
                     asset = opened;
                     if (canceled) return;
                     if (request == SAVE_CHOICES) {
-                        byte[] bytes = saving;
-                        if (opened.getDeclaredLength() >= 0 && opened.getDeclaredLength() < bytes.length)
+                        long length = zipFile != null ? zipFile.length() : saving.length;
+                        if (opened.getDeclaredLength() >= 0 && opened.getDeclaredLength() < length)
                             throw new java.io.IOException("Choices document slice is too small");
                         try (java.io.OutputStream output = opened.createOutputStream()) {
                             stream = output;
                             if (canceled) return;
-                            output.write(bytes);
+                            if (zipFile != null) java.nio.file.Files.copy(zipFile.toPath(), output);
+                            else output.write(saving);
                         }
                     } else {
                         boolean pipe = false;
@@ -683,6 +683,8 @@ final class ChoicesBackup {
             } finally {
                 asset = null;
                 stream = null;
+                if (zipFile != null && !zipFile.delete() && zipFile.exists())
+                    android.util.Log.w("HushMessenger", "A saved choices zip stayed in the cache");
                 handler.removeCallbacks(deadline);
                 boolean completed = success;
                 Map<String, Object> result = choices;

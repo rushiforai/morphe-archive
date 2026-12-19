@@ -261,10 +261,17 @@ public final class RamblerWritingToolsRuntime {
                 }
 
                 if (config.fallbackToGboard) {
+                    final String providerLabel = config.providerLabel(toastContext);
                     final String fallbackToast = result.httpCode > 0
-                            ? (config.providerLabel() + " API failed (HTTP " + result.httpCode
-                                    + ") — falling back to Gboard Server")
-                            : (config.providerLabel() + " API failed — falling back to Gboard Server");
+                            ? RamblerText.format(
+                                    toastContext,
+                                    R.string.rambler_wt_runtime_fallback_http,
+                                    providerLabel,
+                                    result.httpCode)
+                            : RamblerText.format(
+                                    toastContext,
+                                    R.string.rambler_wt_runtime_fallback,
+                                    providerLabel);
                     MAIN_HANDLER.post(() -> Toast.makeText(
                             toastContext,
                             fallbackToast,
@@ -276,11 +283,16 @@ public final class RamblerWritingToolsRuntime {
                     }
                 }
                 final String errMsg = result.errorSummary == null || result.errorSummary.isEmpty()
-                        ? "Request failed"
+                        ? RamblerText.get(toastContext, R.string.rambler_wt_runtime_request_failed)
                         : result.errorSummary;
+                final String providerLabel = config.providerLabel(toastContext);
                 MAIN_HANDLER.post(() -> Toast.makeText(
                         toastContext,
-                        "AI Rewrite BYOK (" + config.providerLabel() + "): " + errMsg,
+                        RamblerText.format(
+                                toastContext,
+                                R.string.rambler_wt_runtime_byok_error,
+                                providerLabel,
+                                errMsg),
                         Toast.LENGTH_LONG).show());
                 return buildGboardPromptResponseList(gboardLoader, "", "OTHER");
             };
@@ -683,9 +695,11 @@ public final class RamblerWritingToolsRuntime {
             } else if (slot.kind == SLOT_MANAGE) {
                 clearMaterialButtonIcon(chipView);
                 if (chipView instanceof TextView) {
-                    ((TextView) chipView).setText("\u2699 Manage");
+                    ((TextView) chipView).setText(
+                            RamblerText.get(chipView.getContext(), R.string.rambler_wt_runtime_manage_chip));
                 }
-                chipView.setContentDescription("Manage AI Write styles and saved prompts");
+                chipView.setContentDescription(
+                        RamblerText.get(chipView.getContext(), R.string.rambler_wt_runtime_manage_desc));
                 chipView.setOnLongClickListener(null);
             } else {
                 chipView.setOnLongClickListener(null);
@@ -1484,7 +1498,8 @@ public final class RamblerWritingToolsRuntime {
         saveBtn.setTag(TAG_SAVE_BUTTON);
         saveBtn.setClickable(true);
         saveBtn.setFocusable(true);
-        saveBtn.setContentDescription("Save prompt to AI Write quick chips");
+        saveBtn.setContentDescription(
+                RamblerText.get(context, R.string.rambler_wt_runtime_save_prompt_desc));
         int size = dp(context, 36);
         int rippleColor = session.darkSurface
                 ? Color.argb(48, 255, 255, 255)
@@ -1553,15 +1568,45 @@ public final class RamblerWritingToolsRuntime {
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        int anchorIndex = anchorChild != null ? panelColumn.indexOfChild(anchorChild) : -1;
-        if (anchorIndex >= 0) {
-            panelColumn.addView(bar, anchorIndex, barLp);
+        LinearLayout headerContainer = findMeasuredHeaderContainer(panelColumn, anchorChild);
+        if (headerContainer != null) {
+            // Placing the strip inside Gboard's WRAP_CONTENT header container (this.l) ensures
+            // JarvisPromptKeyboard's OnGlobalLayoutListener (hzk) automatically includes the
+            // strip's exact height when sizing JarvisPromptExtensionView, preventing the
+            // "What do you want to write?" input box from clipping behind the toolbar when empty.
+            headerContainer.addView(bar, barLp);
+            headerContainer.requestLayout();
         } else {
-            panelColumn.addView(bar, barLp);
+            int anchorIndex = anchorChild != null ? panelColumn.indexOfChild(anchorChild) : -1;
+            if (anchorIndex >= 0) {
+                panelColumn.addView(bar, anchorIndex, barLp);
+            } else {
+                panelColumn.addView(bar, barLp);
+            }
         }
 
         session.chipsBarRef = new WeakReference<HorizontalScrollView>(bar);
         session.chipsRowRef = new WeakReference<LinearLayout>(row);
+    }
+
+    private static LinearLayout findMeasuredHeaderContainer(
+            LinearLayout panelColumn, View anchorChild) {
+        if (panelColumn == null || panelColumn.getChildCount() < 2) {
+            return null;
+        }
+        View firstChild = panelColumn.getChildAt(0);
+        if (!(firstChild instanceof LinearLayout) || firstChild == anchorChild) {
+            return null;
+        }
+        LinearLayout candidate = (LinearLayout) firstChild;
+        if (candidate.getOrientation() != LinearLayout.VERTICAL) {
+            return null;
+        }
+        ViewGroup.LayoutParams lp = candidate.getLayoutParams();
+        if (lp != null && lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+            return null;
+        }
+        return candidate;
     }
 
     private static void rebuildChips(PanelSession session) {
@@ -1597,7 +1642,7 @@ public final class RamblerWritingToolsRuntime {
                 }
                 Toast.makeText(
                         context.getApplicationContext(),
-                        "Loaded into editor \u2014 tap \u2605 to unsave",
+                        RamblerText.get(context, R.string.rambler_wt_runtime_loaded_editor),
                         Toast.LENGTH_SHORT).show();
                 return true;
             });
@@ -1608,7 +1653,11 @@ public final class RamblerWritingToolsRuntime {
             row.addView(chip, lp);
         }
 
-        String manageLabel = prompts.isEmpty() ? "+ Saved prompts" : "\u2699 Manage";
+        String manageLabel = RamblerText.get(
+                context,
+                prompts.isEmpty()
+                        ? R.string.rambler_wt_runtime_saved_prompts_chip
+                        : R.string.rambler_wt_runtime_manage_chip);
         TextView manageChip = buildChipView(context, manageLabel, theme, true);
         manageChip.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -1637,7 +1686,11 @@ public final class RamblerWritingToolsRuntime {
         rebuildChips(session);
         Toast.makeText(
                 context.getApplicationContext(),
-                nowSaved ? "Saved to AI Write prompts" : "Removed from AI Write prompts",
+                RamblerText.get(
+                        context,
+                        nowSaved
+                                ? R.string.rambler_wt_runtime_saved_toast
+                                : R.string.rambler_wt_runtime_removed_toast),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -1659,9 +1712,11 @@ public final class RamblerWritingToolsRuntime {
                 editText.getContext(), trimmed);
         ChipTheme theme = resolveChipTheme(editText.getContext(), session.darkSurface);
         star.setStarState(saved, saved ? theme.accentColor : theme.mutedIconColor);
-        btn.setContentDescription(saved
-                ? "Remove from saved AI Write prompts"
-                : "Save to AI Write quick prompts");
+        btn.setContentDescription(RamblerText.get(
+                editText.getContext(),
+                saved
+                        ? R.string.rambler_wt_runtime_unsave_prompt_desc
+                        : R.string.rambler_wt_runtime_save_quick_desc));
     }
 
     private static void submitSavedPrompt(PanelSession session, String instruction) {
@@ -1732,8 +1787,8 @@ public final class RamblerWritingToolsRuntime {
                 : findNearestLinearLayout(editText, LinearLayout.VERTICAL);
         if (panelColumn != null) {
             View bar = panelColumn.findViewWithTag(TAG_CHIPS_BAR);
-            if (bar != null) {
-                panelColumn.removeView(bar);
+            if (bar != null && bar.getParent() instanceof ViewGroup) {
+                ((ViewGroup) bar.getParent()).removeView(bar);
             }
         }
     }

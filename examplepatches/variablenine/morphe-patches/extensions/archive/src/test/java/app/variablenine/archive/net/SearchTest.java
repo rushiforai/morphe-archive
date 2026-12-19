@@ -221,6 +221,30 @@ public class SearchTest {
     }
 
     @Test
+    public void whoeverAsksAfterASearchWasGivenUpStartsAnew() throws Exception {
+        // The page left before its search got to ask the archive at all.
+        ArcticShift.Search search = comments(USER);
+        search.leave();
+        // Nobody has run it, so it is not over. The page that asks next is not handed it
+        // all the same: it would wait for an answer that is never asked for.
+        assertFalse(search.isDone());
+        ArcticShift.Search next = comments(USER);
+        assertNotSame(search, next);
+        // The one that was given up ends without asking, and takes nothing of the new
+        // one's with it: a third page still finds the new search to wait for.
+        begin(search);
+        over(search);
+        assertEquals(ArcticShift.Trouble.GIVEN_UP, search.trouble());
+        assertEquals(0, search.tries());
+        assertEquals(0, archive.asked.size());
+        assertSame(next, comments(USER));
+        begin(next);
+        over(next);
+        assertNotNull(next.page());
+        assertEquals(1, archive.asked.size());
+    }
+
+    @Test
     public void aSearchAnotherPageStillWaitsForGoesOnWhenOneLeaves() throws Exception {
         archive.first.add("timeout");
         archive.hold();

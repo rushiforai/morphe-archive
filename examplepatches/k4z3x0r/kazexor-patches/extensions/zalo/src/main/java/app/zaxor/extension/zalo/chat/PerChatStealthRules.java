@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.chat;
 
@@ -25,7 +21,7 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
- * Exclusive KazeXor Clean-Room Per-Chat Stealth Privacy Override.
+ * Exclusive KazeXor Per-Chat Stealth Privacy Override.
  *
  * <p>Uses an O(1) lock-free {@link ConcurrentHashMap} cache for hot-path Read-Receipt &amp; Typing
  * checks, with per-account isolation and instant cache invalidation on preference/Master-Pause changes.</p>

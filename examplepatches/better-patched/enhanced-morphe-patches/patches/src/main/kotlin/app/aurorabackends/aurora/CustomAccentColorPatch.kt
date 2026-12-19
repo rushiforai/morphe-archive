@@ -1,7 +1,12 @@
 package app.aurorabackends.aurora
 
+import app.fdroidbackends.COMPATIBILITY_FDROID_2
+import app.fdroidbackends.hasExtensionHook
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -12,36 +17,61 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import org.w3c.dom.Element
 
+private val fdroidAppOnCreateFingerprint = Fingerprint(
+    definingClass = "Lorg/fdroid/App;",
+    name = "onCreate",
+    returnType = "V",
+)
+
+private val fdroidContentThemeFingerprint = Fingerprint(
+    definingClass = "Lorg/fdroid/ui/ThemeKt;",
+    name = "FDroidContent",
+    returnType = "V",
+)
+
+private val fdroidSettingsListFingerprint = Fingerprint(
+    definingClass = "Lorg/fdroid/ui/settings/SettingsKt;",
+    name = "Settings\$lambda\$1\$4\$1\$0",
+)
+
 private val customAccentResourcePatch = resourcePatch(
     name = "Custom accent color picker activity",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_AURORA)
+    compatibleWith(COMPATIBILITY_AURORA, COMPATIBILITY_FDROID_2)
 
     execute {
         document("AndroidManifest.xml").use { document ->
+            val packageName = document.documentElement.getAttribute("package")
+            val activityClass = if (packageName == "org.fdroid.fdroid") {
+                "app.fdroidbackends.settings.FDroidColorPickerActivity"
+            } else {
+                "app.aurorabackends.aurora.CustomColorPickerActivity"
+            }
             val application = document.getElementsByTagName("application").item(0) as Element
             val existing = document.getElementsByTagName("activity")
             var hasPicker = false
             for (i in 0 until existing.length) {
                 val el = existing.item(i) as? Element ?: continue
                 val name = el.getAttributeNS(ANDROID_NS, "name").ifEmpty { el.getAttribute("android:name") }
-                if (name == "app.aurorabackends.aurora.CustomColorPickerActivity") {
+                if (name == activityClass) {
                     hasPicker = true
                     break
                 }
             }
             if (!hasPicker) {
                 val activity = document.createElement("activity").apply {
-                    setAttributeNS(ANDROID_NS, "android:name", "app.aurorabackends.aurora.CustomColorPickerActivity")
+                    setAttributeNS(ANDROID_NS, "android:name", activityClass)
                     setAttributeNS(ANDROID_NS, "android:excludeFromRecents", "true")
                     setAttributeNS(ANDROID_NS, "android:exported", "false")
                     setAttributeNS(ANDROID_NS, "android:theme", "@android:style/Theme.Translucent.NoTitleBar")
@@ -55,14 +85,19 @@ private val customAccentResourcePatch = resourcePatch(
 @Suppress("unused")
 val customAccentColorPatch = bytecodePatch(
     name = "Custom accent color",
-    description = "Adds a LocalSend-style custom accent color picker (15 presets + custom HEX code) to Aurora Store appearance settings (English/Russian).",
+    description = "Adds a LocalSend-style custom accent color picker (15 presets + custom HEX code) with instant live theme updates to appearance settings.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_AURORA)
+    compatibleWith(COMPATIBILITY_AURORA, COMPATIBILITY_FDROID_2)
     dependsOn(customAccentResourcePatch)
     extendWith("extensions/extension.mpe")
 
     execute {
+        if (packageMetadata.packageName == "org.fdroid.fdroid") {
+            applyFDroidCustomAccent()
+            return@execute
+        }
+
         ensureBridgeInitInAuroraApp()
 
         val auroraAppMutable = mutableClassDefBy("Lcom/aurora/store/AuroraApp;")
@@ -867,6 +902,149 @@ val customAccentColorPatch = bytecodePatch(
                     invoke-static {v$lazyScopeReg, v3, v0, v4}, $lazyItemSig
                 """.trimIndent(),
             )
+        }
+    }
+}
+
+private fun BytecodePatchContext.applyFDroidCustomAccent() {
+    // 1. Preload saved custom accent color before the first Compose frame in org.fdroid.App.onCreate()
+    val appOnCreate = fdroidAppOnCreateFingerprint.method
+    if (!hasMethodCall(appOnCreate, "Lapp/fdroidbackends/extension/FDroidAccentHelper;", "ensureLoaded")) {
+        val superIdx = appOnCreate.instructions.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER }
+        require(superIdx >= 0) { "invoke-super not found in org.fdroid.App.onCreate" }
+        appOnCreate.addInstructions(
+            superIdx + 1,
+            "invoke-static {p0}, Lapp/fdroidbackends/extension/FDroidAccentHelper;->ensureLoaded(Landroid/content/Context;)V",
+        )
+    }
+
+    // 2. Transform ColorScheme inside FDroidContent BEFORE ThemeHelper.maybeApplyAmoledColorScheme so AMOLED stays #000000
+    val themeMethod = fdroidContentThemeFingerprint.method
+    if (!hasMethodCall(themeMethod, "Lapp/fdroidbackends/extension/FDroidAccentHelper;", "maybeApplyCustomAccentColorScheme")) {
+        val themeInsns = themeMethod.instructions
+        val materialThemeIndex = themeInsns.indexOfFirst { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == "Landroidx/compose/material3/MaterialThemeKt;" && ref.name == "MaterialTheme"
+        }
+        require(materialThemeIndex > 0) { "MaterialTheme call not found in FDroidContent" }
+        val mtInsn = themeInsns[materialThemeIndex] as Instruction3rc
+        val colorSchemeReg = mtInsn.startRegister
+        val amoledHookIdx = themeInsns.indexOfFirst { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == "Lapp/fdroidbackends/extension/ThemeHelper;" &&
+                ref.name == "maybeApplyAmoledColorScheme"
+        }
+        val insertIdx = if (amoledHookIdx in 1 until materialThemeIndex) amoledHookIdx else materialThemeIndex
+        themeMethod.addInstructions(
+            insertIdx,
+            """
+                invoke-static {v$colorSchemeReg, p0}, Lapp/fdroidbackends/extension/FDroidAccentHelper;->maybeApplyCustomAccentColorScheme(Landroidx/compose/material3/ColorScheme;Z)Landroidx/compose/material3/ColorScheme;
+                move-result-object v$colorSchemeReg
+            """.trimIndent(),
+        )
+    }
+
+    // 3. Insert "Accent color" preference immediately after "dynamicColors" (right before "languages")
+    val settingsMethod = fdroidSettingsListFingerprint.method
+    if (!hasMethodCall(settingsMethod, "Lapp/fdroidbackends/settings/SettingsHook;", "addAccentColorSetting")) {
+        val insns = settingsMethod.instructions
+        val languagesIdx = insns.indexOfFirst { insn ->
+            ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "languages"
+        }
+        require(languagesIdx > 0) { "languages item not found in SettingsKt" }
+        val dynamicColorsIdx = insns.indexOfFirst { insn ->
+            ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "dynamicColors"
+        }
+        val insertIdx = if (dynamicColorsIdx in 0 until languagesIdx) {
+            // Find the `goto` after dynamicColors' LazyListScope.item call and insert right after it (at the SDK>=33 check)
+            val gotoAfterDynIdx = (dynamicColorsIdx until languagesIdx).firstOrNull { idx ->
+                insns[idx].opcode == Opcode.GOTO || insns[idx].opcode == Opcode.GOTO_16
+            }
+            if (gotoAfterDynIdx != null) {
+                val preLangIfIdx = (gotoAfterDynIdx + 1 until languagesIdx).firstOrNull { idx ->
+                    insns[idx].opcode == Opcode.IF_LT
+                }
+                if (preLangIfIdx != null && preLangIfIdx > gotoAfterDynIdx + 1) preLangIfIdx - 1 else gotoAfterDynIdx + 1
+            } else {
+                val preLangIfIdx = (dynamicColorsIdx until languagesIdx).firstOrNull { idx ->
+                    insns[idx].opcode == Opcode.IF_LT
+                }
+                if (preLangIfIdx != null) preLangIfIdx - 1 else languagesIdx
+            }
+        } else {
+            languagesIdx
+        }
+
+        // Resolve local registers holding Context (p2) and LazyListScope (p7) dynamically from entry moves
+        val totalRegs = settingsMethod.implementation!!.registerCount
+        val paramStart = totalRegs - settingsMethod.parameterTypes.size
+        val ctxParamIdx = settingsMethod.parameterTypes.indexOfFirst { it.toString() == "Landroid/content/Context;" }
+        val scopeParamIdx = settingsMethod.parameterTypes.indexOfFirst { it.toString() == "Landroidx/compose/foundation/lazy/LazyListScope;" }
+        require(ctxParamIdx >= 0 && scopeParamIdx >= 0) { "Expected Context and LazyListScope params in SettingsKt" }
+        val ctxParamReg = paramStart + ctxParamIdx
+        val scopeParamReg = paramStart + scopeParamIdx
+
+        fun findMovedLocal(srcReg: Int): Int? =
+            insns.take(16).firstNotNullOfOrNull { insn ->
+                if (insn is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction &&
+                    (insn.opcode == Opcode.MOVE_OBJECT || insn.opcode == Opcode.MOVE_OBJECT_FROM16 || insn.opcode == Opcode.MOVE_OBJECT_16) &&
+                    insn.registerB == srcReg &&
+                    insn.registerA <= 15
+                ) {
+                    insn.registerA
+                } else {
+                    null
+                }
+            }
+
+        val ctxLocalReg = findMovedLocal(ctxParamReg) ?: 0
+        val scopeLocalReg = findMovedLocal(scopeParamReg) ?: 3
+        val callSmali =
+            "invoke-static {v$scopeLocalReg, v$ctxLocalReg}, Lapp/fdroidbackends/settings/SettingsHook;->addAccentColorSetting(Landroidx/compose/foundation/lazy/LazyListScope;Landroid/content/Context;)V"
+
+        val gotoAfterDynIdx = if (dynamicColorsIdx in 0 until languagesIdx) {
+            (dynamicColorsIdx until languagesIdx).firstOrNull { idx ->
+                insns[idx].opcode == Opcode.GOTO || insns[idx].opcode == Opcode.GOTO_16
+            }
+        } else {
+            null
+        }
+        // Insert bottom-to-top so indices remain exact.
+        // Putting the call both before `goto` (SDK >= 31, right after dynamicColors) and before `if-lt SDK>=33`
+        // (SDK < 31 fallthrough) guarantees every Android version shows the row once right below dynamicColors.
+        settingsMethod.addInstructions(insertIdx, callSmali)
+        if (gotoAfterDynIdx != null && gotoAfterDynIdx < insertIdx) {
+            settingsMethod.addInstructions(gotoAfterDynIdx, callSmali)
+        }
+    }
+
+    // 4. Strip Compose tooling markers removed by R8 in F-Droid 2.0+ (safe when applied standalone)
+    val markerTargets = mutableListOf<String>()
+    classDefForEach { cls ->
+        if (cls.type.startsWith("Lapp/fdroidbackends/")) {
+            val hasMarker = cls.methods.any { m ->
+                m.implementation?.instructions?.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == "Landroidx/compose/runtime/ComposerKt;" &&
+                        (ref.name == "sourceInformationMarkerStart" || ref.name == "sourceInformationMarkerEnd")
+                } == true
+            }
+            if (hasMarker) markerTargets.add(cls.type)
+        }
+    }
+    for (type in markerTargets) {
+        val mutableCls = mutableClassDefBy(type)
+        for (method in mutableCls.methods) {
+            val impl = method.implementation ?: continue
+            val mInsns = impl.instructions
+            for (i in mInsns.indices.reversed()) {
+                val ref = (mInsns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass == "Landroidx/compose/runtime/ComposerKt;" &&
+                    (ref.name == "sourceInformationMarkerStart" || ref.name == "sourceInformationMarkerEnd")
+                ) {
+                    method.removeInstruction(i)
+                }
+            }
         }
     }
 }

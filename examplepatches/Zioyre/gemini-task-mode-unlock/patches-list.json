@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Unlock Task Mode Region Gate",
+      "description": "Forces the Google app's Remy/Task-mode feature-gate checks to pass so the Chat/Task switcher and Task mode UI appear even when Google withholds the regional feature gates.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Google",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.82.15.ve.arm64",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

@@ -19,6 +19,12 @@ object Constants {
                 // 1.9.0 and older are blocked server-side by the force-update gate
                 // (versionRange "<1.11.0"), so only 1.11.0+ is usable.
                 version = "1.11.0"
+            ),
+            AppTarget(
+                // Version as reported by the XAPK manifest.json (versionCode 74).
+                // Same patch body applies unchanged (anchors verified in
+                // analysis/rp-hypertrophy-1.12.0/notes/premium-bypass.md).
+                version = "1.12.0"
             )
         )
     )

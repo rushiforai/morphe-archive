@@ -10,9 +10,7 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 private const val PKG = "dk.tdc.blockbuster.nordic"
-private const val VERSION = "7.1.27"
 private const val ANALYTICS_MODULE = "Lio/invertase/firebase/analytics/NativeRNFBTurboAnalytics;"
-private const val SENTRY_ANDROID = "Lio/sentry/android/core/SentryAndroid;"
 
 private val TELEMETRY_META = mapOf(
     "firebase_analytics_collection_enabled" to "false",
@@ -29,7 +27,7 @@ class BlockbusterSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable telemetry pins collection off, stops Sentry and sets the Firebase switches`() {
+    fun `Disable telemetry pins collection off and sets the Firebase switches`() {
         val root = repoRoot()
         val apk = File(root, "apks/blockbuster/base.apk")
 
@@ -41,7 +39,7 @@ class BlockbusterSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = VERSION,
+            version = "7.1.29",
             patchNames = setOf("Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -59,16 +57,10 @@ class BlockbusterSmokeTest {
             "the forced false value is not written to the boolean parameter register"
         }
 
-        // 2. Every SentryAndroid.init overload returns at once.
-        val sentry = classes.singleOrNull { it.type == SENTRY_ANDROID }
-            ?: error("$SENTRY_ANDROID not found in the emitted dexes")
-        val inits = sentry.methods.filter { it.name == "init" && it.returnType == "V" && it.implementation != null }
-        check(inits.size >= 4) { "SentryAndroid.init overloads: ${inits.size}" }
-        inits.forEach { method ->
-            check(method.instructions().firstOrNull()?.opcode == Opcode.RETURN_VOID) {
-                "SentryAndroid.init(${method.parameterTypes.joinToString()}) does not return at once"
-            }
-        }
+        // 2. 7.1.29 ships no Sentry SDK, which is why the patch has no Sentry step. If it comes back,
+        // the patch needs its SentryAndroid.init cut again.
+        val sentry = classes.filter { it.type.startsWith("Lio/sentry/") }.map { it.type }
+        check(sentry.isEmpty()) { "Sentry is back (${sentry.take(3)}); restore the SentryAndroid.init step" }
 
         // 3. The Firebase switches are set exactly once on <application>.
         val manifestFile = workDir.walkTopDown()

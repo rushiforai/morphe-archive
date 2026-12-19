@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.maps;
 
@@ -30,7 +26,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 100% clean-room KazeXor C5 External Display Turn-by-Turn Bridge,
+ * KazeXor C5 External Display Turn-by-Turn Bridge,
  * Pokémon GO Auto-Catcher Telemetry Counter Strip, and Android Auto Pro Controller
  * (Any Travel Mode, Always Two-Wheeler, Template-Only Host, Skip Private Car Prompt, Find Hub People).
  */

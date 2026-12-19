@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.0-dev.14** (`dev`) · **42 patches** across **10 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0-dev.15** (`dev`) · **42 patches** across **10 apps** · back to [README](README.md)
 
 ---
 
@@ -43,7 +43,7 @@
 
 ## GajiHub (com.gajihub.app)
 
-**Supported versions:** `2.0.17` `2.0.14` `2.0.4`
+**Supported versions:** `2.0.19` `2.0.18` `2.0.17` `2.0.14` `2.0.4`
 
 | Patch | Details |
 |---|---|
@@ -51,7 +51,7 @@
 | **Disable Remote Updates** | Disables OTA JavaScript bundle updates, version queries, Revopush differential patching, update dialogs, and hard-locks runtime bundle loading to the APK's local assets in GajiHub. |
 | **Disable Telemetry** | Disables third-party telemetry, crash reporting, and tracking services in GajiHub. Suppresses Sentry native SDK initialization, OneSignal analytics and device tracking, neutralizes root detection telemetry, and disables Sentry/Firebase background providers. |
 | **Live Tracking Controls** | Adds Pause/Resume and Force Submit buttons plus pushed location count to the live tracking notification. |
-| **Persistent Live Tracking** | Auto-reposts the live tracking notification if dismissed on Android 14+ and automatically recovers live tracking when GajiHub is reopened after strict battery optimization or the OS stops the background service. |
+| **Persistent Live Tracking** | Auto-reposts the live tracking notification if dismissed on Android 14+, restarts the JS worker if the foreground service stays alive but tracking stalls, and automatically recovers live tracking when GajiHub is reopened after strict battery optimization or the OS stops the background service. |
 | **Replace Google Maps API Key** | Replaces com.google.android.geo.API_KEY in AndroidManifest.xml with a user-supplied Google Maps API key so map tiles load on non-root re-signed APKs.<br><sub>Options: Google Maps API Key</sub> |
 
 ---

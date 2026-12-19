@@ -31,6 +31,8 @@ public final class ChatStyle {
     static final int QUOTE_RADIUS_DP = 12;
     /** Gap between the sender name and the bubble's left edge. */
     static final int NAME_INSET_DP = 0;
+    /** Smallest total width of a plain text bubble (paddings included), so short messages hug their text. */
+    static final int MIN_BUBBLE_WIDTH_DP = 44;
     /** Zalo's own horizontal text inset, which {@code ChatRowHasCaption.A2} subtracts from the bubble width. */
     static final int STOCK_TEXT_INSET_DP = 10;
 

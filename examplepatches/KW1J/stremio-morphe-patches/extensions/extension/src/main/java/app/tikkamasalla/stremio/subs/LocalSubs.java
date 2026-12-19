@@ -245,7 +245,11 @@ public final class LocalSubs {
             getEngine.setAccessible(true);
             Object engine = getEngine.invoke(st);
             final Object mpv = mpvOf(engine);
-            if (mpv == null) return;
+            if (mpv == null) {
+                Object vlc = fieldOfType(engine, "org.videolan.libvlc.MediaPlayer");
+                if (vlc != null) armVlcGuard(app, vlc);
+                return;
+            }
             app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
                 @Override
                 public void onActivityPaused(Activity a) {
@@ -280,6 +284,113 @@ public final class LocalSubs {
             }
         }
         return null;
+    }
+
+    private static Object fieldOfType(Object o, String typeName) {
+        if (o == null) return null;
+        for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (f.getType().getName().equals(typeName)) {
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(o);
+                        if (v != null) return v;
+                    } catch (Throwable ignored) {
+                        // keep looking
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * libVLC: the picker covers the player, the VLCVideoLayout surface dies and the vout is torn down; on return
+     * nothing re-attaches it (log: "no vout found, dropping subpicture", black video). When the player activity
+     * resumes, detach + re-attach the views to the current VLCVideoLayout (same arguments Stremio uses) and
+     * re-enable the video track if it is still off.
+     */
+    private static void armVlcGuard(final Application app, final Object vlc) {
+        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            WeakReference<Activity> player;
+
+            @Override
+            public void onActivityPaused(Activity a) {
+                if (player == null && !(a instanceof LocalSubPickerActivity) && !(a instanceof SubFontActivity)) {
+                    player = new WeakReference<>(a);
+                }
+            }
+
+            @Override
+            public void onActivityResumed(final Activity a) {
+                if (player == null || player.get() != a) return;
+                app.unregisterActivityLifecycleCallbacks(this);
+                main.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        reattachVlc(a, vlc);
+                    }
+                }, 300);
+            }
+
+            @Override public void onActivityCreated(Activity a, Bundle b) {}
+            @Override public void onActivityStarted(Activity a) {}
+            @Override public void onActivityStopped(Activity a) {}
+            @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+            @Override public void onActivityDestroyed(Activity a) {}
+        });
+    }
+
+    private static View findByClass(View v, String name) {
+        if (v == null) return null;
+        if (v.getClass().getName().equals(name)) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = findByClass(g.getChildAt(i), name);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    private static void reattachVlc(Activity a, final Object vlc) {
+        try {
+            View layout = findByClass(a.getWindow().getDecorView(), "org.videolan.libvlc.util.VLCVideoLayout");
+            if (layout == null) {
+                Log.w(TAG, "vlc: no VLCVideoLayout after return");
+                return;
+            }
+            Object track = call(vlc, "getVideoTrack", new Class<?>[0]);
+            Log.i(TAG, "vlc return: videoTrack=" + track);
+            call(vlc, "detachViews", new Class<?>[0]);
+            Method attach = null;
+            for (Method m : vlc.getClass().getMethods()) {
+                if (m.getName().equals("attachViews") && m.getParameterTypes().length == 4) attach = m;
+            }
+            if (attach == null) {
+                Log.w(TAG, "vlc: attachViews not found");
+                return;
+            }
+            attach.invoke(vlc, layout, null, Boolean.TRUE, Boolean.FALSE);
+            main.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Object t = call(vlc, "getVideoTrack", new Class<?>[0]);
+                        if (t instanceof Integer && (Integer) t == -1) {
+                            call(vlc, "setVideoTrackEnabled", new Class<?>[] {boolean.class}, true);
+                        }
+                        Log.i(TAG, "vlc views re-attached (videoTrack " + t + " -> "
+                                + call(vlc, "getVideoTrack", new Class<?>[0]) + ")");
+                    } catch (Throwable t) {
+                        Log.w(TAG, "vlc enable video", t);
+                    }
+                }
+            }, 400);
+        } catch (Throwable t) {
+            Log.w(TAG, "vlc re-attach", t);
+        }
     }
 
     private static SurfaceView largestSurfaceView(View v) {

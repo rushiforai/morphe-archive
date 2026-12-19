@@ -34,6 +34,34 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Verify isolated patch builds
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Only the unpublished Transit test build gets this synthetic value.
+          for target in citizen transit; do
+            if [[ "$target" == transit ]]; then
+              export SHARED_MAPS_API_KEY="AIza$(printf '%035d' 0)"
+            fi
+            ./gradlew -PpatchTarget="$target" :patches:test :patches:buildAndroid
+            entries=$(jar tf patches/build/isolated/"$target"/libs/*.mpp)
+            if [[ "$target" == citizen ]]; then
+              grep -q '/citizen/' <<< "$entries"
+              if grep -Eq '/thetransit/|extensions/extension.mpe' <<< "$entries"; then exit 1; fi
+            else
+              grep -q '/thetransit/' <<< "$entries"
+              if grep -q '/citizen/' <<< "$entries"; then exit 1; fi
+            fi
+          done
+
+      - name: Validate Maps secret on manual runs
+        if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHARED_MAPS_API_KEY: ${{ secrets.SHARED_MAPS_API_KEY }}
+        run: ./gradlew :patches:generateTransitConfig --no-daemon
+
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release
@@ -41,6 +69,7 @@ jobs:
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHARED_MAPS_API_KEY: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev') && secrets.SHARED_MAPS_API_KEY || '' }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
 
       - name: Attest
@@ -56,4 +85,7 @@ jobs:
         if: steps.release.outputs.new_release_published != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+        run: |
+          # This branch never publishes a bundle. Keep production credentials out of it.
+          export SHARED_MAPS_API_KEY="AIza$(printf '%035d' 0)"
+          ./gradlew :patches:buildAndroid clean --no-daemon

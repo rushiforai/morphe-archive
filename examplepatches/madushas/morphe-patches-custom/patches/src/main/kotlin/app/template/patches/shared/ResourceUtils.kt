@@ -29,18 +29,15 @@
 package app.template.patches.shared
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.util.Document
-import java.io.InputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import org.w3c.dom.Attr
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import org.w3c.dom.NodeList
-
-
+import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 private val classLoader = object {}.javaClass.classLoader
 
@@ -98,11 +95,11 @@ fun Node.insertFirst(node: Node) {
  * @param sourceResourceDirectory The source resource directory name.
  * @param resources The resources to copy.
  */
-fun copyResources(
+fun ResourcePatchContext.copyResources(
     sourceResourceDirectory: String,
     vararg resources: ResourceGroup,
 ) {
-    val targetResourceDirectory = resourceFile("res", false)
+    val targetResourceDirectory = this["res", false]
 
     for (resourceGroup in resources) {
         resourceGroup.resources.forEach { resource ->
@@ -144,7 +141,7 @@ class ResourceGroup(val resourceDirectoryName: String, vararg val resources: Str
  * @param targetTag The target XML node.
  * @param callback The callback to call when iterating over the nodes.
  */
-fun iterateXmlNodeChildren(
+fun ResourcePatchContext.iterateXmlNodeChildren(
     resource: String,
     targetTag: String,
     callback: (node: Node) -> Unit,
@@ -224,3 +221,4 @@ fun String.trimIndentMultiline() =
     this.split("\n")
         .joinToString("\n") { it.trimIndent() } // Remove the leading whitespace from each line.
         .trimIndent() // Remove the leading newline.
+

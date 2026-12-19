@@ -280,4 +280,29 @@ public class GlassConfigTest {
         // 6. Messages page without native tab strip (pageHeaderBottom == 180): clears Search bar cleanly.
         assertEquals(180, LiquidGlassNav.computeFullBleedScrollerPaddingTop(0, 0, pagerTop, actionBarH, actionBarH, tol));
     }
+
+    @Test
+    public void dockLayoutWithX0rPillNeverOverlapsAcrossPhoneAndTabletWidths() {
+        // Test across compact (75%) and Full-Bleed (84%) on 320dp, 360dp, 411dp (Magic OS #312), 480dp, and 900dp screens.
+        int[] widths = { 960, 1080, 1233, 1440, 2700 };
+        int side = 48;     // 16dp @ 3x
+        int pill = 126;    // 42dp @ 3x
+        int pillRight = 36;// 12dp @ 3x
+        int gap = 24;      // 8dp @ 3x
+
+        for (int avail : widths) {
+            int pillLeft = avail - pillRight - pill;
+            for (boolean fullBleed : new boolean[] { false, true }) {
+                int[] layout = LiquidGlassNav.computeDockLayoutWithX0r(avail, side, fullBleed, pill, pillRight, gap);
+                int dockW = layout[0];
+                int dockLeft = layout[1];
+                assertTrue("Dock width must stay positive for avail=" + avail, dockW > 0);
+                assertTrue("Dock left must respect side margin for avail=" + avail, dockLeft >= side);
+                assertTrue(
+                    "Dock right (" + (dockLeft + dockW) + ") + gap (" + gap + ") must clear Quick-Hub pill left ("
+                        + pillLeft + ") for avail=" + avail + " fullBleed=" + fullBleed,
+                    dockLeft + dockW + gap <= pillLeft);
+            }
+        }
+    }
 }

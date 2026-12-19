@@ -490,6 +490,9 @@
          </artifact>
       </component>
       <component group="com.android.tools.build" name="aapt2" version="9.5.3-16666295">
+         <artifact name="aapt2-9.5.3-16666295-linux.jar">
+            <sha256 value="fa1014cb1431622d292ef55ba870e75882ea19987bec541698b912f446a2d08f" origin="Matched Google Maven sha1 85f5b91e2900e470aeb0c4d19786bd82146c2f0a"/>
+         </artifact>
          <artifact name="aapt2-9.5.3-16666295-windows.jar">
             <sha256 value="0cca28660dd8f8ac75c28023c14e929392e6d094ddac1564945d6ceca8fc6df8" origin="Matched Google Maven sha1 bae5037fd082378ef76cdb29fa16068973bbce53"/>
          </artifact>
@@ -2801,6 +2804,9 @@
          <artifact name="groovy-bom-4.0.29.module">
             <sha256 value="2392853c20ff3b7474791d66f831909f25396cb397cf63bf15e1998a5c0b82fc" origin="Matched Maven Central sha1 48b7d101a866cb7c19edb57f9d2e0c89d671ffcf"/>
          </artifact>
+         <artifact name="groovy-bom-4.0.29.pom">
+            <sha256 value="c24277dec93f146bcda25f5ae4391d6527e384e2132efa32184c1e852b42bca9" origin="Matched Maven Central sha1 28e01939d9c9e1ff7c2670f5733b1a95824c6411 and .sha256 on 2026-12-18"/>
+         </artifact>
       </component>
       <component group="org.apache.httpcomponents" name="httpclient" version="4.5.14">
          <artifact name="httpclient-4.5.14.jar">
@@ -2886,6 +2892,14 @@
       <component group="org.bouncycastle" name="bc-jdk18on-bom" version="1.86">
          <artifact name="bc-jdk18on-bom-1.86.module">
             <sha256 value="5130facd41f6f027f1b243afc308c9f959afadbda4c6c475cb013f2ebcc63bf2" origin="Maven Central, matched the published .sha256 on 2026-09-15 for the Robolectric 4.17 move"/>
+         </artifact>
+      </component>
+      <component group="org.bouncycastle" name="bc-jdk18on-bom" version="1.86.2">
+         <artifact name="bc-jdk18on-bom-1.86.2.module">
+            <sha256 value="54b5128412f435090407265da17f93ceb320260641caf97439ea3e30132c6510" origin="Matched Maven Central sha1 d0776d3f0b545e761649ca36547501a660ea97d2 and .sha256 on 2026-12-18"/>
+         </artifact>
+         <artifact name="bc-jdk18on-bom-1.86.2.pom">
+            <sha256 value="8cb87b667b1ea3e36e4ec5bc8f7ceaa9309fe245079206b146605b499295abc3" origin="Matched Maven Central sha1 089e1bdd79402bf34ed12f5807dd0bc8025c095e and .sha256 on 2026-12-18"/>
          </artifact>
       </component>
       <component group="org.bouncycastle" name="bc-jdk18on-bom" version="1.87">

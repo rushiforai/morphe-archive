@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by dmitrcher, 2026-12-01.
@@ -59,6 +60,13 @@ final class PlaylistPage {
     /** Whether the playlist is a generated Replay Mix, whose last continuation can answer with nothing at all. */
     static boolean isReplayMix(@Nullable String playlistId) {
         return playlistId != null && playlistId.startsWith(REPLAY_MIX_PREFIX);
+    }
+
+    /** Counts playable rows, including repeats, but not deleted or private tracks. */
+    static int availableCount(List<String> tracks) {
+        int available = 0;
+        for (String track : tracks) if (isAvailable(track)) available++;
+        return available;
     }
 
     /** The tracks that can be downloaded, in order. */

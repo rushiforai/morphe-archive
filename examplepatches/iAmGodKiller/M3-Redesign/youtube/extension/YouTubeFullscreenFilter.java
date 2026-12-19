@@ -37,9 +37,8 @@ import java.util.WeakHashMap;
  * Independent YouTube add-on coordinator engineered for zero scroll overhead:
  * 1. Remove top black bar (event-driven edge-to-edge + inset stripping + status-bar collapse).
  * 2. Scroll away toolbar (delegated to {@link YouTubeScrollToolbarHelper}).
- * 3. Swap profile photo with Library icon (delegated to {@link YouTubeLibraryIconHelper}).
- * 4. Glass navigation bar blur (delegated to {@link YouTubeGlassBlurHelper}).
- * 5. Transparent status bar (delegated to {@link YouTubeTransparentStatusBarHelper}).
+ * 3. Glass navigation bar blur (delegated to {@link YouTubeGlassBlurHelper}).
+ * 4. Transparent status bar (delegated to {@link YouTubeTransparentStatusBarHelper}).
  */
 @SuppressWarnings("unused")
 public final class YouTubeFullscreenFilter {
@@ -98,12 +97,6 @@ public final class YouTubeFullscreenFilter {
             "bottom_bar_container"
     };
 
-    private static final String[] YOU_TAB_AVATAR_CONTAINER_NAMES = {
-            "thumbnail_layout",
-            "avatar_layout",
-            "account_avatar_container"
-    };
-
     private static final WeakHashMap<Activity, ActivityState> STATES = new WeakHashMap<>();
     static final Field NO_FIELD;
 
@@ -119,10 +112,13 @@ public final class YouTubeFullscreenFilter {
 
     static volatile boolean removeTopBlackBarEnabled = false;
     static volatile boolean homeScrollToolbarEnabled = false;
-    static volatile boolean swapProfileWithLibraryEnabled = false;
     static volatile boolean glassBlurEnabled = false;
     static volatile boolean transparentStatusBarEnabled = false;
     static volatile boolean navIconShadowEnabled = false;
+    private static volatile String lastNavigationEnumName = null;
+    private static volatile boolean homeTabSelected = true;
+    private static volatile boolean shortsTabSelected = false;
+    private static final WeakHashMap<View, String> TAB_ENUM_BY_VIEW = new WeakHashMap<>();
     private static volatile boolean lifecycleRegistered = false;
     static volatile WeakReference<Activity> currentActivityRef = new WeakReference<>(null);
     static volatile float appDensity = 2.0f;
@@ -133,7 +129,6 @@ public final class YouTubeFullscreenFilter {
     static int[] statusBarSpacerIds = new int[0];
     static int[] appBarIds = new int[0];
     static int[] navBarIds = new int[0];
-    static int[] youTabAvatarContainerIds = new int[0];
     static int paneFragmentContainerId = 0;
     static int tabLabelTextId = 0;
     static int cachedStatusBarHeightPx = -1;
@@ -228,15 +223,6 @@ public final class YouTubeFullscreenFilter {
         homeScrollToolbarEnabled = true;
         initActivityHook(activity);
         Logger.printDebug(() -> "ScrollAwayHomeToolbar enabled=" + YouTubeAddonSettings.SCROLL_TOOLBAR_ENABLED.get());
-    }
-
-    /**
-     * Hooked at index 0 of YouTube's MainActivity.onCreate(Bundle) by "Swap profile photo with Library icon".
-     */
-    public static void onSwapProfileWithLibraryEnabled(Activity activity) {
-        swapProfileWithLibraryEnabled = true;
-        initActivityHook(activity);
-        Logger.printDebug(() -> "SwapProfileWithLibrary enabled=" + YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get());
     }
 
     /**
@@ -494,23 +480,154 @@ public final class YouTubeFullscreenFilter {
     }
 
     // -------------------------------------------------------------------------
-    // PivotBar hooks (delegated to YouTubeLibraryIconHelper)
+    // PivotBar tab-tracking hooks
     // -------------------------------------------------------------------------
 
+    static boolean isHomeTabSelected() {
+        return homeTabSelected;
+    }
+
+    static boolean isShortsTabSelected() {
+        return shortsTabSelected;
+    }
+
     public static void onNavigationEnumLoaded(Enum<?> ytNavigationEnum) {
-        YouTubeLibraryIconHelper.onNavigationEnumLoaded(ytNavigationEnum);
+        if (!homeScrollToolbarEnabled && !transparentStatusBarEnabled && !navIconShadowEnabled) {
+            return;
+        }
+        try {
+            if (ytNavigationEnum != null) {
+                lastNavigationEnumName = ytNavigationEnum.name();
+            }
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed reading navigation enum name: " + e.getMessage());
+        }
     }
 
     public static void onImageResourceTabLoaded(final View tabView) {
-        YouTubeLibraryIconHelper.onImageResourceTabLoaded(tabView);
+        handleNavigationTabLoaded(tabView);
     }
 
     public static void onNavigationTabLoaded(final View tabView) {
-        YouTubeLibraryIconHelper.onNavigationTabLoaded(tabView);
+        handleNavigationTabLoaded(tabView);
+    }
+
+    private static void handleNavigationTabLoaded(final View tabView) {
+        String enumName = lastNavigationEnumName;
+        lastNavigationEnumName = null;
+        if (tabView == null) {
+            return;
+        }
+        try {
+            if (enumName != null) {
+                TAB_ENUM_BY_VIEW.put(tabView, enumName);
+                if (tabView.isSelected()) {
+                    homeTabSelected = isHomeTabEnum(enumName);
+                    shortsTabSelected = isShortsTabEnum(enumName, tabView);
+                }
+            }
+            if (navIconShadowEnabled) {
+                YouTubeNavIconShadowHelper.onNavigationTabLoaded(tabView);
+            }
+        } catch (RuntimeException e) {
+            Logger.printDebug(() -> "Failed handling navigation tab load: " + e.getMessage());
+        }
     }
 
     public static void onPivotTabSelected(View tabView, boolean isSelected) {
-        YouTubeLibraryIconHelper.onPivotTabSelected(tabView, isSelected);
+        if ((!homeScrollToolbarEnabled && !transparentStatusBarEnabled && !navIconShadowEnabled)
+                || tabView == null) {
+            return;
+        }
+        if (isSelected) {
+            String enumName = TAB_ENUM_BY_VIEW.get(tabView);
+            if (enumName != null) {
+                homeTabSelected = isHomeTabEnum(enumName);
+                shortsTabSelected = isShortsTabEnum(enumName, tabView);
+            } else {
+                shortsTabSelected = isShortsTabEnum(null, tabView);
+            }
+            YouTubeTransparentStatusBarHelper.onShortsTabStateChanged(shortsTabSelected);
+        } else if (shortsTabSelected) {
+            String enumName = TAB_ENUM_BY_VIEW.get(tabView);
+            if (isShortsTabEnum(enumName, tabView)) {
+                shortsTabSelected = false;
+                YouTubeTransparentStatusBarHelper.onShortsTabStateChanged(false);
+            }
+        }
+        if (navIconShadowEnabled) {
+            YouTubeNavIconShadowHelper.onPivotTabSelected(tabView);
+        }
+        if (isSelected && (homeScrollToolbarEnabled
+                || (transparentStatusBarEnabled && !shortsTabSelected))) {
+            try {
+                scheduleTabSync();
+            } catch (RuntimeException e) {
+                Logger.printDebug(() -> "Failed scheduling tab sync: " + e.getMessage());
+            }
+        }
+    }
+
+    private static boolean isHomeTabEnum(String enumName) {
+        if (enumName == null) {
+            return false;
+        }
+        String upper = enumName.toUpperCase(java.util.Locale.US);
+        return "HOME".equals(upper)
+                || upper.contains("PIVOT_HOME")
+                || upper.contains("TAB_HOME")
+                || upper.contains("HOME_CAIRO")
+                || upper.startsWith("HOME_")
+                || upper.contains("WHAT_TO_WATCH");
+    }
+
+    private static boolean isShortsTabEnum(String enumName, View tabView) {
+        if (enumName != null) {
+            String upper = enumName.toUpperCase(java.util.Locale.US);
+            if (upper.contains("SHORTS") || upper.contains("REEL")) {
+                return true;
+            }
+        }
+        if (tabView != null) {
+            if (hasShortsTextOrDescription(tabView, 0)) {
+                return true;
+            }
+            if (tabLabelTextId != 0) {
+                View tv = tabView.findViewById(tabLabelTextId);
+                if (tv instanceof android.widget.TextView) {
+                    CharSequence t = ((android.widget.TextView) tv).getText();
+                    if (t != null && t.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasShortsTextOrDescription(View node, int depth) {
+        if (node == null || depth > 3) {
+            return false;
+        }
+        CharSequence cd = node.getContentDescription();
+        if (cd != null && cd.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
+            return true;
+        }
+        if (node instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) node).getText();
+            if (t != null && t.toString().toLowerCase(java.util.Locale.US).contains("shorts")) {
+                return true;
+            }
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) node;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (hasShortsTextOrDescription(vg.getChildAt(i), depth + 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     static void scheduleTabSync() {
@@ -1033,7 +1150,6 @@ public final class YouTubeFullscreenFilter {
             statusBarSpacerIds = resolveIdArray(res, pkg, STATUS_BAR_SPACER_NAMES);
             appBarIds = resolveIdArray(res, pkg, APP_BAR_NAMES);
             navBarIds = resolveIdArray(res, pkg, NAV_BAR_NAMES);
-            youTabAvatarContainerIds = resolveIdArray(res, pkg, YOU_TAB_AVATAR_CONTAINER_NAMES);
             paneFragmentContainerId = res.getIdentifier("pane_fragment_container", "id", pkg);
             tabLabelTextId = res.getIdentifier("text", "id", pkg);
             cachedStatusBarHeightPx = readStatusBarHeightPx(res);
@@ -1180,9 +1296,6 @@ public final class YouTubeFullscreenFilter {
                 if (homeScrollToolbarEnabled && YouTubeAddonSettings.SCROLL_TOOLBAR_ENABLED.get()) {
                     YouTubeScrollToolbarHelper.attachAndSyncAllAppBars(act, state);
                 }
-                if (swapProfileWithLibraryEnabled && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get()) {
-                    YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
-                }
                 if (navIconShadowEnabled && YouTubeAddonSettings.NAV_ICON_SHADOW_ENABLED.get()) {
                     YouTubeNavIconShadowHelper.syncNavBarFromDecor(decor, state);
                 }
@@ -1274,10 +1387,6 @@ public final class YouTubeFullscreenFilter {
             YouTubeTransparentStatusBarHelper.applyTransparentStatusBar(activity, decor, state);
         }
 
-        if (swapProfileWithLibraryEnabled && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get() && decor != null) {
-            YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
-        }
-
         if (navIconShadowEnabled && YouTubeAddonSettings.NAV_ICON_SHADOW_ENABLED.get() && decor != null) {
             YouTubeNavIconShadowHelper.syncNavBarFromDecor(decor, state);
         }
@@ -1316,9 +1425,6 @@ public final class YouTubeFullscreenFilter {
                     Activity act = actRef.get();
                     if (act == null || act.isFinishing() || act.isDestroyed()) {
                         return;
-                    }
-                    if (swapProfileWithLibraryEnabled && YouTubeAddonSettings.LIBRARY_ICON_ENABLED.get()) {
-                        YouTubeLibraryIconHelper.scanNavBarForYouTab(decor, state);
                     }
                     if (navIconShadowEnabled && YouTubeAddonSettings.NAV_ICON_SHADOW_ENABLED.get()) {
                         YouTubeNavIconShadowHelper.syncNavBarFromDecor(decor, state);

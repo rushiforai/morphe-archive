@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.7
+
+Support VPN Gate 20270101 (supersedes 1.0.6). Only this app version is offered: the 20262028 target is obsolete now that the app has updated, and older APKs are skipped as incompatible.
+
+All three patches (Enable premium, Remove anti-robot prompt, Mark used servers) match the new build unchanged. Verified with Morphe CLI: the APKS bundle merges and all three patches apply, and the patched bytecode keeps the premium gate, ad stubs, startup redirects, connect-log stub, robot-check bypass and used-server marks.
+
 ## 1.0.6
 
 Support VPN Gate 20262028 (supersedes 1.0.5). Only this app version is offered: the older targets carried over from earlier releases are obsolete now that the app has updated, and older APKs are skipped as incompatible.

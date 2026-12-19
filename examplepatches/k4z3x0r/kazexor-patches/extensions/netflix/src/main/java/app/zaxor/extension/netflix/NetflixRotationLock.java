@@ -1,13 +1,10 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/semicoloncolonel/mobile-morphe-patches (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixRotationLock.java
-// Java / Android API 26+ / Clean-room KazeXor activity orientation policy state machine
+// Java / Android API 26+ / KazeXor activity orientation policy state machine
 
 package app.zaxor.extension.netflix;
 
@@ -17,7 +14,7 @@ import android.content.pm.ActivityInfo;
 import java.util.WeakHashMap;
 
 /**
- * Clean-room orientation policy state machine coordinating both custom player orientation locks
+ * orientation policy state machine coordinating both custom player orientation locks
  * ({@code PLAYER_ORIENTATION}) and Android rotation-lock compliance ({@code RESPECT_ROTATION_LOCK}).
  *
  * Tracks one atomic {@link OrientationRecord} per Activity so the player observes the logical

@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
-"""Provenance and Morphe file-level attribution CI gate.
+"""Permanent Automated Provenance, Attribution & License Compliance Gate.
 
 Validates:
-1. Every genuinely modified upstream-derived main Kotlin/Java source file retains its
-   upstream attribution and carries the exact Morphe line:
-       Modified by https://github.com/k4z3x0r/kazexor-patches
-2. Zero duplicate `Modified by` lines in any source file.
-3. Zero unresolved placeholder tokens (`<20xx-xx-xx>`, `VERIFIED_UPSTREAM_SOURCE`,
-   `VERIFIED_ACTUAL_MODIFICATION`) in source files or core governance docs.
-4. Verbatim unmodified framework templates (e.g. `PatchListGenerator.kt`) do NOT
-   carry a false `Modified by` claim.
+1. Machine-readable provenance registry (`docs/provenance-registry.json`) covers 100% of
+   active distributable applications in `patches-list.json`, with valid evidence-backed
+   classifications (`VERIFIED_ORIGINAL`, `VERIFIED_UPSTREAM_DERIVED`, `VERIFIED_INDEPENDENT`)
+   and zero `UNVERIFIED` or `LICENSE_CONFLICT` components in distributable bundles.
+2. Every `VERIFIED_UPSTREAM_DERIVED` file listed in the registry preserves its upstream
+   attribution and carries `Modified by https://github.com/k4z3x0r/kazexor-patches` (GPL-3.0 §5(a)).
+   MIT-derived files (`QWEA0/Liquid-Glass-Android`) preserve `Copyright (c) 2025-2026 pandadog`
+   and MIT permission notices verbatim.
+3. Zero improperly imposed KazeXor-specific GPL-3.0 Section 7(b) or 7(c) notices in any
+   source file, `NOTICE`, `README.md`, `THIRD_PARTY_NOTICES.md`, or `docs/REDISTRIBUTION.md`.
+4. Morphe's valid GPL-3.0 §7(c) Project Name Restriction is preserved verbatim in `NOTICE`.
+5. Zero unsupported `100% clean-room` or `modified_by = 0` claims in core governance docs
+   or upstream-derived source files.
+6. Zero `DEFERRED_REGISTRATION` / `"Experimental registration only."` no-op stub patches
+   in `patches-list.json`.
+7. Zero unresolved placeholder tokens (`<20xx-xx-xx>`, `VERIFIED_UPSTREAM_SOURCE`,
+   `VERIFIED_ACTUAL_MODIFICATION`) or duplicate `Modified by` lines.
 """
 
 from __future__ import annotations
@@ -25,14 +34,55 @@ MORPHE_MODIFIED_BY = "Modified by https://github.com/k4z3x0r/kazexor-patches"
 KAZEXOR_REPO_URL = "https://github.com/k4z3x0r/kazexor-patches"
 COPYRIGHT_RE = re.compile(r"Copyright\s*(?:\(c\)|©)", re.IGNORECASE)
 
-REQUIRED_NOTICE_CLAUSES = (
-    "KazeXor NOTICE",
-    "7b. Mandatory Attribution & Legal Notice Preservation",
-    "7c. KazeXor Name & Branding Restriction",
-    KAZEXOR_REPO_URL,
+ALLOWED_DISTRIBUTABLE_CLASSES = {
+    "VERIFIED_ORIGINAL",
+    "VERIFIED_UPSTREAM_DERIVED",
+    "VERIFIED_INDEPENDENT",
+}
+
+ALL_VALID_CLASSES = ALLOWED_DISTRIBUTABLE_CLASSES | {
+    "REDUNDANT",
+    "UNVERIFIED",
+    "LICENSE_CONFLICT",
+}
+
+GPL3_COMPATIBLE_LICENSES = {
+    "GPL-3.0",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "LGPL-3.0",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "CC0-1.0",
+    "Unicode-3.0",
+}
+
+REQUIRED_MORPHE_NOTICE_CLAUSES = (
+    "Morphe NOTICE",
+    "7c. Project Name Restriction",
+    'This license does not grant permission to use the name "Morphe"',
 )
 
-# Upstream derivation markers in file-level headers (before `package `).
+FORBIDDEN_KAZEXOR_SEC7_PATTERNS = (
+    re.compile(r"KazeXor NOTICE\s*\(GNU GPL-3\.0 Section 7", re.IGNORECASE),
+    re.compile(r"7b\.\s*Mandatory Attribution\s*&\s*Legal Notice Preservation", re.IGNORECASE),
+    re.compile(r"7c\.\s*KazeXor Name\s*&\s*Branding Restriction", re.IGNORECASE),
+    re.compile(r"Subject to GPL-3\.0 Section 7\(b\)\s*&\s*7\(c\)", re.IGNORECASE),
+    re.compile(r"GPL-3\.0\s*\+\s*§7\(b\)\(c\)", re.IGNORECASE),
+    re.compile(r"GPL--3\.0_%2B_%C2%A77\(b\)\(c\)", re.IGNORECASE),
+)
+
+UNSUPPORTED_CLEANROOM_PATTERNS = (
+    re.compile(r"\b100%\s+(?:original\s+)?clean[\s-]room\b", re.IGNORECASE),
+    re.compile(r"\bmodified_by\s*=\s*0\b", re.IGNORECASE),
+    re.compile(r"\bbuilt\s+clean[\s-]room\s+for\s+Morphe\b", re.IGNORECASE),
+)
+
 DERIVATION_RE = re.compile(
     r"(derived from|portions derived from|ported and adapted|ported from|adapted from|"
     r"forked from|gpl-3\.0\s*(?:credits|upstream credit|source|derived|adapted)|"
@@ -40,27 +90,21 @@ DERIVATION_RE = re.compile(
     re.IGNORECASE,
 )
 
-# Clean-room inspiration comments that explicitly state independent clean-room origin.
-CLEAN_ROOM_INSPIRED_RE = re.compile(
-    r"clean-room\s+(?:dynamic\s+fingerprint\s+patch|implementation|architecture)\s+inspired\s+by",
-    re.IGNORECASE,
-)
-
 PLACEHOLDER_RE = re.compile(
     r"<20\d\d-\d\d-\d\d>|VERIFIED_UPSTREAM_SOURCE|VERIFIED_ACTUAL_MODIFICATION"
 )
 
-VERBATIM_UNMODIFIED_FILES = {
-    "patches/src/main/kotlin/util/PatchListGenerator.kt",
-}
-
-REQUIRED_DOCS = (
+GOVERNANCE_DOCS = (
     "README.md",
     "NOTICE",
     "THIRD_PARTY_NOTICES.md",
     "AGENTS.md",
-    "docs/PROVENANCE.md",
+    "docs/REDISTRIBUTION.md",
     "docs/UPSTREAM.md",
+    "docs/PROVENANCE_AUDIT.md",
+    "docs/LICENSE_COMPLIANCE.md",
+    "docs/REMEDIATION_REPORT.md",
+    "docs/PATCH_INVENTORY.md",
 )
 
 
@@ -88,21 +132,62 @@ def audit_repository(root: Path) -> dict[str, Any]:
     derived_with_modified_by = 0
     missing_modified_by: list[str] = []
     duplicate_modified_by: list[str] = []
-    false_verbatim_modified_by: list[str] = []
-    missing_copyright_header: list[str] = []
+    missing_license_header: list[str] = []
+    improper_sec7_hits: list[str] = []
     placeholder_hits: list[str] = []
 
+    # 1. Load and validate machine-readable provenance registry
+    registry_path = root / "docs" / "provenance-registry.json"
+    registry_apps: dict[str, Any] = {}
+    registry_derived_files: dict[str, dict[str, Any]] = {}
+    if not registry_path.is_file():
+        errors.append("Missing machine-readable provenance registry: docs/provenance-registry.json")
+    else:
+        try:
+            reg = json.loads(registry_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"Invalid JSON in docs/provenance-registry.json: {exc}")
+            reg = {}
+        for app_entry in reg.get("applications", []):
+            pkg = app_entry.get("packageName")
+            cls = app_entry.get("classification")
+            lic = app_entry.get("license")
+            if pkg:
+                registry_apps[pkg] = app_entry
+            if cls not in ALLOWED_DISTRIBUTABLE_CLASSES:
+                errors.append(
+                    f"Non-distributable or invalid classification '{cls}' for active app {pkg} in provenance-registry.json"
+                )
+            if lic not in GPL3_COMPATIBLE_LICENSES:
+                errors.append(
+                    f"Incompatible or unknown license '{lic}' for app {pkg} in provenance-registry.json"
+                )
+        for f_entry in reg.get("upstreamDerivedFiles", []):
+            fpath = f_entry.get("path")
+            cls = f_entry.get("classification")
+            lic = f_entry.get("license")
+            if fpath:
+                registry_derived_files[fpath] = f_entry
+            if cls not in ALLOWED_DISTRIBUTABLE_CLASSES:
+                errors.append(f"Invalid classification '{cls}' for derived file {fpath}")
+            if lic not in GPL3_COMPATIBLE_LICENSES:
+                errors.append(f"Incompatible license '{lic}' for derived file {fpath}")
+            if not f_entry.get("upstreamRepos"):
+                errors.append(f"Missing upstreamRepos for derived file {fpath}")
+
+    # 2. Scan all production source files
     source_roots = [
         root / "patches" / "src" / "main",
         root / "extensions",
         root / "shared-ui" / "src" / "main",
+        root / "native",
     ]
 
     for sroot in source_roots:
         if not sroot.exists():
             continue
         for p in sorted(sroot.rglob("*")):
-            if not p.is_file() or p.suffix not in {".kt", ".java"}:
+            if not p.is_file() or p.suffix not in {".kt", ".java", ".c", ".h"}:
                 continue
             rel = p.relative_to(root).as_posix()
             if "/src/test/" in rel or "/build/" in rel:
@@ -113,69 +198,117 @@ def audit_repository(root: Path) -> dict[str, Any]:
             if PLACEHOLDER_RE.search(text):
                 placeholder_hits.append(rel)
 
+            for pat in FORBIDDEN_KAZEXOR_SEC7_PATTERNS:
+                if pat.search(text):
+                    improper_sec7_hits.append(rel)
+                    break
+
             mod_count = text.count(MORPHE_MODIFIED_BY)
             if mod_count > 1:
                 duplicate_modified_by.append(f"{rel} (count={mod_count})")
 
-            if rel in VERBATIM_UNMODIFIED_FILES:
-                if mod_count > 0:
-                    false_verbatim_modified_by.append(rel)
-                continue
-
-            header_block = "\n".join(text.splitlines()[:40])
-            if not COPYRIGHT_RE.search(header_block) or KAZEXOR_REPO_URL not in header_block:
-                missing_copyright_header.append(rel)
+            header_block = "\n".join(text.splitlines()[:45])
+            has_valid_header = (
+                (COPYRIGHT_RE.search(header_block) is not None or "SPDX-License-Identifier:" in header_block)
+                and (KAZEXOR_REPO_URL in header_block or "Portions derived from" in header_block or "Derived from" in header_block)
+            )
+            if not has_valid_header:
+                missing_license_header.append(rel)
 
             if mod_count == 1:
                 derived_with_modified_by += 1
-                continue
+            else:
+                pre_comments = extract_pre_package_comments(text.splitlines())
+                joined_pre = "\n".join(pre_comments)
+                if DERIVATION_RE.search(joined_pre):
+                    missing_modified_by.append(rel)
 
-            pre_comments = extract_pre_package_comments(text.splitlines())
-            joined_pre = "\n".join(pre_comments)
-            if DERIVATION_RE.search(joined_pre) and not CLEAN_ROOM_INSPIRED_RE.search(joined_pre):
-                missing_modified_by.append(rel)
+    # 3. Verify every registered upstream-derived file still exists and keeps its required attribution
+    for rel, meta in sorted(registry_derived_files.items()):
+        fp = root / rel
+        if not fp.is_file():
+            warnings.append(f"Registered upstream-derived file not found on disk: {rel}")
+            continue
+        head = "\n".join(fp.read_text(encoding="utf-8", errors="replace").splitlines()[:45])
+        if MORPHE_MODIFIED_BY not in head:
+            errors.append(f"Registered upstream-derived file stripped of Modified by line: {rel}")
+        if meta.get("license") == "MIT":
+            req_notice = meta.get("requiredCopyright", "Copyright (c) 2025-2026 pandadog")
+            if req_notice not in head:
+                errors.append(f"MIT-derived file missing required copyright '{req_notice}': {rel}")
+        for pat in UNSUPPORTED_CLEANROOM_PATTERNS:
+            if pat.search(head):
+                errors.append(f"Upstream-derived file contains unsupported clean-room claim: {rel}")
+                break
 
     for rel in missing_modified_by:
         errors.append(f"Missing exact Morphe attribution line ({MORPHE_MODIFIED_BY}): {rel}")
     for hit in duplicate_modified_by:
         errors.append(f"Duplicate Morphe attribution line: {hit}")
-    for rel in false_verbatim_modified_by:
-        errors.append(f"Verbatim unmodified upstream template must not carry Modified by: {rel}")
-    for rel in missing_copyright_header:
-        errors.append(
-            f"Missing Copyright & {KAZEXOR_REPO_URL} attribution header in source file: {rel}"
-        )
+    for rel in missing_license_header:
+        errors.append(f"Missing SPDX/Copyright attribution header in source file: {rel}")
+    for rel in improper_sec7_hits:
+        errors.append(f"Improperly imposed KazeXor GPL-3.0 Section 7(b)/(c) notice in source: {rel}")
     for rel in placeholder_hits:
         errors.append(f"Unresolved attribution placeholder token in source: {rel}")
 
-    # Check core governance docs exist & contain zero placeholders
-    for doc_rel in REQUIRED_DOCS:
+    # 4. Validate governance docs: no KazeXor §7(b)/(c), no unsupported clean-room claims, Morphe §7(c) intact
+    for doc_rel in GOVERNANCE_DOCS:
         doc_path = root / doc_rel
         if not doc_path.is_file() or doc_path.stat().st_size == 0:
-            errors.append(f"Missing or empty required governance/attribution document: {doc_rel}")
+            errors.append(f"Missing or empty required governance/audit document: {doc_rel}")
             continue
         doc_text = doc_path.read_text(encoding="utf-8", errors="replace")
         if PLACEHOLDER_RE.search(doc_text):
             errors.append(f"Unresolved placeholder token in {doc_rel}")
         if doc_rel == "NOTICE":
-            for clause in REQUIRED_NOTICE_CLAUSES:
+            for clause in REQUIRED_MORPHE_NOTICE_CLAUSES:
                 if clause not in doc_text:
-                    errors.append(f"NOTICE missing required GPL-3.0 §7(b)/(c) clause: {clause}")
+                    errors.append(f"NOTICE missing required Morphe §7(c) clause: {clause}")
+        if doc_rel in {"NOTICE", "README.md", "THIRD_PARTY_NOTICES.md", "docs/REDISTRIBUTION.md"}:
+            for pat in FORBIDDEN_KAZEXOR_SEC7_PATTERNS:
+                if pat.search(doc_text):
+                    errors.append(f"Improper KazeXor GPL-3.0 §7(b)/(c) clause in {doc_rel}: {pat.pattern}")
+        if doc_rel in {"NOTICE", "README.md", "THIRD_PARTY_NOTICES.md", "docs/UPSTREAM.md"}:
+            for pat in UNSUPPORTED_CLEANROOM_PATTERNS:
+                if pat.search(doc_text):
+                    errors.append(f"Unsupported clean-room claim in {doc_rel}: {pat.pattern}")
 
-    # Verify patches-list.json parses cleanly and record live patch count
+    # 5. Cross-check patches-list.json against registry & forbid no-op deferred registrations
     plist_path = root / "patches-list.json"
     live_patch_count = 0
     if plist_path.is_file():
         data = json.loads(plist_path.read_text(encoding="utf-8"))
         patches = data.get("patches") or []
         live_patch_count = len(patches)
+        seen_pkgs: set[str] = set()
+        noop_stubs: list[str] = []
+        for patch in patches:
+            desc = patch.get("description") or ""
+            if "Experimental registration only." in desc:
+                noop_stubs.append(patch.get("name", "<unnamed>"))
+            for compat in patch.get("compatiblePackages") or []:
+                if isinstance(compat, dict) and compat.get("packageName"):
+                    seen_pkgs.add(compat["packageName"])
+        if noop_stubs:
+            errors.append(
+                f"Found {len(noop_stubs)} no-op deferred stub patches in patches-list.json (sample: {noop_stubs[:5]})"
+            )
+        if registry_apps:
+            unclassified = sorted(seen_pkgs - set(registry_apps.keys()))
+            if unclassified:
+                errors.append(
+                    f"Unclassified distributable app(s) in patches-list.json missing from provenance-registry.json: {unclassified}"
+                )
     else:
-        warnings.append("patches-list.json not found; skipped patch count check")
+        warnings.append("patches-list.json not found; skipped patch catalog compliance checks")
 
     return {
         "status": "PASS" if not errors else "FAIL",
         "total_main_sources": total_sources,
         "attributed_modified_sources": derived_with_modified_by,
+        "registered_apps": len(registry_apps),
+        "registered_derived_files": len(registry_derived_files),
         "live_patches_checked": live_patch_count,
         "errors": errors,
         "warnings": warnings,
@@ -183,7 +316,9 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate KazeXor provenance and Morphe Modified-by attribution.")
+    parser = argparse.ArgumentParser(
+        description="Validate KazeXor provenance registry, upstream attributions, and GPL-3.0 compliance."
+    )
     parser.add_argument("--root", type=Path, default=Path("."), help="Repository root directory")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
@@ -197,6 +332,7 @@ def main(argv: list[str] | None = None) -> int:
             f"[PROVENANCE GATE] status={result['status']} "
             f"sources={result['total_main_sources']} "
             f"modified_by={result['attributed_modified_sources']} "
+            f"apps={result['registered_apps']} "
             f"patches={result['live_patches_checked']} "
             f"errors={len(result['errors'])} warnings={len(result['warnings'])}"
         )

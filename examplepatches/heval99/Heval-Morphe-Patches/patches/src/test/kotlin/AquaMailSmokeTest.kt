@@ -3,13 +3,18 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.io.File
 
 private const val PKG = "org.kman.AquaMail"
@@ -23,7 +28,7 @@ class AquaMailSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Enable Premium patch unlocks the license level and feature locks`() {
+    fun `Aqua Mail patches unlock premium and turn off telemetry and ads`() {
         val root = repoRoot()
         val apk = File(root, "apks/aquamail/base.apk")
 
@@ -35,10 +40,13 @@ class AquaMailSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.8.2",
-            patchNames = setOf("Enable Premium"),
+            version = "2.8.3",
+            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+
+        assertTelemetryDisabled(classes)
+        assertAdsDisabled(classes)
 
         val licenseManager = classes.firstOrNull { it.type == LICENSE_MANAGER }
             ?: error("LicenseManager not found in emitted dexes")
@@ -77,6 +85,125 @@ class AquaMailSmokeTest {
     }
 
     private fun Method.insns(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+
+    private fun Instruction.stringRef(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
+
+    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+    private fun Method.hasString(value: String) = insns().any { it.stringRef() == value }
+
+    private fun Method.calls(definingClass: String, name: String) =
+        insns().any { insn -> insn.methodRef()?.let { it.definingClass == definingClass && it.name == name } == true }
+
+    private fun List<ClassDef>.methodsWhere(predicate: (ClassDef, Method) -> Boolean): List<Method> =
+        flatMap { classDef -> classDef.methods.filter { predicate(classDef, it) } }
+
+    private fun Method.label() = "$definingClass->$name"
+
+    // Opcode plus first register of each instruction: enough to show that nothing but the
+    // inserted constants differs from the stock method.
+    private fun List<Instruction>.shape() = map { insn ->
+        "${insn.opcode}:${(insn as? OneRegisterInstruction)?.registerA}"
+    }
+
+    private fun assertTelemetryDisabled(classes: List<ClassDef>) {
+        // 1. Firebase manifest switches (Analytics, Crashlytics, Sessions; no Performance).
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = false)
+
+        // 2. TrackersHelper: every getBoolean of both privacy prefs is overwritten with false in
+        // the move-result register, and nothing else in the method changed.
+        val trackers = classes.methodsWhere { _, method ->
+            method.hasString("TrackersHelper") && method.hasString("prefsAnalyticsEnable") &&
+                method.hasString("prefsCrashReportsEnable")
+        }
+        assertTrue(trackers.size >= 3, "expected TrackersHelper init, pref-change and auto-init methods, found ${trackers.map { it.label() }}")
+        assertTrue(trackers.any { it.hasString("Initializing trackers") }, "TrackersHelper init method not among ${trackers.map { it.label() }}")
+        for (method in trackers) {
+            val insns = method.insns()
+            val forced = mutableListOf<Int>()
+            for ((index, insn) in insns.withIndex()) {
+                val call = insn.methodRef() ?: continue
+                if (call.definingClass != "Landroid/content/SharedPreferences;" || call.name != "getBoolean") continue
+                val keyRegister = (insn as FiveRegisterInstruction).registerD
+                val key = insns.subList(0, index).lastOrNull {
+                    it.opcode == Opcode.CONST_STRING && (it as OneRegisterInstruction).registerA == keyRegister
+                }?.stringRef()
+                if (key != "prefsAnalyticsEnable" && key != "prefsCrashReportsEnable") continue
+                val moveResult = insns.getOrNull(index + 1)
+                val override = insns.getOrNull(index + 2)
+                assertTrue(moveResult?.opcode == Opcode.MOVE_RESULT, "${method.label()}: \"$key\" read has no move-result")
+                assertTrue(
+                    override?.opcode == Opcode.CONST_4 && (override as NarrowLiteralInstruction).narrowLiteral == 0 &&
+                        (override as OneRegisterInstruction).registerA == (moveResult as OneRegisterInstruction).registerA,
+                    "${method.label()}: \"$key\" read is not overwritten with false in its result register " +
+                        "(next instruction ${override?.opcode})",
+                )
+                forced += index + 2
+            }
+            assertTrue(forced.size == 2, "${method.label()}: expected both privacy prefs forced off, forced ${forced.size}")
+            val stock = StockMethods.find(method)
+            if (StockMethods.available) {
+                assertTrue(stock != null, "${method.label()}: no stock method to compare")
+                assertTrue(
+                    insns.filterIndexed { index, _ -> index !in forced }.shape() == stock!!.insns().shape(),
+                    "${method.label()}: the patch changed more than the two pref results",
+                )
+            }
+        }
+
+        // 3. AppsFlyer is never initialised or started.
+        val appsFlyerStart = classes.methodsWhere { _, method ->
+            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/app/Application;") &&
+                method.calls("Lcom/appsflyer/AppsFlyerLib;", "start") &&
+                method.insns().any { it.stringRef()?.startsWith("AppsFlyer will NOT be initialized") == true }
+        }
+        assertTrue(appsFlyerStart.size == 1, "expected one AppsFlyer start method, found ${appsFlyerStart.map { it.label() }}")
+        assertReturnsEarlyVoid(appsFlyerStart.single(), "AppsFlyer init/start")
+
+        // 4. Adjust is never created.
+        val adjustCreate = classes.methodsWhere { _, method ->
+            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/app/Application;") &&
+                method.hasString("sandbox") && method.hasString("production") &&
+                method.calls("Lcom/adjust/sdk/Adjust;", "onCreate")
+        }
+        assertTrue(adjustCreate.size == 1, "expected one Adjust.onCreate wrapper, found ${adjustCreate.map { it.label() }}")
+        assertReturnsEarlyVoid(adjustCreate.single(), "Adjust.onCreate wrapper")
+    }
+
+    private fun assertAdsDisabled(classes: List<ClassDef>) {
+        val promoManager = "Lorg/kman/AquaMail/promo/PromoManager_Market;"
+
+        // 1. PromoManager_Market's ads-allowed check (static (Context)Z reading one debug flag and
+        // calling the free-user check) answers false; the free-user check itself is unchanged.
+        val freeUserCheck = classes.methodsWhere { _, method ->
+            method.returnType == "Z" && method.hasString("org.kman.AquaMail.UnlockerMarket") &&
+                method.hasString("org.kman.AquaMail.UnlockerPayPro")
+        }.singleOrNull() ?: error("free-user check (unlocker package names) not found")
+        assertTrue(
+            freeUserCheck.insns().firstOrNull()?.opcode == Opcode.CONST_STRING,
+            "the free-user check must stay stock; first instruction is ${freeUserCheck.insns().firstOrNull()?.opcode}",
+        )
+        val adsAllowed = classes.methodsWhere { classDef, method ->
+            classDef.type == promoManager && AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;") &&
+                method.calls(freeUserCheck.definingClass, freeUserCheck.name) &&
+                method.insns().count { insn ->
+                    insn.opcode == Opcode.SGET_BOOLEAN &&
+                        ((insn as ReferenceInstruction).reference as FieldReference).definingClass == promoManager
+                } == 1
+        }
+        assertTrue(adsAllowed.size == 1, "expected one ads-allowed check in PromoManager_Market, found ${adsAllowed.map { it.label() }}")
+        assertForcedBoolean(adsAllowed.single(), expected = false, label = "PromoManager_Market ads-allowed check")
+
+        // 2. The exit ad's show check answers false.
+        val exitAd = classes.methodsWhere { classDef, method ->
+            classDef.type.startsWith("Lorg/kman/AquaMail/promo/AppExitAdActivity\$") && method.returnType == "Z" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/app/Activity;") &&
+                method.calls(LICENSE_MANAGER, "isLicensedVersion")
+        }
+        assertTrue(exitAd.size == 1, "expected one exit ad show check, found ${exitAd.map { it.label() }}")
+        assertForcedBoolean(exitAd.single(), expected = false, label = "AppExitAdActivity exit ad show check")
+    }
 
     private fun fieldRefAt(method: Method, index: Int): FieldReference? =
         (method.insns().getOrNull(index) as? ReferenceInstruction)?.reference as? FieldReference

@@ -245,8 +245,8 @@ final class RenditionPicker {
         int tierB = video ? videoTier(b) : imageTier(b);
         if (tierA != tierB) return tierB - tierA;
 
-        int qualityA = qualityOf(a);
-        int qualityB = qualityOf(b);
+        int qualityA = video ? qualityOf(a) : imageSideOf(a);
+        int qualityB = video ? qualityOf(b) : imageSideOf(b);
         if (qualityA != qualityB) return qualityB - qualityA;
 
         return a.compareTo(b);
@@ -342,18 +342,57 @@ final class RenditionPicker {
     }
 
     /**
+     * The long side of a picture's address: the size marker Meta writes into it ({@link #markedSize}),
+     * else whatever number it hints at ({@link #qualityOf(String)}). The long side, because that's
+     * what the thumbnail and full size rules of {@link #imageTier} read.
+     */
+    static int imageSideOf(String url) {
+        if (url == null) return 0;
+        int marked = markedSize(url.toLowerCase(Locale.US));
+        return marked > 0 ? marked : qualityOf(url);
+    }
+
+    /**
+     * The long side of the picture [rendition] serves, or 0 when nothing says. The app's stated size
+     * comes first, held to the address's size marker when there is one, since the marker is the
+     * transform the CDN serves: a picture stated at 1440x1800 behind {@code s750x750} comes as 750.
+     */
+    static int imageSideOf(MediaSave.Rendition rendition) {
+        if (rendition == null || rendition.url == null) return 0;
+        int declared = rendition.width > 0 && rendition.height > 0 ? Math.max(rendition.width, rendition.height) : 0;
+        int marked = markedSize(rendition.url.toLowerCase(Locale.US));
+        if (declared > 0) return marked > 0 ? Math.min(declared, marked) : declared;
+        return marked > 0 ? marked : qualityOf(rendition.url);
+    }
+
+    /**
+     * {@link #imageTier(String)} with the app's stated size in it. A picture file under full size
+     * ranks below a full one whether its address or the app says so, so a small unmarked copy no
+     * longer outranks a bigger marked one only because its address carries no size. A thumbnail
+     * address still loses outright, and a file with no stated size and no marker still counts as
+     * full size, as it always did.
+     */
+    static int imageTier(MediaSave.Rendition rendition) {
+        int tier = imageTier(rendition.url);
+        if (tier != TIER_PROGRESSIVE) return tier;
+        int declared = rendition.width > 0 && rendition.height > 0 ? Math.max(rendition.width, rendition.height) : 0;
+        return declared > 0 && imageSideOf(rendition) < FULL_SIZE ? TIER_PLAUSIBLE : TIER_PROGRESSIVE;
+    }
+
+    /**
      * Which of two renditions to prefer, lower sorts better: a video's when [quality] is set, else a
-     * picture's. The tier and the address still come from the address; the quality and the bitrate
-     * from what the app states.
+     * picture's. A video's tier comes from its address and its quality from the short side the app
+     * states. A picture's tier and size read the stated size and the address's marker together, as
+     * its long side ({@link #imageTier(MediaSave.Rendition)}, {@link #imageSideOf(MediaSave.Rendition)}).
      */
     static int compare(MediaSave.Rendition a, MediaSave.Rendition b, DownloadQuality quality) {
         boolean video = quality != null;
-        int tierA = video ? videoTier(a.url) : imageTier(a.url);
-        int tierB = video ? videoTier(b.url) : imageTier(b.url);
+        int tierA = video ? videoTier(a.url) : imageTier(a);
+        int tierB = video ? videoTier(b.url) : imageTier(b);
         if (tierA != tierB) return tierB - tierA;
 
-        int qualityA = qualityOf(a);
-        int qualityB = qualityOf(b);
+        int qualityA = video ? qualityOf(a) : imageSideOf(a);
+        int qualityB = video ? qualityOf(b) : imageSideOf(b);
         int order = video && quality != DownloadQuality.BEST ? quality.compare(qualityA, qualityB)
             : Integer.compare(qualityB, qualityA);
         if (order != 0) return order;
@@ -516,6 +555,7 @@ final class RenditionPicker {
         }
 
         if (value.getClass().isArray()) {
+            if (!mayHoldText(value.getClass())) return;
             int length = Array.getLength(value);
             for (int i = 0; i < length; i++) {
                 Object element = Array.get(value, i);
@@ -532,6 +572,16 @@ final class RenditionPicker {
         if (seen.put(value, Boolean.TRUE) != null) return;
 
         queue.add(new Object[] { value, depth + 1 });
+    }
+
+    /**
+     * Whether an array of [arrayType] can hold an address. A media model keeps its decoded bytes,
+     * pixel buffers and sample tables in primitive arrays, and boxing each of their elements
+     * through {@link Array#get} to find no text was megabytes of garbage on every save.
+     */
+    static boolean mayHoldText(Class<?> arrayType) {
+        Class<?> element = arrayType.getComponentType();
+        return element != null && !element.isPrimitive();
     }
 
     /** Text, or something whose text is the address. An Android {@code Uri} is the second kind. */
@@ -608,9 +658,9 @@ final class RenditionPicker {
         while (true) {
             int keyStart = text.indexOf('"', index);
             if (keyStart < 0) break;
-            int keyEnd = text.indexOf('"', keyStart + 1);
+            int keyEnd = closingQuote(text, keyStart);
             if (keyEnd < 0) break;
-            String key = text.substring(keyStart + 1, keyEnd);
+            String key = unescape(text.substring(keyStart + 1, keyEnd));
 
             int colon = keyEnd + 1;
             while (colon < text.length() && Character.isWhitespace(text.charAt(colon))) colon++;
@@ -621,10 +671,10 @@ final class RenditionPicker {
             int value = colon + 1;
             while (value < text.length() && Character.isWhitespace(text.charAt(value))) value++;
             if (value < text.length() && text.charAt(value) == '"') {
-                int valueEnd = text.indexOf('"', value + 1);
+                int valueEnd = closingQuote(text, value);
                 if (valueEnd < 0) break;
                 if (key.toLowerCase(Locale.US).endsWith("tag")) {
-                    tags.append(text, value + 1, valueEnd).append(' ');
+                    tags.append(unescape(text.substring(value + 1, valueEnd))).append(' ');
                 }
                 index = valueEnd + 1;
             } else {
@@ -632,6 +682,55 @@ final class RenditionPicker {
             }
         }
         return tags.toString();
+    }
+
+    /**
+     * The index of the quote that closes the JSON string opened at [open], or -1. A quote after a
+     * backslash is part of the string, and so is the second backslash of {@code \\}, so neither
+     * {@code \"} nor a string ending in {@code \\} ends it in the wrong place. Read wrong, the rest
+     * of the object shifts by one quote and a number field's text reads as a tag's.
+     */
+    private static int closingQuote(String text, int open) {
+        for (int i = open + 1; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\\') {
+                i++;
+            } else if (c == '"') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * A JSON string's content with its escapes read: a quote, a backslash, a slash, a four digit
+     * code point, and a space for each control character.
+     */
+    private static String unescape(String raw) {
+        if (raw.indexOf('\\') < 0) return raw;
+        StringBuilder out = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c != '\\' || i + 1 >= raw.length()) {
+                out.append(c);
+                continue;
+            }
+            char escaped = raw.charAt(++i);
+            if (escaped == 'u' && i + 4 < raw.length()) {
+                try {
+                    out.append((char) Integer.parseInt(raw.substring(i + 1, i + 5), 16));
+                    i += 4;
+                    continue;
+                } catch (NumberFormatException ignored) {
+                    // Not four hex digits: kept as the letter, like any other unknown escape.
+                }
+            }
+            switch (escaped) {
+                case 'n': case 'r': case 't': case 'b': case 'f': out.append(' '); break;
+                default: out.append(escaped); break;
+            }
+        }
+        return out.toString();
     }
 
     /**

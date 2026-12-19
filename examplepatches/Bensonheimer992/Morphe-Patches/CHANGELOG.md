@@ -1,3 +1,27 @@
+## [1.3.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.3.0...v1.3.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* School Planner 9.1.0 – Weiterleitung zum Play Store beim Start verhindern ([29f80cf](https://github.com/Bensonheimer992/Morphe-Patches/commit/29f80cf1ee2e3eac4f9681d3cce28870e418f036))
+
+## [1.3.0](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.2.1...v1.3.0) (2026-12-18)
+
+### ✨ New Features
+
+* School Planner 9.1.0 – Werbung, Premium-Angebote, Bewertungsanfrage und iOS-/Mac-Hinweis ausblenden ([122dd05](https://github.com/Bensonheimer992/Morphe-Patches/commit/122dd05bd65564300438c34bec1ba9f23392cb85))
+
+## [1.2.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.2.0...v1.2.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* 3CX – AMOLED-Theme in die stabile Version aufnehmen ([ec16df4](https://github.com/Bensonheimer992/Morphe-Patches/commit/ec16df4ae9cfaa85b1dca9cb056631707a84a153))
+
+## [1.2.0](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.1.1...v1.2.0) (2026-12-18)
+
+### ✨ New Features
+
+* Fully Kiosk Browser 62 – Local PLUS und vier optionale Patches ([a9c8b0a](https://github.com/Bensonheimer992/Morphe-Patches/commit/a9c8b0ac43cefd23e73dd4c7e137b36dcbb328b6))
+
 ## [1.1.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.1.0...v1.1.1) (2026-12-14)
 
 ### 🐛 Bug Fixes

@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerWave13Helpers.java
-// Java / Android API 26+ / Clean-Room Wave G & Wave H (130 -> 148 Flagship Milestone)
+// Java / Android API 26+ / Wave G & Wave H (130 -> 148 Flagship Milestone)
 package app.zaxor.extension.messenger;
 
 import android.annotation.TargetApi;
@@ -48,7 +44,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Clean-room runtime engine for KazeXor Messenger Wave G (Branding &amp; Appearance)
+ * runtime engine for KazeXor Messenger Wave G (Branding &amp; Appearance)
  * and Wave H (Deep Privacy, Anti-Clutter &amp; Power Controls) — bringing KazeXor Messenger
  * to 148 curated non-root patches on Messenger 590.0.0.61.199.
  */

@@ -3,13 +3,13 @@
 import "./screens-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { P, ART, AV, V } from "../core.js";
-import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, KEEP, fingerTo,
-  tapF, miniVideo } from "./kit.js";
+import { SCN_HOLD, scen, duo7, part7, device, playerArea, devScale, scStretch, situation, buzz, later, at, KEEP,
+  fingerTo, tapF, miniVideo } from "./kit.js";
 import { keepPillIn, flash7, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fingerOn, hidePage, feed7, player7,
-  chat7 } from "./kit-more.js";
+import { ico7, NAV_ORDER, barNow, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fingerOn, hidePage,
+  feed7, pb7, player7, chat7 } from "./kit-more.js";
 import { ghostQuick7 } from "./screens-icons.js";
 
 // ---------- Playback
@@ -18,7 +18,7 @@ scen("playback", "autoplay_control", (box, on) => {
   situation("A video ends");
   // the button is a text button in the player's bottom row, beside fullscreen (Morphe: AutoplayControlPatch adds it with
   // addPlayerBottomButton, AutoplayButton shows the mode as text; found by reading Morphe's code)
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><div class="ap7" style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:1px 3px;border-radius:5px;background:rgba(0,0,0,.6)">Auto</span>` : ""}${ico7("full", 8)}</div>`));
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><div class="ap7" style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:1px 3px;border-radius:5px;background:rgba(0,0,0,.6)">Auto</span>` : ""}${ico7("full", 8)}</div>`));
   const dev = box.querySelector(".dev");
   toast7(dev, on ? "No suggested video starts" : "Next video starts automatically", "86%"); // (a suggested video never plays: Morphe's rule; two lines at most, the engine's pill-lines check)
   return on ? "A player button and a rule decide what plays next" : "YouTube decides (stock)";
@@ -172,12 +172,12 @@ scen("fullscreen", "fullscreen_playlist_panel", (box, on) => {
 // the 'Ask about this video' panel (DescriptionComponentsFilter: the Gemini button in chat_footer) and
 // the transcript, whose 'Sync to video time' button comes back after you scroll away from the playing line.
 const panel7 = (title, body) => player7(3) + `<div style="margin:0 -6px -6px;background:#212121;border-radius:6px 6px 0 0;padding:5px;display:grid;gap:4px;font-size:6px"><div style="display:flex;align-items:center"><b style="flex:1;font-size:6.5px">${title}</b>${ico7("close", 7)}</div>${body}</div>`;
-hidePage("description", "hide_ask_gemini_button", "", panel7("Ask about this video", `<div style="padding:3px 4px;border-radius:5px;background:#2c2c2c;line-height:1.3">This video shows a tiny cabin being built over one summer.</div>
+hidePage("description", "hide_ask_gemini_button", "", () => panel7("Ask about this video", `<div style="padding:3px 4px;border-radius:5px;background:#2c2c2c;line-height:1.3">This video shows a tiny cabin being built over one summer.</div>
   <div style="display:flex;gap:3px;flex-wrap:wrap">${chip7("Summarize")}${chip7("Tools used")}</div>
   <div style="display:flex;gap:3px;align-items:center"><span style="flex:1;padding:2px 4px;border-radius:6px;background:#2c2c2c;color:#aaa">Ask a question…</span></div>
   ${tgt7(`<div style="display:flex;gap:3px;align-items:center;justify-content:center;padding:2px;border-radius:6px;border:1px solid #444">${ico7("spark", 6)}Ask Gemini</div>`)}`));
-hidePage("captions", "hide_sync_button", "", panel7("Transcript", ["0:12 · Today we start the roof", "0:31 · First the rafters go up", "0:48 · Then the boards, one by one", "1:05 · Time for the shingles"].map((t, n) => `<div style="color:${n === 1 ? "#fff" : "#aaa"}">${t}</div>`).join("") + tgt7(`<div style="justify-self:center;padding:2px 6px;border-radius:8px;background:#f1f1f1;color:#0f0f0f;width:max-content;margin:0 auto">Sync to video time</div>`)));
-hidePage("comments", "hide_subscribers_community_guidelines", "Before posting in a channel's community", top7("Fjord & Timber", ["more"]) + tgt7(`<div style="padding:3px;border-radius:3px;background:#1b1b1b;font-size:6px">Please follow the community guidelines · Got it</div>`) + cmt7(2, "Love the roof!"));
+hidePage("captions", "hide_sync_button", "", () => panel7("Transcript", ["0:12 · Today we start the roof", "0:31 · First the rafters go up", "0:48 · Then the boards, one by one", "1:05 · Time for the shingles"].map((t, n) => `<div style="color:${n === 1 ? "#fff" : "#aaa"}">${t}</div>`).join("") + tgt7(`<div style="justify-self:center;padding:2px 6px;border-radius:8px;background:#f1f1f1;color:#0f0f0f;width:max-content;margin:0 auto">Sync to video time</div>`)));
+hidePage("comments", "hide_subscribers_community_guidelines", "Before posting in a channel's community", () => top7("Fjord & Timber", ["more"]) + tgt7(`<div style="padding:3px;border-radius:3px;background:#1b1b1b;font-size:6px">Please follow the community guidelines · Got it</div>`) + cmt7(2, "Love the roof!"));
 // Hide tap and hold gradient (HideLayoutComponentsPatch, ShowControlsOnRelatedPanelDrag): while holding for 2x in fullscreen,
 // sliding the finger up drags the "More videos" panel, which brings the player controls' top and bottom gradients in (the
 // controls stay hidden). On returns before that: the slide shows no gradient. A plain hold shows none either way.
@@ -240,7 +240,7 @@ scen("playback", "on_the_go", (box, on) => {
 // Sanitize video subtitle: no animation
 // Morphe's download item in the ⋮ menu of a video in the feed
 const dlMenu7 = (icon, text) => `<div style="background:#212121;border-radius:6px 6px 0 0;padding:4px;display:grid;gap:1px">${item7("plist", "Save to playlist")}${tgt7(item7(icon, text))}${item7("share", "Share")}</div>`;
-hidePage("feed", "feed_download_flyout_button", "", feed7(big7(3, "Building a tiny cabin")) + `<div style="margin:0 -6px -6px">${dlMenu7("dl", "Download with your app")}</div>`, { invert: true });
+hidePage("feed", "feed_download_flyout_button", "", () => feed7(big7(3, "Building a tiny cabin")) + `<div style="margin:0 -6px -6px">${dlMenu7("dl", "Download with your app")}</div>`, { invert: true });
 // Download in Shorts menu: the live Shorts menu sheet shows it (stories/shorts.js SHORTS_SHEET), as on the phone
 scen("miniplayer", "seek_notification_media_prev_next", (box, on) => {
   box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:#1b1b1b"></div><div style="position:absolute;left:4px;right:4px;top:10px;padding:4px;border-radius:6px;background:#2a2a2a;font-size:6px;display:grid;gap:3px"><b>Building a tiny cabin</b><div style="display:flex;justify-content:space-around" class="nb7"></div></div>`);
@@ -382,7 +382,7 @@ scen("playback", "loop_count", (box, on) => {
 // Tap and hold opens its quick settings (VOTBottomSheet), not shown here. Off: no button. CC and settings stay stock.
 scen("playback", "vot_enabled", (box, on) => {
   const vb = on ? `<span class="vb7" style="width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .2s">${ico7("translate", 7)}</span>` : "";
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center">${vb}${ico7("full", 8)}</span>`));
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center">${vb}${ico7("full", 8)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".vb7");
   if (!on) return "";
   const ic = b.querySelector("svg"); ic.style.opacity = .5; ic.style.transition = "opacity .25s";
@@ -452,14 +452,14 @@ scen("dearrow", "dearrow_thumbnail_stills_time", (box, v) => {
   });
   return "";
 });
-hidePage("dearrow", "dearrow_connection_toast", "DeArrow can't reach its server", feed7(big7(3, "Building a tiny cabin")) + tgt7(`<div style="padding:3px 5px;border-radius:8px;background:#323232;font-size:6px;text-align:center">DeArrow is temporarily unavailable</div>`), { invert: true, shown: "A toast tells you when DeArrow is down", hidden: "Fails silently" });
+hidePage("dearrow", "dearrow_connection_toast", "DeArrow can't reach its server", () => feed7(big7(3, "Building a tiny cabin")) + tgt7(`<div style="padding:3px 5px;border-radius:8px;background:#323232;font-size:6px;text-align:center">DeArrow is temporarily unavailable</div>`), { invert: true, shown: "A toast tells you when DeArrow is down", hidden: "Fails silently" });
 
 // Narrow navigation buttons: the bar spread over the width beside the bar drawn together. (The single
 // preview flipped between both without saying which was which.)
 SCN_HOLD.morphe_narrow_navigation_buttons = 1800;
 scen("nav", "narrow_navigation_buttons", (box, on) => {
   const tabs = [["home", "Home"], ["shorts", "Shorts"], ["plus", ""], ["subs", "Subs"], ["you", "You"]];
-  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Night train"))) + `<div class="chg7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:center;align-items:center">${tabs.map(([n, t]) => `<span class="nb7" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;line-height:1;flex:1 1 0;min-width:0;transition:flex .52s var(--ease)">${ico7(n, 8)}<span>${t}</span></span>`).join("")}</div>`);
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Night train"))) + part7("hide_navigation_bar", `<div class="chg7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:center;align-items:center">${barNow(NAV_ORDER, tabs.map(([n, t]) => [n, `<span class="nb7" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;line-height:1;flex:1 1 0;min-width:0;transition:flex .52s var(--ease)">${ico7(n, 8)}<span>${t}</span></span>`])).join("")}</div>`, true, true)); // (the bar is the story's subject: lent when hidden, its buttons as the settings leave them)
   // Nov 24 (broken): 16 px buttons filled nearly the whole 92 px bar, so both sides looked the same.
   // The narrow side starts spread like stock and its buttons pull together to the middle, leaving
   // clear space at both ends.
@@ -485,7 +485,7 @@ SCN_HOLD.morphe_ghost_play_player_button = 4600;
 scen("player", "ghost_play_player_button", (box, on) => {
   situation("Tapping, then holding the player's ghost button");
   const gb = on ? `<span class="gb7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ghostIco7(false, 9)}</span>` : "";
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center">${gb}${ico7("full", 8)}</span>`));
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center">${gb}${ico7("full", 8)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".gb7");
   if (!on) return "";
   at(0, () => {}); // the opening wait is part of the story (LEAD_MS trims a late first step)

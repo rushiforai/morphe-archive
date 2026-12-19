@@ -289,7 +289,7 @@ public class CustomFontTest {
         assertEquals("Inter.ttf", CustomFont.keptName(context));
         File kept = new File(context.getFilesDir(), CustomFont.KEPT);
         assertEquals(CustomFontForTests.FONT + " one", new String(Files.readAllBytes(kept.toPath()), StandardCharsets.US_ASCII));
-        assertFalse(new File(context.getFilesDir(), CustomFont.PART).exists());
+        assertEquals(Collections.emptyList(), CustomFontForTests.parts(context));
         assertNotNull(CustomFont.assetFont(null, "Optimistic_VF_App_Lite.ttf"));
 
         // A second pick replaces it, and one with no name keeps no stale one.
@@ -322,7 +322,131 @@ public class CustomFontTest {
         assertEquals("Kept.ttf", CustomFont.keptName(context));
         File kept = new File(context.getFilesDir(), CustomFont.KEPT);
         assertEquals(CustomFontForTests.FONT + " kept", new String(Files.readAllBytes(kept.toPath()), StandardCharsets.US_ASCII));
-        assertFalse(new File(context.getFilesDir(), CustomFont.PART).exists());
+        assertEquals(Collections.emptyList(), CustomFontForTests.parts(context));
+    }
+
+    /**
+     * A pick cancelled while it copies stops reading the file at once. Before, the whole file was
+     * copied and loaded first, up to 64 MB, and only then dropped.
+     */
+    @Test public void aPickCancelledWhileItCopiesStopsReading() throws IOException {
+        CustomFont.keep(context, bytes(CustomFontForTests.FONT + " kept"), "Kept.ttf", new CancellationSignal());
+        CancellationSignal cancel = new CancellationSignal();
+        int[] reads = {0};
+        InputStream slow = new InputStream() {
+            @Override public int read() {
+                return 'F';
+            }
+
+            @Override public int read(byte[] buffer, int offset, int length) {
+                reads[0]++;
+                // The person backs out once the first chunk is in.
+                if (reads[0] == 1) cancel.cancel();
+                if (reads[0] > 10) return -1;
+                java.util.Arrays.fill(buffer, offset, offset + length, (byte) 'F');
+                return length;
+            }
+        };
+
+        assertEquals(CustomFont.Outcome.UNREADABLE, CustomFont.keep(context, slow, "Big.ttf", cancel));
+
+        assertEquals("the copy went on after the cancel", 1, reads[0]);
+        assertEquals("Kept.ttf", CustomFont.keptName(context));
+        File kept = new File(context.getFilesDir(), CustomFont.KEPT);
+        assertEquals(CustomFontForTests.FONT + " kept", new String(Files.readAllBytes(kept.toPath()), StandardCharsets.US_ASCII));
+        assertEquals(Collections.emptyList(), CustomFontForTests.parts(context));
+    }
+
+    /**
+     * Two picks at once each copy into a file of their own, and the one kept last is the font and
+     * the name. They used to share one copy, so the second truncated the first's mid-write.
+     */
+    @Test public void twoPicksAtOnceNeverShareACopy() throws Exception {
+        java.util.concurrent.CountDownLatch firstStarted = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch secondDone = new java.util.concurrent.CountDownLatch(1);
+        byte[] first = (CustomFontForTests.FONT + " first, a long font file").getBytes(StandardCharsets.US_ASCII);
+        InputStream held = new InputStream() {
+            private int at;
+
+            @Override public int read() throws IOException {
+                if (at == 6) {
+                    firstStarted.countDown();
+                    try {
+                        if (!secondDone.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new IOException("stuck");
+                    } catch (InterruptedException interrupted) {
+                        throw new IOException(interrupted);
+                    }
+                }
+                return at < first.length ? first[at++] & 0xff : -1;
+            }
+
+            @Override public int read(byte[] buffer, int offset, int length) throws IOException {
+                // One byte at a time, so the first pick is mid-copy while the second runs.
+                int next = read();
+                if (next == -1) return -1;
+                buffer[offset] = (byte) next;
+                return 1;
+            }
+        };
+        CustomFont.Outcome[] firstOutcome = new CustomFont.Outcome[1];
+        Thread picking = new Thread(() -> firstOutcome[0] = CustomFont.keep(context, held, "First.ttf", new CancellationSignal()));
+        picking.start();
+        assertTrue(firstStarted.await(10, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals("one copy in progress", 1, CustomFontForTests.parts(context).size());
+
+        assertEquals(CustomFont.Outcome.KEPT, CustomFont.keep(context, bytes(CustomFontForTests.FONT + " second"),
+                "Second.ttf", new CancellationSignal()));
+        File kept = new File(context.getFilesDir(), CustomFont.KEPT);
+        assertEquals(CustomFontForTests.FONT + " second", new String(Files.readAllBytes(kept.toPath()), StandardCharsets.US_ASCII));
+        assertEquals("Second.ttf", CustomFont.keptName(context));
+        assertEquals("the first pick's copy was taken", 1, CustomFontForTests.parts(context).size());
+        secondDone.countDown();
+        picking.join(10_000);
+
+        assertEquals(CustomFont.Outcome.KEPT, firstOutcome[0]);
+        assertEquals(new String(first, StandardCharsets.US_ASCII), new String(Files.readAllBytes(kept.toPath()), StandardCharsets.US_ASCII));
+        assertEquals("First.ttf", CustomFont.keptName(context));
+        assertEquals(Collections.emptyList(), CustomFontForTests.parts(context));
+    }
+
+    /**
+     * A font made from the kept file while a new pick replaced it is the old font. It's handed back
+     * for that one ask and never cached, so the next ask loads the new file.
+     */
+    @Test public void aFontMadeWhileAPickLandsIsntCached() throws IOException {
+        CustomFontForTests.keep(context, CustomFontForTests.FONT + " old");
+        boolean[] picked = {false};
+        CustomFont.loader = (file, weight, italic) -> {
+            Typeface made = loader.load(file, weight, italic);
+            if (!picked[0] && file.getName().equals(CustomFont.KEPT)) {
+                // The pick lands between the read of the old file and the cache.
+                picked[0] = true;
+                assertEquals(CustomFont.Outcome.KEPT, CustomFont.keep(context, bytes(CustomFontForTests.FONT + " new"),
+                        "New.ttf", new CancellationSignal()));
+            }
+            return made;
+        };
+
+        assertNotNull(CustomFont.assetFont(null, "Optimistic_VF_App_Lite.ttf"));
+        assertNotNull(CustomFont.assetFont(null, "Optimistic_VF_App_Lite.ttf"));
+
+        // A cached old font would answer the second ask without a load.
+        assertEquals("the old file, the pick's check, then the new file", 3, loader.asked.size());
+    }
+
+    /** A copy a stopped process left behind goes with the next kept font; one still being written stays. */
+    @Test public void leftoverCopiesGoWithTheNextKeptFont() throws IOException {
+        File folder = context.getFilesDir();
+        File legacy = new File(folder, CustomFont.PART);
+        File abandoned = File.createTempFile(CustomFont.PART_PREFIX, CustomFont.PART_SUFFIX, folder);
+        File writing = File.createTempFile(CustomFont.PART_PREFIX, CustomFont.PART_SUFFIX, folder);
+        assertTrue(legacy.createNewFile());
+        assertTrue(abandoned.setLastModified(System.currentTimeMillis() - CustomFont.STALE_PART_MS - 60_000));
+
+        assertEquals(CustomFont.Outcome.KEPT, CustomFont.keep(context, bytes(CustomFontForTests.FONT + " one"),
+                "One.ttf", new CancellationSignal()));
+
+        assertEquals(Collections.singletonList(writing), CustomFontForTests.parts(context));
     }
 
     /**

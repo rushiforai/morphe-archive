@@ -14,7 +14,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SCROLL_TOOLBAR_SCREEN_KEY = "morphe_yt_scroll_toolbar_screen"
-private const val LIBRARY_ICON_SCREEN_KEY = "morphe_yt_library_icon_screen"
 private const val NAV_ICON_SHADOW_SCREEN_KEY = "morphe_yt_nav_icon_shadow_screen"
 
 private object YtFrostedGlassClassFingerprint : Fingerprint(
@@ -121,85 +120,6 @@ val scrollAwayHomeToolbarPatch = patch(
             )
         }
 
-        hookPivotBarTabSelectedIfNeeded()
-    }
-}
-
-@Suppress("unused")
-val swapProfileWithLibraryPatch = patch(
-    name = "Swap profile photo with Library icon",
-    description = "Replaces the channel profile photo on the You tab in YouTube's navigation bar with a clean vector icon (outlined when unselected, solid filled when selected) that adapts to dark and light themes.",
-    default = false
-) {
-    compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
-    extendWith("extensions/ytfullscreen.mpe")
-
-    execute {
-        registerYouTubeStringArrays(
-            entriesName = "morphe_yt_library_icon_style_entries",
-            entries = listOf("Person silhouette", "Video Library stack", "Library folder"),
-            valuesName = "morphe_yt_library_icon_style_values",
-            values = listOf("PERSON", "LIBRARY", "FOLDER")
-        )
-        registerYouTubeAddonScreen(
-            targetScreenKey = "morphe_navigation_screen",
-            afterKey = "morphe_you_button_account_switcher",
-            screenKey = LIBRARY_ICON_SCREEN_KEY,
-            title = "Library tab icon",
-            summary = "Replace the You tab profile photo with a clean adaptive vector icon"
-        ) {
-            appendCategory(
-                key = "morphe_yt_library_icon_main_cat",
-                title = "You / Library tab icon"
-            ) {
-                appendSwitch(
-                    key = "morphe_yt_library_icon_enabled",
-                    title = "Swap profile photo with vector icon",
-                    summary = "Replace the circular profile photo on the You tab with an outlined/filled vector icon"
-                )
-                appendList(
-                    key = "morphe_yt_library_icon_style",
-                    title = "Icon style",
-                    entriesArray = "morphe_yt_library_icon_style_entries",
-                    entryValuesArray = "morphe_yt_library_icon_style_values"
-                )
-                appendSwitch(
-                    key = "morphe_yt_library_icon_match_size",
-                    title = "Match sibling tab icon size",
-                    summary = "Automatically scale the icon to match Home, Shorts, and Subscriptions tabs"
-                )
-                appendSwitch(
-                    key = "morphe_yt_library_icon_hide_ring",
-                    title = "Hide profile avatar border ring",
-                    summary = "Remove YouTube's circular avatar ring around the replaced icon"
-                )
-            }
-            appendCategory(
-                key = "morphe_yt_library_icon_reset_cat",
-                title = "Reset"
-            ) {
-                appendResetPreference(
-                    key = "morphe_yt_library_icon_reset",
-                    title = "Reset Library icon settings",
-                    summary = "Restore Library tab icon defaults"
-                )
-            }
-        }
-    }
-
-    finalize {
-        hookYouTubePreferenceFragmentIfNeeded()
-
-        YtFullscreenMainActivityOnCreateFingerprint.let {
-            it.clearMatch()
-            it.method.addInstruction(
-                0,
-                "invoke-static/range { p0 .. p0 }, " +
-                    "$EXTENSION_CLASS->onSwapProfileWithLibraryEnabled(Landroid/app/Activity;)V"
-            )
-        }
-
-        hookPivotBarEnumTrackingIfNeeded()
         hookPivotBarTabSelectedIfNeeded()
     }
 }

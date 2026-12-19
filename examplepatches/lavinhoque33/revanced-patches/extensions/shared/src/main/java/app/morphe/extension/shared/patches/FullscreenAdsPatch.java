@@ -13,6 +13,7 @@ import android.view.WindowManager;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
 @SuppressWarnings("unused")
@@ -94,10 +95,7 @@ public class FullscreenAdsPatch {
                 Utils.runOnMainThreadDelayed(() -> closeDialog(customDialog), 100);
             }
 
-            if (BaseSettings.DEBUG_TOAST_ON_ERROR.get()
-                    || (!IS_YOUTUBE && BaseSettings.DEBUG.get())) {
-                Utils.showToastShort(str("revanced_fullscreen_ads_closed_toast"));
-            }
+            Logger.printDebug(() -> str("revanced_fullscreen_ads_closed_toast"));
         }
     }
 

@@ -7,6 +7,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-17
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-12-05.
@@ -313,7 +314,8 @@ public final class FlyoutUtils {
         // Only if the menu has no save item of the app, otherwise there are two items for the same action.
         // The menus of playlists have no video to save.
         if (!flyoutVideoId.isEmpty() && !hasAppSaveButton()
-                && DownloadActionsPatch.getFlyoutPlaylistId().isEmpty()) {
+                && DownloadActionsPatch.getFlyoutPlaylistId().isEmpty()
+                && SaveToWatchLaterPatch.shouldAddFeedMenuItem(saveToWatchLaterButtonName)) {
             nextButtonIndex = addFlyoutSaveButton(
                     flyoutPanel,
                     saveToWatchLaterDrawable,

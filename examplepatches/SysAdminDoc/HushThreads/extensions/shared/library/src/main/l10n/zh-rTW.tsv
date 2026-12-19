@@ -478,3 +478,10 @@ Videos stop at the end instead of starting over.	影片播完會停在結尾，�
 Notification setup fix	通知設定修正
 Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Threads 較舊的通知註冊方式在 Android 12 以上版本可能會當機。此修正可防止當機。
 the notification setup fix	通知設定修正
+# context: the Feed heading's line on the main page when the build has none of Hide ads, Hide suggested users, Keep feed position or the video switches: it names the first feed switch the build has.
+Interest prompts in your feed	動態消息中的興趣詢問
+Full size photos in your feed	動態消息中的完整尺寸相片
+Swiping from your feed into Search	從動態消息滑動進入搜尋
+# context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
+Copy text, post times and post buttons	複製文字、發文時間與貼文按鈕
+Copy text and the buttons on posts	複製文字與貼文按鈕

@@ -1,12 +1,9 @@
 package app.template.patches.shared
 
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.rawResourcePatch
 import java.io.FileNotFoundException
 import java.io.RandomAccessFile
 import java.security.MessageDigest
-
-
 
 /**
  * Hermes bytecode patch — streaming variant (ported from MorpheApp/morphe-patches-library).
@@ -21,9 +18,9 @@ import java.security.MessageDigest
  */
 @Suppress("unused")
 fun hermesPatchStreaming(supplier: () -> Set<Pair<String, String>>) =
-    patch {
+    rawResourcePatch {
         execute {
-            val file = resourceFile(HERMES_BUNDLE_PATH, true)
+            val file = get(HERMES_BUNDLE_PATH, true)
             if (!file.exists())
                 throw FileNotFoundException("Hermes bytecode bundle not found at: $HERMES_BUNDLE_PATH")
 

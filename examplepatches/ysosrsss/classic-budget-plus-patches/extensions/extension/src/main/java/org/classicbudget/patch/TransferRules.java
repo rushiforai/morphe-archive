@@ -106,18 +106,49 @@ final class TransferRules {
     }
 
     /**
-     * The most specific text of a bank line to offer as the pattern: the description without the bank's
-     * "no name" and generic words ("Top-Up by *0312"), else the payee.
+     * The text of a bank line to offer as the pattern: the bank name when it names someone ("Revolut**8893*"),
+     * else the most specific description part ("Top-Up by *0312"). The bank's kind of operation ("Zakup kartą",
+     * "Przelew", "no name") is never offered: a rule on it would turn every card payment on the account into a transfer.
      */
     static String suggest(String payee, String memo) {
+        if (payee != null && valid(payee) && worded(payee) && !generic(payee)) return payee.trim();
         String best = "";
         if (memo != null) {
             for (String part : memo.split(" \\| |\\n")) {
                 String p = part.trim();
-                if (p.length() > best.length() && p.length() <= 120 && valid(p)) best = p;
+                // Numbers only (a reference or account number, as on the user's Revolut top-up) are never suggested.
+                if (p.length() > best.length() && p.length() <= 120 && valid(p) && worded(p) && !generic(p)) best = p;
             }
         }
-        if (best.isEmpty() && payee != null && valid(payee)) best = payee.trim();
         return best;
+    }
+
+    private static final String[] GENERIC = {
+        "zakup karta", "zakup karta debetowa", "platnosc karta", "transakcja karta", "transakcja karta debetowa",
+        "card payment", "card purchase", "purchase", "payment", "zakup", "platnosc", "przelew", "przelew wychodzacy",
+        "przelew przychodzacy", "przelew na telefon", "przelew blik", "przelew wlasny", "przelew zewnetrzny", "przelew krajowy",
+        "transfer", "zasilenie", "wplata", "wyplata", "wyplata z bankomatu", "top-up", "topup", "blik", "zakup blik",
+        "platnosc blik", "no name", "noname", "brak nazwy", "obciazenie", "uznanie" };
+
+    /** The bank's word for the kind of operation, alone or with "no name": says nothing about the other side. */
+    static boolean generic(String text) {
+        String t = PayeeRules.normalize(text).replace("no name", "").replaceAll("[^\\p{L}\\p{N}* -]", " ").replaceAll("\\s+", " ").trim();
+        if (t.isEmpty()) return true;
+        for (String g : GENERIC) if (t.equals(g)) return true;
+        // "Zasilenie Zasilenie" and the like: the same generic word repeated.
+        String[] words = t.split(" ");
+        for (String g : GENERIC) {
+            boolean all = true;
+            for (String w : words) if (!w.equals(g)) { all = false; break; }
+            if (all) return true;
+        }
+        return false;
+    }
+
+    /** At least three letters: text a person recognises, not a reference number. */
+    static boolean worded(String text) {
+        int letters = 0;
+        for (int i = 0; i < text.length(); i++) if (Character.isLetter(text.charAt(i))) letters++;
+        return letters >= 3;
     }
 }

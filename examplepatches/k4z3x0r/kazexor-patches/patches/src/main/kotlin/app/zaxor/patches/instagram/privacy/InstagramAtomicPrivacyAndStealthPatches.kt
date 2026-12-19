@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/instagram/privacy/InstagramAtomicPrivacyAndStealthPatches.kt
-// Kotlin / Morphe Patcher / 29 Atomic Clean-Room Instagram Privacy, Stealth, Popup & Notification patches
+// Kotlin / Morphe Patcher / 29 Atomic Instagram Privacy, Stealth, Popup & Notification patches
 
 package app.zaxor.patches.instagram.privacy
 
@@ -66,36 +62,6 @@ val instagramHideDmMediaSeenReceiptsPatch = bytecodePatch(
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.HIDE_DM_MEDIA_SEEN_RECEIPTS)
         ensureInstagramTigonFilterHook()
-    }
-}
-
-@Suppress("unused")
-val instagramLocalOnlineActivityLedgerPatch = bytecodePatch(
-    name = "Instagram Local Online Activity Ledger",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_PRIVACY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.LOCAL_ONLINE_ACTIVITY_LEDGER)
-    }
-}
-
-@Suppress("unused")
-val instagramShowContactLastActivePatch = bytecodePatch(
-    name = "Instagram Show Contact Last Active Time",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_PRIVACY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.SHOW_CONTACT_LAST_ACTIVE)
     }
 }
 
@@ -244,21 +210,6 @@ val instagramSuppressBuildExpiredNagPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val instagramSuppressSnoozeWarningPatch = bytecodePatch(
-    name = "Instagram Suppress Snooze Warning Banner",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_SECURITY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.SUPPRESS_SNOOZE_WARNING)
-    }
-}
-
-@Suppress("unused")
 val instagramBlockCrashDiagnosticsPatch = bytecodePatch(
     name = "Instagram Block Crash & Diagnostics Uploads",
     description = "Stops background crash dumps and mobile diagnostic telemetry uploads. [Off by default, toggle live in Aurora Hub]",
@@ -291,51 +242,6 @@ val instagramSuppressBgWakeupSyncsPatch = bytecodePatch(
 }
 
 @Suppress("unused")
-val instagramSkipContactsLocationPromptsPatch = bytecodePatch(
-    name = "Instagram Skip Contacts & Location Prompts",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_PRIVACY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.SKIP_CONTACTS_LOCATION_PROMPTS)
-    }
-}
-
-@Suppress("unused")
-val instagramSkipAdDataReminderPatch = bytecodePatch(
-    name = "Instagram Skip Ad Data Consent Reminder",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_PRIVACY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.SKIP_AD_DATA_REMINDER)
-    }
-}
-
-@Suppress("unused")
-val instagramHideCommunityStandardsBannerPatch = bytecodePatch(
-    name = "Instagram Hide Community Standards Banner",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_PRIVACY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.HIDE_COMMUNITY_STANDARDS_BANNER)
-    }
-}
-
-@Suppress("unused")
 val instagramHideAppRatingPromptPatch = bytecodePatch(
     name = "Instagram Hide App Store Rating Prompt",
     description = "Prevents in-app Play Store rating prompts from interrupting browsing. [Off by default, toggle live in Aurora Hub]",
@@ -348,21 +254,6 @@ val instagramHideAppRatingPromptPatch = bytecodePatch(
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.HIDE_APP_RATING_PROMPT)
         ensureInstagramTigonFilterHook()
-    }
-}
-
-@Suppress("unused")
-val instagramHideNotificationPromptsPatch = bytecodePatch(
-    name = "Instagram Hide Push Notification Prompts",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_PRIVACY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.HIDE_NOTIFICATION_PROMPTS)
     }
 }
 
@@ -398,77 +289,3 @@ val instagramBlockIncomingVoipCallsPatch = bytecodePatch(
     }
 }
 
-@Suppress("unused")
-val instagramBlockVanishModeSwipePatch = bytecodePatch(
-    name = "Instagram Block Vanish Mode Swipe-Up",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_SECURITY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.BLOCK_VANISH_MODE_SWIPE)
-    }
-}
-
-@Suppress("unused")
-val instagramDmPhishingLinkGuardPatch = bytecodePatch(
-    name = "Instagram DM Phishing Link Warning Guard",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_SECURITY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.DM_PHISHING_LINK_GUARD)
-    }
-}
-
-@Suppress("unused")
-val instagramMaskNotificationPreviewPatch = bytecodePatch(
-    name = "Instagram Mask Notification Preview Text",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_SECURITY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.MASK_NOTIFICATION_PREVIEW)
-    }
-}
-
-@Suppress("unused")
-val instagramSmartQuietNotificationHoursPatch = bytecodePatch(
-    name = "Instagram Smart Quiet Notification Hours",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_SECURITY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.SMART_QUIET_NOTIFICATION_HOURS)
-    }
-}
-
-@Suppress("unused")
-val instagramForceGroupedNotificationsPatch = bytecodePatch(
-    name = "Instagram Force Grouped Android Notifications",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_SECURITY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.FORCE_GROUPED_NOTIFICATIONS)
-    }
-}

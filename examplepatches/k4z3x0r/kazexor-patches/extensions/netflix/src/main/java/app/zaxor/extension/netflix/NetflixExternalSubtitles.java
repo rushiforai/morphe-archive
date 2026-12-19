@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixExternalSubtitles.java
-// Java / Android API 26+ / Clean-room External SRT/WebVTT Subtitle Loader, Dual-Subtitle Overlay & Cue Jump
+// Java / Android API 26+ / External SRT/WebVTT Subtitle Loader, Dual-Subtitle Overlay & Cue Jump
 
 package app.zaxor.extension.netflix;
 
@@ -48,7 +44,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Clean-room External Subtitle ({@code .srt} / {@code .vtt}) &amp; Dual/Bilingual Overlay engine
+ * External Subtitle ({@code .srt} / {@code .vtt}) &amp; Dual/Bilingual Overlay engine
  * for Netflix X0R.
  *
  * <ul>
@@ -108,7 +104,7 @@ public final class NetflixExternalSubtitles {
         return h;
     }
 
-    // ---- Pure-JVM Clean-Room SRT / WebVTT Parser ----
+    // ---- Pure-JVM SRT / WebVTT Parser ----
 
     /**
      * Parses SubRip ({@code .srt}) or WebVTT ({@code .vtt}) subtitle text into sorted {@link Cue}s.

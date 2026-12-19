@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.media;
 
@@ -18,7 +14,7 @@ import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
 /**
- * Clean-room Pro In-App Camera Capture Quality Engine for Zalo.
+ * Pro In-App Camera Capture Quality Engine for Zalo.
  *
  * <p>Upgrades both the hardware Camera2/CameraX {@code CaptureRequest.JPEG_QUALITY} byte and
  * Zalo's server-driven photo/camera JPEG quality JSON configuration so in-app camera captures

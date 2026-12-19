@@ -6,9 +6,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.builder.BuilderTryBlock
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import java.lang.reflect.Field
-import java.lang.reflect.ParameterizedType
-
-
 
 /**
  * Wipe the method body in place: drops every instruction AND every try/catch
@@ -16,13 +13,11 @@ import java.lang.reflect.ParameterizedType
  * original method has try-blocks — leaving the try table pointing at removed
  * offsets causes ART VerifyError ("bad exception entry").
  *
- * NOTE: this does NOT change registerCount — that field is private final on
- * MutableMethodImplementation with no public setter, and MutableMethod.implementation
- * is read-only (val), so registerCount cannot be grown via this codebase's current
- * API surface. Do not attempt to introduce a brand-new local register (e.g. a fresh
- * v0 for a const/4) after clearBody() — it is NOT guaranteed safe; some methods
- * verify fine, others throw VerifyError ("register vN has type Undefined but
- * expected Integer"). Reusing a parameter register (p0/p1/p2...) for a new value
+ * NOTE: this does NOT change registerCount. Call [ensureRegisters] before clearing
+ * the body when the replacement needs additional locals. Do not introduce a new local
+ * after clearBody() without ensuring its register exists — otherwise ART can reject it
+ * ("register vN has type Undefined but expected Integer"). Reusing a parameter register
+ * (p0/p1/p2...) for a new value
  * is also illegal — ART enforces parameter registers keep their declared type for
  * the entire method (confirmed via VerifyError: "register vN has type Reference:
  * ... but expected Integer"). Only reuse an existing parameter register for a
@@ -32,10 +27,10 @@ import java.lang.reflect.ParameterizedType
  * use that register for an object reference elsewhere.
  */
 fun MutableMethod.clearBody() {
-    val impl = implementation ?: return
+    val impl = implementation ?: throw PatchException("Cannot clear bodyless method: $this")
     val field = tryBlocksField
         ?: throw PatchException(
-            "MutableMethodImplementation has no List<BuilderTryBlock> field. dexlib2 layout changed?",
+            "MutableMethodImplementation has no tryBlocks field. dexlib2 layout changed?",
         )
     @Suppress("UNCHECKED_CAST")
     (field.get(impl) as MutableList<BuilderTryBlock>).clear()
@@ -43,20 +38,11 @@ fun MutableMethod.clearBody() {
     repeat(n) { impl.removeInstruction(0) }
 }
 
-private val tryBlocksField: Field? = run {
-    MutableMethodImplementation::class.java.declaredFields
-        .firstOrNull { f ->
-            if (!MutableList::class.java.isAssignableFrom(f.type) &&
-                !List::class.java.isAssignableFrom(f.type)
-            ) return@firstOrNull false
-            val generic = f.genericType as? ParameterizedType ?: return@firstOrNull false
-            val arg = generic.actualTypeArguments.firstOrNull() ?: return@firstOrNull false
-            val argName = (arg as? Class<*>)?.name ?: arg.toString()
-            argName == BuilderTryBlock::class.java.name ||
-                argName.startsWith("${BuilderTryBlock::class.java.name}<")
-        }
-        ?.apply { isAccessible = true }
-}
+private val tryBlocksField: Field? = runCatching {
+    MutableMethodImplementation::class.java.getDeclaredField("tryBlocks").apply {
+        isAccessible = true
+    }
+}.getOrNull()
 
 
 
@@ -82,17 +68,19 @@ private val tryBlocksField: Field? = run {
  * internal renames as long as the field type remains `int`.
  */
 fun MutableMethod.ensureRegisters(needed: Int) {
-    val impl = implementation ?: return
+    val impl = implementation ?: throw PatchException("Cannot grow registers of bodyless method: $this")
     if (impl.registerCount >= needed) return
-    val field = MutableMethodImplementation::class.java.declaredFields
-        .firstOrNull { it.type == Int::class.javaPrimitiveType }
-        ?.apply { isAccessible = true }
-        ?: throw app.morphe.patcher.patch.PatchException(
-            "MutableMethodImplementation has no int field (registerCount). " +
-                "dexlib2 internal layout changed?",
-        )
+    val field = registerCountField ?: throw PatchException(
+        "MutableMethodImplementation has no registerCount field. dexlib2 layout changed?",
+    )
     field.setInt(impl, needed)
 }
+
+private val registerCountField: Field? = runCatching {
+    MutableMethodImplementation::class.java.getDeclaredField("registerCount").apply {
+        isAccessible = true
+    }
+}.getOrNull()
 
 /**
  * No-op a `void` method: wipe the body (including try-blocks) and return immediately.

@@ -75,6 +75,7 @@ final class Settings {
     static final class Section {
         final String title;
         final List<Item> items = new ArrayList<>();
+        boolean debugOnly;  // shown in the test build only (debugBuild)
 
         Section(String title) {
             this.title = title;
@@ -131,16 +132,15 @@ final class Settings {
         bool(glide, GLIDE_JOINT, "続けてなぞったとき前の部分を見直す（実験的）",
             "続けてなぞると、後ろの部分も見て直前の部分を選び直します（「っ」の抜けなど）。直すときは前の部分を消して打ち直します", false);
 
-        if (MozkeyBridge.traceBuild()) {
-            Section eval = section("グライド評価（テスト版のみ）");
-            bool(eval, GLIDE_EVAL, "お題モード",
-                "上段に出る読みをなぞって精度を測ります。入力欄には何も入りません", false);
-            bool(eval, GLIDE_EVAL_PAIRS, "2回に分けてなぞるお題",
-                "お題を前半・後半の2回でなぞります（後ろを見て前を直す仕組みの評価用）", false)
-                .dependsOn = GLIDE_EVAL;
-            bool(eval, GLIDE_RESCORE, "記録をMozcで再採点",
-                "記録したグライドの候補にMozcの変換コストを付けて glide_costs.jsonl に書きます。終わると自動でオフに戻ります", false);
-        }
+        Section eval = section("グライド評価（テスト版のみ）");
+        eval.debugOnly = true;
+        bool(eval, GLIDE_EVAL, "お題モード",
+            "上段に出る読みをなぞって精度を測ります。入力欄には何も入りません", false);
+        bool(eval, GLIDE_EVAL_PAIRS, "2回に分けてなぞるお題",
+            "お題を前半・後半の2回でなぞります（後ろを見て前を直す仕組みの評価用）", false)
+            .dependsOn = GLIDE_EVAL;
+        bool(eval, GLIDE_RESCORE, "記録をMozcで再採点",
+            "記録したグライドの候補にMozcの変換コストを付けて glide_costs.jsonl に書きます。終わると自動でオフに戻ります", false);
 
         Section meltype = section("日英自動判別（Meltype・実験的）");
         bool(meltype, MELTYPE_AUTO_DETECT, "日本語と英語を自動で判別する",
@@ -229,6 +229,14 @@ final class Settings {
             bool(zenz, "use_zenz_feedback_learning", "補正の取り消しを学習する", null, false),
         };
         for (Item i : deps) i.dependsOn = zenzOn;
+    }
+
+    /**
+     * The test build (Panta Debug). By its package, not MozkeyBridge.traceBuild(): that is known
+     * only once the engine is bound, and this class can be loaded before.
+     */
+    static boolean debugBuild(Context ctx) {
+        return "dev.mozkey.pixelboard".equals(ctx.getPackageName());
     }
 
     static SharedPreferences prefs(Context ctx) {

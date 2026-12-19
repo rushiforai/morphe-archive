@@ -1,11 +1,8 @@
 package app.template.patches.nikerunclub.ads
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.NIKE_RUN_CLUB_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 /** Ad-SDK auto-init providers — the standard set. */
 private val AD_INIT_PROVIDERS = listOf(
@@ -39,7 +36,7 @@ private val AD_PERMISSIONS = listOf(
  * ad-services / install-referrer permissions so no advertising ID can be read.
  */
 @Suppress("unused")
-val nikeRemoveAdsPatch = patch(
+val nikeRemoveAdsPatch = resourcePatch(
     name = "Remove ads",
     description = "Nike Run Club ships no ad SDK or placement; this disables any ad-SDK " +
         "auto-init provider and removes the advertising-ID / ad-services / referrer " +
@@ -47,7 +44,6 @@ val nikeRemoveAdsPatch = patch(
     default = true,
 ) {
     compatibleWith(NIKE_RUN_CLUB_COMPATIBILITY)
-    category("Ads")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

@@ -37,6 +37,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -682,19 +683,26 @@ public final class LocalDownloadManager {
                 }
             }
         } finally {
-            // No worker may still write to the file once this returns.
-            queue.stop();
-            executor.shutdownNow();
-            boolean interrupted = false;
-            while (!executor.isTerminated()) {
-                try {
-                    executor.awaitTermination(1, TimeUnit.SECONDS);
-                } catch (InterruptedException ex) {
-                    interrupted = true;
-                }
+            try {
+                queue.stop();
+            } finally {
+                // No worker may still write to the file once this returns.
+                shutdownRangeWorkers(executor);
             }
-            if (interrupted) Thread.currentThread().interrupt();
         }
+    }
+
+    private static void shutdownRangeWorkers(ExecutorService executor) {
+        executor.shutdownNow();
+        boolean interrupted = false;
+        while (!executor.isTerminated()) {
+            try {
+                executor.awaitTermination(1, TimeUnit.SECONDS);
+            } catch (InterruptedException ex) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
     }
 
     private interface ProgressCallback {
@@ -731,7 +739,7 @@ public final class LocalDownloadManager {
         /** Aborts every connection, so blocked reads fail at once instead of timing out. */
         void stop() {
             stopped = true;
-            for (HttpURLConnection connection : connections) connection.disconnect();
+            for (HttpURLConnection connection : connections) disconnectRange(connection);
         }
 
         Void work() throws Exception {
@@ -766,6 +774,7 @@ public final class LocalDownloadManager {
                 long before = position;
                 HttpURLConnection connection = openAudioConnection(url, position, end);
                 boolean reusable = false;
+                IOException interrupted = null;
                 connections.add(connection);
 
                 try {
@@ -796,15 +805,16 @@ public final class LocalDownloadManager {
                     }
                 } catch (IOException ex) {
                     checkStopped();
-                    Logger.printDebug(() -> "Audio range interrupted; retrying", ex);
+                    interrupted = ex;
+                    Logger.printDebug(() -> "Audio range interrupted", ex);
                 } finally {
                     connections.remove(connection);
-                    if (!reusable) connection.disconnect();
+                    if (!reusable) disconnectRange(connection);
                 }
 
                 failures = position > before ? 0 : failures + 1;
                 if (failures >= MAX_STALLED_ATTEMPTS) {
-                    throw new IllegalStateException("Download range stalled at " + position);
+                    throw new IllegalStateException("Download range stalled at " + position, interrupted);
                 }
             }
         }
@@ -820,6 +830,15 @@ public final class LocalDownloadManager {
                 filled += read;
             }
             return filled;
+        }
+    }
+
+    private static void disconnectRange(HttpURLConnection connection) {
+        try {
+            connection.disconnect();
+        } catch (RuntimeException ex) {
+            // A transport cleanup failure must not mask the download failure or skip other connections.
+            Logger.printDebug(() -> "Could not disconnect audio range", ex);
         }
     }
 
@@ -843,13 +862,13 @@ public final class LocalDownloadManager {
         }
     }
 
-    private static HttpURLConnection openAudioConnection(String url, long start, long end) throws Exception {
-        HttpURLConnection connection = Requester.openConnection(url);
+    private static HttpURLConnection openAudioConnection(String url, long start, long end) throws IOException {
+        HttpURLConnection connection = Requester.openConnection(new URL(url));
         connection.setConnectTimeout(CONNECT_TIMEOUT_MILLISECONDS);
         connection.setReadTimeout(READ_TIMEOUT_MILLISECONDS);
         connection.setInstanceFollowRedirects(true);
         connection.setRequestProperty("User-Agent", USER_AGENT);
-        connection.setRequestProperty("Referer", "https://music.youtube.com/");
+        // The signed media URL needs no Referer. Keep the range GET eligible for cross-origin CDN redirects.
         connection.setRequestProperty("Range", "bytes=" + start + "-" + end);
         return connection;
     }

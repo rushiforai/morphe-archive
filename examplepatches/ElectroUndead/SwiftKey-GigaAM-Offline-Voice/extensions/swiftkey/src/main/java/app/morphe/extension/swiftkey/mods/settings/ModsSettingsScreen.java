@@ -127,9 +127,6 @@ public final class ModsSettingsScreen {
                 ModSettings.CAPITALIZE_I, ModSettings.CAPITALIZE_I_DEFAULT);
         toggle("Режим ввода двумя пальцами", null,
                 ModSettings.TWO_THUMB_MODE, ModSettings.TWO_THUMB_MODE_DEFAULT);
-        toggle("Цифровая панель 123 (типографика и BB-коды)",
-                "Цифры по центру, неразрывный пробел, ударение на точке, тире/кавычки и BB-коды (мод kureichyk).",
-                ModSettings.CHYK_SYMBOLS_PANEL, ModSettings.CHYK_SYMBOLS_PANEL_DEFAULT);
 
         header("Отладка");
         toggle("Журнал отладки", null,

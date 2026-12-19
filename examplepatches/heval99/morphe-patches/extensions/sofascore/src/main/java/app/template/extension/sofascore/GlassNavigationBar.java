@@ -7,7 +7,9 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * bottom bar pill and its round first-tab button are painted with their stock colour at 90% opacity.
  * Only a dark, near-grey surface colour is changed: the light theme's white bar and any saturated
  * colour (a world-cup team colour on the first-tab button, in either theme) stay stock, as does
- * everything when the switch is off or on any error.
+ * everything when the switch is off or on any error. With the "Frosted glass" option on (see
+ * {@link FrostedGlass}) a grey surface colour is much more translucent ({@link #frosted}), in both themes,
+ * over a blur of the page.
  */
 @SuppressWarnings("unused")
 public final class GlassNavigationBar {
@@ -15,6 +17,14 @@ public final class GlassNavigationBar {
     private static final String FEATURE = "sofascore.glass_navigation_bar";
 
     static final float OPACITY_DARK = 0.90f;
+
+    /**
+     * Surface opacity over the "Frosted glass" blur. Low enough that the blurred page clearly shows
+     * through (0.72 / 0.62 over a 24 dp blur looked flat on the emulator, 2026-12-18), close to
+     * FotMob's floating bar (59% over a 7 dp blur), so icons and labels stay readable.
+     */
+    static final float FROSTED_OPACITY_LIGHT = 0.40f;
+    static final float FROSTED_OPACITY_DARK = 0.35f;
 
     /** Largest difference between the RGB channels that still counts as a grey surface colour. */
     private static final int NEUTRAL_SPREAD = 0x20;
@@ -29,6 +39,7 @@ public final class GlassNavigationBar {
     public static long tint(long composeColor) {
         try {
             if (!HevalSettings.isEnabled(FEATURE)) return composeColor;
+            if (FrostedGlass.isActive()) return FrostedGlass.tint(composeColor);
             return glass(composeColor);
         } catch (Throwable failure) {
             return composeColor;
@@ -43,6 +54,15 @@ public final class GlassNavigationBar {
     }
 
     /**
+     * The surface colour over the "Frosted glass" blur: a grey sRGB colour becomes translucent in
+     * both themes; a saturated colour (a world-cup team colour) and other colour spaces stay stock.
+     */
+    static long frosted(long color) {
+        if (!isSrgb(color) || !isNeutral(color)) return color;
+        return withAlpha(color, isDark(color) ? FROSTED_OPACITY_DARK : FROSTED_OPACITY_LIGHT);
+    }
+
+    /**
      * An sRGB Compose colour with alpha set to {@code round(255 * opacity)}; a colour that is
      * already more transparent keeps its alpha, and any other colour space is returned unchanged.
      */
@@ -54,6 +74,11 @@ public final class GlassNavigationBar {
         if (wanted > 255) wanted = 255;
         if (current <= wanted) return color;
         return (color & COLOR_WITHOUT_ALPHA_MASK) | ((long) wanted << 56);
+    }
+
+    /** True for a Compose colour in the sRGB colour space (ARGB in the high 32 bits). */
+    static boolean isSrgb(long color) {
+        return (color & SPACE_MASK) == 0L;
     }
 
     /** True for an sRGB colour whose luminance is below the middle. */

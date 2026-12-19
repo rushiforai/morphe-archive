@@ -2,8 +2,8 @@ package app.template.patches.jyllandsposten.misc.telemetry
 
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_JYLLANDSPOSTEN
+import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.misc.telemetry.forceFirebaseManifestSwitches
 import app.template.patches.shared.telemetry.disableGemiusAudience
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -16,6 +16,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 // endpoint string is not.
 private const val SNOWPLOW_ENDPOINT = "https://c.jyllands-posten.dk"
 
+// Snowplow's track(Event) returns the event ID (java.util.UUID), or null while the tracker is paused.
+private const val SNOWPLOW_EVENT_ID = "Ljava/util/UUID;"
+
 /**
  * Jyllands-Posten is built on the shared JP/Politikens platform. Its telemetry is Gemius audience
  * measurement (three sendEvent() overrides), the JPPol Snowplow tracker and Firebase Crashlytics.
@@ -23,7 +26,9 @@ private const val SNOWPLOW_ENDPOINT = "https://c.jyllands-posten.dk"
  * The Gemius events are no-opped by the shared helper. The Snowplow wrapper is found by the tracker
  * endpoint it builds. It has three non-static app-typed fields; the tracker is the one whose type
  * the wrapper instantiates itself (the others are injected collaborators), and both event methods
- * call the tracker's single void (payload) method, which returns at once. Crashlytics and Firebase
+ * call its single void (event) method. That controller method hands the event to the Snowplow
+ * tracker's track(Event): UUID, which the SDK's automatic screen, lifecycle, install, crash and
+ * diagnostic events also reach directly, so the tracker method returns null at once. Crashlytics and Firebase
  * Sessions are switched off where they read their manifest switches; the app bundles no Firebase
  * Analytics or Performance. AdOcean ads and the web paywall are separate and not part of this
  * patch.
@@ -68,10 +73,33 @@ val disableTelemetryPatch = bytecodePatch(
             .firstOrNull { call ->
                 call.definingClass == trackerType && call.returnType == "V" && call.parameterTypes.size == 1
             } ?: throw PatchException("${wrapper.type} never calls a Snowplow track method")
-        val emit = mutableClassDefBy(trackerType).methods.singleOrNull { method ->
+        val eventParams = trackCall.parameterTypes.map(CharSequence::toString)
+        val controllerTrack = classDefBy(trackerType).methods.singleOrNull { method ->
             method.name == trackCall.name && method.returnType == "V" && method.implementation != null &&
-                method.parameterTypes.map(CharSequence::toString) == trackCall.parameterTypes.map(CharSequence::toString)
+                method.parameterTypes.map(CharSequence::toString) == eventParams
         } ?: throw PatchException("$trackerType.${trackCall.name} not found")
-        emit.returnEarly()
+
+        // The controller forwards the event to the Snowplow tracker's track(Event): UUID, which also
+        // receives the SDK's own automatic events (screen views, lifecycle, install, crash and
+        // diagnostic observers call it directly). That method returns null at once, as the stock code
+        // does while the tracker is paused; both callers discard the result.
+        val trackerTrack = controllerTrack.implementation!!.instructions
+            .mapNotNull { insn -> (insn as? ReferenceInstruction)?.reference as? MethodReference }
+            .singleOrNull { call ->
+                call.returnType == SNOWPLOW_EVENT_ID &&
+                    call.parameterTypes.map(CharSequence::toString) == eventParams
+            } ?: throw PatchException("$trackerType.${trackCall.name} does not call one Snowplow track(Event): UUID")
+        val track = mutableClassDefBy(trackerTrack.definingClass).methods.singleOrNull { method ->
+            method.name == trackerTrack.name && method.returnType == SNOWPLOW_EVENT_ID &&
+                method.implementation != null &&
+                method.parameterTypes.map(CharSequence::toString) == eventParams
+        } ?: throw PatchException("${trackerTrack.definingClass}.${trackerTrack.name} not found")
+        track.addInstructionsChecked(
+            0,
+            """
+                const/4 v0, 0x0
+                return-object v0
+            """,
+        )
     }
 }

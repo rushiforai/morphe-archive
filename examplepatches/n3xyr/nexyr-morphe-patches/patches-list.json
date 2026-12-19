@@ -1,0 +1,172 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.9.0",
+  "patches": [
+    {
+      "name": "Shift + delete deletes a word",
+      "description": "While Shift is held, the delete key deletes the word before the cursor (or the selected text) instead of one letter, and keeps deleting words while held. Shift stays as it was. Can be turned off on the \"nexyr patches\" page in Gboard's settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.5.4.993608717-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trackpad Shift selection",
+      "description": "Adds a Shift key to the cursor trackpad (long press on the space bar). Hold it with one finger while the other moves the cursor to select text from where Shift went down. Turns the trackpad on by itself: no other patch needed. Can be turned off on the \"nexyr patches\" page in Gboard's settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.5.4.993608717-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Trackpad sensitivity",
+      "description": "Turns on Gboard's cursor trackpad and tunes it: how fast it moves the cursor, a cursor that follows the finger, opening it from a swipe after a set distance, holding ?123 as a trackpad key, and keeping the cursor on the first and last lines. The values here are the defaults of the \"nexyr patches\" page in Gboard's settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.5.4.993608717-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "speed",
+          "title": "Cursor speed",
+          "description": "Cursor speed in percent of Gboard's (100). Lower moves the cursor less for the same finger movement.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 45,
+          "values": null
+        },
+        {
+          "key": "start",
+          "title": "Start distance",
+          "description": "Finger travel before the cursor starts moving, in percent of one cursor step (of Gboard's first step when linear movement is off).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 20,
+          "values": null
+        },
+        {
+          "key": "linear",
+          "title": "Linear movement",
+          "description": "The cursor follows the finger: the same speed whether the finger moves slowly or fast, no movement lost between two cursor steps, diagonal moves kept, no stop at word ends, and the cursor scrolls by itself only at the very edge of the screen. Off: Gboard's trackpad as it is.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "activationDistance",
+          "title": "Activation distance",
+          "description": "Finger travel in mm on the space bar that opens the trackpad, with no waiting time. 0 keeps Gboard's rule: the finger has to keep moving for about 150 ms.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 1,
+          "values": null
+        },
+        {
+          "key": "anyKey",
+          "title": "Start from any key",
+          "description": "A swipe that starts on any key but Shift opens the trackpad, not only one on the space bar, the arrows or delete.\n\n⚠ Warning: with this on, glide typing (writing words by sliding the finger over the letters) no longer works: the slide opens the trackpad instead.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "holdSymbols",
+          "title": "Trackpad while ?123 is held",
+          "description": "Hold ?123 (ABC on the symbols keyboard): another finger moves the cursor. Lifting that finger keeps the trackpad open; lifting ?123 closes it. Sliding the ?123 finger up onto Shift selects text. A tap on ?123 still switches keyboards.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "edgeLines",
+          "title": "Keep the cursor on the first and last lines",
+          "description": "Moving up on the first line (down on the last) does not send the cursor to the start (end) of the text, unless the finger keeps going that way for about three lines.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

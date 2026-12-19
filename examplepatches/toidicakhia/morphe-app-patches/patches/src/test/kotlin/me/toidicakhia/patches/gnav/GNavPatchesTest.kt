@@ -18,14 +18,17 @@ import kotlin.test.assertTrue
 
 class GNavPatchesTest {
     @Test
-    fun `patch metadata, defaults, and compatibility match G Navigation 2_7 and 2_8 releases`() {
+    fun `patch metadata, defaults, and compatibility match G Navigation 2_7, 2_8, and 2_9 releases`() {
         val compat = GNAV_COMPATIBILITY
         assertEquals("com.gnavigation.mobile", compat.packageName)
         assertEquals("G Navigation", compat.name)
         assertTrue(compat.signatures?.contains(GNAV_SIGNATURE_SHA256) == true)
 
-        val targetVersions = compat.targets.map { it.version }.toSet()
-        assertEquals(setOf("2.7", "2.8"), targetVersions)
+        assertEquals(listOf("2.9", "2.8", "2.7"), compat.targets.map { it.version })
+        assertEquals(
+            listOf(2148, 2130, 2106),
+            compat.targets.map { it.versionCodes?.values?.distinct()?.singleOrNull() },
+        )
         assertTrue(compat.targets.all { it.minSdk == 32 })
 
         val defaultEnabledPatches = listOf(

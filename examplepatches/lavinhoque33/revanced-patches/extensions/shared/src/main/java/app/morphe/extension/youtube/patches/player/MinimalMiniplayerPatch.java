@@ -8,7 +8,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-12-10, 2026-12-11
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches.player;
@@ -168,8 +168,8 @@ public final class MinimalMiniplayerPatch {
     /**
      * Content description YouTube puts on the action button while the video is playing.
      */
-    private static final int PAUSE_DESCRIPTION = ResourceUtils.
-            getStringIdentifier("accessibility_pause");
+    private static final int PAUSE_DESCRIPTION = ResourceUtils.getStringIdentifier("accessibility_pause");
+    private static final int PLAY_DESCRIPTION = ResourceUtils.getStringIdentifier("accessibility_play");
 
     private static final long MORPH_MILLIS = 220;
 
@@ -1926,6 +1926,8 @@ public final class MinimalMiniplayerPatch {
 
         // A restored session that was not played waits for play, whatever the app reports for its player.
         final boolean showPause = playing && !PlaybackSessionPatch.isRestoredAwaitingPlayback();
+        int actionDescription = showPause ? PAUSE_DESCRIPTION : PLAY_DESCRIPTION;
+        playPause.setContentDescription(playPause.getContext().getText(actionDescription));
 
         // A style icon has no morph animation, and the app one would draw its own icons instead.
         Drawable styled = PlayerIcons.styledDrawable(showPause ? PlayPauseIcons.PAUSE : PlayPauseIcons.PLAY);

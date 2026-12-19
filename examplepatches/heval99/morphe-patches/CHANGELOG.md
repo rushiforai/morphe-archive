@@ -1,3 +1,770 @@
+## 3.5.0 (2026-12-18)
+
+In this release: 2 new apps, 55 new patches for existing apps, 49 apps with patch changes, 19 compatibility updates.
+
+### New apps
+- **LWP+:** `3.83` · Disable ads, Disable telemetry, Enable Premium
+- **WeNote:** `6.95` · Disable ads, Disable telemetry, Enable Premium
+
+### #Notepad · 5.4.4.19080
+
+- **#Notepad - Added:** Disable telemetry — Disables analytics, attribution and crash reporting
+
+### AdGuard (Android TV) · 4.16.3
+
+**Compatibility:** `4.16.2` → `4.16.3`
+
+- **AdGuard (Android TV) - Added:** Log filter update errors — Writes AdGuard's filter update errors to the system log
+
+### Allente · 6.3.0.0
+
+- **Allente - Improved:** Add Disable telemetry
+
+### Aqua Mail · 2.8.3
+
+**Compatibility:** `2.8.2` → `2.8.3`
+
+- **Aqua Mail - Added:** Disable ads — Removes ads
+- **Aqua Mail - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Automatic Tag Editor · 2.4.8
+
+- **Automatic Tag Editor - Fixed:** Disable signature check also covers the tag-write gate
+
+### BBC News · 2026.12.0
+
+**Compatibility:** `2026.11.0` → `2026.12.0`
+
+- **BBC News - Added:** Disable telemetry — Turns off analytics, tracking and crash reporting
+
+### BeSoccer · 6.8.0
+
+- **BeSoccer - Added:** Disable telemetry — Disables analytics, tracking and crash reporting
+
+### Bold · 6.5.2
+
+- **Bold - Added:** Disable telemetry — Disables analytics, crash reporting and performance monitoring
+
+### Bookly · 2.4.5
+
+- **Bookly - Added:** Disable ads — Removes all ads
+- **Bookly - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Brave Browser · 1.101.66
+
+**Compatibility:** `1.101.63` → `1.101.66`
+
+- **Brave Browser - Added:** Fullscreen mode — Adds a menu switch that hides the toolbars and system bars while you browse
+- **Brave Browser - Fixed:** Let Userscripts add its menu row when the Exit row was changed ([#250](https://github.com/heval99/Heval-Morphe-Patches/issues/250))
+- **Brave Browser - Fixed:** Userscripts menu entry on the Play build
+- **Brave Browser - Fixed:** Keep Brave Origin switches off when the page reopens ([#263](https://github.com/heval99/Heval-Morphe-Patches/issues/263))
+
+### CamScanner · 7.31.0.2612020000
+
+**Compatibility:** `7.30.5.2611260000` → `7.31.0.2612020000`
+
+- **CamScanner - Added:** Spoof install source — Makes CamScanner think it was installed from the Play Store, so its cloud scanner accepts the re-signed build
+- **CamScanner - Added:** Spoof signature — Fixes CamScanner's signature checks and its cloud scanner after re-signing
+- **CamScanner - Fixed:** Apply Magic Pro filter and auto crop to imported scans
+- **CamScanner - Fixed:** Never crash on launch if the CREATOR wrap fails
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### EasyNotes · 1.3.68.1207
+
+**Compatibility:** `1.3.67.1118` → `1.3.68.1207`
+
+- **EasyNotes - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Eyecon · 4.2026.12.14.1611
+
+**Compatibility:** `4.2026.12.10.1545` → `4.2026.12.14.1611`
+
+- **Eyecon - Added:** Hide caller ID notifications — Hides the 'Caller ID is active' and 'Starting caller ID' notifications
+
+### Fishing Points · 4.8.3
+
+- **Fishing Points - Added:** Disable ads — Removes all ads
+- **Fishing Points - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Flashscore · 26.12.1
+
+- **Flashscore - Added:** Clean shared links — Removes tracking from shared article links
+- **Flashscore - Added:** Hide team logos — Hides team logos and player photos
+- **Flashscore - Added:** Keep screen on — Keeps the screen on while the app is open
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** 24-hour time — Shows match times on a 24-hour clock whatever your phone is set to
+- **FotMob - Added:** Use custom font — Replaces FotMob's font with TTF or OTF files you choose
+- **FotMob - Improved:** Add a Navigation bar settings page for the floating bar ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+- **FotMob - Improved:** Add presets and look options to the Navigation bar page
+- **FotMob - Improved:** Add Hide on scroll to the floating navigation bar ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **FotMob - Improved:** Add search button and readable Light/Dark tints to the floating navigation bar
+- **FotMob - Improved:** Add 24-hour time and Use custom font, keep the opening score hidden in Spoiler-free mode
+- **FotMob - Fixed:** Smaller floating navigation bar without labels, no inner indicator box or icon jump ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Futbin · 27.20
+
+**Compatibility:** `27.19` → `27.20`
+
+- **Futbin - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Hevy · 3.5.0
+
+**Compatibility:** `3.3.0` → `3.5.0`
+
+- **Hevy - Fixed:** Stop Sentry providers in bytecode instead of editing the manifest
+
+### Hyperion Launcher · 2.2.22
+
+**Compatibility:** `2.2.20` → `2.2.22`
+
+- **Hyperion Launcher - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### IrCode Finder · 14.17.0 build 206 InAPP
+
+- **IrCode Finder - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Jyllands Posten · 2026.11.20
+
+**Compatibility:** `2026.10.15` → `2026.11.20`
+
+- **Jyllands Posten - Improved:** Block video prerolls, Gemius, Adobe and Snowplow auto-events
+
+### L'Équipe · 10.73.0
+
+- **L'Équipe - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Livescore · 10.6
+
+- **Livescore - Added:** Exact times — Shows real dates and times instead of times like "5m ago"
+
+### Minimalist Launcher · 2.0.1v242
+
+- **Minimalist Launcher - Added:** Disable telemetry — Turns off analytics, tracking and crash reporting
+
+### Moon+ Reader · 10.8
+
+- **Moon+ Reader - Added:** Enable Premium — Unlocks the Pro features
+- **Moon+ Reader - Improved:** Add Enable Premium to Moon+ Reader and Disable telemetry to WSJ
+
+### OneFootball · 15.155.0
+
+**Compatibility:** `15.153.1` → `15.155.0`
+
+- **OneFootball - Added:** Exact times — Shows real dates and times instead of times like "5m ago"
+
+### Pi Music Player · 3.2.3.0_release_1
+
+- **Pi Music Player - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Podcast Republic · 9.17.0-260909124
+
+- **Podcast Republic - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Pro Launcher · v2.4.5
+
+- **Pro Launcher - Added:** Disable telemetry — Turns off crash reporting
+
+### RTÉ News · 10.0.5
+
+- **RTÉ News - Added:** Disable telemetry — Turns off crash reporting
+
+### Simple Radio · 6.3.2
+
+- **Simple Radio - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Smart Launcher · 6.6 build 030
+
+- **Smart Launcher - Added:** Hide hidden apps entry — Moves Hidden apps from the drawer menu to a long press on the drawer title
+- **Smart Launcher - Fixed:** Open Hidden apps after a 1 s hold ([#196](https://github.com/heval99/Heval-Morphe-Patches/issues/196))
+
+### Sofascore · 26.12.07
+
+**Compatibility:** `26.11.30` → `26.12.07`
+
+- **Sofascore - Added:** Default competition tab — Adds a setting to open competition pages on the tab you choose
+- **Sofascore - Added:** Default team tab — Adds a setting to open team pages on the tab you choose
+- **Sofascore - Added:** Hide match cards — Adds switches to hide cards on the match page
+- **Sofascore - Improved:** Add opt-in Frosted glass option to Glass navigation bar
+- **Sofascore - Fixed:** Apply font weights in Use custom font ([#213](https://github.com/heval99/Heval-Morphe-Patches/issues/213))
+
+### SoundHound · 10.5.8
+
+- **SoundHound - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Taskito · 26.12.2
+
+- **Taskito - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### The Wall Street Journal · 15.15.0.46456
+
+**Compatibility:** `15.14.0.44975` → `15.15.0.46456`
+
+- **The Wall Street Journal - Added:** Disable telemetry — Turns off analytics and crash reporting
+- **The Wall Street Journal - Improved:** Add Enable Premium to Moon+ Reader and Disable telemetry to WSJ
+
+### TimeTune · 5.6.3
+
+- **TimeTune - Added:** Disable telemetry — Turns off analytics
+
+### Transfermarkt · 4.4.1
+
+- **Transfermarkt - Added:** Disable rating prompts — Disables the rating prompt
+
+### Truecaller · 26.49.9
+
+**Compatibility:** `26.48.7` → `26.49.9`
+
+- **Truecaller - Added:** Hide ad controls in Privacy Center — Hides the "Control how ads appear to you" row in Privacy Center
+- **Truecaller - Added:** Hide Search in Truecaller — Removes "Search in Truecaller" from the text selection menu
+- **Truecaller - Added:** Hide Verify on LinkedIn — Hides the Verify on LinkedIn promo on your profile
+- **Truecaller - Added:** Hide You tab — Hides the You tab and puts the profile button back in the search bar
+- **Truecaller - Added:** Return to call log after calls — Stops the contact page from opening after calls you make in Truecaller
+- **Truecaller - Improved:** Add Hide You tab and a Fraud insurance profile menu switch ([#252](https://github.com/heval99/Heval-Morphe-Patches/issues/252))
+- **Truecaller - Improved:** Turn Heval Controls patches on by default and add Return to call log after calls ([#254](https://github.com/heval99/Heval-Morphe-Patches/issues/254), [#232](https://github.com/heval99/Heval-Morphe-Patches/issues/232))
+- **Truecaller - Improved:** Add requested Patch settings features ([#257](https://github.com/heval99/Heval-Morphe-Patches/issues/257), [#264](https://github.com/heval99/Heval-Morphe-Patches/issues/264), [#262](https://github.com/heval99/Heval-Morphe-Patches/issues/262), [#252](https://github.com/heval99/Heval-Morphe-Patches/issues/252), [#256](https://github.com/heval99/Heval-Morphe-Patches/issues/256), [#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+- **Truecaller - Improved:** Add a Navigation bar settings page for the floating bar ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+- **Truecaller - Improved:** Add presets and look options to the Navigation bar page
+- **Truecaller - Improved:** Add Hide on scroll to the floating navigation bar ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **Truecaller - Improved:** Add search button and readable Light/Dark tints to the floating navigation bar
+- **Truecaller - Fixed:** Keep the dial pad button above the floating bar after a tab switch ([#253](https://github.com/heval99/Heval-Morphe-Patches/issues/253))
+- **Truecaller - Fixed:** Start the SMS verification switch on ([#273](https://github.com/heval99/Heval-Morphe-Patches/issues/273))
+- **Truecaller - Fixed:** Smaller floating navigation bar without labels, no inner indicator box or icon jump ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+- **Truecaller - Fixed:** Keep the glass bar's Android version checks so it no longer crashes on Android 11 ([#278](https://github.com/heval99/Heval-Morphe-Patches/issues/278))
+- **Truecaller - Changed:** Disable call button haptics, Disable Who viewed me, Fix T9 contact search, Floating navigation bar, Hide after-call screen for contacts, Hide Assistant tab, Hide Blocking tab, Hide business media, Hide call log filters, Hide family button, Hide frequently called contacts, Hide important senders, Hide inbox cards, Hide inbox categories, Hide Messages tab, Hide poor network warning, Hide Premium tab, Hide profile menu items, Hide Scam feed, Hide subscription offers, Restore classic call log, Show caller number in call log, Swap call answer and decline buttons, Tap call history to call, Turn off Ad Campaign Analytics and Use SMS for verification codes are now on by default
+
+### TV 2 Nyheder · 2026.12.1-10191:RELEASE
+
+- **TV 2 Nyheder - Improved:** Block video prerolls, Gemius, Adobe and Snowplow auto-events
+
+### TV 2 Play · 2026.12-1
+
+**Compatibility:** `2026.12` → `2026.12-1`
+
+- **TV 2 Play - Added:** Disable ads — Removes the ads played before videos
+- **TV 2 Play - Added:** Disable rating prompts — Disables the rating prompt
+- **TV 2 Play - Improved:** Add Disable ads and Disable rating prompts, extend Disable telemetry
+
+### TV Smarters Player Expert · 11.9.0
+
+- **TV Smarters Player Expert - Fixed:** Unlock premium without a RevenueCat entitlement entry
+
+### UpNote · 9.22.8
+
+- **UpNote - Added:** Disable telemetry — Turns off crash reporting
+
+### VesselFinder · 6.8.0
+
+- **VesselFinder - Added:** Disable telemetry — Turns off analytics
+
+### Via · 7.6.1
+
+- **Via - Improved:** Add Disable telemetry
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Wink · 3.22.5
+
+- **Wink - Added:** Disable telemetry — Disables analytics and event tracking
+
+### YouSee Play · 13.13.0 (build 22073)
+
+- **YouSee Play - Improved:** Add Disable telemetry
+
+### Compatibility updates
+- **433:** `2.3.674` → `2.3.688`
+- **Add Music:** `9.8` → `9.9`
+- **Bleacher Report:** `11.14.0.35` → `11.16.0.40`
+- **Blockbuster:** `7.1.27` → `7.1.29`
+- **Easy Homescreen:** `1.10.36` → `1.10.37`
+- **Firefox:** `162.0` → `162.0.1`
+- **Firefox Focus:** `162.0` → `162.0.1`
+- **Forza Football:** `6.15.10` → `7.0.1`
+- **Librera:** `10.2.39` → `10.2.51`
+- **Listonic:** `9.27.0` → `9.27.1`
+- **mail.com:** `9.22.1` → `9.23.4`
+- **Moneycontrol:** `14.6.3.RC0` → `14.6.4`
+- **My Talking Tom:** `26.5.4.9664` → `26.6.2.9859`
+- **MyFitnessPal:** `26.49.0` → `26.50.0`
+- **Niagara Launcher:** `1.16.40` → `1.16.41`
+- **Nordjyske:** `8.0.17` → `8.0.21`
+- **Politiken:** `4.1.5` → `4.1.6`
+- **Structured:** `4.1.1` → `4.1.2`
+- **The Guardian:** `6.244.23684` → `6.244.23717`
+
+### Shared patches
+- **Improved:** Show full feature descriptions in an info dialog ([#274](https://github.com/heval99/Heval-Morphe-Patches/issues/274))
+
+### Other changes
+- **Fixed:** Compare opcodes by value in branch and invoke guards
+- **Improved:** Open Patch settings with a long press on the profile picture ([#264](https://github.com/heval99/Heval-Morphe-Patches/issues/264))
+
+### Download and verify
+
+[patches-3.5.0.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0/patches-3.5.0.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0/SHA256SUMS.txt) · [All changes since v3.4.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0...v3.5.0)
+
+Build provenance: `gh attestation verify patches-3.5.0.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.10 (2026-12-18)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.9. Stable users get these changes with the next stable release.
+
+### Flashscore · 26.12.1
+
+- **Flashscore - Added:** Clean shared links — Removes tracking from shared article links
+- **Flashscore - Added:** Hide team logos — Hides team logos and player photos
+- **Flashscore - Added:** Keep screen on — Keeps the screen on while the app is open
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Added:** 24-hour time — Shows match times on a 24-hour clock whatever your phone is set to
+- **FotMob - Added:** Use custom font — Replaces FotMob's font with TTF or OTF files you choose
+- **FotMob - Improved:** Add presets and look options to the Navigation bar page
+- **FotMob - Improved:** Add Hide on scroll to the floating navigation bar ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **FotMob - Improved:** Add search button and readable Light/Dark tints to the floating navigation bar
+- **FotMob - Improved:** Add 24-hour time and Use custom font, keep the opening score hidden in Spoiler-free mode
+
+### Smart Launcher · 6.6 build 030
+
+- **Smart Launcher - Fixed:** Open Hidden apps after a 1 s hold ([#196](https://github.com/heval99/Heval-Morphe-Patches/issues/196))
+
+### Sofascore · 26.12.07
+
+- **Sofascore - Added:** Default competition tab — Adds a setting to open competition pages on the tab you choose
+- **Sofascore - Added:** Default team tab — Adds a setting to open team pages on the tab you choose
+- **Sofascore - Added:** Hide match cards — Adds switches to hide cards on the match page
+- **Sofascore - Improved:** Add opt-in Frosted glass option to Glass navigation bar
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Improved:** Add presets and look options to the Navigation bar page
+- **Truecaller - Improved:** Add Hide on scroll to the floating navigation bar ([#279](https://github.com/heval99/Heval-Morphe-Patches/issues/279))
+- **Truecaller - Improved:** Add search button and readable Light/Dark tints to the floating navigation bar
+- **Truecaller - Fixed:** Keep the glass bar's Android version checks so it no longer crashes on Android 11 ([#278](https://github.com/heval99/Heval-Morphe-Patches/issues/278))
+
+### Compatibility updates
+- **AdGuard (Android TV):** `4.16.2` → `4.16.3`
+
+### Download and verify
+
+[patches-3.5.0-dev.10.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.10/patches-3.5.0-dev.10.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.10/SHA256SUMS.txt) · [All changes since v3.5.0-dev.9](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.9...v3.5.0-dev.10)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.10.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.9 (2026-12-18)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.8. Stable users get these changes with the next stable release.
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Fixed:** Smaller floating navigation bar without labels, no inner indicator box or icon jump ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Truecaller · 26.49.9
+
+- **Truecaller - Fixed:** Smaller floating navigation bar without labels, no inner indicator box or icon jump ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Compatibility updates
+- **Brave Browser:** `1.101.63` → `1.101.66`
+- **mail.com:** `9.22.1` → `9.23.4`
+- **Structured:** `4.1.1` → `4.1.2`
+
+### Download and verify
+
+[patches-3.5.0-dev.9.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.9/patches-3.5.0-dev.9.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.9/SHA256SUMS.txt) · [All changes since v3.5.0-dev.8](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.8...v3.5.0-dev.9)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.9.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.8 (2026-12-18)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.7. Stable users get these changes with the next stable release.
+
+### Truecaller · 26.49.9
+
+**Compatibility:** `26.48.7` → `26.49.9`
+
+- **Truecaller - Added:** Hide Verify on LinkedIn — Hides the Verify on LinkedIn promo on your profile
+
+### Compatibility updates
+- **Forza Football:** `6.15.10` → `7.0.1`
+- **Moneycontrol:** `14.6.3.RC0` → `14.6.4`
+- **My Talking Tom:** `26.5.4.9664` → `26.6.2.9859`
+- **Sofascore:** `26.11.30` → `26.12.07`
+- **The Wall Street Journal:** `15.14.0.44975` → `15.15.0.46456`
+
+### Shared patches
+- **Improved:** Show full feature descriptions in an info dialog ([#274](https://github.com/heval99/Heval-Morphe-Patches/issues/274))
+
+### Download and verify
+
+[patches-3.5.0-dev.8.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.8/patches-3.5.0-dev.8.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.8/SHA256SUMS.txt) · [All changes since v3.5.0-dev.7](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.7...v3.5.0-dev.8)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.8.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.7 (2026-12-18)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.6. Stable users get these changes with the next stable release.
+
+In this release: 3 apps with patch changes, 16 compatibility updates.
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Fixed:** Keep Brave Origin switches off when the page reopens ([#263](https://github.com/heval99/Heval-Morphe-Patches/issues/263))
+
+### FotMob · 245.18750.20261204
+
+- **FotMob - Improved:** Add a Navigation bar settings page for the floating bar ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Improved:** Add a Navigation bar settings page for the floating bar ([#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+
+### Compatibility updates
+- **433:** `2.3.674` → `2.3.688`
+- **Aqua Mail:** `2.8.2` → `2.8.3`
+- **BBC News:** `2026.11.0` → `2026.12.0`
+- **CamScanner:** `7.30.5.2611260000` → `7.31.0.2612020000`
+- **EasyNotes:** `1.3.67.1118` → `1.3.68.1207`
+- **Eyecon:** `4.2026.12.10.1545` → `4.2026.12.14.1611`
+- **Firefox:** `162.0` → `162.0.1`
+- **Firefox Focus:** `162.0` → `162.0.1`
+- **Futbin:** `27.19` → `27.20`
+- **Hyperion Launcher:** `2.2.20` → `2.2.22`
+- **Jyllands Posten:** `2026.10.15` → `2026.11.20`
+- **Librera:** `10.2.39` → `10.2.51`
+- **MyFitnessPal:** `26.49.0` → `26.50.0`
+- **Nordjyske:** `8.0.17` → `8.0.21`
+- **Politiken:** `4.1.5` → `4.1.6`
+- **TV 2 Play:** `2026.12` → `2026.12-1`
+
+### Other changes
+- **Improved:** Open Patch settings with a long press on the profile picture ([#264](https://github.com/heval99/Heval-Morphe-Patches/issues/264))
+
+### Download and verify
+
+[patches-3.5.0-dev.7.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.7/patches-3.5.0-dev.7.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.7/SHA256SUMS.txt) · [All changes since v3.5.0-dev.6](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.6...v3.5.0-dev.7)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.7.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.6 (2026-12-17)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.5. Stable users get these changes with the next stable release.
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Fixed:** Start the SMS verification switch on ([#273](https://github.com/heval99/Heval-Morphe-Patches/issues/273))
+
+### Download and verify
+
+[patches-3.5.0-dev.6.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.6/patches-3.5.0-dev.6.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.6/SHA256SUMS.txt) · [All changes since v3.5.0-dev.5](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.5...v3.5.0-dev.6)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.6.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.5 (2026-12-17)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.4. Stable users get these changes with the next stable release.
+
+In this release: 4 new patches for existing apps, 4 apps with patch changes, 7 compatibility updates.
+
+### AdGuard (Android TV) · 4.16.2
+
+- **AdGuard (Android TV) - Added:** Log filter update errors — Writes AdGuard's filter update errors to the system log
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Added:** Fullscreen mode — Adds a menu switch that hides the toolbars and system bars while you browse
+
+### Sofascore · 26.11.30
+
+- **Sofascore - Fixed:** Apply font weights in Use custom font ([#213](https://github.com/heval99/Heval-Morphe-Patches/issues/213))
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Added:** Hide ad controls in Privacy Center — Hides the "Control how ads appear to you" row in Privacy Center
+- **Truecaller - Added:** Hide Search in Truecaller — Removes "Search in Truecaller" from the text selection menu
+- **Truecaller - Improved:** Add requested Patch settings features ([#257](https://github.com/heval99/Heval-Morphe-Patches/issues/257), [#264](https://github.com/heval99/Heval-Morphe-Patches/issues/264), [#262](https://github.com/heval99/Heval-Morphe-Patches/issues/262), [#252](https://github.com/heval99/Heval-Morphe-Patches/issues/252), [#256](https://github.com/heval99/Heval-Morphe-Patches/issues/256), [#260](https://github.com/heval99/Heval-Morphe-Patches/issues/260))
+- **Truecaller - Changed:** Turn off Ad Campaign Analytics and Use SMS for verification codes are now on by default
+
+### Compatibility updates
+- **Add Music:** `9.8` → `9.9`
+- **Bleacher Report:** `11.14.0.35` → `11.16.0.40`
+- **Blockbuster:** `7.1.27` → `7.1.29`
+- **Listonic:** `9.27.0` → `9.27.1`
+- **Niagara Launcher:** `1.16.40` → `1.16.41`
+- **OneFootball:** `15.153.1` → `15.155.0`
+- **The Guardian:** `6.244.23684` → `6.244.23717`
+
+### Other changes
+- **Fixed:** Compare opcodes by value in branch and invoke guards
+
+### Download and verify
+
+[patches-3.5.0-dev.5.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.5/patches-3.5.0-dev.5.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.5/SHA256SUMS.txt) · [All changes since v3.5.0-dev.4](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.4...v3.5.0-dev.5)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.5.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.4 (2026-12-16)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.3. Stable users get these changes with the next stable release.
+
+### Automatic Tag Editor · 2.4.8
+
+- **Automatic Tag Editor - Fixed:** Disable signature check also covers the tag-write gate
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Fixed:** Userscripts menu entry on the Play build
+
+### CamScanner · 7.30.5.2611260000
+
+- **CamScanner - Fixed:** Apply Magic Pro filter and auto crop to imported scans
+- **CamScanner - Fixed:** Never crash on launch if the CREATOR wrap fails
+
+### Download and verify
+
+[patches-3.5.0-dev.4.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.4/patches-3.5.0-dev.4.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.4/SHA256SUMS.txt) · [All changes since v3.5.0-dev.3](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.3...v3.5.0-dev.4)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.4.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.3 (2026-12-16)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.2. Stable users get these changes with the next stable release.
+
+### CamScanner · 7.30.5.2611260000
+
+- **CamScanner - Added:** Spoof install source — Makes CamScanner think it was installed from the Play Store, so its cloud scanner accepts the re-signed build
+- **CamScanner - Added:** Spoof signature — Fixes CamScanner's signature checks and its cloud scanner after re-signing
+
+### TV Smarters Player Expert · 11.9.0
+
+- **TV Smarters Player Expert - Fixed:** Unlock premium without a RevenueCat entitlement entry
+
+### Download and verify
+
+[patches-3.5.0-dev.3.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.3/patches-3.5.0-dev.3.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.3/SHA256SUMS.txt) · [All changes since v3.5.0-dev.2](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.2...v3.5.0-dev.3)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.3.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.2 (2026-12-16)
+
+> Pre-release on the dev channel. Changes since v3.5.0-dev.1. Stable users get these changes with the next stable release.
+
+In this release: 2 new apps, 25 new patches for existing apps, 27 apps with patch changes.
+
+### New apps
+- **LWP+:** `3.83` · Disable ads, Disable telemetry, Enable Premium
+- **WeNote:** `6.95` · Disable ads, Disable telemetry, Enable Premium
+
+### #Notepad · 5.4.4.19080
+
+- **#Notepad - Added:** Disable telemetry — Disables analytics, attribution and crash reporting
+
+### Allente · 6.3.0.0
+
+- **Allente - Improved:** Add Disable telemetry
+
+### Aqua Mail · 2.8.2
+
+- **Aqua Mail - Added:** Disable ads — Removes ads
+- **Aqua Mail - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### BeSoccer · 6.8.0
+
+- **BeSoccer - Added:** Disable telemetry — Disables analytics, tracking and crash reporting
+
+### Bookly · 2.4.5
+
+- **Bookly - Added:** Disable ads — Removes all ads
+- **Bookly - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### EasyNotes · 1.3.67.1118
+
+- **EasyNotes - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Fishing Points · 4.8.3
+
+- **Fishing Points - Added:** Disable ads — Removes all ads
+- **Fishing Points - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Futbin · 27.19
+
+- **Futbin - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Hevy · 3.5.0
+
+- **Hevy - Fixed:** Stop Sentry providers in bytecode instead of editing the manifest
+
+### Hyperion Launcher · 2.2.20
+
+- **Hyperion Launcher - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### IrCode Finder · 14.17.0 build 206 InAPP
+
+- **IrCode Finder - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Jyllands Posten · 2026.10.15
+
+- **Jyllands Posten - Improved:** Block video prerolls, Gemius, Adobe and Snowplow auto-events
+
+### Minimalist Launcher · 2.0.1v242
+
+- **Minimalist Launcher - Added:** Disable telemetry — Turns off analytics, tracking and crash reporting
+
+### Pi Music Player · 3.2.3.0_release_1
+
+- **Pi Music Player - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### Pro Launcher · v2.4.5
+
+- **Pro Launcher - Added:** Disable telemetry — Turns off crash reporting
+
+### RTÉ News · 10.0.5
+
+- **RTÉ News - Added:** Disable telemetry — Turns off crash reporting
+
+### Simple Radio · 6.3.2
+
+- **Simple Radio - Added:** Disable telemetry — Disables analytics and crash reporting
+
+### Taskito · 26.12.2
+
+- **Taskito - Added:** Disable telemetry — Turns off analytics and crash reporting
+
+### TimeTune · 5.6.3
+
+- **TimeTune - Added:** Disable telemetry — Turns off analytics
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Added:** Return to call log after calls — Stops the contact page from opening after calls you make in Truecaller
+- **Truecaller - Improved:** Turn Heval Controls patches on by default and add Return to call log after calls ([#254](https://github.com/heval99/Heval-Morphe-Patches/issues/254), [#232](https://github.com/heval99/Heval-Morphe-Patches/issues/232))
+- **Truecaller - Changed:** Disable call button haptics, Disable Who viewed me, Fix T9 contact search, Floating navigation bar, Hide after-call screen for contacts, Hide Assistant tab, Hide Blocking tab, Hide business media, Hide call log filters, Hide family button, Hide frequently called contacts, Hide important senders, Hide inbox cards, Hide inbox categories, Hide Messages tab, Hide poor network warning, Hide Premium tab, Hide profile menu items, Hide Scam feed, Hide subscription offers, Hide You tab, Restore classic call log, Show caller number in call log, Swap call answer and decline buttons and Tap call history to call are now on by default
+
+### TV 2 Nyheder · 2026.12.1-10191:RELEASE
+
+- **TV 2 Nyheder - Improved:** Block video prerolls, Gemius, Adobe and Snowplow auto-events
+
+### TV 2 Play · 2026.12
+
+- **TV 2 Play - Added:** Disable ads — Removes the ads played before videos
+- **TV 2 Play - Added:** Disable rating prompts — Disables the rating prompt
+- **TV 2 Play - Improved:** Add Disable ads and Disable rating prompts, extend Disable telemetry
+
+### UpNote · 9.22.8
+
+- **UpNote - Added:** Disable telemetry — Turns off crash reporting
+
+### VesselFinder · 6.8.0
+
+- **VesselFinder - Added:** Disable telemetry — Turns off analytics
+
+### Via · 7.6.1
+
+- **Via - Improved:** Add Disable telemetry
+
+### Wink · 3.22.5
+
+- **Wink - Added:** Disable telemetry — Disables analytics and event tracking
+
+### YouSee Play · 13.13.0 (build 22073)
+
+- **YouSee Play - Improved:** Add Disable telemetry
+
+### Download and verify
+
+[patches-3.5.0-dev.2.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.2/patches-3.5.0-dev.2.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.2/SHA256SUMS.txt) · [All changes since v3.5.0-dev.1](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.5.0-dev.1...v3.5.0-dev.2)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.2.mpp -R heval99/Heval-Morphe-Patches`
+
+## 3.5.0-dev.1 (2026-12-15)
+
+> Pre-release on the dev channel. Changes since v3.4.0. Stable users get these changes with the next stable release.
+
+In this release: 15 new patches for existing apps, 16 apps with patch changes, 2 compatibility updates.
+
+### BBC News · 2026.11.0
+
+- **BBC News - Added:** Disable telemetry — Turns off analytics, tracking and crash reporting
+
+### Bold · 6.5.2
+
+- **Bold - Added:** Disable telemetry — Disables analytics, crash reporting and performance monitoring
+
+### Brave Browser · 1.101.63
+
+- **Brave Browser - Fixed:** Let Userscripts add its menu row when the Exit row was changed ([#250](https://github.com/heval99/Heval-Morphe-Patches/issues/250))
+
+### Castbox · 11.27.0-261014339
+
+- **Castbox - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Eyecon · 4.2026.12.10.1545
+
+- **Eyecon - Added:** Hide caller ID notifications — Hides the 'Caller ID is active' and 'Starting caller ID' notifications
+
+### L'Équipe · 10.73.0
+
+- **L'Équipe - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Livescore · 10.6
+
+- **Livescore - Added:** Exact times — Shows real dates and times instead of times like "5m ago"
+
+### Moon+ Reader · 10.8
+
+- **Moon+ Reader - Added:** Enable Premium — Unlocks the Pro features
+- **Moon+ Reader - Improved:** Add Enable Premium to Moon+ Reader and Disable telemetry to WSJ
+
+### OneFootball · 15.153.1
+
+- **OneFootball - Added:** Exact times — Shows real dates and times instead of times like "5m ago"
+
+### Podcast Republic · 9.17.0-260909124
+
+- **Podcast Republic - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Smart Launcher · 6.6 build 030
+
+- **Smart Launcher - Added:** Hide hidden apps entry — Moves Hidden apps from the drawer menu to a long press on the drawer title
+
+### SoundHound · 10.5.8
+
+- **SoundHound - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### The Wall Street Journal · 15.14.0.44975
+
+- **The Wall Street Journal - Added:** Disable telemetry — Turns off analytics and crash reporting
+- **The Wall Street Journal - Improved:** Add Enable Premium to Moon+ Reader and Disable telemetry to WSJ
+
+### Transfermarkt · 4.4.1
+
+- **Transfermarkt - Added:** Disable rating prompts — Disables the rating prompt
+
+### Truecaller · 26.48.7
+
+- **Truecaller - Added:** Hide You tab — Hides the You tab and puts the profile button back in the search bar
+- **Truecaller - Improved:** Add Hide You tab and a Fraud insurance profile menu switch ([#252](https://github.com/heval99/Heval-Morphe-Patches/issues/252))
+- **Truecaller - Fixed:** Keep the dial pad button above the floating bar after a tab switch ([#253](https://github.com/heval99/Heval-Morphe-Patches/issues/253))
+
+### Weather Underground · 6.20.1
+
+- **Weather Underground - Added:** Disable telemetry — Turns off analytics, crash reporting and tracking
+
+### Compatibility updates
+- **Easy Homescreen:** `1.10.36` → `1.10.37`
+- **Hevy:** `3.3.0` → `3.5.0`
+
+### Download and verify
+
+[patches-3.5.0-dev.1.mpp](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.1/patches-3.5.0-dev.1.mpp) · [SHA256SUMS.txt](https://github.com/heval99/Heval-Morphe-Patches/releases/download/v3.5.0-dev.1/SHA256SUMS.txt) · [All changes since v3.4.0](https://github.com/heval99/Heval-Morphe-Patches/compare/v3.4.0...v3.5.0-dev.1)
+
+Build provenance: `gh attestation verify patches-3.5.0-dev.1.mpp -R heval99/Heval-Morphe-Patches`
+
 ## 3.4.0 (2026-12-15)
 
 In this release: 20 new patches for existing apps, 12 apps with patch changes, 44 compatibility updates, 1 removed patch.

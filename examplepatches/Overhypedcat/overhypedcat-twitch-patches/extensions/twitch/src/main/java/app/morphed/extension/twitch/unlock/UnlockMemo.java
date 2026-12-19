@@ -1,5 +1,6 @@
 package app.morphed.extension.twitch.unlock;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -70,5 +71,59 @@ final class UnlockMemo {
 
     boolean isEmpty() {
         return decided.isEmpty();
+    }
+
+    /**
+     * The playlist a stream that plays on was decided with, kept for the load of it that follows (so that load
+     * doesn't ask the VPN again): one stream's, for keptMs, given once.
+     */
+    static final class Ahead {
+        static final class Kept {
+            final String channel;
+            final List<String> extra;
+            final String master;
+            final long at;
+
+            Kept(String channel, List<String> extra, String master, long at) {
+                this.channel = channel;
+                this.extra = extra;
+                this.master = master;
+                this.at = at;
+            }
+        }
+
+        private final long keptMs;
+        private Kept kept;
+
+        Ahead(long keptMs) {
+            this.keptMs = keptMs;
+        }
+
+        synchronized void put(String channel, List<String> extra, String master, long now) {
+            kept = new Kept(channel, extra, master, now);
+        }
+
+        /** Whether this stream's playlist is kept now. */
+        synchronized boolean has(String channel, long now) {
+            return kept != null && kept.channel.equals(channel) && now - kept.at < keptMs;
+        }
+
+        /** This stream's kept playlist, given once; null when there is none (or it is too old). */
+        synchronized Kept take(String channel, long now) {
+            if (!has(channel, now)) return null;
+            Kept given = kept;
+            kept = null;
+            return given;
+        }
+
+        synchronized void clear() {
+            kept = null;
+        }
+    }
+
+    /** Who has the VPN's playlist after channel was given one (throughVpn) or Twitch's own, when served had. */
+    static String servedAfter(String served, String channel, boolean throughVpn) {
+        if (throughVpn) return channel;
+        return channel.equals(served) ? null : served;
     }
 }

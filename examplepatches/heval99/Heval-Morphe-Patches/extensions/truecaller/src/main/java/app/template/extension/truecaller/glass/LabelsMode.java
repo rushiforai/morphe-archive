@@ -22,19 +22,59 @@
  * Modified for Heval's Morphe Patches on 2026-12-14 from hxreborn/morphe-patches (commit 55f4dc7),
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/LabelsMode.java:
  * package renamed; the settings keys and lookups removed (labels are always shown).
+ * 2026-12-17: labels follow the Hide labels switch in Patch settings (FloatingNavigationBar).
+ * 2026-12-18: SELECTED (the label of the selected tab only) and the saved values of the Labels row.
  */
 package app.template.extension.truecaller.glass;
 
 enum LabelsMode {
 
-    ALWAYS, NONE;
+    ALWAYS("always"), SELECTED("selected"), NONE("none");
+
+    /** Material's NavigationBarView.LABEL_VISIBILITY_SELECTED. */
+    static final int MATERIAL_SELECTED = 0;
+
+    /** The value saved by the Labels row of the Navigation bar page. */
+    final String saved;
+
+    LabelsMode(String saved) {
+        this.saved = saved;
+    }
 
     static LabelsMode of(boolean showLabels) {
         return showLabels ? ALWAYS : NONE;
     }
 
+    /** The mode of a saved value; null when nothing (or something unknown) is saved. */
+    static LabelsMode parse(String saved) {
+        for (LabelsMode mode : values()) {
+            if (mode.saved.equals(saved)) {
+                return mode;
+            }
+        }
+        return null;
+    }
+
+    /** Whether the row keeps room for labels (all tabs, or the selected one). */
     boolean showsLabels() {
-        return this == ALWAYS;
+        return this != NONE;
+    }
+
+    /** Whether the tab shows its label. */
+    boolean showsLabel(boolean selected) {
+        return this == ALWAYS || (this == SELECTED && selected);
+    }
+
+    /** The Material label mode the bar sets, or -1 to keep the app's own mode. */
+    int materialMode() {
+        switch (this) {
+            case SELECTED:
+                return MATERIAL_SELECTED;
+            case NONE:
+                return GlassConfig.LABEL_VISIBILITY_UNLABELED;
+            default:
+                return -1;
+        }
     }
 
 }

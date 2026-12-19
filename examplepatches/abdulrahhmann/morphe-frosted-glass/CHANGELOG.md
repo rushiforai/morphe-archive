@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/abdulrahhmann/morphe-frosted-glass/compare/v1.6.0...v1.7.0) (2026-12-18)
+
+### ✨ New Features
+
+* transform frosted glass into authentic iOS 26 Liquid Glass covering all surfaces ([f93f7da](https://github.com/abdulrahhmann/morphe-frosted-glass/commit/f93f7da4d35f672770574d6d3793d766a2a64cd4))
+
 ## [1.6.0](https://github.com/abdulrahhmann/morphe-frosted-glass/compare/v1.5.0...v1.6.0) (2026-11-29)
 
 ### ✨ New Features

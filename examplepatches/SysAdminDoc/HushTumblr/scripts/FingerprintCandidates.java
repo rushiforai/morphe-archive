@@ -62,7 +62,7 @@ import java.util.TreeSet;
  * target by kept names, log literals and method shapes. When one of those anchors moves, the patch
  * fails at patch time, and somebody has to find where the method went. This does the looking. It
  * captures what survives a rebuild about the old method: its strings, its literals with the version
- * bytes Meta changes masked, the references it makes with the obfuscated names taken out, a
+ * bytes Tumblr changes masked, the references it makes with the obfuscated names taken out, a
  * sketch of its opcodes, its prototype, its class and who calls it. Then it scores every method of
  * the new build against that, each shared token weighed by how rare it is there.
  *

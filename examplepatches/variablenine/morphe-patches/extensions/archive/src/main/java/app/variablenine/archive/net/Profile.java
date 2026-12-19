@@ -72,7 +72,7 @@ final class Profile {
      * of a list 35 at a time, so that many are known to be answered.
      */
     private static final int LOOKUP_AT_ONCE = 35;
-    private static final long SLICE_NS = TimeUnit.MILLISECONDS.toNanos(100);
+    static final long SLICE_NS = TimeUnit.MILLISECONDS.toNanos(100);
     /** How often a page that turned out empty is merged once more before it is given up. */
     private static final int EXTRA_ROUNDS = 3;
 
@@ -148,7 +148,7 @@ final class Profile {
      * most. Work for which no thread is free is not done, and the page is put together
      * without it.
      */
-    private static final class Pool {
+    static final class Pool {
         static final ExecutorService THREADS = new ThreadPoolExecutor(0, 16, 30, TimeUnit.SECONDS,
                 new SynchronousQueue<Runnable>(), new ThreadFactory() {
             @Override
@@ -173,7 +173,7 @@ final class Profile {
     }
 
     /** The call was given up by the app: the person left the screen. */
-    private static final class Canceled extends Exception {
+    static final class Canceled extends Exception {
         Canceled() {
             super(null, null, false, false);
         }
@@ -957,7 +957,7 @@ final class Profile {
     }
 
     /** An answer that arrives in parts. The app asks for those in one place only, and not on a profile. */
-    private static boolean isMultipart(Response response) {
+    static boolean isMultipart(Response response) {
         String type = response.header("Content-Type");
         return type != null && type.trim().toLowerCase(java.util.Locale.ROOT).startsWith("multipart/");
     }

@@ -1,0 +1,113 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  KOTLIN_VERSION: 2.3.20
+  MORPHE_VERSION: 2.4.0
+  MORPHE_SHA256: d5f75c05e6c84731dc18faa658810a3ed49ab32d60b756da8503432e78cf1477
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test the bass detector
+        run: |
+          mkdir -p /tmp/test
+          javac -d /tmp/test cinema/src/main/app/israel/cinema/{BassDetector,Spectrum}.java cinema/src/test/app/israel/cinema/BassDetectorTest.java
+          java -cp /tmp/test app.israel.cinema.BassDetectorTest
+      - name: Get the build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' > /dev/null || true
+          mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+          base="https://github.com/JetBrains/kotlin/releases/download/v$KOTLIN_VERSION/kotlin-compiler-$KOTLIN_VERSION.zip"
+          curl -fsSL -o kotlin.zip "$base"
+          echo "$(curl -fsSL "$base.sha256" | cut -d' ' -f1)  kotlin.zip" | sha256sum -c
+          unzip -q kotlin.zip
+          curl -fsSL -o morphe.jar "https://github.com/MorpheApp/morphe-desktop/releases/download/v$MORPHE_VERSION/morphe-desktop-$MORPHE_VERSION-all.jar"
+          echo "$MORPHE_SHA256  morphe.jar" | sha256sum -c
+          echo "KOTLIN_HOME=$PWD/kotlinc" >> "$GITHUB_ENV"
+          echo "MORPHE_JAR=$PWD/morphe.jar" >> "$GITHUB_ENV"
+      - name: Build the patch
+        run: bash cinema/build.sh
+      - name: Apply it to the stand-in app
+        run: bash cinema/harness/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: israel-cinema
+          path: cinema/dist/*.mpp
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harness
+          path: cinema/build/harness-patched.apk
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Not tested: API 34 with swiftshader_indirect. There the emulator itself dies at the first
+          # big hit ("Failed to find ColorBuffer"), while the app logs no error.
+          - { api: 34, gpu: swangle_indirect }
+          - { api: 30, gpu: swiftshader_indirect }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: harness
+          path: cinema/build
+      - name: Enable KVM
+        run: |
+          sudo apt-get install -yq ffmpeg > /dev/null || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg) > /dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          force-avd-creation: true
+          disable-animations: false
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          script: bash cinema/harness/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.api }}-${{ matrix.gpu }}
+          path: cinema/build/shots
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, emulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: israel-cinema
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" *.mpp --title "Israel Cinema ${GITHUB_REF_NAME#v}" --generate-notes

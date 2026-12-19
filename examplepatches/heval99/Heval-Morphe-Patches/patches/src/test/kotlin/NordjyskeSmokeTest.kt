@@ -10,7 +10,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "dk.nordjyske.reader"
-private const val VERSION = "8.0.17"
+private const val VERSION = "8.0.21"
 private const val ADS = "Lcom/kaldorgroup/pugpigbolt/modules/GoogleMobileAds;"
 private const val DISPATCHER = "Lcom/kaldorgroup/pugpigbolt/net/analytics/AnalyticsDispatcher;"
 

@@ -304,6 +304,9 @@ Hide suggested communities	Vorgeschlagene Communitys ausblenden
 Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Entfernt die Communitys, denen du laut Tumblr beitreten sollst, samt ihren Überschriften aus deinem Dashboard und anderen Feeds.
 Hide suggested tags	Vorgeschlagene Tags ausblenden
 Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Entfernt die Tags, denen du laut Tumblr folgen sollst, samt ihren Überschriften aus deinem Dashboard und anderen Feeds.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	Reihe der gefolgten Tags ausblenden
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	Entfernt die Reihe mit Tag-Karten wie Staff Picks und Trending samt Überschrift aus deinem Dashboard. Tumblr gibt der Reihe verschiedene Überschriften, etwa „Hast du die schon gesehen?“.
 Hide Watch it rows	Watch-it-Reihen ausblenden
 Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Entfernt die Watch-it-Reihen und Video-Hub-Karten von Tumblr TV samt ihren Überschriften aus deinem Dashboard und anderen Feeds.
 # context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
@@ -639,6 +642,9 @@ Open replies without the keyboard	Antworten ohne Tastatur öffnen
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Öffnet die Antworten eines Beitrags, ohne die Tastatur einzublenden. Tippe auf das Antwortfeld, wenn du schreiben möchtest.
 Hide the For you tab	Tab „Für dich“ ausblenden
 Takes For you out of the tabs at the top of your dashboard.	Entfernt „Für dich“ aus den Tabs oben in deinem Dashboard.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	Tab-Reihe im Dashboard ausblenden
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	Entfernt die Reihe der Tabs oben in deinem Dashboard. Zwischen den Tabs wischst du weiter seitlich.
 Hide the HushTumblr shortcut	HushTumblr-Verknüpfung ausblenden
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Entfernt die HushTumblr-Einstellungen aus dem Menü, das sich öffnet, wenn du das Tumblr-Symbol gedrückt hältst. Das Tumblr-Logo, der Home-Tab und die Tumblr-Einstellungen öffnen diesen Bildschirm weiterhin.
 Hide people shortcuts	Personen-Verknüpfungen ausblenden

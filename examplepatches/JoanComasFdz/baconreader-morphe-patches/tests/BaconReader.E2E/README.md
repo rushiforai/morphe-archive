@@ -299,7 +299,7 @@ arguments: a Markdown table is `Scores\n\n¦ Player ¦ Score ¦\n¦---¦---¦\n�
 | `imgur album: <title> \| <images>`, `imgur video album: <title> \| <videos>`, `imgur gallery post: <title> \| <images>` | an Imgur album of that many JPEGs, or MP4 videos, or an album on Imgur's gallery |
 | `imgur album post: <subreddit> \| <title> \| <album>` | a link post to that Imgur album, at Imgur's address |
 | `comment with imgur album: <post title> \| <text> \| <album>` | a comment: the text, then a bare link to that Imgur album |
-| `redgifs post: <subreddit> \| <title>`, `deleted redgifs post: …`, `missing redgifs post: …` | a link post to a RedGIFs video, at RedGIFs' address: one RedGIFs has, one it deleted (410), or one it never had (404) |
+| `redgifs post: <subreddit> \| <title>`, `redgifs post with thumbnail: …`, `deleted redgifs post: …`, `missing redgifs post: …` | a link post to a RedGIFs video, at RedGIFs' address: one RedGIFs has (with no thumbnail of Reddit's, or with one), one it deleted (410), or one it never had (404) |
 | `youtube video: <title> \| @<channel>`, `removed youtube video: <title>` | a YouTube video, with its title and thumbnails, or one YouTube removed (oEmbed answers 404); ids are `e2eVideo000`, `e2eVideo001`… in the order made |
 | `youtube post: <subreddit> \| <title> \| <video>` | a link post to that YouTube video, at YouTube's address, with no thumbnail or preview of Reddit's |
 | `x post: <name> \| @<handle> \| <text> \| none\|photo\|video`, `long x post: <name> \| @<handle> \| <start>` | an X post; ids are `1990000000000000000`, `…001`… in the order made, dated 2 October 2025 |

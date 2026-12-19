@@ -1,18 +1,14 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/shared/AArch64ElfScanner.kt
-// Kotlin / JVM 11 / Clean-room ELF64 PT_LOAD(PF_X) parser and AArch64 instruction pattern scanner
+// Kotlin / JVM 11 / ELF64 PT_LOAD(PF_X) parser and AArch64 instruction pattern scanner
 
 package app.zaxor.patches.shared
 
 /**
- * Clean-room ELF64 little-endian AArch64 executable-segment parser and instruction decoder.
+ * ELF64 little-endian AArch64 executable-segment parser and instruction decoder.
  *
  * Restricts instruction pattern discovery to executable `PT_LOAD` (`PF_X`) program segments so
  * `.rodata`, `.data`, string tables, and symbol sections can never produce false pattern hits.

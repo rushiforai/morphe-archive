@@ -31,7 +31,8 @@ private val messageNoForwardsReadFingerprint = Fingerprint(
     ),
     custom = { method, _ ->
         !method.definingClass.startsWith("Lorg/telegram/tgnet/") &&
-            method.name != "serializeToStream"
+            method.name != "serializeToStream" &&
+            method.definingClass != "Lapp/template/extension/telegram/MorpheProtectedForward;"
     },
 )
 
@@ -46,7 +47,9 @@ private val chatNoForwardsReadFingerprint = Fingerprint(
     ),
     custom = { method, _ ->
         !method.definingClass.startsWith("Lorg/telegram/tgnet/") &&
-            method.name != "serializeToStream"
+            method.name != "serializeToStream" &&
+            method.definingClass != "Lapp/template/extension/telegram/MorpheProtectedForward;" &&
+            !(method.name == "m2" && (method.definingClass == "Lx87;" || method.definingClass == "Ld97;"))
     },
 )
 
@@ -72,8 +75,12 @@ val telegramBypassContentRestrictionsPatch = patch(
         require(noForwardMethods.isNotEmpty()) { "No no-forwards controller methods matched" }
         noForwardMethods.forEach { method ->
             method.addInstructions(0, """
+                invoke-static {}, Lapp/template/extension/telegram/MorpheProtectedForward;->isStockQuery()Z
+                move-result v0
+                if-nez v0, :morphe_stock_noforwards
                 const/4 v0, 0x0
                 return v0
+                :morphe_stock_noforwards
             """)
         }
 

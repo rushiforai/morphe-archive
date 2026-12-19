@@ -24,8 +24,8 @@ import static org.robolectric.Shadows.shadowOf;
 @LooperMode(LooperMode.Mode.PAUSED)
 public class LinkPlayerTest {
     private Activity activity;
-    private int emptied;
-    private final LinkPlayerSheet.Jar realJar = LinkPlayerSheet.cookies;
+    private FakeJar jar;
+    private final LinkPlayerSheet.Jar realJar = LinkPlayerSheet.jar;
     private final LinkPlayerSheet.Lookup realLookup = LinkPlayerSheet.lookup;
     private final java.util.concurrent.Executor realLookups = LinkPlayerSheet.lookups;
     /** What the share link lookup was handed, and what it answers. No test reaches the network. */
@@ -48,14 +48,39 @@ public class LinkPlayerTest {
         CrashGuard.resetForTests();
         CrashGuard.onProcessStart(context);
         activity = Robolectric.buildActivity(Activity.class).setup().get();
-        emptied = 0;
-        LinkPlayerSheet.cookies = () -> emptied++;
+        jar = new FakeJar();
+        LinkPlayerSheet.jar = jar;
+    }
+
+    /** The browser's jar as far as the window can tell: setting a cookie already expired deletes it. */
+    static final class FakeJar implements LinkPlayerSheet.Jar {
+        final java.util.Map<String, java.util.Set<String>> cookies = new java.util.HashMap<>();
+        final java.util.List<String> expired = new java.util.ArrayList<>();
+        final java.util.List<String> storageDeleted = new java.util.ArrayList<>();
+
+        void set(String site, String name) {
+            cookies.computeIfAbsent(site, any -> new java.util.LinkedHashSet<>()).add(name);
+        }
+
+        @Override public java.util.Set<String> cookieNames(String site) {
+            return new java.util.LinkedHashSet<>(cookies.getOrDefault(site, java.util.Collections.emptySet()));
+        }
+
+        @Override public void expire(String site, String name) {
+            expired.add(site + " " + name);
+            java.util.Set<String> names = cookies.get(site);
+            if (names != null) names.remove(name);
+        }
+
+        @Override public void deleteStorage(String site) {
+            storageDeleted.add(site);
+        }
     }
 
     @After public void restore() {
         LinkPlayerSheet showing = LinkPlayerSheet.showing;
         if (showing != null) showing.close();
-        LinkPlayerSheet.cookies = realJar;
+        LinkPlayerSheet.jar = realJar;
         LinkPlayerSheet.lookup = realLookup;
         LinkPlayerSheet.lookups = realLookups;
         LinkPlayerSheet.forgetCheck();
@@ -341,13 +366,67 @@ public class LinkPlayerTest {
         }
     }
 
-    @Test public void theJarIsEmptiedWhenTheWindowOpensAndAgainWhenItCloses() {
+    /** The jar is Messenger's too, so closing takes back only the cookies the frame added, and opening takes nothing. */
+    @Test public void closingTakesBackOnlyTheCookiesTheFrameAdded() {
+        jar.set(LinkPlayer.YOUTUBE_HOST, "PREF");
+        jar.set("https://www.messenger.com", "xs");
         LinkPlayerSheet sheet = open("https://youtu.be/dQw4w9WgXcQ");
         assertTrue("#191: Invisible buttons lists its buttons with HushMessenger's own", InvisibleButtons.isOwn(sheet.root));
-        assertEquals(1, emptied);
+        assertTrue(jar.expired.isEmpty());
+        assertTrue(jar.storageDeleted.isEmpty());
+        // What the embed sets while it plays.
+        jar.set(LinkPlayer.YOUTUBE_HOST, "VISITOR_INFO1_LIVE");
         sheet.close();
-        assertEquals(2, emptied);
+        assertEquals(java.util.List.of(LinkPlayer.YOUTUBE_HOST + " VISITOR_INFO1_LIVE"), jar.expired);
+        assertEquals(java.util.Set.of("PREF"), jar.cookieNames(LinkPlayer.YOUTUBE_HOST));
+        assertEquals(java.util.Set.of("xs"), jar.cookieNames("https://www.messenger.com"));
+        assertEquals(java.util.List.of(LinkPlayer.YOUTUBE_HOST), jar.storageDeleted);
         assertNull(LinkPlayerSheet.showing);
+    }
+
+    @Test public void theSecondTryOnTheOrdinaryHostIsTakenBackTooWithoutItsOwnCookies() {
+        jar.set(LinkPlayer.YOUTUBE_FALLBACK_HOST, "SID");
+        LinkPlayerSheet sheet = open("https://youtu.be/dQw4w9WgXcQ");
+        sheet.loadFailed();
+        assertTrue(sheet.onFallback);
+        jar.set(LinkPlayer.YOUTUBE_FALLBACK_HOST, "YSC");
+        sheet.close();
+        assertEquals(java.util.List.of(LinkPlayer.YOUTUBE_FALLBACK_HOST + " YSC"), jar.expired);
+        assertEquals("A sign-in YouTube already had stays", java.util.Set.of("SID"), jar.cookieNames(LinkPlayer.YOUTUBE_FALLBACK_HOST));
+        assertEquals(java.util.Set.of(LinkPlayer.YOUTUBE_HOST, LinkPlayer.YOUTUBE_FALLBACK_HOST), new java.util.HashSet<>(jar.storageDeleted));
+    }
+
+    /** Messenger's own pages sign in and store things on Facebook's and Instagram's sites, and all of that stays. */
+    @Test public void onMetasSitesOnlyTheFramesOwnCookiesGo() {
+        jar.set("https://www.facebook.com", "c_user");
+        jar.set("https://www.instagram.com", "sessionid");
+        LinkPlayerSheet facebook = open("https://www.facebook.com/watch?v=1234567890");
+        jar.set("https://www.facebook.com", "datr");
+        facebook.close();
+        LinkPlayerSheet instagram = open("https://www.instagram.com/reel/Cx1y2z3A4b5/");
+        jar.set("https://www.instagram.com", "csrftoken");
+        instagram.close();
+        assertEquals(java.util.List.of("https://www.facebook.com datr", "https://www.instagram.com csrftoken"), jar.expired);
+        assertEquals(java.util.Set.of("c_user"), jar.cookieNames("https://www.facebook.com"));
+        assertEquals(java.util.Set.of("sessionid"), jar.cookieNames("https://www.instagram.com"));
+        assertTrue("Their page storage is Messenger's too", jar.storageDeleted.isEmpty());
+    }
+
+    /** With Android's own jar, a window opened and closed leaves every other site's cookies in place. */
+    @Test public void theRealJarKeepsMessengersOwnCookies() {
+        LinkPlayerSheet.jar = new LinkPlayerSheet.BrowserJar();
+        android.webkit.CookieManager browser = android.webkit.CookieManager.getInstance();
+        browser.setCookie("https://www.messenger.com", "xs=1");
+        browser.setCookie("https://www.facebook.com", "c_user=2");
+        browser.setCookie(LinkPlayer.YOUTUBE_HOST, "PREF=3");
+        browser.setCookie(LinkPlayer.YOUTUBE_HOST, "OTHER=4");
+        assertEquals(java.util.Set.of("PREF", "OTHER"), LinkPlayerSheet.jar.cookieNames(LinkPlayer.YOUTUBE_HOST));
+        open("https://youtu.be/dQw4w9WgXcQ").close();
+        open("https://www.facebook.com/watch?v=1234567890").close();
+        open("https://www.tiktok.com/@someone/video/7312345678901234567").close();
+        assertTrue(browser.getCookie("https://www.messenger.com").contains("xs=1"));
+        assertTrue(browser.getCookie("https://www.facebook.com").contains("c_user=2"));
+        assertTrue(browser.getCookie(LinkPlayer.YOUTUBE_HOST).contains("PREF=3"));
     }
 
     @Test public void theFrameKeepsNothingAndTalksToNoOneButTheEmbed() {
@@ -759,8 +838,9 @@ public class LinkPlayerTest {
     @Test public void aLinkHandedOnOpensInItsSitesAppEvenWhenThatAppIsPatched() {
         // #269: a re-signed Facebook isn't the site's verified app, so a plain link went to the browser's login page.
         String shared = "https://www.facebook.com/reel/1234567890";
+        // A link leaves the window as one a browser would hand on, so it reaches only screens that take those.
         android.content.Intent asked = new android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(shared))
-            .setPackage("com.facebook.katana");
+            .addCategory(android.content.Intent.CATEGORY_BROWSABLE).setPackage("com.facebook.katana");
         android.content.pm.PackageManager packages = activity.getPackageManager();
         for (String name : new String[] {"com.facebook.deeplinking.aliasactivity.CatchAllUriAliasActivity", "com.facebook.katana.IntentUriHandler"}) {
             android.content.pm.ResolveInfo screen = new android.content.pm.ResolveInfo();
@@ -869,6 +949,61 @@ public class LinkPlayerTest {
         // Once the privacy host has failed, the ordinary one is the player and the privacy one is somewhere else.
         sheet.loadFailed();
         assertTrue(sheet.onEmbedHost(Uri.parse("https://www.youtube.com/embed/dQw4w9WgXcQ")));
+    }
+
+    @Test public void onlyAWebAddressLeavesTheWindow() {
+        String shared = "https://youtu.be/dQw4w9WgXcQ";
+        LinkPlayerSheet sheet = open(shared);
+        String[] refused = {"javascript:alert(1)", "JavaScript:alert(1)", "intent://x#Intent;package=com.example;end",
+            "file:///sdcard/page.html", "content://com.facebook.orca.hush.settings/all", "data:text/html,hi", "market://details?id=x"};
+        for (String address : refused) {
+            sheet.handOff(Uri.parse(address));
+            assertNull(address, shadowOf(activity).getNextStartedActivity());
+            assertSame(address + " leaves the video playing", sheet, LinkPlayerSheet.showing);
+            assertFalse(sheet.closed);
+        }
+        // The route a page's own move takes: refused, and the frame doesn't follow it either.
+        android.webkit.WebViewClient client = shadowOf(sheet.frame).getWebViewClient();
+        assertTrue(client.shouldOverrideUrlLoading(sheet.frame, mainFrameRequest("intent://x#Intent;package=com.example;end")));
+        assertNull(shadowOf(activity).getNextStartedActivity());
+        assertSame(sheet, LinkPlayerSheet.showing);
+
+        for (String address : new String[] {"HTTPS://www.youtube.com/watch?v=dQw4w9WgXcQ", "http://example.com/video"}) {
+            LinkPlayerSheet player = open(shared);
+            player.handOff(Uri.parse(address));
+            android.content.Intent opened = shadowOf(activity).getNextStartedActivity();
+            assertNotNull(address, opened);
+            assertEquals(Uri.parse(address), opened.getData());
+            assertEquals(android.content.Intent.ACTION_VIEW, opened.getAction());
+            assertTrue(address, opened.hasCategory(android.content.Intent.CATEGORY_BROWSABLE));
+            assertTrue(player.closed);
+        }
+    }
+
+    private static android.webkit.WebResourceRequest mainFrameRequest(String address) {
+        return new android.webkit.WebResourceRequest() {
+            @Override public Uri getUrl() { return Uri.parse(address); }
+            @Override public boolean isForMainFrame() { return true; }
+            @Override public boolean isRedirect() { return false; }
+            @Override public boolean hasGesture() { return true; }
+            @Override public String getMethod() { return "GET"; }
+            @Override public java.util.Map<String, String> getRequestHeaders() { return java.util.Collections.emptyMap(); }
+        };
+    }
+
+    @Test public void theYouTubeWrapperEscapesItsAddressAndTalksOnlyToYouTube() {
+        String document = LinkPlayerSheet.youtubeDocument(LinkPlayer.YOUTUBE_HOST + "/embed/x?a=1'onload='alert(1)&b=<script>");
+        assertFalse("A quote mark stays inside the address", document.contains("'onload='"));
+        assertTrue(document.contains("/embed/x?a=1&#39;onload=&#39;alert(1)&amp;b=&lt;script&gt;'"));
+        assertFalse("No message goes to just any site", document.contains("'*'"));
+        assertTrue(document.contains("o='" + LinkPlayer.YOUTUBE_HOST + "'"));
+        assertTrue("Only the frame's own site is heard", document.contains("if(e.origin!==o||e.source!==f.contentWindow)return;"));
+        assertTrue(document.contains("}),o);"));
+        String fallback = LinkPlayerSheet.youtubeDocument(embed("https://youtu.be/dQw4w9WgXcQ").fallbackPage);
+        assertTrue(fallback.contains("o='" + LinkPlayer.YOUTUBE_FALLBACK_HOST + "'"));
+        assertEquals(LinkPlayer.YOUTUBE_HOST, LinkPlayerSheet.youtubeOrigin(LinkPlayer.YOUTUBE_HOST + "/embed/x"));
+        assertEquals("Only the ordinary host's own pages count as it", LinkPlayer.YOUTUBE_HOST,
+            LinkPlayerSheet.youtubeOrigin(LinkPlayer.YOUTUBE_FALLBACK_HOST + ".example.com/embed/x"));
     }
 
     @Test public void theYouTubeWrapperDrivesTheEmbedWithoutLoadingAnyoneElsesScript() {

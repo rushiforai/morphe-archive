@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosTimestampAndFrameEngine.java
-// Java / Android API 26+ / Clean-room Batch EXIF Timestamp Fixer & Leica/AMOLED EXIF Camera Film Frame Studio
+// Java / Android API 26+ / Batch EXIF Timestamp Fixer & Leica/AMOLED EXIF Camera Film Frame Studio
 
 package app.zaxor.extension.photos;
 
@@ -45,7 +41,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Dual-purpose clean-room photo timeline &amp; presentation engine:
+ * Dual-purpose photo timeline &amp; presentation engine:
  * <ol>
  *   <li><b>Batch Timestamp Fixer:</b> Parses real capture timestamps from camera/messenger/screenshot
  *       filenames (IMG, PXL, VID, Screenshot, Samsung, WhatsApp, Zalo/FB epoch ms), injects a valid

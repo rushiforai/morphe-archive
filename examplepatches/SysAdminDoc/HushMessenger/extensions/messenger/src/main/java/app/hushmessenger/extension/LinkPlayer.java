@@ -90,6 +90,12 @@ final class LinkPlayer {
         }
     }
 
+    /** Whether [link] is a web address, http or https in any case, the only kind the player plays or hands on. */
+    static boolean web(Uri link) {
+        String scheme = link == null ? null : link.getScheme();
+        return scheme != null && (scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"));
+    }
+
     /** The link's host without the prefix that only says which size of the site it is. */
     static String host(Uri link) {
         String host = link == null ? null : link.getHost();
@@ -129,9 +135,7 @@ final class LinkPlayer {
 
     /** The page that plays [link], or null when it isn't one of the four platforms' video pages. */
     static Embed embedFor(Uri link) {
-        if (link == null) return null;
-        String scheme = link.getScheme();
-        if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) return null;
+        if (!web(link)) return null;
         String host = host(link);
         List<String> path = segments(link);
         if (host.equals("youtube.com") || host.equals("music.youtube.com")) return youtube(path, query(link, "v"));

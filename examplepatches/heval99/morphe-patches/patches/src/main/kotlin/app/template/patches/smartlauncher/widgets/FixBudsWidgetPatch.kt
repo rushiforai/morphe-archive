@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
  * Ported from MrCool-888/mrcool-patches (GPL-3.0), where the Galaxy Buds3 widget fix was
  * developed; see the commit trailer and NOTICE.
  */
-private val widgetExtensionPatch = bytecodePatch {
+internal val smartLauncherExtensionPatch = bytecodePatch {
     extendWith("extensions/smartlauncher.mpe")
 }
 
@@ -42,7 +42,7 @@ val fixBudsWidgetPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_SMARTLAUNCHER)
 
     // The app exits at start when its signature is not the original one.
-    dependsOn(widgetExtensionPatch, spoofSignaturePatch)
+    dependsOn(smartLauncherExtensionPatch, spoofSignaturePatch)
 
     execute {
         listOf(WidgetConfigurationFingerprint, WidgetReconfigurationFingerprint).forEach { fingerprint ->

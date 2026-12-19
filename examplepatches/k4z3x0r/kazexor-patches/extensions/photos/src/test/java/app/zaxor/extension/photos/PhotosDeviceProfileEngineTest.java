@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/photos/src/test/java/app/zaxor/extension/photos/PhotosDeviceProfileEngineTest.java
-// Java / JUnit 4 / Exhaustive clean-room tests for PhotosDeviceProfileEngine, generation isolation & Build/PackageManager bridges
+// Java / JUnit 4 / Exhaustive tests for PhotosDeviceProfileEngine, generation isolation & Build/PackageManager bridges
 
 package app.zaxor.extension.photos;
 

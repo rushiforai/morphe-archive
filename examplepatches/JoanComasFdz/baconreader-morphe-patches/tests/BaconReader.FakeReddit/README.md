@@ -91,6 +91,8 @@ world.LoginPage.ShowCookieBanner = true;
   Bluesky" below).
 - `GiveAvatar(user, seeThrough)` gives a user an avatar, a picture or one that is all see-through, which `api/user_data_by_account_ids` names.
 - A `RequestTrouble` with `Times` hits only the first requests it matches: a network hiccup.
+- A `RequestTrouble` with `Damages` answers as usual, but with every byte of the body inverted: a file that downloads
+  whole and isn't what its type says, as a damaged image.
 - The E2E project wraps this in the Gherkins' words (`Infrastructure/Reddit/`).
 
 ## What it answers

@@ -170,6 +170,14 @@ final class VideoCopyStore {
         return Storage.files.artworkPartner(videoId, aliasSong);
     }
 
+    /** The committed counterpart for a song, without reading the index on the main thread. */
+    @Nullable
+    static String videoIfLoaded(String songId) {
+        warmUp();
+        VideoCopyFiles files = index;
+        return files == null ? null : files.videoOf(songId);
+    }
+
     /** The committed pairs for the main thread: none until they are loaded, as {@link #has}. */
     static Map<String, String> pairsIfLoaded() {
         warmUp();
@@ -212,7 +220,9 @@ final class VideoCopyStore {
 
     static void delete(String videoId) {
         Utils.verifyOffMainThread();
-        StreamSwapSources.invalidate(videoId);
+        String songId = Storage.files.songOf(videoId);
+        StreamSwapSources.invalidateVideoPair(videoId);
+        if (songId != null && !songId.equals(videoId)) StreamSwapSources.invalidateVideoPair(songId);
         Storage.files.delete(videoId);
     }
 

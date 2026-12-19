@@ -1,3 +1,9 @@
+## [1.1.12](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.11...v1.1.12) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **Transit:** persist the bundled Maps key in the APK manifest ([f860f5c](https://github.com/xiliav/bens-morphe-patches/commit/f860f5ce0bf87fa84b8758ad7820bb07628257e7))
+
 ## [1.1.11](https://github.com/xiliav/bens-morphe-patches/compare/v1.1.10...v1.1.11) (2026-12-09)
 
 ### 🐛 Bug Fixes

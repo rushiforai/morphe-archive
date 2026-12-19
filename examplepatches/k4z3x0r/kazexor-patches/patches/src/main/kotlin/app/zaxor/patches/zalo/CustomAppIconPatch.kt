@@ -1,10 +1,7 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches & Zalo Morphe community contributors (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.patches.zalo
 
@@ -440,7 +437,7 @@ private fun rewriteManifest(hasCustom: Boolean, alternateAppName: String?) {
             if (hasCustom) {
                 add(AliasSpec("Custom", "@mipmap/zaxor_icon_custom", "@mipmap/zaxor_icon_custom", label))
             }
-            // Live-switchable App Name Disguise aliases (reusing existing clean-room adaptive icons).
+            // Live-switchable App Name Disguise aliases (reusing existing adaptive icons).
             add(AliasSpec("DisguiseNotes", "@mipmap/zaxor_icon_stealth", "@mipmap/zaxor_icon_stealth", "Notes"))
             add(AliasSpec("DisguiseCalculator", "@mipmap/zaxor_icon_minimal", "@mipmap/zaxor_icon_minimal", "Calculator"))
             add(AliasSpec("DisguiseCalendar", "@mipmap/zaxor_icon_amoled", "@mipmap/zaxor_icon_amoled", "Calendar"))

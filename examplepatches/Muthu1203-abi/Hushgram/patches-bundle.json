@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T12:00:00",
-  "description": "## 0.0.24-4 (Muthu build)\n\nBuilt from Muthu1203-abi/Hushgram on HushGram 0.0.24, synced with SysAdminDoc/HushGram up to 58f9c0f93. For Instagram 458.0.0.58.163.\n\n* Now for Instagram 458.0.0.58.163. Get that version before patching.\n* Swipe through liked reels from HushGram (#1143) replaces Continue through liked Reels. A reel opened from Likes swipes on through your liked reels, skipping photos and carousels. Starts off, under Reels.\n* Everything else HushGram added up to 58f9c0f93.",
-  "download_url": "https://github.com/Muthu1203-abi/Hushgram/releases/download/v0.0.24-4/patches-0.0.24.mpp",
+  "created_at": "2026-12-18T14:00:00",
+  "description": "## 0.0.24-8 (Muthu build)\n\nBuilt from Muthu1203-abi/Hushgram on HushGram 0.0.24. For Instagram 458.0.0.58.163.\n\n* The red dot on Messages for a hidden chat now comes when the chat is already at the top too.\n* It also comes while you're on Home or Reels, not only with Messages open.",
+  "download_url": "https://github.com/Muthu1203-abi/Hushgram/releases/download/v0.0.24-8/patches-0.0.24.mpp",
   "signature_download_url": "",
-  "version": "0.0.24-4"
+  "version": "0.0.24-8"
 }

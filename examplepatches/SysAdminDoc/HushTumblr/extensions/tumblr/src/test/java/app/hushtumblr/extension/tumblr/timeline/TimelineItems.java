@@ -117,6 +117,11 @@ public final class TimelineItems {
         return aPageLoses(carousel(TimelineObjectType.CAROUSEL, of(TimelineObjectType.TAG_CAROUSEL_CARD)));
     }
 
+    /** PausedHooksTest's probe for Hide the followed tags row. */
+    public static boolean aPageLosesItsFollowedTagsRow() {
+        return aPageLoses(carousel(TimelineObjectType.CAROUSEL, of(TimelineObjectType.FOLLOWED_TAG_CAROUSEL_CARD)));
+    }
+
     /** PausedHooksTest's probe for Hide Watch it rows. */
     public static boolean aPageLosesItsWatchItRow() {
         return aPageLoses(TimelineObjectType.VIDEO_HUBS_ROW);

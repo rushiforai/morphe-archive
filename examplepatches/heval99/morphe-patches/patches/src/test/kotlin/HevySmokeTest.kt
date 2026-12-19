@@ -17,10 +17,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import java.util.zip.ZipFile
-import javax.xml.parsers.DocumentBuilderFactory
 
 private const val PKG = "com.hevy"
 private const val PROMISE = "Lcom/facebook/react/bridge/Promise;"
@@ -52,16 +50,25 @@ class HevySmokeTest {
             zip.getInputStream(entry).use { it.readBytes() }
         }
         val stockHbc = HermesBytecode(stock)
+        check(stockHbc.version == 99) { "Hermes bytecode version is ${stockHbc.version}, expected 99" }
         val getter = stockHbc.findIsProGetter()
-        check(stockHbc.string(getter.nameId) == "get") {
-            "isPro getter #${getter.id} is named '${stockHbc.string(getter.nameId)}', expected 'get'"
+        check(stockHbc.string(getter.nameId) == "get isPro") {
+            "isPro getter #${getter.id} is named '${stockHbc.string(getter.nameId)}', expected 'get isPro'"
         }
+        // The stock getter ends in its boolean returns (LoadConstFalse/LoadConstTrue r0; Ret r0 in v99),
+        // so r0 already holds booleans there and the rewrite only moves one of those returns to the top.
+        val stockTail = stock.copyOfRange(getter.offset + getter.bytecodeSize - 4, getter.offset + getter.bytecodeSize)
+        check(stockTail.contentEquals(byteArrayOf(0x95.toByte(), 0x00, 0x76, 0x00))) {
+            "isPro getter #${getter.id} does not end in LoadConstTrue r0; Ret r0: " + stockTail.joinToString(" ") { "%02x".format(it) }
+        }
+        // Hard-coded independently of RETURN_TRUE: v99 LoadConstTrue = 0x95, Ret = 0x76 (BytecodeList.def).
+        val returnTrue = byteArrayOf(0x95.toByte(), 0x00, 0x76, 0x00)
 
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.3.0",
+            version = "3.5.0",
             patchNames = HEVY_PATCHES,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -78,16 +85,21 @@ class HevySmokeTest {
             .singleOrNull() ?: error("no single patched $HEVY_BUNDLE under $workDir")
         val patched = patchedFile.readBytes()
         check(patched.size == stock.size) { "bundle length changed: ${stock.size} -> ${patched.size}" }
-        val head = patched.copyOfRange(getter.offset, getter.offset + RETURN_TRUE.size)
-        check(head.contentEquals(RETURN_TRUE)) {
+        check(RETURN_TRUE[99].contentEquals(returnTrue)) { "RETURN_TRUE[99] is not 95 00 76 00" }
+        val head = patched.copyOfRange(getter.offset, getter.offset + returnTrue.size)
+        check(head.contentEquals(returnTrue)) {
             "isPro getter #${getter.id} at 0x${getter.offset.toString(16)} starts with " +
-                head.joinToString(" ") { "%02x".format(it) } + ", expected 78 00 5c 00"
+                head.joinToString(" ") { "%02x".format(it) } + ", expected 95 00 76 00"
+        }
+        // The rewrite is not a no-op: the stock getter started with something else.
+        check(!stock.copyOfRange(getter.offset, getter.offset + returnTrue.size).contentEquals(returnTrue)) {
+            "stock isPro getter already starts with LoadConstTrue r0; Ret r0"
         }
         // Outside the getter only the 20-byte SHA-1 footer may differ, and it must be the SHA-1 of
         // the patched body.
         val footer = patched.size - 20
         val changed = patched.indices.filter { patched[it] != stock[it] && it < footer }
-        check(changed.all { it in getter.offset until getter.offset + RETURN_TRUE.size }) {
+        check(changed.isNotEmpty() && changed.all { it in getter.offset until getter.offset + returnTrue.size }) {
             "bundle changed outside the isPro getter: ${changed.take(10).map { "0x" + it.toString(16) }}"
         }
         val expectedFooter = java.security.MessageDigest.getInstance("SHA-1").digest(patched.copyOfRange(0, footer))
@@ -206,17 +218,21 @@ class HevySmokeTest {
                 "no tracking read in RNBranchModule.isTrackingDisabled; sites: ${stockSites.map { it.first }}")
         }
 
-        // Sentry's content providers are disabled in the manifest.
-        val manifestFile = workDir.walkTopDown()
-            .filter { it.name == "AndroidManifest.xml" && it.readText().contains("io.sentry.android.core.SentryInitProvider") }
-            .firstOrNull() ?: error("no decoded AndroidManifest.xml with the Sentry providers under $workDir")
-        val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        val providers = manifest.getElementsByTagName("provider").let { list ->
-            (0 until list.length).map { list.item(it) as Element }
-        }.associateBy { it.getAttribute("android:name") }
-        for (name in listOf("io.sentry.android.core.SentryInitProvider", "io.sentry.android.core.SentryPerformanceProvider")) {
-            val enabled = providers[name]?.getAttribute("android:enabled")
-            check(enabled == "false") { "$name android:enabled is '$enabled', expected 'false'" }
+        // Sentry's content providers: onCreate returns true at once, the stock body follows untouched,
+        // and the manifest is no longer edited (no resource patch, so the resource table is not re-encoded).
+        val stockClasses = patchedApkClasses(apk).associateBy { it.type }
+        for (type in listOf("Lio/sentry/android/core/SentryInitProvider;", "Lio/sentry/android/core/SentryPerformanceProvider;")) {
+            val patchedOnCreate = method(type, "onCreate", emptyList())
+            val insns = patchedOnCreate.instructions()
+            val load = insns.getOrNull(0)
+            val ret = insns.getOrNull(1)
+            check(
+                load != null && load.opcode == Opcode.CONST_4 && (load as NarrowLiteralInstruction).narrowLiteral == 1 &&
+                    ret?.opcode == Opcode.RETURN && (ret as OneRegisterInstruction).registerA == (load as OneRegisterInstruction).registerA,
+            ) { "$type.onCreate does not start with const/4 vX, 1; return vX: ${load?.opcode} ${ret?.opcode}\n$diagnostics" }
+            val stockInsns = stockClasses[type]?.methods?.singleOrNull { it.name == "onCreate" && it.params().isEmpty() }
+                ?.instructions() ?: error("stock $type.onCreate not found")
+            check(insns.drop(2).map { it.opcode } == stockInsns.map { it.opcode }) { "$type.onCreate stock body changed after the early return" }
         }
     }
 

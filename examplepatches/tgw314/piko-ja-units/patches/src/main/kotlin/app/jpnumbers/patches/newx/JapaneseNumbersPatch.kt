@@ -3,6 +3,7 @@ package app.jpnumbers.patches.newx
 import app.jpnumbers.patches.shared.Constants.COMPATIBILITY_NEW_X
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.matchSingle
 
 private const val EXTENSION_CLASS = "Lapp/jpnumbers/extension/JapaneseNumberFormatter;"
 
@@ -19,8 +20,9 @@ val japaneseNumbersPatch = patch(
     execute {
         // Replace the whole formatting decision at the head of the shared formatter:
         // the extension formatter covers every count, so the original body is
-        // unreachable after the inserted return.
-        AbbreviatedNumberFingerprint.method.addInstructions(
+        // unreachable after the inserted return. matchSingle because there is no
+        // version constraint: fail rather than patch an ambiguous match.
+        AbbreviatedNumberFingerprint.matchSingle().method.addInstructions(
             0,
             """
                 invoke-static {p0, p1, p2}, $EXTENSION_CLASS->format(JLjava/lang/Integer;)Ljava/lang/String;

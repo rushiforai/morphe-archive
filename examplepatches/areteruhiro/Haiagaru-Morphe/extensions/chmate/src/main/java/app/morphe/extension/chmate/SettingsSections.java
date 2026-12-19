@@ -53,8 +53,9 @@ final class SettingsSections {
     }
     private static final class Option {
         final String name;
+        final String keywords;
         final View target;
-        Option(String name,View target){this.name=name;this.target=target;}
+        Option(String name,String keywords,View target){this.name=name;this.keywords=keywords;this.target=target;}
     }
     private final LinearLayout layout;
     private final boolean english;
@@ -225,7 +226,7 @@ final class SettingsSections {
         if(s!=null){
             ensureBody(c,s);
             for(Option option:s.options){
-                if(!matches(option.name,query))continue;
+                if(!matches(option.name+" "+option.keywords,query))continue;
                 Button result=button(option.name+"\n"+text(c.ja,c.en)+"  ›");
                 result.setOnClickListener(v->{open(c);reveal(option.target);});
                 results.addView(result);found++;
@@ -238,18 +239,40 @@ final class SettingsSections {
     private static void collectOptions(ViewGroup parent,List<Option> options){
         for(int i=0;i<parent.getChildCount();i++){
             View view=parent.getChildAt(i);
-            if(view.getVisibility()!=View.VISIBLE)continue;
+            // Search the complete settings tree, including children hidden until
+            // a subsection is expanded or a related option is enabled. The row
+            // itself remains hidden in the settings UI until its normal condition
+            // is met. Catalog-only actions are never user-facing settings.
+            if(Boolean.TRUE.equals(view.getTag(SettingsSection.CATALOG_ONLY_TAG)))continue;
             if(view instanceof EditText||view instanceof android.widget.Spinner)continue;
             if(view instanceof TextView){
                 String name=((TextView)view).getText().toString().trim();
                 if(name.isEmpty())continue;
                 View next=i+1<parent.getChildCount()?parent.getChildAt(i+1):null;
                 if(view instanceof Button||view instanceof android.widget.CompoundButton)
-                    options.add(new Option(name,view));
-                else if(next instanceof EditText||next instanceof android.widget.Spinner)
-                    options.add(new Option(name,next));
+                    options.add(new Option(name,searchHints(view),view));
+                else if(next instanceof EditText||next instanceof android.widget.Spinner||next instanceof android.widget.SeekBar)
+                    options.add(new Option(name,searchHints(view)+" "+searchHints(next),next));
             }else if(view instanceof ViewGroup)collectOptions((ViewGroup)view,options);
         }
+    }
+    private static String searchHints(View view) {
+        if(view==null)return "";
+        StringBuilder hints=new StringBuilder();
+        CharSequence description=view.getContentDescription();
+        if(description!=null)hints.append(description).append(' ');
+        Object tagged=view.getTag(SettingsSection.KEYWORDS_TAG);
+        if(tagged instanceof CharSequence)hints.append(tagged).append(' ');
+        for(View parent=view.getParent() instanceof View?(View)view.getParent():null;
+                parent!=null;parent=parent.getParent() instanceof View?(View)parent.getParent():null){
+            if(parent instanceof SettingsSection){
+                SettingsSection section=(SettingsSection)parent;
+                hints.append(section.title).append(' ').append(section.summary).append(' ');
+            }
+        }
+        if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)
+            hints.append(searchHints(((ViewGroup)view).getChildAt(i))).append(' ');
+        return hints.toString();
     }
     // Never index editable values, credentials or spinner selections.
     private static String labels(View view) {

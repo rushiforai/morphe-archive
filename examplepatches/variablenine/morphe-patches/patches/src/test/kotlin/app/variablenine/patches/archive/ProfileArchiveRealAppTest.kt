@@ -64,15 +64,17 @@ class ProfileArchiveRealAppTest {
 
     private val apk: File? = System.getProperty("archive.redditApk")?.takeIf { it.isNotBlank() }?.let(::File)
 
-    private val archive: Patch by lazy {
-        loadPatchesFromJar(setOf(File(System.getProperty("duet.bundle")))).single { it.name == "Profile archive" }
-    }
+    private val bundle: Set<Patch> by lazy { loadPatchesFromJar(setOf(File(System.getProperty("patches.bundle")))) }
 
-    private fun run(apk: File, selected: Patch, out: File? = null) {
+    private val archive: Patch get() = bundle.single { it.name == "Profile archive" }
+
+    private val thread: Patch get() = bundle.single { it.name == "Thread archive" }
+
+    private fun run(apk: File, vararg selected: Patch, out: File? = null) {
         val work = createTempDirectory("archive-real").toFile()
         try {
             Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = work)).use { patcher ->
-                patcher += setOf(selected)
+                patcher += selected.toSet()
                 runBlocking {
                     patcher().collect { result -> result.exception?.let { throw it } }
                 }
@@ -93,12 +95,14 @@ class ProfileArchiveRealAppTest {
         try {
             // All the way: the patched app is written out and read again.
             val patched = dir.resolve("patched.apk")
-            run(app, archive, out = patched)
+            run(app, archive, thread, out = patched)
 
             var calls = emptyList<String>()
             var authorities = emptyList<String?>()
             var extension = false
             var check: RowCheck? = null
+            var threadCheck: RowCheck? = null
+            var switches = emptyMap<String, Int>()
             var missingNames = emptyList<String>()
             var ids = emptyMap<String, Boolean>()
             var took = 0L
@@ -120,8 +124,12 @@ class ProfileArchiveRealAppTest {
                     }
 
                     val start = System.nanoTime()
-                    check = checkRows()
+                    check = checkRows("profile", listOf("SubmittedPostsFeedSdui", "SubmittedComments"))
                     took = (System.nanoTime() - start) / 1_000_000
+                    threadCheck = checkRows("thread", listOf("PostComments", "GetCommentByIdWithChildren"))
+                    // A switch that is on answers yes before anything else: two instructions more than one that is off.
+                    switches = classDefBy("${OURS}core/Features;").methods.filter { it.name.endsWith("Patch") }
+                        .associate { it.name to it.implementation!!.instructions.count() }
 
                     // Found again in the patched app, the way the patch found it. Nothing is left to change.
                     val found = settingsKeeper()
@@ -188,6 +196,19 @@ class ProfileArchiveRealAppTest {
                 .filterNot { it.kind.name == "CellGroup" && "adPayload" in it.kind.foundBy }
                 .map { "${it.kind.name} by ${it.kind.foundBy}" }
             assertEquals(emptyList(), unread, "kinds whose reading code was not recognised in this app")
+
+            val threadRows = threadCheck!!
+            println("Thread archive, row check on the real app:")
+            threadRows.readings.forEach { reading ->
+                println("  ${reading.kind.name} by ${reading.kind.foundBy}: ${reading.readers} reader(s)")
+            }
+            assertEquals(emptyList(), threadRows.problems)
+            assertEquals(
+                emptyList(),
+                threadRows.readings.filter { it.readers == 0 }.map { "${it.kind.name} by ${it.kind.foundBy}" },
+                "kinds whose reading code was not recognised in this app",
+            )
+            assertEquals(mapOf("profilePatch" to 4, "threadPatch" to 4), switches, "both parts switched on")
 
             assertEquals(emptyList(), missingNames, "names the extension relies on and this app does not have")
             assertEquals(mapOf("Posts" to true, "Comments" to true), ids, "ids of the questions by id, as this app has them")

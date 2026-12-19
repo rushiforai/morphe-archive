@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/photos/shared/PhotosPatchKernel.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor DEX guard DSL, manifest privacy engine, dynamic AMOLED color classifier & MicroG router
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / KazeXor DEX guard DSL, manifest privacy engine, dynamic AMOLED color classifier & MicroG router
 
 package app.zaxor.patches.photos.shared
 
@@ -44,7 +40,7 @@ internal enum class GuardOutcome {
 }
 
 /**
- * Clean-room KazeXor declarative DEX & resource transformation kernel for Google Photos X0R.
+ * KazeXor declarative DEX & resource transformation kernel for Google Photos X0R.
  */
 internal object PhotosPatchKernel {
 
@@ -493,7 +489,7 @@ internal object PhotosPatchKernel {
         return transformed
     }
 
-    // ---- Clean-Room MicroG Service Routing Table ----
+    // ---- MicroG Service Routing Table ----
 
     class MicroGRouteTable(
         val vendorNamespace: String = VENDOR_NAMESPACE,
@@ -650,7 +646,7 @@ internal object PhotosPatchKernel {
     }
 
     /**
-     * Clean-room guard against `IllegalStateException: Missing DynamiteApplicationContext.` thrown
+     * guard against `IllegalStateException: Missing DynamiteApplicationContext.` thrown
      * by system GMS `GoogleCertificatesImpl.<init>()` inside `DynamiteModule.instantiate(String)`
      * on Android 16–17 non-root MicroG-RE installs.
      */

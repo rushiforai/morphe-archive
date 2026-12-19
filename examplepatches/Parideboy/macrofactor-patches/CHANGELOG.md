@@ -1,3 +1,17 @@
+## [1.8.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.0...v1.8.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **tovo:** speedSeconds is seconds per integer m/s, and device wins the merge when it has as many drives ([b8e0f36](https://github.com/Parideboy/morphe-patch-bundle/commit/b8e0f363291be2578a135c9435b58654c9e88a44))
+
+## [1.8.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.0...v1.8.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* **tovo:** `speedSeconds` is the time spent at each integer m/s (48 entries) — the card re-buckets into 30/50/70/90/110 km/h slices
+* **tovo:** device data wins the merge when it has as many drives as the server
+* **tovo:** cache no longer freezes `streak`, `drivenToday`, `lastSeven`, `firstDay`
+
 ## [1.8.0](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0...v1.8.0) (2026-12-17)
 
 ### ✨ New Features

@@ -78,6 +78,28 @@ final class Messages {
         return "The archived " + what + " are left out: Reddit did not answer.";
     }
 
+    /**
+     * The comments of a post were handed on without the archive's, which has not
+     * answered in the time they could wait. What it answers is kept for the next look.
+     */
+    static final String COMMENTS_LATE = "Arctic Shift has not answered yet. Reload the comments soon.";
+
+    /** The archive gave no answer about the comments of a post. */
+    static String noComments(ArcticShift.Trouble trouble) {
+        return reason(trouble) + " Removed comments stay hidden.";
+    }
+
+    /**
+     * A post was handed on without the archive's text, which has not come in the time
+     * the post could wait. What the archive answers is kept for the next look.
+     */
+    static final String POST_LATE = "Arctic Shift has not answered yet. Reload the post soon.";
+
+    /** The archive gave no answer about a post whose text is gone. */
+    static String noPost(ArcticShift.Trouble trouble) {
+        return reason(trouble) + " The post's text stays hidden.";
+    }
+
     /** Why the archive gave no answer. */
     static String reason(ArcticShift.Trouble trouble) {
         String what = "could not be asked";

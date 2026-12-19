@@ -47,7 +47,7 @@ val tapCallHistoryToCallPatch = truecallerControls.featurePatch(
         category = TruecallerControlsCategory.CALL_LOG,
         default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The tap event, the view model's call method and the profile-open events.
     val itemClick = CallLogItemClickToStringFingerprint.classDef.type

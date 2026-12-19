@@ -45,14 +45,15 @@ class BraveSpeedDialSmokeTest {
     @Test
     fun `speed dial hooks the NTP and fills every bridge`() {
         val root = repoRoot()
-        val apk = File(root, "apks/brave/base.apk")
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        // MORPHE_BRAVE_APK: run against another 1.101.66 build too (the Play/Mono build is a separate R8 run).
+        val apk = System.getenv("MORPHE_BRAVE_APK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(root, "apks/brave/base.apk")
+        assumeTrue(apk.exists(), "skipping: Brave APK not present at ${apk.path}")
 
         val classes: List<ClassDef> = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.63",
+            version = "1.101.66",
             patchNames = setOf("Bookmark speed dial"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

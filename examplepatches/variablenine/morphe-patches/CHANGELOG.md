@@ -1,3 +1,24 @@
+## [2.3.0](https://github.com/variablenine/morphe-patches/compare/v2.2.0...v2.3.0) (2026-12-19)
+
+### ✨ New Features
+
+* **Reddit - Thread archive:** Show the archive's text of a removed or deleted post ([9cc0ea0](https://github.com/variablenine/morphe-patches/commit/9cc0ea08cc122448aa5ea138d11d72d24673d67a))
+
+### 🔧 Improvements
+
+* **Reddit - Thread archive:** Stop rereading a long run of web addresses ([14209d5](https://github.com/variablenine/morphe-patches/commit/14209d588b3ce92b141b84aadf60c27ff612cdd3))
+
+### 🐛 Bug Fixes
+
+* Remove Duet reminders from YouTube and Reddit ([c34dee9](https://github.com/variablenine/morphe-patches/commit/c34dee9809c071c17552c61c29aff705b87718ae))
+* Support official Morphe patches v2.6.0 in Reddit ([b3dba93](https://github.com/variablenine/morphe-patches/commit/b3dba932c198f5c935f159a871ba01e30655d29d))
+
+## [2.2.0](https://github.com/variablenine/morphe-patches/compare/v2.1.1...v2.2.0) (2026-12-19)
+
+### ✨ New Features
+
+* **Reddit - Thread archive:** Fill gaps in a post's comments from the archive ([d0b8186](https://github.com/variablenine/morphe-patches/commit/d0b818622b2a0cd385e34e5934da9e6ce8fd6f45))
+
 ## [2.1.1](https://github.com/variablenine/morphe-patches/compare/v2.1.0...v2.1.1) (2026-12-13)
 
 ### 🐛 Bug Fixes

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-12
  */
 
@@ -26,7 +27,7 @@ val patchesUpdateNoticePatch = bytecodePatch(
     dependsOn(sharedExtensionPatch, settingsPatch, mainActivityResolvePatch, patchesUpdateNoticeResourcePatch)
 
     execute {
-        injectOnCreateMethodCall(PATCHES_UPDATE_NOTICE_EXTENSION_CLASS, "showNoticeIfNeeded")
+        injectOnCreateMethodCall(PATCHES_UPDATE_NOTICE_EXTENSION_CLASS, "installStartupCheck")
         addPreference(arrayOf("SETTINGS: PATCHES_UPDATE_NOTICE"), PATCHES_UPDATE_NOTICE)
     }
 }

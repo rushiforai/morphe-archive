@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosBackupHealthMonitor.java
 // Java / Android API 26+ / Real-Time 4K Spoof Integrity, MicroG Doze & MediaStore Rescan Monitor
@@ -244,19 +240,23 @@ public final class PhotosBackupHealthMonitor {
         ContentResolver cr = ctx.getContentResolver();
         List<DryRunMediaItem> items = new ArrayList<>();
         if (cr != null) {
+            int imgRows = 0;
             String[] ip = {MediaStore.Images.Media.BUCKET_DISPLAY_NAME, MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.SIZE};
             try (Cursor c = cr.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ip, null, null, null)) {
                 if (c != null) {
-                    while (c.moveToNext() && items.size() < 40_000) {
+                    while (c.moveToNext() && imgRows < 50_000) {
+                        imgRows++;
                         items.add(new DryRunMediaItem(c.getString(0), c.getString(1), c.getLong(2), false));
                     }
                 }
             } catch (Throwable ignored) {
             }
+            int vidRows = 0;
             String[] vp = {MediaStore.Video.Media.BUCKET_DISPLAY_NAME, MediaStore.Video.Media.DISPLAY_NAME, MediaStore.Video.Media.SIZE};
             try (Cursor c = cr.query(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, vp, null, null, null)) {
                 if (c != null) {
-                    while (c.moveToNext() && items.size() < 50_000) {
+                    while (c.moveToNext() && vidRows < 50_000) {
+                        vidRows++;
                         items.add(new DryRunMediaItem(c.getString(0), c.getString(1), c.getLong(2), true));
                     }
                 }
@@ -480,6 +480,13 @@ public final class PhotosBackupHealthMonitor {
                     ? ("\u2601\uFE0F Tổng " + totalBackedUp() + " (" + backedUpPhotos + " ảnh · " + backedUpVideos + " video)")
                     : ("\u2601\uFE0F Total " + totalBackedUp() + " (" + backedUpPhotos + " photos · " + backedUpVideos + " videos)");
         }
+
+        public String formatSavedCountsOnly(boolean vi) {
+            if (!dbFound && totalBackedUp() == 0) return "";
+            return vi
+                    ? ("\u2601\uFE0F " + backedUpPhotos + " ảnh · " + backedUpVideos + " video đã lưu")
+                    : ("\u2601\uFE0F " + backedUpPhotos + " photos · " + backedUpVideos + " videos saved");
+        }
     }
 
     private static volatile CloudBackupCount sLastCloudBackupCount = null;
@@ -491,64 +498,159 @@ public final class PhotosBackupHealthMonitor {
     public static final class LocalCloudDeltaReport {
         public final int localTotal;
         public final int cloudTotal;
+        public final int matchedLocalKeys;
         public final int estimatedUnbacked;
+        public final boolean exactMatch;
 
         public LocalCloudDeltaReport(int localTotal, int cloudTotal) {
+            this(localTotal, cloudTotal, -1, false);
+        }
+
+        public LocalCloudDeltaReport(int localTotal, int cloudTotal, int matchedLocalKeys, boolean exactMatch) {
             this.localTotal = Math.max(0, localTotal);
             this.cloudTotal = Math.max(0, cloudTotal);
-            this.estimatedUnbacked = Math.max(0, this.localTotal - this.cloudTotal);
+            this.exactMatch = exactMatch && matchedLocalKeys >= 0;
+            this.matchedLocalKeys = this.exactMatch ? Math.min(this.localTotal, matchedLocalKeys) : -1;
+            this.estimatedUnbacked = this.exactMatch
+                    ? Math.max(0, this.localTotal - this.matchedLocalKeys)
+                    : Math.max(0, this.localTotal - this.cloudTotal);
         }
 
         public String formatDeltaLine(boolean vi) {
+            String prefix = exactMatch ? "" : "~";
             return vi
-                    ? "• Đối chiếu Máy vs Cloud: " + localTotal + " trên máy · " + cloudTotal + " trên Cloud · ~" + estimatedUnbacked + " chưa sao lưu"
-                    : "• Local vs Cloud Delta: " + localTotal + " local · " + cloudTotal + " cloud · ~" + estimatedUnbacked + " pending";
+                    ? "• Đối chiếu Máy vs Cloud: " + localTotal + " trên máy · " + cloudTotal + " trên Cloud · " + prefix + estimatedUnbacked + " chưa sao lưu"
+                    : "• Local vs Cloud Delta: " + localTotal + " local · " + cloudTotal + " cloud · " + prefix + estimatedUnbacked + " pending";
         }
+    }
+
+    static long effectiveSqliteLastModified(File dbFile) {
+        if (dbFile == null) return Long.MIN_VALUE;
+        long mtime = dbFile.lastModified();
+        File walFile = new File(dbFile.getPath() + "-wal");
+        if (walFile.isFile() && walFile.canRead()) {
+            long walMtime = walFile.lastModified();
+            if (walMtime > mtime) {
+                mtime = walMtime;
+            }
+        }
+        return mtime;
+    }
+
+    static File selectActiveGPhotosDb(File[] candidates, String[] names) {
+        if (candidates == null || names == null) return null;
+        File activeDbFile = null;
+        long bestScore = Long.MIN_VALUE;
+        long bestMtime = Long.MIN_VALUE;
+        int len = Math.min(candidates.length, names.length);
+        for (int i = 0; i < len; i++) {
+            String name = names[i];
+            File dbFile = candidates[i];
+            if (name == null || !name.startsWith("gphotos") || !name.endsWith(".db")) continue;
+            if (dbFile == null || !dbFile.isFile() || !dbFile.canRead()) continue;
+            // Use the database file size (including WAL) as a stable primary-library signal so a
+            // tiny background sync on a secondary account never hijacks the main account total.
+            long score = effectiveSqliteLogicalSize(dbFile);
+            long mtime = effectiveSqliteLastModified(dbFile);
+            if (activeDbFile == null
+                    || score > bestScore
+                    || (score == bestScore && mtime > bestMtime)
+                    || (score == bestScore && mtime == bestMtime && "gphotos0.db".equals(name))) {
+                activeDbFile = dbFile;
+                bestScore = score;
+                bestMtime = mtime;
+            }
+        }
+        return activeDbFile;
+    }
+
+    static long effectiveSqliteLogicalSize(File dbFile) {
+        if (dbFile == null) return 0L;
+        long size = Math.max(0L, dbFile.length());
+        File walFile = new File(dbFile.getPath() + "-wal");
+        if (walFile.isFile() && walFile.canRead()) {
+            size += Math.max(0L, walFile.length());
+        }
+        return size;
+    }
+
+    static File findActiveGPhotosDb(Context ctx) {
+        if (ctx == null) return null;
+        String[] dbs;
+        try {
+            dbs = ctx.databaseList();
+        } catch (Throwable ignored) {
+            return null;
+        }
+        if (dbs == null) return null;
+        File[] files = new File[dbs.length];
+        for (int i = 0; i < dbs.length; i++) {
+            String name = dbs[i];
+            if (name != null && name.startsWith("gphotos") && name.endsWith(".db")) {
+                files[i] = ctx.getDatabasePath(name);
+            }
+        }
+        return selectActiveGPhotosDb(files, dbs);
+    }
+
+    static int queryLocalMatchedBackedUpCount(SQLiteDatabase db) {
+        if (db == null) return -1;
+        String sql = "SELECT COUNT(DISTINCT l.dedup_key) FROM local_media l "
+                + "JOIN remote_media r ON r.dedup_key = l.dedup_key "
+                + "WHERE r.state = 0 AND r.type IN (1, 2) "
+                + "AND l.dedup_key IS NOT NULL AND length(trim(l.dedup_key)) > 0";
+        Cursor c = null;
+        try {
+            c = db.rawQuery(sql, null);
+            if (c != null && c.moveToFirst()) {
+                return c.getInt(0);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return -1;
     }
 
     public static LocalCloudDeltaReport computeLocalCloudDelta(Context ctx, CloudBackupCount cloud) {
         BackupDryRunEstimate est = runMediaStoreBackupDryRun(ctx);
         int cloudTotal = cloud != null ? cloud.totalBackedUp() : 0;
-        return new LocalCloudDeltaReport(est.totalMediaCount, cloudTotal);
+        int matchedKeys = -1;
+        File activeDbFile = findActiveGPhotosDb(ctx);
+        if (activeDbFile != null) {
+            SQLiteDatabase db = null;
+            try {
+                db = SQLiteDatabase.openDatabase(activeDbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
+                matchedKeys = queryLocalMatchedBackedUpCount(db);
+            } catch (Throwable ignored) {
+            } finally {
+                if (db != null) {
+                    try {
+                        db.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+        return new LocalCloudDeltaReport(est.totalMediaCount, cloudTotal, matchedKeys, matchedKeys >= 0);
     }
 
     /**
      * Reads Google Photos' own active local SQLite database ({@code gphotos*.db}) in read-only mode
      * to count total cloud-backed-up photos (type=1) and videos (type=2) without root.
      *
-     * <p>Selects the single most recently modified readable {@code gphotos*.db} instead of summing
-     * across multiple account databases, and resets the cached count when no DB is readable so
-     * account switches never display stale totals.</p>
+     * <p>Selects the single most recently modified readable {@code gphotos*.db} (accounting for
+     * SQLite {@code -wal} sidecar timestamps) instead of summing across multiple account databases,
+     * and resets the cached count when no DB is readable so account switches never display stale
+     * totals.</p>
      */
     public static CloudBackupCount queryCloudBackedUpCounts(Context ctx) {
-        if (ctx == null) {
-            sLastCloudBackupCount = new CloudBackupCount(0, 0, false);
-            return sLastCloudBackupCount;
-        }
-        String[] dbs;
-        try {
-            dbs = ctx.databaseList();
-        } catch (Throwable ignored) {
-            sLastCloudBackupCount = new CloudBackupCount(0, 0, false);
-            return sLastCloudBackupCount;
-        }
-        if (dbs == null) {
-            sLastCloudBackupCount = new CloudBackupCount(0, 0, false);
-            return sLastCloudBackupCount;
-        }
-        java.io.File activeDbFile = null;
-        long latestMtime = Long.MIN_VALUE;
-        for (String name : dbs) {
-            if (name == null || !name.startsWith("gphotos") || !name.endsWith(".db")) continue;
-            java.io.File dbFile = ctx.getDatabasePath(name);
-            if (dbFile == null || !dbFile.isFile() || !dbFile.canRead()) continue;
-            long mtime = dbFile.lastModified();
-            if (activeDbFile == null || mtime > latestMtime
-                    || (mtime == latestMtime && "gphotos0.db".equals(name))) {
-                activeDbFile = dbFile;
-                latestMtime = mtime;
-            }
-        }
+        File activeDbFile = findActiveGPhotosDb(ctx);
         int photos = 0;
         int videos = 0;
         boolean found = false;
@@ -587,10 +689,10 @@ public final class PhotosBackupHealthMonitor {
         int[] out = new int[]{0, 0};
         if (db == null) return out;
         String[] queries = {
-                "SELECT type, COUNT(DISTINCT dedup_key) FROM remote_media WHERE state = 0 GROUP BY type",
-                "SELECT type, COUNT(*) FROM remote_media WHERE state = 0 GROUP BY type",
-                "SELECT type, COUNT(DISTINCT dedup_key) FROM remote_media GROUP BY type",
-                "SELECT type, COUNT(*) FROM remote_media GROUP BY type"
+                "SELECT type, COUNT(DISTINCT dedup_key) FROM remote_media WHERE state = 0 AND type IN (1, 2) AND dedup_key IS NOT NULL AND length(trim(dedup_key)) > 0 GROUP BY type",
+                "SELECT type, COUNT(*) FROM remote_media WHERE state = 0 AND type IN (1, 2) GROUP BY type",
+                "SELECT type, COUNT(DISTINCT dedup_key) FROM remote_media WHERE type IN (1, 2) AND dedup_key IS NOT NULL AND length(trim(dedup_key)) > 0 GROUP BY type",
+                "SELECT type, COUNT(*) FROM remote_media WHERE type IN (1, 2) GROUP BY type"
         };
         for (String sql : queries) {
             Cursor c = null;

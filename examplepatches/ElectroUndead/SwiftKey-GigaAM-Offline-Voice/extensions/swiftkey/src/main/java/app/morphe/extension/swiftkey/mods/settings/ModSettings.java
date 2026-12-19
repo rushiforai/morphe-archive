@@ -33,8 +33,6 @@ public final class ModSettings {
     public static final String CAPITALIZE_I = "revanced_capitalize_i";
     /** Two-finger swipe mode: Nintype's input model on every letter key (toolbar button + Mods). */
     public static final String TWO_THUMB_MODE = "revanced_two_thumb_mode";
-    /** Chyk typography & BB-codes 123/symbols panel (off by default). */
-    public static final String CHYK_SYMBOLS_PANEL = "revanced_chyk_symbols_panel";
     /** Log lines under SwiftKeyMods (they can contain what you type). */
     public static final String DEBUG_LOGGING = "revanced_debug_logging";
 
@@ -48,7 +46,6 @@ public final class ModSettings {
     public static final int WATERMARK_OFFSET_Y_DEFAULT = 10;
     public static final boolean CAPITALIZE_I_DEFAULT = true;
     public static final boolean TWO_THUMB_MODE_DEFAULT = false;
-    public static final boolean CHYK_SYMBOLS_PANEL_DEFAULT = false;
     public static final boolean DEBUG_LOGGING_DEFAULT = false;
 
     private static SharedPreferences preferences;
@@ -66,7 +63,6 @@ public final class ModSettings {
     private static volatile int watermarkOffsetX = WATERMARK_OFFSET_X_DEFAULT;
     private static volatile int watermarkOffsetY = WATERMARK_OFFSET_Y_DEFAULT;
     private static volatile boolean twoThumbMode = TWO_THUMB_MODE_DEFAULT;
-    private static volatile boolean chykSymbolsPanel = CHYK_SYMBOLS_PANEL_DEFAULT;
     private static volatile boolean debugLogging = DEBUG_LOGGING_DEFAULT;
 
     private ModSettings() {
@@ -102,7 +98,6 @@ public final class ModSettings {
         watermarkOffsetX = p.getInt(WATERMARK_OFFSET_X, WATERMARK_OFFSET_X_DEFAULT);
         watermarkOffsetY = p.getInt(WATERMARK_OFFSET_Y, WATERMARK_OFFSET_Y_DEFAULT);
         twoThumbMode = p.getBoolean(TWO_THUMB_MODE, TWO_THUMB_MODE_DEFAULT);
-        chykSymbolsPanel = p.getBoolean(CHYK_SYMBOLS_PANEL, CHYK_SYMBOLS_PANEL_DEFAULT);
         debugLogging = p.getBoolean(DEBUG_LOGGING, DEBUG_LOGGING_DEFAULT);
     }
 
@@ -117,11 +112,6 @@ public final class ModSettings {
     /** Two-finger swipe mode. Off = SwiftKey's stock touch path. */
     public static boolean twoThumbMode() {
         return twoThumbMode;
-    }
-
-    /** Chyk typography, accent, NBSP & BB-codes 123/symbols panel. Off = stock SwiftKey 123. */
-    public static boolean chykSymbolsPanel() {
-        return chykSymbolsPanel;
     }
 
     public static boolean rainbowTrail() {

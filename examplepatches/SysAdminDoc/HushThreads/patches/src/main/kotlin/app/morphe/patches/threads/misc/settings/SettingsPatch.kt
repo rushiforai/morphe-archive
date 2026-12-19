@@ -23,6 +23,7 @@ import app.morphe.patches.threads.misc.extension.patchLog
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
 import app.morphe.patches.threads.misc.fbns.pushProcessPatch
 import app.morphe.patches.threads.misc.resignedtrust.fbnsSignersPatch
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.Opcode
 import org.w3c.dom.Document
@@ -143,6 +144,25 @@ internal const val SETTINGS_FILE_PICKER_CONFIG_CHANGES =
  * does a long press on the Threads logo at the top of the home feed ([addLogoLongPress]), found by
  * the refresh reason the logo's tap sends. Neither asks whether HushThreads is paused.
  */
+/**
+ * Calls the entry's onApplicationCreate before each return-void of the application's [onCreate],
+ * after Threads' own startup: the extension registers activity lifecycle callbacks there, and
+ * that's only safe once Threads has set itself up. Each call goes in at the return's label, so a
+ * branch that jumps straight to a return runs it too instead of landing past it.
+ */
+internal fun hookApplicationCreateReturns(onCreate: MutableMethod) {
+    val returns = onCreate.implementation!!.instructions.withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_VOID }
+        .map { it.index }
+    if (returns.isEmpty()) throw PatchException("${onCreate.definingClass}.onCreate never returns")
+    returns.asReversed().forEach { index ->
+        onCreate.addInstructionsAtControlFlowLabel(
+            index,
+            "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
+        )
+    }
+}
+
 @Suppress("unused")
 val settingsPatch = bytecodePatch(
     name = "HushThreads settings",
@@ -161,20 +181,7 @@ val settingsPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.threads())
 
     execute {
-        // Before each return of the application's onCreate, after Threads' own startup: the
-        // extension registers activity lifecycle callbacks there, and that's only safe once Threads
-        // has set itself up.
-        val applicationOnCreate = declaredInHierarchy(THREADS_APPLICATION, "onCreate")
-        val returns = applicationOnCreate.implementation!!.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-        if (returns.isEmpty()) throw PatchException("$THREADS_APPLICATION.onCreate never returns")
-        returns.asReversed().forEach { index ->
-            applicationOnCreate.addInstruction(
-                index,
-                "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
-            )
-        }
+        hookApplicationCreateReturns(declaredInHierarchy(THREADS_APPLICATION, "onCreate"))
 
         declaredInHierarchy(MAIN_ACTIVITY, "onCreate", "Landroid/os/Bundle;").addInstruction(
             0,

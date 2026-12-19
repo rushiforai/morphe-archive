@@ -1,10 +1,7 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches & Zalo Morphe community contributors (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.appearance;
 
@@ -69,7 +66,7 @@ public final class CustomIcon {
         "DisguiseNotes", "DisguiseCalculator", "DisguiseCalendar", "DisguiseCustom",
     };
 
-    /** Notification drawable key prefix per preset (disguise presets reuse clean-room monochrome notification icons). */
+    /** Notification drawable key prefix per preset (disguise presets reuse monochrome notification icons). */
     private static final String[] NOTIF_KEYS = {
         "", "nature", "glitch", "pixel",
         "amoled", "cyberpunk", "gold", "minimal", "stealth",

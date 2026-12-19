@@ -111,13 +111,15 @@ final class ThreadListThumbnailSettings {
         Switch enabled=new Switch(activity);
         enabled.setText("スレ一覧画像表示（実験）");
         enabled.setChecked(enabled(activity));
+        SettingsProfiles.markExternalSetting(enabled,"row.threadListThumbnail.enabled",enabled.isChecked(),false,false,false);
         layout.addView(enabled,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
-        enabled.setOnCheckedChangeListener((v,checked)->{prefs(activity).edit().putBoolean(ENABLE,checked).apply();ThreadListThumbnail.refresh();});
+        enabled.setOnCheckedChangeListener((v,checked)->{prefs(activity).edit().putBoolean(ENABLE,checked).apply();SettingsProfiles.observeRowValue("row.threadListThumbnail.enabled",checked);ThreadListThumbnail.refresh();});
         Switch fast=new Switch(activity);
         fast.setText("スレ一覧に表示を最速にする（アクセス制限がかかる可能性があります）");
         fast.setChecked(fastDisplay(activity));
+        SettingsProfiles.markExternalSetting(fast,"row.threadListThumbnail.fast",fast.isChecked(),false,false,false);
         layout.addView(fast,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
-        fast.setOnCheckedChangeListener((v,checked)->{prefs(activity).edit().putBoolean(FAST_DISPLAY,checked).apply();ThreadListThumbnail.refresh();});
+        fast.setOnCheckedChangeListener((v,checked)->{prefs(activity).edit().putBoolean(FAST_DISPLAY,checked).apply();SettingsProfiles.observeRowValue("row.threadListThumbnail.fast",checked);ThreadListThumbnail.refresh();});
         TextView fastHelp=new TextView(activity);
         fastHelp.setText("ONにすると、表示中の行の画像取得を先に処理し、取得完了後の一覧更新を早めます。サイト別のレート制限、HTTP 429後の待機、通信・画像サイズ上限、Image NG判定は維持します。アクセスが集中すると、接続先から一時的な制限を受ける可能性があります。");
         layout.addView(fastHelp);
@@ -136,6 +138,8 @@ final class ThreadListThumbnailSettings {
         size.setContentDescription("スレ一覧画像の大きさ");
         size.setMax((MAX_SIZE_DP-MIN_SIZE_DP)/STEP_SIZE_DP);
         size.setProgress((sizeDp(activity)-MIN_SIZE_DP)/STEP_SIZE_DP);
+        int defaultSizeProgress=(DEFAULT_SIZE_DP-MIN_SIZE_DP)/STEP_SIZE_DP;
+        SettingsProfiles.markExternalSetting(size,"row.threadListThumbnail.size",size.getProgress(),defaultSizeProgress,defaultSizeProgress,defaultSizeProgress);
         layout.addView(size,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
         size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){
@@ -145,6 +149,7 @@ final class ThreadListThumbnailSettings {
             @Override public void onStopTrackingTouch(SeekBar bar){
                 int chosen=MIN_SIZE_DP+bar.getProgress()*STEP_SIZE_DP;
                 prefs(activity).edit().putInt(SIZE,chosen).apply();
+                SettingsProfiles.observeRowValue("row.threadListThumbnail.size",bar.getProgress());
                 ThreadListThumbnail.refresh();
             }
         });
@@ -156,6 +161,7 @@ final class ThreadListThumbnailSettings {
         count.setContentDescription("スレ一覧の1スレあたりのサムネイル枚数");
         count.setMax(MAX_COUNT-MIN_COUNT);
         count.setProgress(imageCount(activity)-MIN_COUNT);
+        SettingsProfiles.markExternalSetting(count,"row.threadListThumbnail.count",count.getProgress(),0,0,0);
         layout.addView(count,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
         count.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             @Override public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){
@@ -164,6 +170,7 @@ final class ThreadListThumbnailSettings {
             @Override public void onStartTrackingTouch(SeekBar bar){}
             @Override public void onStopTrackingTouch(SeekBar bar){
                 prefs(activity).edit().putInt(COUNT,MIN_COUNT+bar.getProgress()).apply();
+                SettingsProfiles.observeRowValue("row.threadListThumbnail.count",bar.getProgress());
                 ThreadListThumbnail.refresh();
             }
         });

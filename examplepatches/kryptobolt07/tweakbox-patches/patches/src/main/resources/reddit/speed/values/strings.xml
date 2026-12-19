@@ -1,0 +1,16 @@
+<resources>
+    <string name="tweakbox_reddit_settings_speed_section">Chat speed</string>
+    <string name="tweakbox_reddit_settings_speed_join">Refresh after joining</string>
+    <string name="tweakbox_reddit_settings_speed_join_summary">Check for new messages immediately after accepting a chat request or joining a room</string>
+    <string name="tweakbox_reddit_settings_speed_create">Refresh after creating a chat</string>
+    <string name="tweakbox_reddit_settings_speed_create_summary">Sync the new room right away so your first message can go through sooner</string>
+    <string name="tweakbox_reddit_settings_speed_page">Load larger chat pages</string>
+    <string name="tweakbox_reddit_settings_speed_page_summary">Load 50 conversations at a time when you reopen Chats</string>
+    <string name="tweakbox_reddit_settings_speed_pins">Show pinned chats first</string>
+    <string name="tweakbox_reddit_settings_speed_pins_summary">Include saved pins when the first page appears</string>
+    <string name="tweakbox_reddit_settings_speed_timeout">Sync timeout</string>
+    <string name="tweakbox_reddit_settings_speed_default">Reddit default</string>
+    <string name="tweakbox_reddit_settings_speed_seconds">%s seconds</string>
+    <string name="tweakbox_reddit_settings_speed_log">Log chat timings</string>
+    <string name="tweakbox_reddit_settings_speed_log_summary">Log timing, request status and counts on this device. Excludes names and chat content</string>
+</resources>

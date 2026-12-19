@@ -1,11 +1,8 @@
 package app.template.patches.skillshare.ads
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.SKILLSHARE_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 /**
  * Ad-SDK auto-initialisation providers — the standard set. Skillshare 5.4.81 declares
@@ -57,7 +54,7 @@ private val AD_PERMISSIONS = listOf(
  * the three advertising-ID / ad-services permissions so no advertising ID is exposed.
  */
 @Suppress("unused")
-val skillshareRemoveAdsPatch = patch(
+val skillshareRemoveAdsPatch = resourcePatch(
     name = "Remove ads",
     description = "Skillshare ships no ad SDK or ad placement; this additionally disables " +
         "any ad-SDK auto-init provider and removes the advertising-ID / ad-services " +
@@ -65,7 +62,6 @@ val skillshareRemoveAdsPatch = patch(
     default = true,
 ) {
     compatibleWith(SKILLSHARE_COMPATIBILITY)
-    category("Ads")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

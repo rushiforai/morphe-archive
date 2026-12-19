@@ -18,8 +18,9 @@ val hideScamFeedPatch = truecallerControls.featurePatch(
         description = "Turns off the Scam feed, its tab and its notifications.",
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     ScamFeedFeatureFingerprint.method.hevalReturnEarly(FEATURE, false)
 }

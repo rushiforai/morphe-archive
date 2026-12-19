@@ -1,0 +1,2736 @@
+﻿/*
+ * Copyright (C) 2026 hxreborn
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+package app.cat.s_patches.patches.shared.compat
+
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
+
+@Suppress("MemberVisibilityCanBePrivate")
+internal object AppCompatibilities {
+    val ACALENDAR = Compatibility(
+        name = "aCalendar",
+        packageName = "org.withouthat.acalendar",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x0277BD,
+        signatures = setOf(
+            "6e3434746912534281a97d9db0c05d02b7c87b9c4486aa534658bd42fda43a1d",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.9.5", versionCode = 2009500, minSdk = 21),
+            AppTarget(version = "2.9.6", versionCode = 2009600, minSdk = 21),
+        ),
+    )
+
+    val AIR_EXPLORER = Compatibility(
+        name = "Air Explorer",
+        packageName = "com.mobile.airexplorer",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "8a2b0a2601662629983aa6562a8a4dac8ddfe0266885f61e9e4d99c07bdedec5",
+        ),
+        targets = listOf(AppTarget(version = "1.6.0", versionCode = 21, minSdk = 24)),
+    )
+
+    val ALBO = Compatibility(
+        name = "Albo",
+        packageName = "com.thesortdapp.sortd",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1E1E1E,
+        signatures = setOf(
+            "ae23b6062bfe3fea5e0372c58ee809e0ee3eb3b356350cfaa2734dd6742c15b9",
+        ),
+        targets = listOf(AppTarget(version = "1.28.1", versionCode = 1135, minSdk = 26)),
+    )
+
+    val ALIEXPRESS = Compatibility(
+        name = "AliExpress",
+        packageName = "com.alibaba.aliexpresshd",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFF4747,
+        signatures = setOf(
+            "4fc3b267393ea2351c4716b37e6910517f197eb479bc43d9c9a5a46d49dd700e",
+        ),
+        targets = listOf(AppTarget(version = "8.180.1", versionCode = 80005998, minSdk = 21)),
+    )
+
+    val ALL_IN_ONE_CALCULATOR = Compatibility(
+        name = "All-In-One Calculator",
+        packageName = "all.in.one.calculator",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x455A64,
+        signatures = setOf(
+            "e84de8a3c91c9806d2eefe29e4caf433d2672dcdcc8def0c5d55e98da40138bd",
+        ),
+        targets = listOf(AppTarget(version = "3.4.0", versionCode = 340, minSdk = 24)),
+    )
+
+    val ALL_VIDEO_PLAYER = Compatibility(
+        name = "All Video Player App",
+        packageName = "com.allformatplayer.streamvideoplayer",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x0072FF,
+        signatures = setOf(
+            "567e9fdfe00635da716359222fee014a6a8621cf4b7fc08c579eaafba59bf690",
+        ),
+        targets = listOf(AppTarget(version = "1.4", versionCode = 14, minSdk = 26)),
+    )
+
+    val ALOA = Compatibility(
+        name = "Aloa",
+        packageName = "com.getaloa.app",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFAB2AA,
+        signatures = setOf(
+            "48e539b414808f7a13343b5e10310d268f63030ba3cd479db290048ca0a77e8f",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.3.3", versionCode = 29, minSdk = 24),
+            AppTarget(version = "1.3.4", versionCode = 30, minSdk = 24),
+            AppTarget(version = "1.3.5", versionCode = 31, minSdk = 24),
+            AppTarget(version = "1.3.6", versionCode = 32, minSdk = 32),
+        ),
+    )
+
+    val ALPINEQUEST = Compatibility(
+        name = "AlpineQuest",
+        packageName = "psyberia.alpinequest.free",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x0057BD,
+        targets = listOf(
+            AppTarget(version = "2.4.1", versionCode = 414, minSdk = 7),
+            AppTarget(version = "2.4.1b", versionCode = 416, minSdk = 7),
+        ),
+    )
+
+    val ANYTRACKER = Compatibility(
+        name = "AnyTracker",
+        packageName = "com.shervinkoushan.anyTracker",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0D4AD8,
+        signatures = setOf(
+            "5e95a289ea73c30af95199eed6d64a2abf0ffc59c578f7686f24c5ce902ea26c",
+        ),
+        targets = listOf(
+            AppTarget(version = "7.5.4", versionCode = 386, minSdk = 24),
+            AppTarget(version = "7.5.6", versionCode = 388, minSdk = 24),
+        ),
+    )
+
+    val APNA_TUNNEL_LITE = Compatibility(
+        name = "APNA Tunnel Lite",
+        packageName = "com.apnatunnel.lite",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x000000,
+        signatures = setOf(
+            "81183630b83ec0f67515e2dcb0834d9f33b0ef0b4ad785b1b01d50f6fb683415",
+        ),
+        targets = listOf(AppTarget(version = "APNA", versionCode = 51, minSdk = 24)),
+    )
+
+    val ARC_PLAYER = Compatibility(
+        name = "Arc Player",
+        packageName = "com.videoplayer.arcplayer",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x528AEA,
+        signatures = setOf(
+            "51b6ef995b6ccd1a3fff12872d04fc7b69f01bf5ff523a3ea016c9beca1d70a3",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.4.2.141", versionCode = 141, minSdk = 23),
+            AppTarget(version = "1.5.0.145", versionCode = 145, minSdk = 32),
+            AppTarget(version = "1.5.1.147", versionCode = 147, minSdk = 29),
+        ),
+    )
+
+    val ARDUINODROID = Compatibility(
+        name = "ArduinoDroid",
+        packageName = "name.antonsmirnov.android.arduinodroid2",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x00979D,
+        signatures = setOf(
+            "9ac3cd0b6ca8b71164e555c4b9db580c0b16936de763445e2044b2fa8177e21d",
+        ),
+        targets = listOf(
+            AppTarget(version = "9.7.6", versionCode = 9779, minSdk = 29),
+            AppTarget(version = "9.8.0", versionCode = 9807, minSdk = 32),
+        ),
+    )
+
+    val ATHAN = Compatibility(
+        name = "Athan",
+        packageName = "com.athan",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x514EFF,
+        signatures = setOf(
+            "9028baa741e6a6b2833e33ccca4db8bf9b82340f6093642ef3f1d569c942ede4",
+        ),
+        targets = listOf(AppTarget(version = "11.0.8", versionCode = 2017033176, minSdk = 24)),
+    )
+
+    val ATLOMAPS = Compatibility(
+        name = "AtloMaps",
+        packageName = "com.atlogis.atlomaps",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x0683DF,
+        targets = listOf(
+            AppTarget(version = "2.0.2", versionCode = 178, minSdk = 26),
+            AppTarget(version = "2.0.3", versionCode = 180, minSdk = 26),
+            AppTarget(version = "2.0.4", versionCode = 181, minSdk = 29),
+        ),
+    )
+
+    val ATVTOOLS = Compatibility(
+        name = "atvTools",
+        packageName = "dev.vodik7.atvtools",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x2F2F2F,
+        targets = listOf(
+            AppTarget(version = "1.3.2", versionCode = 49, minSdk = 26),
+            AppTarget(version = "2.0.0", versionCode = 53, minSdk = 26),
+        ),
+    )
+
+    val AUDIBLE = Compatibility(
+        name = "Audible",
+        packageName = "com.audible.application",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xF8991C,
+        targets = listOf(
+            AppTarget(version = "26.30.05", versionCode = 2090263005, minSdk = 28),
+            AppTarget(version = "26.38.08", versionCode = 2090263808, minSdk = 28),
+            AppTarget(version = "26.41.06", versionCode = 2090264106, minSdk = 28),
+            AppTarget(version = "26.41.07", versionCode = 2090264107, minSdk = 28),
+            AppTarget(version = "26.43.17", versionCode = 2090264317, minSdk = 28),
+            AppTarget(version = "26.45.08", versionCode = 2090264508, minSdk = 28),
+        ),
+    )
+
+    val AUDIOBOOK_UNLIMITED = Compatibility(
+        name = "Audiobook Unlimited for Kindle",
+        packageName = "com.oneletters.audiobooksai",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x2890E9,
+        signatures = setOf(
+            "2c2c9d68b4564d29e20fea9a363b7597b15e246ddbc553f5353e07c2da956d0e",
+        ),
+        targets = listOf(AppTarget(version = "1.7.30", versionCode = 205, minSdk = 24)),
+    )
+
+    val AUDIOMACK = Compatibility(
+        name = "Audiomack",
+        packageName = "com.audiomack",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xFFA200,
+        signatures = setOf("3562a57fd9e67dc1ef9f3c35a2c5448069a1b4534b91a8c8f9fd8342fcc9fcd4"),
+        targets = listOf(
+            AppTarget(version = "8.11.4", versionCode = 33762, minSdk = 24),
+            AppTarget(version = "8.12.1", versionCode = 33943, minSdk = 24),
+        ),
+    )
+
+    val AUDIOLAB = Compatibility(
+        name = "AudioLab",
+        packageName = "com.hitrolab.audioeditor",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFA4C3F,
+        signatures = setOf(
+            "d441c034a8cd999a79ec5b09f0d03627d8689a53e0441a04aaa4a16315e5cec0",
+        ),
+        targets = listOf(AppTarget(version = "1.3.33", versionCode = 5163, minSdk = 26)),
+    )
+
+    val BANGLA_CALENDAR = Compatibility(
+        name = "Bangla Calendar",
+        packageName = "com.outscar.bd.bongcal",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x006A4E,
+        signatures = setOf(
+            "d06b27d0bbcec5f0a462796ae16688880cc5740ca33abc9a96f4aaaf107f2cad",
+        ),
+        targets = listOf(AppTarget(version = "3.0.01q", versionCode = 302400174, minSdk = 29)),
+    )
+
+    val BEHISABI = Compatibility(
+        name = "BeHisabi",
+        packageName = "com.neonbhoot.behisabi",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        signatures = setOf(
+            "57bdbb354fcd5a663e3a88de1f308eb086411d1b2be85af6c1be89be5eeeea0e",
+        ),
+        targets = listOf(AppTarget(version = "1.0.7", versionCode = 10, minSdk = 24)),
+    )
+
+    val BEREAL = Compatibility(
+        name = "BeReal",
+        packageName = "com.bereal.ft",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x000000,
+        signatures = setOf(
+            "2efdbd738f3fdae901ecb96ead2d7b9b1ee6d2ceab911bdf7b1a3df812f3cfc4",
+        ),
+        targets = listOf(
+            AppTarget(version = "3.98.0", versionCode = 3600852, minSdk = 26),
+            AppTarget(version = "3.101.1", versionCode = 3606462, minSdk = 26),
+        ),
+    )
+
+    val BETTERSLEEP = Compatibility(
+        name = "BetterSleep",
+        packageName = "ipnossoft.rma.free",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1D204B,
+        signatures = setOf(
+            "22c4c3a7776a3b54b9380a6021fa86cea27fd6844792ea6c579ba9ad0d2dbd71",
+        ),
+        targets = listOf(AppTarget(version = "26.20", versionCode = 27237, minSdk = 26)),
+    )
+
+    val BIOBIRD = Compatibility(
+        name = "Biobird Flashcards",
+        packageName = "com.biobird.exvee",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x075948,
+        signatures = setOf(
+            "908874fc41478d0780790e5c8a178727f83b2182c147f20689a3d5404fd4ded0",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.0.2", versionCode = 38, minSdk = 23),
+            AppTarget(version = "3.0.0", versionCode = 41, minSdk = 24),
+            AppTarget(version = "4.0.0", versionCode = 46, minSdk = 24),
+        ),
+    )
+
+    val BITTORRENT = Compatibility(
+        name = "BitTorrent",
+        packageName = "com.bittorrent.client",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1C103E,
+        signatures = setOf(
+            "9f45df3b66b8cbba1edb84c8a87d6fbc9a8edd822fcc1b0fd4a8ab27fdd16a97",
+        ),
+        targets = listOf(AppTarget(version = "8.4.3", versionCode = 7735, minSdk = 24)),
+    )
+
+    val BIWENGER = Compatibility(
+        name = "Biwenger",
+        packageName = "com.biwenger.app",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xC80A00,
+        signatures = setOf(
+            "b3901a058ccf0d6ffd3b825cb9ea17075c1f80a50aea5776a911aea620ec58f7",
+        ),
+        targets = listOf(
+            AppTarget(version = "4.0.4", versionCode = 237, minSdk = 24),
+            AppTarget(version = "4.0.5", versionCode = 238, minSdk = 24),
+            AppTarget(version = "4.0.7", versionCode = 240, minSdk = 24),
+        ),
+    )
+
+    val BLOCKIT = Compatibility(
+        name = "blockit",
+        packageName = "com.hypenet.focused",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xE3E1DD,
+        signatures = setOf(
+            "2ae4c0e21d3b244c69d6f122c2a1df907ac4c8d08f21c74425ff63c2b74efb1b",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.2.9", versionCode = 154, minSdk = 28),
+        ),
+    )
+
+    val BLOSSOM_BLAST_SAGA = Compatibility(
+        name = "Blossom Blast Saga",
+        packageName = "com.king.blossomblast",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x32C4EB,
+        signatures = setOf(
+            "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328",
+        ),
+        targets = listOf(
+            AppTarget(version = "100.234.0.1", versionCode = 625, minSdk = 24),
+            AppTarget(version = "100.235.1.0", versionCode = 627, minSdk = 24),
+        ),
+    )
+
+    val BLURWALL = Compatibility(
+        name = "BlurWall",
+        packageName = "apps.automan.blurwallpaper",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x101010,
+        signatures = setOf(
+            "9f2432d1e831e49c5fbfc4d8a089062ee6ad42f3e3f1402e9085c0973a71ef24",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.9.8", versionCode = 31, minSdk = 23),
+            AppTarget(version = "3.0.0", versionCode = 32, minSdk = 24),
+        ),
+    )
+
+    val BOTIM = Compatibility(
+        name = "botim",
+        packageName = "im.thebot.messenger",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1F8EFA,
+        signatures = setOf(
+            "4a75cf385d6aa8530a1a34ba4ed089da6bf1ae6989f62757839fd01e4f2fcd99",
+        ),
+        targets = listOf(
+            AppTarget(version = "4.20.1", versionCode = 7150, minSdk = 24),
+            AppTarget(version = "4.21.0", versionCode = 7170, minSdk = 24),
+            AppTarget(version = "4.21.1", versionCode = 7171, minSdk = 24),
+            AppTarget(version = "4.22.1", versionCode = 7177, minSdk = 24),
+        ),
+    )
+
+    val CALCNOTE = Compatibility(
+        name = "CalcNote",
+        packageName = "com.burton999.notecal",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x3DABE1,
+        signatures = setOf(
+            "81a63b3b52728ce385b0897c6f6537dfe994ae950a605dcea41feebb8150d569",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.25.111", versionCode = 1523, minSdk = 24),
+            AppTarget(version = "2.25.112", versionCode = 1532, minSdk = 29),
+        ),
+    )
+
+    val CANDY_CRUSH_SAGA = Compatibility(
+        name = "Candy Crush Saga",
+        packageName = "com.king.candycrushsaga",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x098AD3,
+        signatures = setOf(
+            "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.340.0.1", versionCode = 13400010, minSdk = 24),
+            AppTarget(version = "1.341.2.1", versionCode = 13412010, minSdk = 24),
+        ),
+    )
+
+    val CANDY_CRUSH_SODA_SAGA = Compatibility(
+        name = "Candy Crush Soda Saga",
+        packageName = "com.king.candycrushsodasaga",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x098AD3,
+        signatures = setOf(
+            "ac7f3b3537e8e6797be7270fa4f9f6a2414e660f51a86efd47c75f00603bc328",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.331.3", versionCode = 13310030, minSdk = 24),
+            AppTarget(version = "1.332.6", versionCode = 13320060, minSdk = 24),
+        ),
+    )
+
+    val CASTLE = Compatibility(
+        name = "Castle",
+        packageName = "com.external.castle",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xE53935,
+        signatures = setOf(
+            "917ee66c56caf0a5201a17ac8eddff1575aeac1c6a1091a6e0d29b4c08176130",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.1.1", versionCode = 148, minSdk = 23),
+            AppTarget(version = "2.1.3", minSdk = 23),
+        ),
+    )
+
+    val CASTLE_FOR_TV = Compatibility(
+        name = "Castle for TV",
+        packageName = "com.gxnet.castle.indiatv",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xE53935,
+        signatures = setOf(
+            "17c6e44afc6b4c627fecdd30c27db7ad97cda41f728b74160ad55377dc4c7078",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.1.5", versionCode = 33, minSdk = 21),
+            AppTarget(version = "1.1.6", versionCode = 38, minSdk = 21),
+        ),
+    )
+
+    val CATZY = Compatibility(
+        name = "Catzy",
+        packageName = "com.nieruo.healthapp",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x4059B9,
+        signatures = setOf(
+            "9cf85b81cc307a9dc367d5421dbe47737724275e92781c95768a8eef9e529a39",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.61.0", versionCode = 281, minSdk = 24),
+        ),
+    )
+
+    val CHESS_SCANNER = Compatibility(
+        name = "Chess Scanner",
+        packageName = "com.stervs.chessscanner",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xA06E59,
+        signatures = setOf(
+            "ca685e41c4a9e9f3f9c8638aa5c032041fe42daf11f5abd59796f1c65cf666e6",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.8.33", versionCode = 81, minSdk = 26),
+            AppTarget(version = "1.8.36", versionCode = 84, minSdk = 26),
+        ),
+    )
+
+    val CHOLLOMETRO = Compatibility(
+        name = "Chollometro",
+        packageName = "com.chollometro",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "75b2ee12df7f528ca9aa9f327ee5f86c862387c6c4ba421130029cda4c532769",
+        ),
+        targets = listOf(
+            AppTarget(version = "8.22.04", versionCode = 82204, minSdk = 26),
+            AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 32),
+        ),
+    )
+
+    val CLASSDOJO = Compatibility(
+        name = "ClassDojo",
+        packageName = "com.classdojo.android",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x97DF0D,
+        signatures = setOf(
+            "7c05f9ed40aff35f7e5601281fa344ef5a2e19c535197946d8221cf987b349d9",
+        ),
+        targets = listOf(
+            AppTarget(version = "9.12.0", versionCode = 260091200, minSdk = 26),
+            AppTarget(version = "9.16.0", versionCode = 260091600, minSdk = 29),
+        ),
+    )
+
+    val CITRA = Compatibility(
+        name = "Citra",
+        packageName = "com.theemulator.citra",
+        apkFileType = ApkFileType.XAPK,
+        signatures = setOf("3bb551953a857144c326adb0f4be011a671e84ff7b12c2f1968a927cd00d8c35"),
+        targets = listOf(AppTarget(version = "b3105a4-googleplay", versionCode = 33510292, minSdk = 29)),
+    )
+
+    val CLINK = Compatibility(
+        name = "Clink",
+        packageName = "ltd.anti.clink",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF7F7F8,
+        signatures = setOf(
+            "8ea7bd2c094bd6d2dfbd605764c42ffd57c3d2ecf781b9aaf0135ff06b0cbde0",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.9.2", versionCode = 194, minSdk = 28),
+            AppTarget(version = "2.0.2", versionCode = 202, minSdk = 28),
+            AppTarget(version = "2.1.2", versionCode = 213, minSdk = 28),
+        ),
+    )
+
+    val CLIP_STUDIO_PAINT = Compatibility(
+        name = "Clip Studio Paint",
+        packageName = "jp.co.celsys.clipstudiopaint.googleplay",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x3F9BF5,
+        signatures = setOf(
+            "2c7507b2c986a1e3750c0d4876d6b1e8035b873a5d221149c167293b3e5449ca",
+        ),
+        targets = listOf(AppTarget(version = "5.1.4", versionCode = 260903140, minSdk = 31)),
+    )
+
+    val CLONE_APP = Compatibility(
+        name = "Clone App",
+        packageName = "com.pengyou.cloneapp",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x508CEC,
+        signatures = setOf(
+            "828b91795e6ef35a08c2fafe039bec74beffa824bf063167bc30257b14c81127",
+        ),
+        targets = listOf(
+            AppTarget(version = "4.2.3", versionCode = 838, minSdk = 24),
+            AppTarget(version = "4.2.5", versionCode = 841, minSdk = 32),
+            AppTarget(version = "4.2.6", versionCode = 847, minSdk = 29),
+        ),
+    )
+
+    val CODDY = Compatibility(
+        name = "Coddy",
+        packageName = "tech.coddy.coddyapp",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x29A9E2,
+        signatures = setOf(
+            "70442accd302f59833b6193984fcdb50bbae68ba6c1e07f88dbb97ca1d8d6728",
+        ),
+        targets = listOf(AppTarget(version = "2.3.8", versionCode = 161, minSdk = 30)),
+    )
+
+    val CONNECTED2 = Compatibility(
+        name = "Connected2.me",
+        packageName = "com.connected2.ozzy.c2m",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x5B5FB8,
+        signatures = setOf(
+            "f264ad5badb9510986215aea993d48b47399e2d516f014f71ea04551303df459",
+        ),
+        targets = listOf(
+            AppTarget(version = "3.396", versionCode = 1822300993, minSdk = 24),
+            AppTarget(version = "3.397", versionCode = 1822301003, minSdk = 24),
+        ),
+    )
+
+    val CUBASIS_LE_3 = Compatibility(
+        name = "Cubasis LE 3",
+        packageName = "com.steinberg.cubasisle3",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1B5E88,
+        signatures = setOf(
+            "b655d27a9bafa034143c2a742979fef80da4a44a7cdf1b75b388eb416665570a",
+        ),
+        targets = listOf(AppTarget(version = "3.8.6", versionCode = 3080603, minSdk = 28)),
+    )
+
+    val CX_FILE_EXPLORER = Compatibility(
+        name = "Cx File Explorer",
+        packageName = "com.cxinventor.file.explorer",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x5167F6,
+        targets = listOf(
+            AppTarget(version = "2.7.8", versionCode = 278, minSdk = 21),
+            AppTarget(version = "2.7.9", versionCode = 279, minSdk = 21),
+            AppTarget(version = "2.8.1", versionCode = 281, minSdk = 21),
+            AppTarget(version = "2.8.3", versionCode = 2831, minSdk = 32),
+        ),
+    )
+
+    val CXXDROID = Compatibility(
+        name = "Cxxdroid",
+        packageName = "ru.iiec.cxxdroid",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x51596D,
+        targets = listOf(
+            AppTarget(version = "5.6_arm64", versionCode = 1074, minSdk = 21),
+            AppTarget(version = "6.0_arm64", versionCode = 1075, minSdk = 24),
+            AppTarget(version = "6.1_arm64", versionCode = 1077, minSdk = 24),
+        ),
+    )
+
+    val DEPTHPIX = Compatibility(
+        name = "DepthPix",
+        packageName = "com.androholic.wallpapersdepthpix",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x926FC5,
+        signatures = setOf(
+            "73ddcf1fcf184dd559d6239ea2de84c2a6f08d4224b78c4491dc921b5f11d54e",
+        ),
+        targets = listOf(AppTarget(version = "1.0.42", versionCode = 84, minSdk = 24)),
+    )
+
+    val DESH_TELUGU_KEYBOARD = Compatibility(
+        name = "Desh Telugu Keyboard",
+        packageName = "com.telug.keyboard.for.android",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x08231C,
+        signatures = setOf(
+            "26728e842b7473b4c79b72324ee107ece06bce213520028c8973aeb2edb987af",
+        ),
+        targets = listOf(
+            AppTarget(version = "17.7.1", versionCode = 11771, minSdk = 23),
+            AppTarget(version = "17.7.3", versionCode = 11773, minSdk = 23),
+            AppTarget(version = "17.7.5", versionCode = 11775, minSdk = 23),
+        ),
+    )
+
+    val DEVCHECK = Compatibility(
+        name = "DevCheck",
+        packageName = "flar2.devcheck",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1E88E5,
+        signatures = setOf(
+            "f816aa5ff72263d1a9a6afb81e4c25e72fbf9002444f80a6e043f080c7010990",
+        ),
+        targets = listOf(
+            AppTarget(version = "6.63", versionCode = 663, minSdk = 24),
+            AppTarget(version = "6.68", versionCode = 668, minSdk = 24),
+        ),
+    )
+
+    val DUOLINGO = Compatibility(
+        name = "Duolingo",
+        packageName = "com.duolingo",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x58CC02,
+        signatures = setOf(
+            "1233ff6de4c70ef4d7deae54af15b167fc7cfd2539517bd2175870f3cb771731",
+        ),
+        targets = listOf(
+            AppTarget(version = "6.106.6", versionCode = 2506, minSdk = 29),
+            AppTarget(version = "6.106.7", versionCode = 2508, minSdk = 29),
+        ),
+    )
+
+    val DWG_FASTVIEW = Compatibility(
+        name = "DWG FastView",
+        packageName = "com.gstarmc.android",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1AACAC,
+        signatures = setOf(
+            "8fdce506f048af0e813622bbe20448a49fccd7606808e7b3c00c5634aa03ec5f",
+        ),
+        targets = listOf(
+            AppTarget(version = "5.19.4", versionCode = 614, minSdk = 23),
+            AppTarget(version = "5.19.6", versionCode = 616, minSdk = 23),
+            AppTarget(version = "5.20.0", versionCode = 620, minSdk = 23),
+            AppTarget(version = "5.21.0", versionCode = 630, minSdk = 23),
+        ),
+    )
+
+    val ECHO_EQUALIZER = Compatibility(
+        name = "Echo Equalizer",
+        packageName = "com.hapibits.soundlift",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x2E2E45,
+        signatures = setOf(
+            "96cdac84105ee04a12a48110d37ec60888aa8fbff8220345888d7f9c12c2f3fa",
+        ),
+        targets = listOf(
+            AppTarget(version = "9.7", versionCode = 91, minSdk = 24),
+            AppTarget(version = "10.0", versionCode = 94, minSdk = 32),
+            AppTarget(version = "10.2", versionCode = 96, minSdk = 32),
+        ),
+    )
+
+    val ECHOGRAM = Compatibility(
+        name = "Echogram",
+        packageName = "com.liori.echogram",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x191E31,
+        signatures = setOf(
+            "331fa00a81a7f2e70aeaec25ee709aa4f1f17062d61e7aa6048f14abc47f0d1a",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.1.0", versionCode = 143, minSdk = 26),
+            AppTarget(version = "1.1.5", versionCode = 147, minSdk = 32),
+        ),
+    )
+
+    val ETSY = Compatibility(
+        name = "Etsy",
+        packageName = "com.etsy.android",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xF1641E,
+        targets = listOf(
+            AppTarget(version = "8.3.0", versionCode = 80300148, minSdk = 29),
+            AppTarget(version = "8.4.0", versionCode = 80400152, minSdk = 29),
+        ),
+    )
+
+    val EXIFTOOL = Compatibility(
+        name = "ExifTool for photo and video",
+        packageName = "com.exiftool.free",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf("583d9482b1cf2601f1b80f1efd822d37b78b70c885d147acfb795d0be86847ae"),
+        targets = listOf(
+            AppTarget(version = "5.1.1-gms", versionCode = 88, minSdk = 24),
+            AppTarget(version = "5.1.2-gms", versionCode = 89, minSdk = 24),
+        ),
+    )
+
+    val FAST_STL_VIEWER = Compatibility(
+        name = "Fast STL Viewer",
+        packageName = "com.performance.meshview",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1A73B2,
+        signatures = setOf(
+            "925c7b1df5689fef2371e1f6e71e98a3956295df95221baa06145222aa89f769",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.94", versionCode = 343, minSdk = 24),
+            AppTarget(version = "2.95", versionCode = 349, minSdk = 24),
+        ),
+    )
+
+    val FDDB = Compatibility(
+        name = "Fddb",
+        packageName = "com.fddb",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x006495,
+        signatures = setOf(
+            "9caf67d3efca4ffb9f888256a5963c6117c28051a0669bc3d8bb098291ea9f4f",
+        ),
+        targets = listOf(
+            AppTarget(version = "v7.8.7-Build-1-gms-release", versionCode = 7080701, minSdk = 26),
+            AppTarget(version = "v7.9.0-Build-1-gms-release", versionCode = 7090001, minSdk = 26),
+        ),
+    )
+
+    val FILMISH = Compatibility(
+        name = "Film(ish)",
+        packageName = "com.filmish.android",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "8c4796b83da37c13eb88c9ca7f1703afbdba5ed65929c3bacae7ddc4597b843a",
+            "978fffa2caaebc8f8cdf0e1423bbd2558e1a2e7716b45a50b7bb538a533b9fd4",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.1.1", versionCode = 16, minSdk = 26),
+            AppTarget(version = "1.2", versionCode = 18, minSdk = 32),
+            AppTarget(version = "1.2.1", versionCode = 19, minSdk = 32),
+        ),
+    )
+
+    val FLIPACLIP = Compatibility(
+        name = "FlipaClip",
+        packageName = "com.vblast.flipaclip",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        signatures = setOf(
+            "9addfb5e975ac696d02c1a6b9c0d5035be76d587761ba3ddac1bf551b2b6a0cd",
+        ),
+        targets = listOf(AppTarget(version = "5.0.3", versionCode = 962, minSdk = 24)),
+    )
+
+    val FLIGHTS25 = Compatibility(
+        name = "Flights25",
+        packageName = "de.app.flighttracker",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x324A5D,
+        signatures = setOf(
+            "0f3d745866700174774015eca5da32a5b385fd9d6d4212253ac70f5962f6105b",
+        ),
+        targets = listOf(AppTarget(version = "1.4.7", versionCode = 82, minSdk = 24)),
+    )
+
+    val FLIPBOARD = Compatibility(
+        name = "Flipboard",
+        packageName = "flipboard.app",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF52828,
+        signatures = setOf(
+            "a6785fa9b3da2a1da4ac1a6f70656046dd7cdda0a442e9f1b50d97076905fca5",
+        ),
+        targets = listOf(AppTarget(version = "4.3.68", versionCode = 5526, minSdk = 24)),
+    )
+
+    val FOCUS_NOW = Compatibility(
+        name = "FocusNow",
+        packageName = "com.ferdinandobermeier.focusmate",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFF5800,
+        signatures = setOf(
+            "7ea799fb96bbbe7cc574ce4667a75dcb96291fe8cf5d61f31d053d4f28aea3fa",
+        ),
+        targets = listOf(AppTarget(version = "3.8.0", versionCode = 237, minSdk = 24)),
+    )
+
+    val FORUS = Compatibility(
+        name = "ForusApp",
+        packageName = "com.myvitale.forus",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x0772BA,
+        targets = listOf(
+            AppTarget(version = "3.0.15", versionCode = 96, minSdk = 26),
+            AppTarget(version = "3.0.18", versionCode = 99, minSdk = 26),
+            AppTarget(version = "3.0.20", versionCode = 102, minSdk = 26),
+        ),
+    )
+
+    val FREEDOM = Compatibility(
+        name = "Freedom",
+        packageName = "to.freedom.android2",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x366A4B,
+        signatures = setOf(
+            "b279c5ef7c476e8ac4f6c4acf5dca4ada9b0375da328dc98400745300080c536",
+        ),
+        targets = listOf(
+            AppTarget(version = "7.18.2", versionCode = 9634, minSdk = 25),
+            AppTarget(version = "7.20.0", versionCode = 9641, minSdk = 25),
+        ),
+    )
+
+    val FV_FILE_EXPLORER = Compatibility(
+        name = "FV File Explorer",
+        packageName = "com.folderv.file",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFFFFFF,
+        signatures = setOf(
+            "6b94f6ef0ad9b6854f38fd0b56a0b86e5b18d781bc10db96b83f5b0212b453de",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.28.6", versionCode = 1804, minSdk = 26),
+            AppTarget(version = "1.29.2", versionCode = 1823, minSdk = 26),
+        ),
+    )
+
+    val GAMMA_SCAN = Compatibility(
+        name = "QR & Barcode Scanner",
+        packageName = "com.gamma.scan",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x2196F3,
+        targets = listOf(
+            AppTarget(version = "2.2.221", versionCode = 221, minSdk = 24),
+            AppTarget(version = "2.2.224", versionCode = 224, minSdk = 24),
+            AppTarget(version = "2.2.227", versionCode = 227, minSdk = 24),
+            AppTarget(version = "2.2.229", versionCode = 229, minSdk = 24),
+        ),
+    )
+
+    val GSMARENA = Compatibility(
+        name = "GSMArena",
+        packageName = "com.gsmarena.android",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        signatures = setOf(
+            "65eba25fac89e8895cf74a1e6607934dbb485f87c698540a51dd620b26fe0526",
+        ),
+        targets = listOf(AppTarget(version = "1.9.1", versionCode = 191, minSdk = 21)),
+    )
+
+    val GLASS_WIDGETS = Compatibility(
+        name = "Glass Widgets",
+        packageName = "com.jndapp.glass.widgets",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x000000,
+        signatures = setOf(
+            "6566216a168c676d7290543751611e836d79c88a0c9e616c9ba3db9688c9737b",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.0.10", versionCode = 11, minSdk = 32),
+            AppTarget(version = "1.0.2", versionCode = 12, minSdk = 32),
+        ),
+    )
+
+    val HABITIFY = Compatibility(
+        name = "Habitify",
+        packageName = "co.unstatic.habitify",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x2E6EED,
+        signatures = setOf(
+            "df8b4b20196d12964c51fec02f8f83e332cc7b1bcbce8f1eb3a708c7ec051d50",
+        ),
+        targets = listOf(
+            AppTarget(version = "52.1.0", versionCode = 287, minSdk = 24),
+            AppTarget(version = "53.4.0", versionCode = 295, minSdk = 24),
+        ),
+    )
+
+    val HINDU_CALENDAR = Compatibility(
+        name = "Hindu Calendar",
+        packageName = "com.alokmandavgane.hinducalendar",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF89532,
+        signatures = setOf(
+            "1dc3da6664982c69c3c7326282beaf0c6f153daa7da36bd7ec4cd4313e664651",
+        ),
+        targets = listOf(AppTarget(version = "9.4.0", versionCode = 177, minSdk = 28)),
+    )
+
+    val HOURLY_CHIME = Compatibility(
+        name = "Hourly Chime: Talking Clock",
+        packageName = "com.caynax.hourlychime",
+        apkFileType = ApkFileType.APKS,
+        signatures = setOf(
+            "06de85390a864eebed6d18969090901f6d23015ddb595cbd2dd643562eb7f966",
+            "52ef458b45d97fceef2260db561de8e9feef920286bbf4d2416f8ffcc49af857",
+            "5cb811ee80db8155505fec75f7bacfa6a7968dfa6ab6ad2ae802ec3517509756",
+            "66d7d3bc2fdf615680dabd2aea58b0bdf675697fd9f72114bc1546dc9a7e8d8c",
+        ),
+        targets = listOf(
+            AppTarget(version = "16.3.1", versionCode = 160301, minSdk = 29),
+            AppTarget(version = "16.5.2", versionCode = 160502, minSdk = 29),
+        ),
+    )
+
+    val HYPIC = Compatibility(
+        name = "Hypic",
+        packageName = "com.xt.retouchoversea",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xADFF02,
+        signatures = setOf(
+            "bb3afb81a8a2c4fd8cdb786f09afe378d29859ecbcef82365590bf3787e64a7c",
+        ),
+        targets = listOf(
+            AppTarget(version = "10.1.0", versionCode = 101030, minSdk = 23),
+            AppTarget(version = "10.3.0", versionCode = 103030, minSdk = 23),
+        ),
+    )
+
+    val IDLEFISH = Compatibility(
+        name = "Xianyu",
+        packageName = "com.taobao.idlefish",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFFE60F,
+        signatures = setOf(
+            "e4c15e30502f8da0e878e0fe73877403b8d99f8f761809507a6512ecfed84909",
+        ),
+        targets = listOf(AppTarget(version = "7.28.86.1", versionCode = 529, minSdk = 21)),
+    )
+
+    val ILOVEPDF = Compatibility(
+        name = "iLovePDF",
+        packageName = "com.ilovepdf.www",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xE5322D,
+        signatures = setOf(
+            "d36aa4f8780c982853e75476b6740ef10c2bb2cce972b5ff515eb2ea8edf891c",
+        ),
+        targets = listOf(
+            AppTarget(version = "4.2.3", versionCode = 4002003, minSdk = 26),
+            AppTarget(version = "4.3.0", versionCode = 4003000, minSdk = 32),
+        ),
+    )
+
+    val IMO = Compatibility(
+        name = "imo",
+        packageName = "com.imo.android.imoim",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x1B4A91,
+        signatures = setOf(
+            "44483f98c17bf49fbde08d3376af09c6fc1f9370c7a046c35a3dca45f5785150",
+        ),
+        targets = listOf(
+            AppTarget(version = "2026.10.1031", versionCode = 26101031, minSdk = 23),
+            AppTarget(version = "2026.11.1021", versionCode = 26111021, minSdk = 23),
+        ),
+    )
+
+    val INFINITE_PAINTER = Compatibility(
+        name = "Infinite Painter",
+        packageName = "com.brakefield.painter",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF04050,
+        signatures = setOf(
+            "c98988028ae81d5bb4c324263fed11b820aba9f84466b876131fd74406308c90",
+        ),
+        targets = listOf(AppTarget(version = "7.2.12", versionCode = 400803, minSdk = 29)),
+    )
+
+    val INTERNET_SPEED_METER_LITE = Compatibility(
+        name = "Internet Speed Meter Lite",
+        packageName = "com.internet.speed.meter.lite",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x3070C0,
+        signatures = setOf(
+            "802dcbe0db7955225c2f432aafed521681b835e274e0337aba8477b39c0261cf",
+        ),
+        targets = listOf(AppTarget(version = "1.7.0-lite", versionCode = 57, minSdk = 28)),
+    )
+
+    val IOTOTOY = Compatibility(
+        name = "IoToToy",
+        packageName = "com.hardcodedjoy.iototoy",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xDEEEEE,
+        signatures = setOf(
+            "8bae701239d3a6167dace90b3676b2c46a7aca80e4c136a95e2511dcec5a9fca",
+        ),
+        targets = listOf(AppTarget(version = "1.1.0", versionCode = 11, minSdk = 24)),
+    )
+
+    val IVOOX = Compatibility(
+        name = "iVoox",
+        packageName = "com.ivoox.app",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF25F30,
+        signatures = setOf(
+            "abf5cdd2d0f7377cb763ddee219d3cb282492fec262e43bc50b638b2d5e7555e",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.4041", versionCode = 621, minSdk = 23),
+            AppTarget(version = "2.4060", versionCode = 625, minSdk = 23),
+        ),
+    )
+
+    val JUJO = Compatibility(
+        name = "Jujo",
+        packageName = "com.dev2a.junk_journal",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xE8B4A0,
+        signatures = setOf(
+            "851f5a9aa9e8287bdade98d0e41a0bdd13a685064307040133626697f16445e4",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.2.5", versionCode = 104, minSdk = 24),
+            AppTarget(version = "1.2.6", versionCode = 106, minSdk = 24),
+            AppTarget(version = "1.3.0", versionCode = 115, minSdk = 24),
+        ),
+    )
+
+    val JVDROID = Compatibility(
+        name = "Jvdroid",
+        packageName = "ru.iiec.jvdroid",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xE76F00,
+        targets = listOf(
+            AppTarget(version = "2.8", versionCode = 1041, minSdk = 21),
+            AppTarget(version = "2.9", versionCode = 1042, minSdk = 21),
+        ),
+    )
+
+    val JOYN = Compatibility(
+        name = "Joyn",
+        packageName = "de.prosiebensat1digital.seventv",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x000F15,
+        signatures = setOf("71733196d1b3d681ee981cb02563e6778585f1891ed74b1d31604c1444c6b10a"),
+        targets = listOf(
+            AppTarget(version = "6.9.2-AOS-609282180", versionCode = 609282180, minSdk = 24),
+            AppTarget(version = "6.10.0-AOS-610020444", versionCode = 610020444, minSdk = 32),
+        ),
+    )
+
+    val JOYN_AT = Compatibility(
+        name = "Joyn Austria",
+        packageName = "at.zappn",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x000F15,
+        signatures = setOf("8827dfbc7a7acf9ff37cfc7b6c1e544f80dc1fb8a235a8ca8174b08028e5d089"),
+        targets = listOf(
+            AppTarget(version = "6.9.0-AOS-JOYN_AT-2212264", versionCode = 2212264, minSdk = 24),
+            AppTarget(version = "6.9.2-AOS-JOYN_AT-2282180", versionCode = 2282180, minSdk = 24),
+        ),
+    )
+
+    val KICK = Compatibility(
+        name = "Kick",
+        packageName = "com.kick.mobile",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x53FC18,
+    )
+
+    val KEEPA = Compatibility(
+        name = "Keepa",
+        packageName = "com.keepa.mobile",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x256A93,
+        signatures = setOf(
+            "43329e3a67415def40f307e5a7b3343498db9a821f436785d0a5487c636b9bcd",
+        ),
+        targets = listOf(
+            AppTarget(version = "6.7.0", versionCode = 58741, minSdk = 30),
+            AppTarget(version = "6.9.0", versionCode = 60320, minSdk = 30),
+        ),
+    )
+
+    val KLASSIK_RADIO = Compatibility(
+        name = "Klassik Radio+",
+        packageName = "de.klassikradio.app",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x000000,
+        targets = listOf(
+            AppTarget(version = "p5.12.1", versionCode = 50141, minSdk = 24),
+            AppTarget(version = "p5.12.3", versionCode = 50147, minSdk = 32),
+        ),
+    )
+
+    val LAGGUY_WALLPAPERS = Compatibility(
+        name = "Lagguy Wallpapers",
+        packageName = "com.lagguy.wallpapers",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFFFFFF,
+        signatures = setOf(
+            "d39a40cf5446332eff3e40b9b203b5a8aa9b1f1d834f683df5bb1cc4d1d45edf",
+        ),
+        targets = listOf(AppTarget(version = "40.0.44", versionCode = 37, minSdk = 24)),
+    )
+
+    val LAUNCHBOX = Compatibility(
+        name = "LaunchBox",
+        packageName = "com.unbrokensoftware.launchbox",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xFF4A00,
+        signatures = setOf(
+            "3cdff8f43287a0a12493eacc46fe75ca589a75e49bc52cc716e6bf0307bca186",
+        ),
+        targets = listOf(AppTarget(version = "1.23", versionCode = 194, minSdk = 26)),
+    )
+
+    val LED_BLINKER = Compatibility(
+        name = "LED Blinker",
+        packageName = "com.ledblinker",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x190C53,
+        signatures = setOf(
+            "40a44cbdf290932098b46c12ae0c9932c82211659a27253ddda4e5ca62780dea",
+        ),
+        targets = listOf(AppTarget(version = "26.01.08", versionCode = 12506, minSdk = 24)),
+    )
+
+    val LIFTOFF = Compatibility(
+        name = "Liftoff",
+        packageName = "com.gymbros.app",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x24A8FF,
+        signatures = setOf(
+            "5fc760275f21c908355419006ad8022187cbf72d7ea701680fc4907cf234bc30",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.17.5", versionCode = 641, minSdk = 26),
+            AppTarget(version = "2.18.0", versionCode = 648, minSdk = 26),
+            AppTarget(version = "2.18.4", versionCode = 664, minSdk = 26),
+        ),
+    )
+
+    val LINGODEER = Compatibility(
+        name = "LingoDeer",
+        packageName = "com.lingodeer",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x38D06C,
+        signatures = setOf(
+            "b341b1d855ee55eb2c6c9287eaafc6449c0b34065e170af7bf5bc21a03f05bf2",
+        ),
+        targets = listOf(AppTarget(version = "2.99.423", versionCode = 687, minSdk = 26)),
+    )
+
+    val LUMO = Compatibility(
+        name = "Proton Lumo",
+        packageName = "me.proton.android.lumo",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x6D4AFF,
+        signatures = setOf(
+            "a747eaee28611e25217b793c07bf302234405cfd1e19068162556c79e5bf04f0",
+            "dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853",
+            "a5769b88d3c500f9c58c6939a7b09dc293630c8b93b69f4457888060bf1faa43",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.2.0-gms", versionCode = 80, minSdk = 29),
+            AppTarget(version = "2.2.0-nogms", versionCode = 80, minSdk = 29),
+        ),
+    )
+
+    val MEDAL = Compatibility(
+        name = "Medal",
+        packageName = "tv.medal.recorder",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xFFFFFF,
+        signatures = setOf(
+            "3d8af320f40dd64ccda47de3e5df39569440627c2ea1d4e3ce288e2790f8d5ab",
+        ),
+        targets = listOf(AppTarget(version = "7.6.1", versionCode = 838, minSdk = 29)),
+    )
+
+    val MEDICNEET = Compatibility(
+        name = "MedicNEET",
+        packageName = "com.halalfire.medicneet",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x4D8E78,
+        signatures = setOf(
+            "befd82717721a7d025fb5783b48469bcf222536a224a7466098459f0ba1f4559",
+        ),
+        targets = listOf(AppTarget(version = "1.5.138", versionCode = 259, minSdk = 24)),
+    )
+
+    val MAGIC_EARTH = Compatibility(
+        name = "Magic Earth",
+        packageName = "com.generalmagic.magicearth",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x9D85FD,
+        signatures = setOf(
+            "fa91bd3a8bfa2b03bda48422b238d584f23921154a5279e721f2f90a74d38806",
+        ),
+        targets = listOf(
+            AppTarget(version = "7.1.26.26.21DB1F1B.3C81F7001", versionCode = 2026112516, minSdk = 28),
+            AppTarget(version = "7.1.26.38.B4684D03.6207A61BA", versionCode = 2026141716, minSdk = 28),
+            AppTarget(version = "7.1.26.42.F9918E5E.7B9203C7B", versionCode = 2026151218, minSdk = 32),
+        ),
+    )
+
+    val MANGATIME = Compatibility(
+        name = "MangaTime",
+        packageName = "net.mangatime.app",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xEB654A,
+        signatures = setOf(
+            "f5fc7fee2657ed7afa5fc868803974b46c224618f6d7472befc993c7eceb3957",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.24.5", versionCode = 219, minSdk = 24),
+            AppTarget(version = "1.25.3", versionCode = 223, minSdk = 24),
+            AppTarget(version = "1.26.4", versionCode = 235, minSdk = 24),
+        ),
+    )
+
+    val MEMONEET = Compatibility(
+        name = "MemoNeet",
+        packageName = "com.adithya.memoneet",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x8865BC,
+        signatures = setOf(
+            "0b35fb5df963d4382ba19bf70923a66a056334335721a4fe395bf9365721a151",
+            "c3f2c1d09fe211d59fe243da4a639bd610a4cee4ee54ad5380c03f83310378cb",
+        ),
+        targets = listOf(
+            AppTarget(version = "63.3", versionCode = 633, minSdk = 24),
+        ),
+    )
+
+    val MINISHARE = Compatibility(
+        name = "MiniShare",
+        packageName = "com.omniashare.minishare",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x2CADC7,
+        signatures = setOf(
+            "cf0684e9abe941d8ad027981fc82d853746c4b0604b31962dcf4d3eea9d55fb0",
+        ),
+        targets = listOf(AppTarget(version = "1.6.6", versionCode = 18, minSdk = 21)),
+    )
+
+    val MONET = Compatibility(
+        name = "Monet Launcher",
+        packageName = "com.klevico.monet",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x657085,
+        signatures = setOf(
+            "1b3d405d34ab4a1ba98c26ac0efdf7b79371724fa039c8614e162c402f984af1",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.1.1", versionCode = 135, minSdk = 26),
+            AppTarget(version = "1.1.2", versionCode = 136, minSdk = 26),
+        ),
+    )
+
+    val MOON_READER = Compatibility(
+        name = "Moon+ Reader",
+        packageName = "com.flyersoft.moonreader",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x5899FC,
+        signatures = setOf(
+            "5ac646ebc68017e4cc582b11b1c2ae5d29b15d9b0ac3a54fc60972417b41c9ad",
+        ),
+        targets = listOf(
+            AppTarget(version = "10.7", versionCode = 1007000, minSdk = 21),
+            AppTarget(version = "10.8", versionCode = 1008000, minSdk = 21),
+        ),
+    )
+
+    val MOVIEBOX = Compatibility(
+        name = "MovieBox",
+        packageName = "com.community.oneroom",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x30E66D,
+        signatures = setOf(
+            "03d4b741632d136bc23e2de4c6adcdb7712f1980b619c183221801730bbd0410",
+        ),
+        targets = listOf(
+            AppTarget(version = "4.0.03.1020.03", versionCode = 50020133, minSdk = 29),
+            AppTarget(version = "4.0.04.1127.03", versionCode = 50020139, minSdk = 29),
+        ),
+    )
+
+    val MOVIEBOX_TV = Compatibility(
+        name = "MovieBox TV",
+        packageName = "com.community.mbox.tv",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x30E66D,
+        signatures = setOf(
+            "03d4b741632d136bc23e2de4c6adcdb7712f1980b619c183221801730bbd0410",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.2.3.1113.03", versionCode = 50040022, minSdk = 23),
+        ),
+    )
+
+    val MUSICOLET = Compatibility(
+        name = "Musicolet",
+        packageName = "in.krosbits.musicolet",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x65FFA0,
+        signatures = setOf(
+            "8a4d4121f541e3644c1fd1e5c3502eb4bea49792cafd26e600d413cd1f10851f",
+        ),
+        targets = listOf(AppTarget(version = "6.14.1 build540", versionCode = 54000, minSdk = 24)),
+    )
+
+    val MUSICOLET_CAST_PLUGIN = Compatibility(
+        name = "Cast Plug-in for Musicolet",
+        packageName = "in.krosbits.castplugin",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x44AF6D,
+        signatures = setOf(
+            "8a4d4121f541e3644c1fd1e5c3502eb4bea49792cafd26e600d413cd1f10851f",
+        ),
+        targets = listOf(AppTarget(version = "1.9", versionCode = 9, minSdk = 24)),
+    )
+
+    val MUSCLEWIKI = Compatibility(
+        name = "MuscleWiki",
+        packageName = "com.musclewiki.macro",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x264294,
+        signatures = setOf("349b485d627caaf4498794ec066b43928bf8b8cc6c9de6410b2b5ba5643c6f93"),
+        targets = listOf(
+            AppTarget(version = "3.2.7", versionCode = 327001, minSdk = 26),
+            AppTarget(version = "3.2.8", versionCode = 328001, minSdk = 26),
+        ),
+    )
+
+    val MUSIXMATCH = Compatibility(
+        name = "Musixmatch",
+        packageName = "com.musixmatch.android.lyrify",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFA522E,
+        signatures = setOf(
+            "6696e2cf978935c637f52aaefe196760bc3d62b4ff92bcc5e3f7ed015a6d9b23",
+        ),
+        targets = listOf(AppTarget(version = "8.5.0", versionCode = 2026102201, minSdk = 24)),
+    )
+
+    val MUVIZ_WIDGETS = Compatibility(
+        name = "Muviz Widgets",
+        packageName = "com.sparkine.widgets",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF50614,
+        signatures = setOf(
+            "68050e20d07df18c28646c82840e03fbfaed377693997026f9d8904bf667f8a9",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.1.5.0", versionCode = 29, minSdk = 31),
+            AppTarget(version = "1.1.7.0", versionCode = 31, minSdk = 31),
+        ),
+    )
+
+    val MYMOVESET = Compatibility(
+        name = "MyMoveset",
+        packageName = "com.soulbreakers.mymoveset",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x9F1C3B,
+        targets = listOf(
+            AppTarget(version = "1.4.0", versionCode = 16, minSdk = 24),
+            AppTarget(version = "1.5.0", versionCode = 17, minSdk = 24),
+        ),
+    )
+
+    val MYSCRIPT_MATH = Compatibility(
+        name = "MyScript Math",
+        packageName = "com.myscript.math",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFF1A1A,
+        signatures = setOf(
+            "405515fc77f1c69d3631d7fb0e63a848819b0bcfcd72c8cc14c91378b24b6fb4",
+            "5f87e50754e55d725b5343bffbbb12fca88f5992118b2feb407e738178227cb1",
+        ),
+        targets = listOf(AppTarget(version = "2.0.0", versionCode = 2001917, minSdk = 26)),
+    )
+
+    val MYSCRIPT_NOTES = Compatibility(
+        name = "MyScript Notes",
+        packageName = "com.myscript.nebo",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x007FFD,
+        signatures = setOf(
+            "12645b76721993f0f3faf82dddecd6c96355260bf44d06ce6246caf2fcf3ada8",
+        ),
+        targets = listOf(AppTarget(version = "7.4.9", versionCode = 183411, minSdk = 26)),
+    )
+
+    val MY_APK = Compatibility(
+        name = "My APK",
+        packageName = "com.andatsoft.myapk.fwa",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x5D3FC6,
+        signatures = setOf(
+            "3fa505df0e471b20b0bf0511cd05c0ecfa2fa53a9bbed6bf51886e1b7c0db90b",
+        ),
+        targets = listOf(AppTarget(version = "4.1.1", versionCode = 3231, minSdk = 26)),
+    )
+
+    val NARA_BABY = Compatibility(
+        name = "Nara Baby",
+        packageName = "com.naraorganics.nara",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFF5D01,
+        signatures = setOf(
+            "de6c7a92a739929e4a32b5a1e10b79c6e1b5bac0162e20453c1a6eb1c1b365c6",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.8.3", versionCode = 407, minSdk = 24),
+            AppTarget(version = "2.9.0", versionCode = 409, minSdk = 24),
+        ),
+    )
+
+    val NEETPREP = Compatibility(
+        name = "NEETprep",
+        packageName = "com.lernr.app",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xE5A020,
+        signatures = setOf(
+            "dd68677619d49bb48e69dbefc748488a3a7a70d1f0569de0e298e342d3354aa0",
+        ),
+        targets = listOf(AppTarget(version = "15.0.93", versionCode = 832, minSdk = 28)),
+    )
+
+    val NEETPREP_ESSENTIAL = Compatibility(
+        name = "NEETprep Essential",
+        packageName = "com.gooded.essential",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xE5A020,
+        signatures = setOf(
+            "205e64b5fc537e9d80d96da86cff1a4b57dec493691493d4abb46b19a93fe9b7",
+        ),
+        targets = listOf(AppTarget(version = "1.2.95", versionCode = 308, minSdk = 24)),
+    )
+
+    val NETWORK_ANALYZER = Compatibility(
+        name = "Network Analyzer",
+        packageName = "net.techet.netanalyzerlite.an",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x3B4A5C,
+        signatures = setOf(
+            "3961d83e6d20d3363e07c6fe330601ef6ece07d44cda2fe46a0048bc70eacdaf",
+        ),
+        targets = listOf(AppTarget(version = "5.1", versionCode = 19502, minSdk = 29)),
+    )
+
+    val NETWORK_MANAGER = Compatibility(
+        name = "Network Manager",
+        packageName = "com.eakteam.networkmanager.pro",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFFE105,
+        signatures = setOf(
+            "1cc857da28741d2960a535d146df3967dc60854cd21d1635d024850c17a2184f",
+        ),
+        targets = listOf(AppTarget(version = "32.0.1-PRO", versionCode = 3201, minSdk = 23)),
+    )
+
+    val NETWORKFLOW = Compatibility(
+        name = "NetworkFlow",
+        packageName = "com.evozi.network",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x11B2F9,
+        signatures = setOf(
+            "58d881e0c06db0d715cee5c281c84ccb571fc3a109ce5f05b796154c76c0748a",
+        ),
+        targets = listOf(AppTarget(version = "3.1.0", versionCode = 118, minSdk = 24)),
+    )
+
+    val NOTEIN = Compatibility(
+        name = "Notein",
+        packageName = "com.orion.notein.global",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x0088FF,
+        signatures = setOf(
+            "740847519c431975924d4ea55d10ef2dad77d43c6565a9b6d3218c4c00c3279d",
+        ),
+        targets = listOf(
+            AppTarget(version = "v2.1.37.0", versionCode = 409, minSdk = 26),
+            AppTarget(version = "v2.1.49.0", versionCode = 413, minSdk = 26),
+            AppTarget(version = "v2.1.56.0", versionCode = 414, minSdk = 26),
+            AppTarget(version = "v2.1.67.0", versionCode = 419, minSdk = 26),
+        ),
+    )
+
+    val NOTESNOOK = Compatibility(
+        name = "Notesnook",
+        packageName = "com.streetwriters.notesnook",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x008837,
+        targets = listOf(
+            AppTarget(version = "3.4.12", versionCode = 4197422, minSdk = 24),
+            AppTarget(version = "3.4.13", versionCode = 4197423, minSdk = 24),
+            AppTarget(version = "3.4.14", versionCode = 4197424, minSdk = 24),
+            AppTarget(version = "3.4.15", versionCode = 4197425, minSdk = 24),
+            AppTarget(version = "3.4.17", versionCode = 4197427, minSdk = 24),
+        ),
+    )
+
+    val OK = Compatibility(
+        name = "OK",
+        packageName = "ru.ok.android",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xEE8208,
+        signatures = setOf("0bc473ae8f9488d0d610a3434880d11c198a81b91867a456ab373150e62d807e"),
+        targets = listOf(AppTarget(version = "26.10.15", versionCode = 26101501, minSdk = 24)),
+    )
+
+    val ONE4HOME = Compatibility(
+        name = "One4Home Launcher",
+        packageName = "com.one4studio.one4home",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x596580,
+        signatures = setOf(
+            "5620d2344aa13b4fb30df6bb59df508839af348ad12f5e4f3b95fca02662b77b",
+            "b87ed511109b159844ff23ab802e00d56ab9d94d1435d89edd32cf07b62551fa",
+        ),
+        targets = listOf(
+            AppTarget(version = "0.5.145", versionCode = 457, minSdk = 29),
+            AppTarget(version = "0.5.190", versionCode = 502, minSdk = 32),
+            AppTarget(version = "0.5.230", versionCode = 542, minSdk = 29),
+        ),
+    )
+
+    val ONE_SEC = Compatibility(
+        name = "one sec",
+        packageName = "wtf.riedel.onesec",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        signatures = setOf("2b775346be30d06dfd99abc150fbd1ceb15a506bd6ffb7040b50116382de1eda"),
+        targets = listOf(
+            AppTarget(version = "3.0.1", versionCode = 20909, minSdk = 29),
+            AppTarget(version = "3.1.0", versionCode = 20910, minSdk = 32),
+        ),
+    )
+
+    val ONE_WEATHER = Compatibility(
+        name = "1Weather",
+        packageName = "com.handmark.expressweather",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x089AED,
+        targets = listOf(
+            AppTarget(version = "13.1.0", versionCode = 130010, minSdk = 26),
+            AppTarget(version = "12.9.3", versionCode = 120093, minSdk = 26),
+        ),
+    )
+
+    val OPAL = Compatibility(
+        name = "Opal",
+        packageName = "com.withopal.opal",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x000000,
+        signatures = setOf(
+            "e9b037f4be157ee608de6aa922cda5cdbe614633171cc94544c40f08e9509286",
+        ),
+        targets = listOf(
+            AppTarget(version = "4.17.0", versionCode = 4017000, minSdk = 29),
+            AppTarget(version = "4.19.1", versionCode = 4019100, minSdk = 29),
+            AppTarget(version = "4.21.1", versionCode = 4021100, minSdk = 29),
+        ),
+    )
+
+    val OTO_MUSIC = Compatibility(
+        name = "Oto Music",
+        packageName = "com.piyush.music",
+        apkFileType = ApkFileType.APKS,
+        signatures = setOf(
+            "4ed5c1eb146b2bdd01675d4ab73321159b810ef1825bc5459e315de8c20f2eeb",
+        ),
+        targets = listOf(AppTarget(version = "5.1.8", versionCode = 280050108, minSdk = 28)),
+    )
+
+    val OUTLOOK = Compatibility(
+        name = "Outlook",
+        packageName = "com.microsoft.office.outlook",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x0078D4,
+        signatures = setOf(
+            "cc66de496bc68a04cfcdc4db906b602a1a3ee916af6c4b3e772ac2755190f50f",
+        ),
+        targets = listOf(AppTarget(version = "5.2645.1", versionCode = 72645119, minSdk = 30)),
+    )
+
+    val PATREON = Compatibility(
+        name = "Patreon",
+        packageName = "com.patreon.android",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x000000,
+        signatures = setOf(
+            "58474964025470a3b95e2a1e319079a787180878af8915f81a2d1e77683ae23a",
+        ),
+        targets = listOf(
+            AppTarget(version = "126.46.0.14", versionCode = 246014, minSdk = 26),
+            AppTarget(version = "126.48.0.15", versionCode = 248015, minSdk = 29),
+        ),
+    )
+
+    val PCAPDROID = Compatibility(
+        name = "PCAPdroid",
+        packageName = "com.emanuelef.remote_capture",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x4527A0,
+        signatures = setOf(
+            "ac701125e653189b2bbaa78fba60c1136b88b8780078db0dc4257f019c81c9fe",
+            "ca59622be5fed99a072a4b03e9a1aa05ac26354d3ffb1a2c7208cdd755463456",
+        ),
+        targets = listOf(AppTarget(version = "2.0.5", versionCode = 98, minSdk = 23)),
+    )
+
+    val PEPPER = Compatibility(
+        name = "Pepper",
+        packageName = "com.pepperdeals",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "92f1703507d8f73a6057fe1539abc30e30eb8fbcba42f8fc75a963164399e139",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val DEALABS = Compatibility(
+        name = "Dealabs",
+        packageName = "com.dealabs.apps.android",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "b71a36cae1728721f0bfe32a5a0865b071b305c9e39c46e656aa5d83dd1a4633",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val HOTUKDEALS = Compatibility(
+        name = "HotUKDeals",
+        packageName = "com.tippingcanoe.hukd",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "60be6f7d74bc074fe3bc0dae883ab4a8c5e3f1e98e7d5270510be65e296d71a0",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val MYDEALZ = Compatibility(
+        name = "Mydealz",
+        packageName = "com.tippingcanoe.mydealz",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "535f096cdd742686a530dcd0568fe5d97c8ca8cad1bb17059533f192637e7e01",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val PEPPER_NL = Compatibility(
+        name = "Pepper NL",
+        packageName = "com.tippingcanoe.peppernl",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "75b2ee12df7f528ca9aa9f327ee5f86c862387c6c4ba421130029cda4c532769",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val PEPPER_PL = Compatibility(
+        name = "Pepper PL",
+        packageName = "com.tippingcanoe.pepperpl",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "75b2ee12df7f528ca9aa9f327ee5f86c862387c6c4ba421130029cda4c532769",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val PEPPER_SE = Compatibility(
+        name = "Pepper SE",
+        packageName = "se.pepperdeals",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "5ec9c6dfdd3ecea8aa33fe48017ba26832b2e67390299a80e3f1025b972166d2",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val PREISJAEGER = Compatibility(
+        name = "Preisjäger",
+        packageName = "com.preisjaeger",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "d13109e38f663b598e831a16c44fc5ff095ea7684730e94f09c2dbc50318fc31",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val PROMODESCUENTOS = Compatibility(
+        name = "PromoDescuentos",
+        packageName = "com.tippingcanoe.promodescuentos",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "75b2ee12df7f528ca9aa9f327ee5f86c862387c6c4ba421130029cda4c532769",
+        ),
+        targets = listOf(AppTarget(version = "8.22.05", versionCode = 82205, minSdk = 29)),
+    )
+
+    val PEPPER_APPS = arrayOf(
+        CHOLLOMETRO,
+        DEALABS,
+        HOTUKDEALS,
+        MYDEALZ,
+        PEPPER,
+        PEPPER_NL,
+        PEPPER_PL,
+        PEPPER_SE,
+        PREISJAEGER,
+        PROMODESCUENTOS,
+    )
+
+    val PERPLEXITY = Compatibility(
+        name = "Perplexity",
+        packageName = "ai.perplexity.app.android",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x20808D,
+        targets = listOf(
+            AppTarget(version = "2.104.0", versionCode = 260675, minSdk = 26),
+            AppTarget(version = "2.106.0", versionCode = 260682, minSdk = 26),
+        ),
+    )
+
+    val PHOTONE = Compatibility(
+        name = "Photone",
+        packageName = "io.lightray.photone",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x000000,
+        signatures = setOf(
+            "4f3a4b830ee2f3b8a79622949dbda2c2b159cb27a3c18d926672d1eaab96b88e",
+        ),
+        targets = listOf(AppTarget(version = "1.5.4", versionCode = 5624, minSdk = 24)),
+    )
+
+    val PHOTO_EDITOR_PRO = Compatibility(
+        name = "Photo Editor Pro",
+        packageName = "photo.editor.photoeditor.photoeditorpro",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFA2A80,
+        signatures = setOf(
+            "868aa1a8470b4214e88a5c9e65a1dbe475a32e1da7a23079ba6e0be0bd50b621",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.791.265", versionCode = 265100, minSdk = 28),
+            AppTarget(version = "1.802.266", versionCode = 266201, minSdk = 28),
+            AppTarget(version = "1.811.267", versionCode = 267100, minSdk = 29),
+            AppTarget(version = "1.823.268", versionCode = 268301, minSdk = 32),
+        ),
+    )
+
+    val PERIOD_CALENDAR = Compatibility(
+        name = "Period Tracker and Calendar",
+        packageName = "com.lbrc.PeriodCalendar",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xE74779,
+        signatures = setOf(
+            "626c56a43dab2f279a257008783c7e752d1ad9ad46cfff9fd858ce68d3ff10ab",
+        ),
+        targets = listOf(
+            AppTarget(version = "13.6.0", versionCode = 21306000, minSdk = 24),
+            AppTarget(version = "13.7.0", versionCode = 21307000, minSdk = 24),
+        ),
+    )
+
+    val PIXLR = Compatibility(
+        name = "Pixlr",
+        packageName = "com.pixlr.express",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x0099CC,
+        signatures = setOf(
+            "a0b8e729cd652bbc754474e7e48b884704c5a3215e964e0900b6399a23b79e55",
+        ),
+        targets = listOf(
+            AppTarget(version = "3.9.3", versionCode = 39300, minSdk = 28),
+            AppTarget(version = "3.9.4", versionCode = 39400, minSdk = 29),
+        ),
+    )
+
+    val PLECO = Compatibility(
+        name = "Pleco",
+        packageName = "com.pleco.chinesesystem",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x005A94,
+        signatures = setOf(
+            "780a2a639a3ccb65621e0caccf18fa38c91f6cbf351d453742ebe2a114b09624",
+        ),
+        targets = listOf(
+            AppTarget(version = "3.2.101", versionCode = 3460, minSdk = 28),
+            AppTarget(version = "3.2.102", versionCode = 3468, minSdk = 28),
+        ),
+    )
+
+    val POCKET_WHIP = Compatibility(
+        name = "Pocket Whip",
+        packageName = "com.greenstone.pocketwhip",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x232323,
+        signatures = setOf(
+            "27262c6f8cd7448c28622464a0f1b8ce6a848f087a131c229cc0d1846d9b0b5d",
+        ),
+        targets = listOf(AppTarget(version = "2.3", versionCode = 20, minSdk = 26)),
+    )
+
+    val PODCAST_REPUBLIC = Compatibility(
+        name = "Podcast Republic",
+        packageName = "com.itunestoppodcastplayer.app",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x5183DE,
+        signatures = setOf(
+            "d60c533725fa7d24d82e34977e2b54a62255eee11975b7594c78a878bcca4f53",
+        ),
+        targets = listOf(
+            AppTarget(version = "26.11.4R", versionCode = 25146920, minSdk = 31),
+            AppTarget(version = "26.11.28R", versionCode = 25146925, minSdk = 31),
+        ),
+    )
+
+    val POE = Compatibility(
+        name = "Poe",
+        packageName = "com.poe.android",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x000000,
+        signatures = setOf(
+            "099909df5cf774e2a55b3d35a352ac33931dd218969cfcc766e570ee74c5170f",
+        ),
+        targets = listOf(AppTarget(version = "a3.80.1", versionCode = 3080004, minSdk = 26)),
+    )
+
+    val POWERAMP_EQUALIZER = Compatibility(
+        name = "Poweramp Equalizer",
+        packageName = "com.maxmpz.equalizer",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1A1A1A,
+        signatures = setOf(
+            "f6355bdd54f8cedd64f9f6e9813bb0b55a2ac24b82b461e99f86db336ee64255",
+        ),
+        targets = listOf(
+            AppTarget(version = "build-1033-bundle-play", versionCode = 1033004, minSdk = 28, isExperimental = true),
+            AppTarget(version = "build-1035-bundle-play", versionCode = 1035009, minSdk = 28),
+        ),
+    )
+
+    val PRAYER_TIMES = Compatibility(
+        name = "Prayer Times and Qibla",
+        packageName = "com.reworewo.prayertimes",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0E9567,
+        signatures = setOf(
+            "cd1f0d9a62d0479c4b71bbc4d519698269d6dc499d3953de7528087e515a1968",
+        ),
+        targets = listOf(AppTarget(version = "3.8.3", versionCode = 742, minSdk = 24)),
+    )
+
+    val PRAYER_TIMES_WEAR = Compatibility(
+        name = "Prayer Times and Qibla",
+        packageName = "com.reworewo.prayertimes",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0E9567,
+        signatures = setOf(
+            "cd1f0d9a62d0479c4b71bbc4d519698269d6dc499d3953de7528087e515a1968",
+        ),
+        targets = listOf(AppTarget(version = "1.3.2", versionCode = 717, minSdk = 26)),
+        formFactor = FormFactor.WEARABLE,
+    )
+
+    val PRIVACY_NOTES = Compatibility(
+        name = "Privacy Notes",
+        packageName = "app.privacynotes",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x1E40AF,
+        signatures = setOf(
+            "98a0bb5aaf694f6bea50adcb4a36d4b57a3c3e42f67aff08fbea4689696caa87",
+        ),
+        targets = listOf(AppTarget(version = "0.654.2", versionCode = 654002, minSdk = 24)),
+    )
+
+    val PROTON_MAIL = Compatibility(
+        name = "Proton Mail",
+        packageName = "ch.protonmail.android",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x6D4AFF,
+        signatures = setOf(
+            "dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853",
+        ),
+        targets = listOf(
+            AppTarget(version = "7.12.1", versionCode = 19175, minSdk = 29),
+            AppTarget(version = "7.12.4", versionCode = 19338, minSdk = 29),
+            AppTarget(version = "7.12.11", versionCode = 19388, minSdk = 29),
+        ),
+    )
+
+    val PROTON_AUTHENTICATOR = Compatibility(
+        name = "Proton Authenticator",
+        packageName = "proton.android.authenticator",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x6D4AFF,
+        signatures = setOf(
+            "dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.3.10", versionCode = 10310372, minSdk = 27),
+        ),
+    )
+
+    val PROTON_PASS_FDROID = Compatibility(
+        name = "Proton Pass (F-Droid)",
+        packageName = "proton.android.pass.fdroid",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x6D4AFF,
+        signatures = setOf(
+            "572c25048e6e6229bc0393619f7c640f8cbccf11d2ebf8b2fa7bc9a76363b812",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.41.5", versionCode = 14105000, minSdk = 27),
+        ),
+    )
+
+    val PROTON_PASS = Compatibility(
+        name = "Proton Pass",
+        packageName = "proton.android.pass",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x6D4AFF,
+        signatures = setOf(
+            "dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.40.3", versionCode = 14003373, minSdk = 27),
+            AppTarget(version = "1.41.2", versionCode = 14102398, minSdk = 27),
+            AppTarget(version = "1.41.3", versionCode = 14103401, minSdk = 27),
+            AppTarget(version = "1.41.4", versionCode = 14104406, minSdk = 27),
+            AppTarget(version = "1.41.5", versionCode = 14105409, minSdk = 27),
+            AppTarget(version = "1.42.1", versionCode = 14201430, minSdk = 27),
+            AppTarget(version = "1.43.0", versionCode = 14300433, minSdk = 27),
+        ),
+    )
+
+    val PROTON_VPN = Compatibility(
+        name = "Proton VPN",
+        packageName = "ch.protonvpn.android",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x6D4AFF,
+        signatures = setOf(
+            "dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853",
+        ),
+        targets = listOf(
+            AppTarget(version = "5.21.57.0", versionCode = 605215700, minSdk = 26),
+            AppTarget(version = "5.22.3.0", versionCode = 605220300, minSdk = 26),
+        ),
+    )
+
+    val PROTON_VPN_FDROID = Compatibility(
+        name = "Proton VPN (F-Droid)",
+        packageName = "ch.protonvpn.android.reproducible",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x6D4AFF,
+        signatures = setOf(
+            "dcc9439ec1a6c6a8d0203f3423ee42bcc8b970628e53cb73a0393f398dd5b853",
+        ),
+        targets = listOf(
+            AppTarget(version = "5.21.57.0", versionCode = 605215700, minSdk = 26),
+        ),
+    )
+
+    val PSIPHON = Compatibility(
+        name = "Psiphon",
+        packageName = "com.psiphon3.subscription",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xF5A623,
+        signatures = setOf(
+            "76dbef15f67726d451a12359b8579c0d7a9f635d526aa37424df131632f17810",
+        ),
+        targets = listOf(AppTarget(version = "2.5.13", versionCode = 509, minSdk = 24)),
+    )
+
+    val PUBLIC = Compatibility(
+        name = "Public",
+        packageName = "com.cardfeed.video_public",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xEA1A1A,
+        signatures = setOf(
+            "38687807198e57d53bef507efdc11a6f9bf19bf7c7643b89650edff812ba2c00",
+        ),
+        targets = listOf(AppTarget(version = "3.4.2", versionCode = 9070842, minSdk = 24)),
+    )
+
+    val PYDROID = Compatibility(
+        name = "Pydroid 3",
+        packageName = "ru.iiec.pydroid3",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x3776AB,
+        targets = listOf(
+            AppTarget(version = "8.6_arm64", versionCode = 1133, minSdk = 23),
+            AppTarget(version = "8.72_arm64", versionCode = 1136, minSdk = 23),
+        ),
+    )
+
+    val IIEC_APPS = arrayOf(CXXDROID, JVDROID, PYDROID)
+
+    val QUICK_CURSOR = Compatibility(
+        name = "Quick Cursor",
+        packageName = "com.quickcursor",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x95585D,
+        signatures = setOf(
+            "137c725e8407123e717393db8559382f96677fcbab153624603796a98ae71250",
+        ),
+        targets = listOf(
+            AppTarget(version = "3.0.2", versionCode = 250, minSdk = 24),
+            AppTarget(version = "3.1.0", versionCode = 261, minSdk = 24),
+            AppTarget(version = "3.4.2", versionCode = 272, minSdk = 24),
+        ),
+    )
+
+    val QURANIFY = Compatibility(
+        name = "Quranify",
+        packageName = "com.mchutov.Quranify",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x141414,
+        signatures = setOf(
+            "6832f51be89158c630aa9a166c10781f2f68fc3bf1ef1e776e4fa2c218f0010d",
+        ),
+        targets = listOf(
+            AppTarget(version = "2.4.0", versionCode = 85, minSdk = 33),
+            AppTarget(version = "2.4.1", versionCode = 92, minSdk = 33),
+        ),
+    )
+
+    val RATEGLANCE = Compatibility(
+        name = "RateGlance",
+        packageName = "com.sry.rateglance",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0D192C,
+        targets = listOf(
+            AppTarget(version = "1.17.6", versionCode = 304, minSdk = 26),
+            AppTarget(version = "1.18.6", versionCode = 318, minSdk = 26),
+            AppTarget(version = "1.19.3", versionCode = 328, minSdk = 26),
+        ),
+    )
+
+    val RADIO_JAVAN = Compatibility(
+        name = "Radio Javan",
+        packageName = "com.radiojavan.androidradio",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xE31A1A,
+        signatures = setOf("9ed9acdad7d1e0b3eb51e1e06cccdef979624cb3b6bc18fddcf7165e36b06c44"),
+        targets = listOf(
+            AppTarget(version = "11.20.1", versionCode = 452, minSdk = 29),
+            AppTarget(version = "11.23.0", versionCode = 470, minSdk = 31),
+            AppTarget(version = "11.24.0", versionCode = 477, minSdk = 32),
+        ),
+    )
+
+    val RAINDROP = Compatibility(
+        name = "Raindrop.io",
+        packageName = "io.raindrop.raindropio",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x1988E0,
+        signatures = setOf("ddd75c66578654d085424804cb27c7b6e04fd36616045bfee140d9756ffca563"),
+        targets = listOf(
+            AppTarget(version = "4.8.1", versionCode = 8699018, minSdk = 24),
+        ),
+    )
+
+    val REDREADER = Compatibility(
+        name = "RedReader",
+        packageName = "org.quantumbadger.redreader",
+        apkFileType = ApkFileType.APK,
+        signatures = setOf("d9496a86f995087879f41199986a6d36c19306ac90dbd1e0793f3ab1981f3744"),
+        targets = listOf(AppTarget(version = "1.27", versionCode = 119, minSdk = 21)),
+    )
+
+    val REDREADER_ALPHA = Compatibility(
+        name = "RedReader Alpha",
+        packageName = "org.quantumbadger.redreaderalpha",
+        apkFileType = ApkFileType.APK,
+        signatures = setOf("3d2114ecae1f36d6d88f42780131848f9b50a7645b9e7daa72c6d65e32988123"),
+        targets = listOf(AppTarget(version = "Alpha 375", versionCode = 10375, minSdk = 21)),
+    )
+
+    val READERA = Compatibility(
+        name = "ReadEra",
+        packageName = "org.readera",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0061BD,
+        targets = listOf(
+            AppTarget(version = "26.05.20+2300", versionCode = 2300, minSdk = 21),
+            AppTarget(version = "26.11.06+2360", versionCode = 2360, minSdk = 23),
+        ),
+    )
+
+    val REALME_LINK = Compatibility(
+        name = "Realme Link",
+        packageName = "com.realme.link",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x3575C4,
+        targets = listOf(AppTarget(version = "5.8.811.2814", versionCode = 530214, minSdk = 33)),
+    )
+
+    val RESPRITE = Compatibility(
+        name = "Resprite",
+        packageName = "com.fengeon.resprite_desktop",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xD070B0,
+        signatures = setOf("4b7b35ef333631ef03f56308df5eecaf87db75c227fd3675b12e04c36b2c0ce7"),
+        targets = listOf(
+            AppTarget(version = "1.33.1", versionCode = 313, minSdk = 24),
+        ),
+    )
+
+    val RIDMIK_KEYBOARD = Compatibility(
+        name = "Ridmik Keyboard",
+        packageName = "ridmik.keyboard",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x037238,
+        signatures = setOf("f5f1ac10f17936cfa2da8f8073b6065e3341feca502c04014b8f6d08852ef881"),
+        targets = listOf(AppTarget(version = "20.0.0", versionCode = 336, minSdk = 23)),
+    )
+
+    val RINGTONE_MAKER = Compatibility(
+        name = "Ringtone Maker",
+        packageName = "ringtonemaker.musiccutter.customringtones.freeringtonemaker",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x243ECA,
+        targets = listOf(AppTarget(version = "1.02.03.1117", versionCode = 10166, minSdk = 24)),
+    )
+
+    val MAY_BULLET_JOURNAL = Compatibility(
+        name = "May: Beautiful Bullet Journal",
+        packageName = "com.azeravn.bulletjournal",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF2CF7F,
+        signatures = setOf("89c58e85cc8fa88481577d6c237043f975c44765ef98f622385ecafac2f9694c"),
+        targets = listOf(AppTarget(version = "1.0.216", versionCode = 216, minSdk = 24)),
+    )
+
+    val RISE = Compatibility(
+        name = "RISE Sleep Tracker",
+        packageName = "com.risesci.nyx",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x8E58FF,
+        targets = listOf(AppTarget(version = "Android V1.79.4", versionCode = 1793822252, minSdk = 26)),
+    )
+
+    val RUBBER_BANDS = Compatibility(
+        name = "Rubber Bands",
+        packageName = "app.rubberbands.fit",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xFD8700,
+        targets = listOf(
+            AppTarget(version = "3.19", versionCode = 306, minSdk = 29),
+            AppTarget(version = "3.22", versionCode = 309, minSdk = 29),
+        ),
+    )
+
+    val SERIALIZD = Compatibility(
+        name = "Serializd",
+        packageName = "com.serializdmobile",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x44BBA4,
+        signatures = setOf(
+            "497a36a272a57be44383a0d2f21c532c968ea9d0e6b93ae66afd53c1d3aefa55",
+        ),
+        targets = listOf(AppTarget(version = "1.992", versionCode = 1992, minSdk = 24)),
+    )
+
+    val SHAHID = Compatibility(
+        name = "MBC Shahid",
+        packageName = "net.mbc.shahid",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x01CD91,
+        signatures = setOf(
+            "74cacd21c9b4949fbf4840992052dacb9e45fdd9da10134404f238a9d38318ae",
+        ),
+        targets = listOf(
+            AppTarget(version = "8.11.0", versionCode = 4464, minSdk = 28),
+            AppTarget(version = "8.12.2", versionCode = 4467, minSdk = 28),
+            AppTarget(version = "8.13.1", versionCode = 4469, minSdk = 28),
+        ),
+    )
+
+    val SHEYTOON = Compatibility(
+        name = "Sheytoon",
+        packageName = "com.triovent.datingapp",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x01EBFA,
+        signatures = setOf(
+            "82b7283e0421735bf62ff3dc9890695b9cfc0b1b1696e48318c931c5cf6a9c7c",
+        ),
+        targets = listOf(AppTarget(version = "6.8", versionCode = 3034, minSdk = 26)),
+    )
+
+    val SHOWLY = Compatibility(
+        name = "Showly",
+        packageName = "com.michaldrabik.showly2",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xF44336,
+        targets = listOf(
+            AppTarget(version = "3.70.0", versionCode = 840, minSdk = 23),
+            AppTarget(version = "3.72.0", versionCode = 843, minSdk = 28),
+        ),
+    )
+
+    val SHTTPS_MARKETLESS = Compatibility(
+        name = "SHTTPS Marketless",
+        packageName = "com.phlox.simpleserver.marketless",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x004D46,
+        signatures = setOf(
+            "872a79aa71a501d4ca5be37addba5b6f8f958d58220b74799151df424ae831f0",
+        ),
+        targets = listOf(
+            AppTarget(version = "3.4.7", versionCode = 84, minSdk = 26),
+            AppTarget(version = "3.5.0", versionCode = 86, minSdk = 26),
+        ),
+    )
+
+    val SPIKE_STATS = Compatibility(
+        name = "Spike Stats - Valorant Tracker",
+        packageName = "crocusgames.com.spikestats",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0xAE4B54,
+        signatures = setOf("baace0920be433094133183417b0773e30147b34555d68e94b45c727a29ed149"),
+        targets = listOf(AppTarget(version = "1.0.554", versionCode = 54, minSdk = 24)),
+    )
+
+    val SQCOM = Compatibility(
+        name = "SQCOM",
+        packageName = "com.sqcom.shangqing",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x4880F8,
+        signatures = setOf(
+            "a931de7526cdbb08051147215c8283266f53a54ac26ac1b41d1e9d943a6a5b59",
+        ),
+        targets = listOf(AppTarget(version = "1.1.0", versionCode = 1001000, minSdk = 26)),
+    )
+
+    val STEEZY = Compatibility(
+        name = "STEEZY",
+        packageName = "co.steezy.app",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x0E7AFE,
+        signatures = setOf(
+            "72222080cdb4e8e9ef66d0ac120b85c52ef223815bae6c1a07d2b11cd373722e",
+        ),
+        targets = listOf(AppTarget(version = "5.23.0", versionCode = 299, minSdk = 24)),
+    )
+
+    val STORYWISE = Compatibility(
+        name = "Storywise",
+        packageName = "com.storywise.storywise",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xD9543D,
+        signatures = setOf(
+            "a8434fb26c0ef24c8bffe4cca13ad81322adfb580854db3a7adf7ee783a60512",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.0.3", versionCode = 34, minSdk = 24),
+            AppTarget(version = "1.0.5", versionCode = 38, minSdk = 24),
+        ),
+    )
+
+    val SYGIC = Compatibility(
+        name = "Sygic",
+        packageName = "com.sygic.aura",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1E90FF,
+        signatures = setOf(
+            "982d28261c4cbcc2ff8c9ce397d66af80150a0f4e684aed8eef328c0af169019",
+        ),
+        targets = listOf(
+            AppTarget(version = "26.6.1-120585", versionCode = 272606010, minSdk = 26),
+            AppTarget(version = "26.6.2-121046", versionCode = 272606020, minSdk = 26),
+        ),
+    )
+
+    val SYMFONIUM = Compatibility(
+        name = "Symfonium",
+        packageName = "app.symfonik.music.player",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xE22728,
+        targets = listOf(
+            AppTarget(version = "14.0.0", versionCode = 127708, minSdk = 28),
+            AppTarget(version = "14.1.0", versionCode = 127734, minSdk = 28),
+            AppTarget(version = "15.0.1", versionCode = 127798, minSdk = 26),
+            AppTarget(version = "15.1.0", versionCode = 127812, minSdk = 26),
+            AppTarget(version = "14.0.0 TV", versionCode = 227708, minSdk = 28),
+            AppTarget(version = "15.1.0 TV", versionCode = 227812, minSdk = 26),
+        ),
+    )
+
+    val TERABOX = Compatibility(
+        name = "TeraBox",
+        packageName = "com.dubox.drive",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x226DF6,
+        signatures = setOf(
+            "b75fd2b70084d7e0813b8f74dd74b62ab79b2aa0ce1372331a1841bd88eed993",
+        ),
+        targets = listOf(
+            AppTarget(version = "4.29.0", versionCode = 710, minSdk = 23),
+            AppTarget(version = "4.30.0", versionCode = 712, minSdk = 23),
+        ),
+    )
+
+    val THREEWAY = Compatibility(
+        name = "3way",
+        packageName = "app.threesome.dating",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0xFF5B66,
+        signatures = setOf(
+            "5f7a94bcfa985d974a41a58899a6b5f1481d266fd82d7dae904d83d9e3f60415",
+        ),
+        targets = listOf(
+            AppTarget(version = "3.1.0", versionCode = 1053, minSdk = 26),
+            AppTarget(version = "3.1.1", versionCode = 1143, minSdk = 26),
+        ),
+    )
+
+    val TRADINGVIEW = Compatibility(
+        name = "TradingView",
+        packageName = "com.tradingview.tradingviewapp",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x131722,
+        signatures = setOf(
+            "44f047fc6b34b0ba0c491f825bb4e43770d2bc941220d290a70f3a8467aed601",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.20.86.0.1002565", versionCode = 1002565, minSdk = 26),
+            AppTarget(version = "1.20.87.2.1002610", versionCode = 1002610, minSdk = 26),
+        ),
+    )
+
+    val TRAINLINE = Compatibility(
+        name = "Trainline",
+        packageName = "com.thetrainline",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x00A88F,
+        targets = listOf(
+            AppTarget(version = "441.0.0.185329", versionCode = 1285329, minSdk = 26),
+            AppTarget(version = "443.0.0.186294", versionCode = 1286294, minSdk = 26),
+        ),
+    )
+
+    val TRANSPARENT_CLOCK = Compatibility(
+        name = "Transparent clock & weather",
+        packageName = "com.droid27.transparentclockweather",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x0050A1,
+        signatures = setOf(
+            "297e4716a4c6bc8814cd699dc0bf0bb9834fca22719676856d004b658339181f",
+        ),
+        targets = listOf(AppTarget(version = "9.19.0", versionCode = 1433, minSdk = 24)),
+    )
+
+    val TUNNELDOOM_VPN = Compatibility(
+        name = "TunnelDOOM VPN",
+        packageName = "com.tunneldoom.http",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x000000,
+        signatures = setOf(
+            "12704504f5711f22d78ee436f38baeb90557c2fa72c4dfb281c766f59800461d",
+        ),
+        targets = listOf(AppTarget(version = "4.3.5", versionCode = 435, minSdk = 24)),
+    )
+
+    val ULTIMEA = Compatibility(
+        name = "ULTIMEA",
+        packageName = "com.dynanic.ultimea",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x4A1C9B,
+        signatures = setOf(
+            "36987ec86e2b19ec63ff1cb1108de901d43d6ea74844a7f68f76fab74e5f73e7",
+        ),
+        targets = listOf(AppTarget(version = "1.4.4", versionCode = 495, minSdk = 26)),
+    )
+
+    val ULTIMATE_GUITAR = Compatibility(
+        name = "Ultimate Guitar",
+        packageName = "com.ultimateguitar.tabs",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x141417,
+        signatures = setOf(
+            "47448c666caa451f8e5febb3b69262081f4d495405bda9a4f22d079febbfaef8",
+        ),
+        targets = listOf(AppTarget(version = "7.3.38", versionCode = 4009339, minSdk = 29)),
+    )
+
+    val UTORRENT = Compatibility(
+        name = "µTorrent",
+        packageName = "com.utorrent.client",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x0A191F,
+        signatures = setOf(
+            "9f45df3b66b8cbba1edb84c8a87d6fbc9a8edd822fcc1b0fd4a8ab27fdd16a97",
+        ),
+        targets = listOf(AppTarget(version = "8.3.20", versionCode = 7733, minSdk = 24)),
+    )
+
+    val VIDEO_EDITOR = Compatibility(
+        name = "Video Editor",
+        packageName = "videoeditor.videomaker.videoeditorforyoutube",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0xFF9800,
+        signatures = setOf(
+            "97c78f212f647fc96059ef8b81f239bc047be8f285ae59486a53a5e1ed09349a",
+        ),
+        targets = listOf(AppTarget(version = "1.631.200.I", versionCode = 200, minSdk = 26)),
+    )
+
+    val VIDEO_MP3_CONVERTER = Compatibility(
+        name = "Video MP3 Converter",
+        packageName = "com.fundevs.app.mediaconverter",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        signatures = setOf(
+            "f487cb84eefaf8dbd507bf5d31827969901608319c8790d670144f8bab6b9802",
+        ),
+        targets = listOf(AppTarget(version = "2.8.1", versionCode = 321, minSdk = 21)),
+    )
+
+    val U_DICTIONARY = Compatibility(
+        name = "U Dictionary",
+        packageName = "com.youdao.hindict",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xE8442F,
+        signatures = setOf(
+            "544b87c75e50d264962b1379931af73c85a75f7416ec3672d4afb261e553eb6c",
+        ),
+        targets = listOf(AppTarget(version = "6.7.7", versionCode = 405, minSdk = 24)),
+    )
+
+    val UPTCL = Compatibility(
+        name = "UPTCL",
+        packageName = "com.ufoneselfcare",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xF58220,
+        signatures = setOf(
+            "9ea10f551f0670ad451dd99fbdfafe7d45dda2addce3f2bdd1bec9d50ee99539",
+        ),
+        targets = listOf(AppTarget(version = "11.0.41", versionCode = 220, minSdk = 23)),
+    )
+
+    val VIBER = Compatibility(
+        name = "Viber",
+        packageName = "com.viber.voip",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x7360F2,
+        signatures = setOf(
+            "6e9857865c0d4568e02ef76dc838ed282a3d24b12c7027b3926190d99b42fe09",
+        ),
+        targets = listOf(AppTarget(version = "29.3.1.0", versionCode = 1290301, minSdk = 23)),
+    )
+
+    val VLLO = Compatibility(
+        name = "VLLO",
+        packageName = "com.darinsoft.vimo",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xF02050,
+        targets = listOf(
+            AppTarget(version = "14.0.2", versionCode = 140002, minSdk = 29),
+        ),
+    )
+
+    val VOCAT = Compatibility(
+        name = "VoCat - My Own Vocabulary",
+        packageName = "kr.co.devstory.vocat",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x2D363F,
+        signatures = setOf("a0e89e1d2a45c1897186beccee98a7e6a9a1aaae335e20d97b80ad3f208b2820"),
+        targets = listOf(
+            AppTarget(version = "5.2.1", versionCode = 336, minSdk = 24),
+            AppTarget(version = "5.2.2", versionCode = 337, minSdk = 24),
+        ),
+    )
+
+    val VPNIFY = Compatibility(
+        name = "vpnify",
+        packageName = "com.vpn.free.hotspot.secure.vpnify",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x0A84FF,
+        signatures = setOf("6a0e2299884977821273e9b69252bc9f53aad9621dd911336b569872cb2b5707"),
+        targets = listOf(AppTarget(version = "2.3.0", minSdk = 24)),
+    )
+
+    val VPN_SUPER = Compatibility(
+        name = "VPN Super Unlimited Proxy",
+        packageName = "com.free.vpn.super.hotspot.open",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x007DFF,
+        targets = listOf(AppTarget(version = "2.36.0", versionCode = 23600, minSdk = 29)),
+    )
+
+    val WALLMAA = Compatibility(
+        name = "Wallmaa",
+        packageName = "com.wallmaa.minimal.wallpapers",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x000000,
+        signatures = setOf("2da8b29136b6eb1735c32d87d56722bbd374ad8781119914bd7443adb64b0b0d"),
+        targets = listOf(AppTarget(version = "1.0.4", versionCode = 25, minSdk = 24)),
+    )
+
+    val WALP = Compatibility(
+        name = "WalP",
+        packageName = "com.stresscodes.wallp",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xA346FC,
+        signatures = setOf("dbb4adaa10cdf28ae38d36ffe3b11f5f6d30506c79f0e59e702a113b0e93a361"),
+        targets = listOf(AppTarget(version = "10.2.6", versionCode = 174, minSdk = 32)),
+    )
+
+    val WALPY = Compatibility(
+        name = "Walpy - Wallpapers",
+        packageName = "com.feresr.walpy",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x000000,
+        signatures = setOf("7803f0ba465a6a9ec88aa23a28b6bde7b900f714546708739ba06474364eb05a"),
+        targets = listOf(AppTarget(version = "3.1.7", versionCode = 317, minSdk = 24)),
+    )
+
+    val WATCH_IT = Compatibility(
+        name = "WATCH IT",
+        packageName = "com.watchit.vod",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xE0AF32,
+        signatures = setOf("bc5f2a6254cb58ce31b43b4d1efb1b257c3ed0576f32568ca30bc4536cbdd01a"),
+        targets = listOf(AppTarget(version = "5.30.0", versionCode = 1037, minSdk = 21)),
+    )
+
+    val WATTPAD = Compatibility(
+        name = "Wattpad",
+        packageName = "wp.wattpad",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFF500A,
+        signatures = setOf("012de45837d20561255a02bbc22334c1f681d01b366fe31bef418baf535903ef"),
+        targets = listOf(AppTarget(version = "11.43.4", versionCode = 3844, minSdk = 24)),
+    )
+
+    val WEATHER24 = Compatibility(
+        name = "weather24",
+        packageName = "com.wetter.androidclient",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFBBF31,
+        signatures = setOf("0d4facb5aedccec85e26512473ca51d63d8b415059d4ce8b0a387e0ba8b32f04"),
+        targets = listOf(AppTarget(version = "2.78.2", versionCode = 1515278200, minSdk = 24)),
+    )
+
+    val WHAT3WORDS = Compatibility(
+        name = "what3words",
+        packageName = "com.what3words.android",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x0A3049,
+        signatures = setOf(
+            "5a18dc1e9dc2d3f3c752555fe5ec840ee11d7ac236cfe2b4c8b24669caa63412",
+        ),
+        targets = listOf(AppTarget(version = "5.11", versionCode = 30662, minSdk = 25)),
+    )
+
+    val WRITE_IT = Compatibility(
+        name = "Write It! - Learn Languages",
+        packageName = "com.jernung.writeit.android",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x42A5F5,
+        signatures = setOf("6e0b1e86b7fccf5923919e2be9a58f25b29566f8daf224b8f75997b2d8e1f64b"),
+        targets = listOf(AppTarget(version = "2026.11.6", versionCode = 20261106, minSdk = 24)),
+    )
+
+    val XPLORE = Compatibility(
+        name = "X-plore File Manager",
+        packageName = "com.lonelycatgames.Xplore",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0xFFDD00,
+        signatures = setOf(
+            "d46cd5fa44ae52141346da0e2c21d0cea7c6e0587b1ee5ad121d909031efec57",
+        ),
+        targets = listOf(AppTarget(version = "4.53.05", versionCode = 45305, minSdk = 26)),
+    )
+
+    val YANOSIK = Compatibility(
+        name = "Yanosik",
+        packageName = "pl.neptis.yanosik.mobi.android",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x00A99D,
+        signatures = setOf(
+            "5447ddeefa77b9897fd3755c225899a0cbfb61a959f04fc949870808aceb52e6",
+        ),
+        targets = listOf(AppTarget(version = "26.10.0", versionCode = 6012223, minSdk = 28)),
+    )
+
+    val XTREAM_PLAYER = Compatibility(
+        name = "Xtream Player",
+        packageName = "me.aap.fermatamod.dear.google.why.bingo2.rec",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x7392A6,
+        signatures = setOf(
+            "54eff60e74a11da72c81ddf4001c548f66f316747e164310539256e965e3e429",
+        ),
+        targets = listOf(
+            AppTarget(version = "1.8.12", versionCode = 614, minSdk = 28),
+            AppTarget(version = "2.0.10", versionCode = 625, minSdk = 28),
+        ),
+    )
+
+    val YI_IOT = Compatibility(
+        name = "Yi iot",
+        packageName = "com.yunyi.smartcamera",
+        apkFileType = ApkFileType.XAPK_REQUIRED,
+        appIconColor = 0x38D880,
+        targets = listOf(AppTarget(version = "5.2.1_20261110", versionCode = 3803, minSdk = 24)),
+    )
+
+    val YUKA = Compatibility(
+        name = "Yuka",
+        packageName = "io.yuka.android",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x6AC259,
+        signatures = setOf(
+            "a7e3c4a612680186937b02e7b89574d5fd62798b8cb668973992fa89f6198fcb",
+        ),
+        targets = listOf(AppTarget(version = "5.9.1", versionCode = 882, minSdk = 24)),
+    )
+
+    val ZARCHIVER = Compatibility(
+        name = "ZArchiver",
+        packageName = "ru.zdevs.zarchiver",
+        apkFileType = ApkFileType.APK,
+        signatures = setOf("7727f2807764c3499b9a2c3ff804505dd7468b117feb005804efc78659544db2"),
+        targets = listOf(AppTarget(version = "1.0.10", versionCode = 101035, minSdk = 14)),
+    )
+
+    val USA_VPN = Compatibility(
+        name = "USA VPN",
+        packageName = "vpn.usa_tap2free",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x413C6B,
+        signatures = setOf(
+            "b52d663c4612475b293ca0ec4ca84e00da9c77d55a28cc655ba2dd4bf33ae9fb",
+        ),
+        targets = listOf(AppTarget(version = "1.171", versionCode = 171, minSdk = 24)),
+    )
+
+    val VPN_INDIA = Compatibility(
+        name = "VPN India",
+        packageName = "india.vpn_tap2free",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x479C1E,
+        signatures = setOf(
+            "efa80db96fc21e9c6345584d3fab947c4cde2838937463d6fdd402c9458898c0",
+        ),
+        targets = listOf(AppTarget(version = "1.175", versionCode = 175, minSdk = 24)),
+    )
+
+    val GROUND_NEWS = Compatibility(
+        name = "Ground News",
+        packageName = "com.checkitt",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x111111,
+        signatures = setOf("2d064f962bf658ca5a445219e9fb3e1afbc4fcf9592148d011f8b638ec9e6507"),
+        targets = listOf(
+            AppTarget(version = "5.0.0", versionCode = 1210, minSdk = 24),
+            AppTarget(version = "5.1.0", versionCode = 1221, minSdk = 24),
+            AppTarget(version = "5.2.0", versionCode = 1232, minSdk = 24),
+        ),
+    )
+
+    val GRAPH_MESSENGER = Compatibility(
+        name = "Graph Messenger",
+        packageName = "ir.ilmili.telegraph",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0xB6D790,
+        signatures = setOf("e7d5ad736aeecd2fe237679e4deaf2a40bb32fc07837fe48778a5b41c0418862"),
+        targets = listOf(AppTarget(version = "13.2.2.2", versionCode = 73051, minSdk = 23)),
+    )
+
+    val NEXTDOOR = Compatibility(
+        name = "Nextdoor",
+        packageName = "com.nextdoor",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x1B8751,
+        signatures = setOf(
+            "6b0039757b3666404626f2d606ee17b56ad47770f5aebad2d7b7326882190dbd",
+            "8c9c1bb5ffab26c1d2e7b0132ed74d58b11898b336c090133d8968e50192a448",
+        ),
+        targets = listOf(
+            AppTarget(version = "5.38.1", versionCode = 1254609, minSdk = 26),
+            AppTarget(version = "5.39.2", versionCode = 1254760, minSdk = 26),
+        ),
+    )
+
+    val MAGIC_POSER = Compatibility(
+        name = "Magic Poser",
+        packageName = "com.magicposernew",
+        apkFileType = ApkFileType.APKS_REQUIRED,
+        appIconColor = 0x9AE2FF,
+        signatures = setOf("1e101132b6b3882107bfe0c58477162afb87ea0c60553a4daabb29720c2377b0"),
+        targets = listOf(AppTarget(version = "3.1", versionCode = 623, minSdk = 28)),
+    )
+}

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.maps;
 
@@ -41,7 +37,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 100% clean-room KazeXor Live Online Speed & Red-Light Camera Feed Engine (OSM Overpass + Blitzer format)
+ * KazeXor Live Online Speed & Red-Light Camera Feed Engine (OSM Overpass + Blitzer format)
  * and BYOK ElevenLabs AI Navigation Voice Synthesizer with local MP3 disk cache and system TTS fallback.
  */
 public final class MapsOnlineCameraFeedAndVoiceEngine {
@@ -123,7 +119,7 @@ public final class MapsOnlineCameraFeedAndVoiceEngine {
 
     private MapsOnlineCameraFeedAndVoiceEngine() {}
 
-    /** Builds clean-room Overpass QL query for fixed speed & red-light cameras around (lat, lon). */
+    /** Builds Overpass QL query for fixed speed & red-light cameras around (lat, lon). */
     public static String buildOverpassQuery(double lat, double lon, int radiusMeters) {
         int r = Math.max(500, Math.min(25_000, radiusMeters));
         return String.format(Locale.US,
@@ -265,7 +261,7 @@ public final class MapsOnlineCameraFeedAndVoiceEngine {
     }
 
     // -------------------------------------------------------------------------
-    // Clean-Room BYOK ElevenLabs AI Navigation Voice Synthesizer
+    // BYOK ElevenLabs AI Navigation Voice Synthesizer
     // -------------------------------------------------------------------------
 
     public static String buildElevenLabsRequestJson(String text, float stability, float similarityBoost) {

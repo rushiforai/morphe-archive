@@ -133,6 +133,23 @@ public final class AlertProfileListener extends NotificationListenerService {
         return report;
     }
 
+    /** "Notification fields": every field of the notifications in the status bar from apps with a profile switched on. */
+    static String fields() {
+        AlertProfileListener service = active;
+        if (service == null) return tr("The listener is not connected.", "Odbiornik nie jest połączony.");
+        try {
+            SharedPreferences store = prefs(service);
+            java.util.Set<String> apps = new java.util.HashSet<>();
+            for (String key : store.getAll().keySet())
+                if (key.startsWith("on/") && store.getBoolean(key, false)) apps.add(key.substring(3));
+            String text = NotificationFields.describe(service, service.getActiveNotifications(), apps);
+            return text.isEmpty() ? tr("No notification from a bank app with a profile switched on is in the status bar.",
+                "W pasku nie ma powiadomienia z aplikacji banku z włączonym profilem.") : text;
+        } catch (RuntimeException unavailable) {
+            return tr("Android did not share the notifications.", "Android nie udostępnił powiadomień.");
+        }
+    }
+
     /** Why the notification of the last manual check was skipped ("" when it was read). */
     private String last = "";
 
@@ -150,9 +167,9 @@ public final class AlertProfileListener extends NotificationListenerService {
         try {
             Notification n = event.getNotification();
             if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 || n.extras == null) return null;
-            String[] titles = {value(n.extras,Notification.EXTRA_TITLE),value(n.extras,Notification.EXTRA_TITLE_BIG)};
-            String[] bodies = {value(n.extras,Notification.EXTRA_TEXT),value(n.extras,Notification.EXTRA_BIG_TEXT),
-                lines(n.extras),value(n.extras,Notification.EXTRA_SUB_TEXT)};
+            NotificationFields.Texts read = NotificationFields.read(this,n);
+            String[] titles = read.titles;
+            String[] bodies = read.bodies;
             String text = store.getString("profile/" + pkg,"");
             AlertProfile profile = text.isEmpty() ? null : new AlertProfile(text);
             // One notification may hold two payments (loan interest and capital): each becomes its own entry.
@@ -160,6 +177,7 @@ public final class AlertProfileListener extends NotificationListenerService {
             MerchantStore.Record result = MerchantStore.Record.SKIPPED;
             if (on && profile != null && store.getBoolean("inbox/" + pkg,false)) {
                 result = MerchantStore.recordAll(this,pkg,event.getKey(),event.getPostTime(),hits);
+                AppShortcuts.refresh(this); // the count in the "To review" shortcut
                 String why = "";
                 if (hits.isEmpty()) {
                     // Not read by any rule (a refund, a declined payment, a new layout): offer it in "To review" to learn a rule from it.
@@ -167,12 +185,14 @@ public final class AlertProfileListener extends NotificationListenerService {
                     boolean kept = UnknownAlerts.record(this,unknown);
                     // Said on the status screen, so a payment that did not arrive can be explained afterwards.
                     String title = AlertProfile.clean(titles[0].isEmpty() ? titles[1] : titles[0]);
+                    boolean hidden = unknown == null && NotificationFields.looksHidden(this,pkg,titles,bodies);
                     why = (title.isEmpty() ? "(no title)" : title.length() > 80 ? title.substring(0,80) + "…" : title)
-                        + " · " + profile.skipped + " · " + (unknown == null ? "no amount in the text"
-                        : kept ? "kept in To review" : "title muted");
+                        + " · " + (hidden ? "content hidden by Android (sensitive notification)" : profile.skipped + " · " + (unknown == null ? "no amount in the text"
+                        : kept ? "kept in To review" : "title muted"));
                     // Only what looks like a payment: the app's other notifications (status, offers) would push it out.
-                    if (automatic && (unknown != null || !profile.skipped.equals(AlertProfile.NO_RULE)))
+                    if (automatic && (hidden || unknown != null || !profile.skipped.equals(AlertProfile.NO_RULE)))
                         MerchantStore.skip(this,event.getPostTime(),why);
+                    if (automatic && hidden) ShizukuGrant.hiddenSeen(this,pkg);
                 }
                 // Read: kept too, so a rule for its other lines (loan capital next to interest) can be learnt now.
                 else UnknownAlerts.recordRead(this,UnknownAlerts.from(pkg,event.getPostTime(),titles,bodies),event.getKey(),hits);
@@ -204,22 +224,5 @@ public final class AlertProfileListener extends NotificationListenerService {
             out.append(h.rule + 1);
         }
         return out.toString();
-    }
-
-    private static String value(Bundle b, String key) {
-        Object v = b.get(key);
-        return v instanceof CharSequence && ((CharSequence)v).length() <= 16384 ? v.toString() : "";
-    }
-
-    private static String lines(Bundle b) {
-        Object lines = b.get(Notification.EXTRA_TEXT_LINES);
-        if (!(lines instanceof CharSequence[])) return "";
-        StringBuilder text = new StringBuilder();
-        for (CharSequence line : (CharSequence[])lines) {
-            if (line == null) continue;
-            if (text.length() + line.length() > 16384) return "";
-            text.append(line).append('\n');
-        }
-        return text.toString();
     }
 }

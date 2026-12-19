@@ -46,13 +46,6 @@
       "enabled": false
     },
     {
-      "description": "Keep Gradle wrapper pinned to match shared local Termux cache",
-      "matchManagers": [
-        "gradle-wrapper"
-      ],
-      "enabled": false
-    },
-    {
       "description": "Group all non-major updates into one PR",
       "matchPackageNames": [
         "/.*/"

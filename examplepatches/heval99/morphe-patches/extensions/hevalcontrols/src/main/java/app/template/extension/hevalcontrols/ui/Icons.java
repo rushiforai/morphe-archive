@@ -24,6 +24,8 @@ final class Icons {
             TABS = "tabs", STAR = "star", GLOBE = "globe", TROPHY = "trophy", BALL = "ball", PLAY = "play",
             TAG = "tag", CHAT = "chat", REFRESH = "refresh", TEXT = "text", MOON = "moon", BUG = "bug",
             TICKET = "ticket", CLOCK = "clock", LOCK = "lock", SLIDERS = "sliders", LIST = "list";
+    /** The row info button's icon (a circled "i"); not meant as a feature icon. */
+    static final String INFO = "info";
 
     private Icons() { }
 
@@ -270,6 +272,11 @@ final class Icons {
                         c.drawCircle(5, y, 1.2f, fill);
                         c.drawLine(9, y, 20, y, stroke);
                     }
+                    break;
+                case INFO:
+                    c.drawCircle(12, 12, 9, stroke);
+                    c.drawCircle(12, 7.8f, 1.2f, fill);
+                    c.drawLine(12, 11, 12, 16.5f, stroke);
                     break;
                 case SLIDERS:
                 default:

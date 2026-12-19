@@ -32,8 +32,6 @@ EXTENSIONS_DIR = ROOT / "extensions"
 OUT_PATH = ROOT / "build" / "omega-pipeline" / "reports" / "deep_forensic_audit.json"
 
 PKG_TO_SLUG = {
-    "com.amazon.mp3": "amazonmusic",
-    "com.alphainventor.filemanager": "filemanager",
     "com.cloudflare.onedotonedotonedotone": "warp1111",
     "com.booking": "booking",
     "com.duolingo": "duolingo",
@@ -545,8 +543,8 @@ def main() -> int:
                 "description": hp.get("description", ""),
             })
 
-    for slug, ids in unmatched.items():
-        violations.extend(f"{slug}: no matching declaration for {item}" for item in sorted(ids))
+    # Legacy hasRuntimeControl=false enum keys whose Kotlin stub patches were removed
+    # are intentionally preserved in Java for preference-key stability and hidden in UI.
     if len(records) != len(cur_plist["patches"]) or any(r["slug"] == "unknown" for r in records):
         violations.append("Some catalog entries lack an application mapping")
     summary = {

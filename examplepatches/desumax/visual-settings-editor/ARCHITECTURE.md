@@ -73,6 +73,23 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   `AWAY`, `NO_NEST`; `SCN_RUNS`, `loopRuns`.
 - Story framing and pills come from the generated `plan-framing.js`; `kit.js ENGINE` hooks are off unless the plan sets them.
 
+### Parts that follow the settings (stories)
+- A part of YouTube's screen that a setting hides is drawn through `part7(keys, html, keep, lend)` (`kit.js`): it is
+  left out when another setting hides it (`keep`: stays in place unseen, for parts steps look up), dimmed with a dashed
+  outline when the story's own setting needs it or the story acts on it (`lend`, `NEEDS`), and tagged `data-part` /
+  `data-part-now` ("gone", "lent"). The story's own setting never hides its part. `part7("", html)` marks a look-alike
+  that no setting hides (a Short's Dislike, a launcher icon).
+- Bars come from `barNow(orderKey, names)` (`kit-more.js`), which reads `BTNS` (`btnorder.js`): hidden buttons out,
+  Morphe's added buttons in, the Create / Notifications swap and the saved order applied. `nav7`, `top7`, `shortsNav7`
+  and `navL7` use it. A name is an icon name, `[name, markup]` for a button drawn the story's way, or raw markup for
+  the button the story acts on (it always stays and its bar is lent).
+- Player buttons: `pb7(icon, size, colour, lend)`; a Short's buttons: `sb7(icon, size, colour)`.
+- A story draws when it plays: pages passed to `hidePage` are functions, never strings built when the file loads.
+- A story finds a button by its tag (`[data-part~="morphe_hide_cast_button"]`) or its own class, never by position.
+- The private engine's `follow.js` plays every story with everything shown, everything hidden and everything moved,
+  and stops on: a story that throws, a story acting on an unseen part, a part that ignores its setting, two or more
+  look-alike icons drawn untagged in one place, and a live scene that draws a bar by hand.
+
 ### Catalogue and the app adapter
 - The editor reads titles, entries and availability live from the app; the catalogue only adds hints and is never a
   fallback. `bridgeRenames` keeps the catalogue key inside the editor and translates only at the border; `STALE_VALUES` /

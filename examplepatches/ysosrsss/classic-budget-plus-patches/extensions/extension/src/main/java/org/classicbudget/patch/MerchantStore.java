@@ -102,6 +102,27 @@ final class MerchantStore {
         return prefs(context).getString(IN_BUDGET + id, null);
     }
 
+    private static final String NOT_IN_BUDGET = "notinbudget/";
+
+    /**
+     * "Unlink": the notification is open again and that entry is not offered for it any more (a wrong match would
+     * otherwise come straight back, a bank entry even closing the card again by itself).
+     */
+    static synchronized void unclaim(Context context, String id, String guid) {
+        SharedPreferences.Editor change = prefs(context).edit().remove(IN_BUDGET + id);
+        if (guid != null) change.putString(NOT_IN_BUDGET + id, guid);
+        List<MerchantNames.Seen> entries = list(context);
+        for (MerchantNames.Seen entry : entries) {
+            if (entry.id.equals(id)) entry.reviewed = false;
+        }
+        change.putString("seen", MerchantNames.encode(entries)).apply();
+    }
+
+    /** The entry the person said a notification is not, or null. */
+    static String refusedOf(Context context, String id) {
+        return prefs(context).getString(NOT_IN_BUDGET + id, null);
+    }
+
     /** Entries linked to the notifications still kept; links of notifications that expired are dropped. */
     static synchronized java.util.Set<String> claimed(Context context, List<MerchantNames.Seen> kept) {
         java.util.Set<String> ids = new java.util.HashSet<>();
@@ -109,6 +130,11 @@ final class MerchantStore {
         java.util.Set<String> guids = new java.util.HashSet<>();
         SharedPreferences.Editor stale = null;
         for (java.util.Map.Entry<String, ?> link : prefs(context).getAll().entrySet()) {
+            if (link.getKey().startsWith(NOT_IN_BUDGET)) {
+                // Refusals of notifications that expired are dropped the same way.
+                if (!ids.contains(link.getKey().substring(NOT_IN_BUDGET.length()))) (stale == null ? stale = prefs(context).edit() : stale).remove(link.getKey());
+                continue;
+            }
             if (!link.getKey().startsWith(IN_BUDGET)) continue;
             if (ids.contains(link.getKey().substring(IN_BUDGET.length()))) guids.add(String.valueOf(link.getValue()));
             else (stale == null ? stale = prefs(context).edit() : stale).remove(link.getKey());

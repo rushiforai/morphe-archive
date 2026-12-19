@@ -1,7 +1,10 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_REGISTRY_CLASS
+import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR
 import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_CLASS
+import app.template.patches.truecaller.layout.navigation.FLOATING_NAVIGATION_BAR_PAGE
+import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -22,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -37,7 +41,11 @@ private const val FNB_GLASS_PACKAGE = "Lapp/template/extension/truecaller/glass/
 private val FNB_GLASS_CLASSES = listOf(
     "BottomSpace", "FloatingNavigationBar", "GlassFailure", "FloatingNavigationView", "GlassBackdrop", "GlassConfig", "GlassLens",
     "GlassRim", "GlassShaders", "GlassSurface", "GlassUnits", "LabelsMode", "LensLayer", "NavigationTabs", "Spring",
-    "TabBadges", "TabIndicator", "TabLens",
+    "TabBadges", "TabIndicator", "TabLens", "GlassChoice", "GlassPreset", "GlassSheen",
+    // #279 Hide on scroll (2026-12-18).
+    "BehaviourSetting", "HideOnScroll", "ScrollHiding",
+    // Readable tab colours on Light/Dark glass; the search button class (unused on Truecaller) (2026-12-18).
+    "GlassInk", "GlassSearchButton",
 )
 
 /**
@@ -115,6 +123,28 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertTrue(AccessFlags.STATIC.isSet(install.accessFlags) && AccessFlags.PUBLIC.isSet(install.accessFlags), "install is public static")
         // FloatingNavigationBar.FEATURE (a compile-time constant, inlined into install) is the registered id.
         assertTrue(FLOATING_NAVIGATION_BAR.id in install.strings(), "install does not read the ${FLOATING_NAVIGATION_BAR.id} switch")
+        // The switch starts off (#254), so install must return before any other call while it is off:
+        // the isEnabled read is install's first call, and a branch on its result leads to return-void.
+        val installInsns = install.instructions()
+        val firstCall = installInsns.indexOfFirst { it.methodRef() != null }
+        val firstRef = installInsns.getOrNull(firstCall)?.methodRef()
+        assertTrue(
+            firstRef?.definingClass == HEVAL_SETTINGS_CLASS && firstRef.name == "isEnabled",
+            "install's first call is $firstRef, not HevalSettings.isEnabled",
+        )
+        val gateResult = (installInsns.getOrNull(firstCall + 1) as? OneRegisterInstruction)?.registerA
+        val gateBranch = installInsns.getOrNull(firstCall + 2)
+        assertTrue(
+            installInsns.getOrNull(firstCall + 1)?.opcode == Opcode.MOVE_RESULT &&
+                (gateBranch?.opcode == Opcode.IF_EQZ || gateBranch?.opcode == Opcode.IF_NEZ) &&
+                (gateBranch as OneRegisterInstruction).registerA == gateResult,
+            "install does not branch on the isEnabled result right away",
+        )
+        val targets = branchTargets(installInsns)
+        var offPath = if (gateBranch!!.opcode == Opcode.IF_EQZ) targets.getValue(firstCall + 2).single() else firstCall + 3
+        // d8 may share one return-void behind a goto.
+        while (installInsns[offPath].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) offPath = targets.getValue(offPath).single()
+        assertEquals(Opcode.RETURN_VOID, installInsns[offPath].opcode, "install's switch-off path does not return at once")
     }
 
     private fun assertRegistered(byType: Map<String, ClassDef>, patchDefault: Boolean?, patchDescription: String?) {
@@ -122,18 +152,37 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals("Floating navigation bar", FLOATING_NAVIGATION_BAR.name)
         assertEquals("Turns the bottom bar into a floating glass bar.", FLOATING_NAVIGATION_BAR.description)
         assertEquals(FLOATING_NAVIGATION_BAR.description, patchDescription, "patch description")
-        assertEquals(false, patchDefault, "the patch is opt-in")
-        assertTrue(FLOATING_NAVIGATION_BAR.default, "the feature is on once the patch is applied")
+        // #254: selected by default, with the switch off until the user turns it on.
+        assertEquals(true, patchDefault, "the patch is selected by default")
+        assertFalse(FLOATING_NAVIGATION_BAR.default, "the switch starts off")
         assertTrue(FLOATING_NAVIGATION_BAR.restartRequired, "the bar is wrapped at launch, so a restart is needed")
 
-        // Only this feature patch is applied, so the registry holds exactly its record.
+        // #260: the Navigation bar page row, a page (never on, no restart flag of its own) that needs the bar.
+        assertEquals("truecaller.floating_navigation_bar_page", FLOATING_NAVIGATION_BAR_PAGE.id)
+        assertEquals(HevalFeatureKind.PAGE, FLOATING_NAVIGATION_BAR_PAGE.kind)
+        assertEquals("app.template.extension.truecaller.glass.NavigationBarPage", FLOATING_NAVIGATION_BAR_PAGE.page)
+        assertEquals(listOf(FLOATING_NAVIGATION_BAR.id), FLOATING_NAVIGATION_BAR_PAGE.dependencies)
+        assertFalse(FLOATING_NAVIGATION_BAR_PAGE.default, "a page row is never on")
+        val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"
+        val create = byType[pageClass]?.methods?.singleOrNull { it.name == "create" }
+        assertTrue(create != null && create.returnType == "Landroid/view/View;" &&
+            create.parameterTypes.map(CharSequence::toString) ==
+                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;"),
+            "the page class is merged with create(Activity, Runnable, Runnable): View")
+
+        // Only this feature patch is applied, so the registry holds exactly its record and that of the
+        // Navigation bar page it registers (#260), in registration order.
         val registry = byType.getValue(HEVAL_REGISTRY_CLASS).methods.single { it.name == "encoded" }.instructions()
         assertTrue(
             registry.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registry.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT,
             "Registry.encoded() was not rewritten",
         )
         val encoded = ((registry[0] as ReferenceInstruction).reference as StringReference).string
-        assertEquals(HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR)), encoded, "Registry.encoded()")
+        assertEquals(
+            HevalRegistryCodec.encode(listOf(FLOATING_NAVIGATION_BAR_PAGE, FLOATING_NAVIGATION_BAR)),
+            encoded,
+            "Registry.encoded()",
+        )
     }
 
     @Test
@@ -150,7 +199,7 @@ class TruecallerFloatingNavigationBarSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = FNB_PKG,
-            version = "26.48.7",
+            version = "26.49.9",
             patchNames = setOf("Floating navigation bar", "Patch settings"),
             allPatches = allPatches,
         )

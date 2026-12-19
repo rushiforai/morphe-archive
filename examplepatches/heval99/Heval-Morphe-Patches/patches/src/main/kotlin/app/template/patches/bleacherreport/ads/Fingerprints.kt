@@ -20,14 +20,16 @@ internal object AdConfigFingerprint : Fingerprint(
 // (11.12.0.33: ui.common.ads.b.a): mixes the ad slots into a feed. The anchor is the class's
 // AdContentInserterImpl.kt source name plus the parameter shape: 11.12.0.33 also had the Kotlin
 // null-check names "content" / "ads" / "channelAdUnit", but R8 turned those into getClass() calls
-// in 11.14.0.35 (the only instance method returning ArrayList in that class).
+// in 11.14.0.35 (the only instance method returning ArrayList in that class). 11.16.0.40 appended a
+// seventh String parameter; the first six keep their order, so the shape check covers those six.
 internal object AdContentInserterFingerprint : Fingerprint(
     returnType = "Ljava/util/ArrayList;",
     custom = { method, classDef ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && classDef.sourceFile == "AdContentInserterImpl.kt" &&
             method.parameterTypes.map(CharSequence::toString).let { params ->
-                params.size == 6 && params[0] == "Ljava/util/List;" && params[1] == "Ljava/util/List;" &&
-                    params[2] == "Ljava/lang/String;" && params[3] == "Z" && params[4].startsWith("L") && params[5] == "Z"
+                params.size in 6..7 && params[0] == "Ljava/util/List;" && params[1] == "Ljava/util/List;" &&
+                    params[2] == "Ljava/lang/String;" && params[3] == "Z" && params[4].startsWith("L") && params[5] == "Z" &&
+                    (params.size == 6 || params[6] == "Ljava/lang/String;")
             }
     },
 )

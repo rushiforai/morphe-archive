@@ -1,5 +1,5 @@
 {
-  "version": "v1.70.0",
+  "version": "v1.70.1",
   "patches": [
     {
       "name": "Add to queue",

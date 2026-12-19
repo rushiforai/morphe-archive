@@ -23,13 +23,13 @@ import java.util.Locale;
  */
 final class RamblerStatsCardView {
     private static final int[] TYPING_BASELINE_PRESETS = {30, 35, 40, 45, 50, 60};
-    private static final String[] TYPING_BASELINE_LABELS = {
-            "30 WPM (relaxed)",
-            "35 WPM",
-            "40 WPM (mobile average)",
-            "45 WPM",
-            "50 WPM (fast thumb typer)",
-            "60 WPM (very fast)"
+    private static final int[] TYPING_BASELINE_LABEL_RES = {
+            R.string.rambler_stats_baseline_30,
+            R.string.rambler_stats_baseline_35,
+            R.string.rambler_stats_baseline_40,
+            R.string.rambler_stats_baseline_45,
+            R.string.rambler_stats_baseline_50,
+            R.string.rambler_stats_baseline_60
     };
 
     private RamblerStatsCardView() {
@@ -78,7 +78,7 @@ final class RamblerStatsCardView {
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView titleView = new TextView(context);
-        titleView.setText("On-device dictation stats");
+        titleView.setText(RamblerText.get(context, R.string.rambler_stats_card_title));
         titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         titleView.setTextColor(pal.primary);
@@ -87,10 +87,10 @@ final class RamblerStatsCardView {
 
         TextView badgeView = new TextView(context);
         String badgeText = !trackingOn
-                ? "Paused"
+                ? RamblerText.get(context, R.string.rambler_stats_badge_paused)
                 : (stats.isEmpty()
-                        ? "Private · Local"
-                        : RamblerDictationStats.formatSpeedBadge(multiplier));
+                        ? RamblerText.get(context, R.string.rambler_stats_badge_private_local)
+                        : RamblerDictationStats.formatSpeedBadge(context, multiplier));
         badgeView.setText(badgeText);
         badgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         badgeView.setTypeface(Typeface.DEFAULT_BOLD);
@@ -111,7 +111,7 @@ final class RamblerStatsCardView {
         heroLeft.setOrientation(LinearLayout.VERTICAL);
 
         TextView heroLabel = new TextView(context);
-        heroLabel.setText("Estimated time saved");
+        heroLabel.setText(RamblerText.get(context, R.string.rambler_stats_hero_label));
         heroLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         heroLabel.setTypeface(Typeface.DEFAULT_BOLD);
         heroLabel.setTextColor(pal.secondary);
@@ -119,8 +119,8 @@ final class RamblerStatsCardView {
 
         TextView heroSub = new TextView(context);
         heroSub.setText(stats.isEmpty()
-                ? "Dictate with Rambler to start measuring locally"
-                : ("vs " + baselineWpm + " WPM typing · includes cloud wait"));
+                ? RamblerText.get(context, R.string.rambler_stats_hero_empty)
+                : RamblerText.format(context, R.string.rambler_stats_hero_vs_typing, Integer.valueOf(baselineWpm)));
         heroSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         heroSub.setTextColor(pal.secondary);
         heroLeft.addView(heroSub);
@@ -148,14 +148,14 @@ final class RamblerStatsCardView {
                 metricTile(
                         context,
                         pal,
-                        "Words dictated",
+                        RamblerText.get(context, R.string.rambler_stats_metric_words),
                         stats.isEmpty() ? "0" : RamblerDictationStats.formatCount(stats.totalWords)),
                 gridTileParams(context, 0, dp(context, 6)));
         row1.addView(
                 metricTile(
                         context,
                         pal,
-                        "Sessions",
+                        RamblerText.get(context, R.string.rambler_stats_metric_sessions),
                         stats.isEmpty() ? "0" : RamblerDictationStats.formatCount(stats.totalSessions)),
                 gridTileParams(context, dp(context, 6), 0));
         LinearLayout.LayoutParams row1Params = matchWrap();
@@ -168,14 +168,14 @@ final class RamblerStatsCardView {
                 metricTile(
                         context,
                         pal,
-                        "Average WPM",
+                        RamblerText.get(context, R.string.rambler_stats_metric_avg_wpm),
                         RamblerDictationStats.formatWpm(avgWpm)),
                 gridTileParams(context, 0, dp(context, 6)));
         row2.addView(
                 metricTile(
                         context,
                         pal,
-                        "Avg cloud latency",
+                        RamblerText.get(context, R.string.rambler_stats_metric_avg_latency),
                         RamblerDictationStats.formatLatency(avgLatencyMs)),
                 gridTileParams(context, dp(context, 6), 0));
         LinearLayout.LayoutParams row2Params = matchWrap();
@@ -185,25 +185,34 @@ final class RamblerStatsCardView {
         // Footer detail line (Today / Peak / Last latency)
         StringBuilder footer = new StringBuilder();
         if (todaySessions > 0L) {
-            footer.append("Today: ")
-                    .append(RamblerDictationStats.formatCount(todayWords))
-                    .append(todayWords == 1L ? " word" : " words")
-                    .append(" (")
-                    .append(RamblerDictationStats.formatCount(todaySessions))
-                    .append(todaySessions == 1L ? " session)" : " sessions)");
+            String wordsPart = RamblerText.quantity(
+                    context,
+                    R.plurals.rambler_stats_word_count,
+                    (int) Math.min(todayWords, Integer.MAX_VALUE),
+                    RamblerDictationStats.formatCount(todayWords));
+            String sessionsPart = RamblerText.quantity(
+                    context,
+                    R.plurals.rambler_stats_session_count,
+                    (int) Math.min(todaySessions, Integer.MAX_VALUE),
+                    RamblerDictationStats.formatCount(todaySessions));
+            footer.append(RamblerText.format(
+                    context, R.string.rambler_stats_footer_today, wordsPart, sessionsPart));
         } else {
-            footer.append("Stored privately on device · excluded from backups");
+            footer.append(RamblerText.get(context, R.string.rambler_stats_footer_private));
         }
         if (!compact) {
             if (stats.bestWpm > 0) {
-                footer.append(" · Peak ").append(stats.bestWpm).append(" WPM");
+                footer.append(RamblerText.format(
+                        context, R.string.rambler_stats_footer_peak, Integer.valueOf(stats.bestWpm)));
             }
             if (stats.lastLatencyMs > 0L) {
-                footer.append(" · Last ")
-                        .append(RamblerDictationStats.formatLatency(stats.lastLatencyMs));
+                footer.append(RamblerText.format(
+                        context,
+                        R.string.rambler_stats_footer_last,
+                        RamblerDictationStats.formatLatency(stats.lastLatencyMs)));
             }
         } else {
-            footer.append(" · Tap for details");
+            footer.append(RamblerText.get(context, R.string.rambler_stats_footer_tap_details));
         }
 
         TextView footerView = new TextView(context);
@@ -223,7 +232,10 @@ final class RamblerStatsCardView {
                     chipButton(
                             context,
                             pal,
-                            String.format(Locale.US, "Typing speed: %d WPM", baselineWpm),
+                            RamblerText.format(
+                                    context,
+                                    R.string.rambler_stats_typing_speed_chip,
+                                    Integer.valueOf(baselineWpm)),
                             true,
                             () -> showTypingBaselineDialog(context, baselineWpm, chosen -> {
                                 RamblerEnhancementsSettings.writeTypingBaselineWpm(context, chosen);
@@ -238,18 +250,18 @@ final class RamblerStatsCardView {
                     chipButton(
                             context,
                             pal,
-                            "Reset stats",
+                            RamblerText.get(context, R.string.rambler_stats_reset_chip),
                             canReset,
                             () -> new AlertDialog.Builder(context)
-                                    .setTitle("Reset dictation stats?")
-                                    .setMessage("Clear all local word, WPM, latency, and time-saved counters? Your saved dictation history is unaffected.")
-                                    .setPositiveButton("Reset", (ignored, which) -> {
+                                    .setTitle(RamblerText.get(context, R.string.rambler_stats_reset_dialog_title))
+                                    .setMessage(RamblerText.get(context, R.string.rambler_stats_reset_dialog_message))
+                                    .setPositiveButton(RamblerText.get(context, R.string.rambler_common_reset), (ignored, which) -> {
                                         RamblerDictationStats.resetStats(context);
                                         if (onChanged != null) {
                                             onChanged.run();
                                         }
                                     })
-                                    .setNegativeButton("Cancel", null)
+                                    .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                                     .show()),
                     gridTileParams(context, dp(context, 6), 0));
 
@@ -264,19 +276,20 @@ final class RamblerStatsCardView {
     static void showTypingBaselineDialog(
             Context context, int currentWpm, RamblerProductivityDialogs.IntConsumer onSelect) {
         int checked = 2; // 40 WPM default
+        String[] labels = new String[TYPING_BASELINE_PRESETS.length];
         for (int i = 0; i < TYPING_BASELINE_PRESETS.length; i++) {
+            labels[i] = RamblerText.get(context, TYPING_BASELINE_LABEL_RES[i]);
             if (TYPING_BASELINE_PRESETS[i] == currentWpm) {
                 checked = i;
-                break;
             }
         }
         new AlertDialog.Builder(context)
-                .setTitle("Typing speed baseline")
-                .setSingleChoiceItems(TYPING_BASELINE_LABELS, checked, (dialog, which) -> {
+                .setTitle(RamblerText.get(context, R.string.rambler_stats_baseline_dialog_title))
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
                     onSelect.accept(TYPING_BASELINE_PRESETS[which]);
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .show();
     }
 

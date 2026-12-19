@@ -16,6 +16,8 @@ private const val PKG = "ie.rte.news"
 private const val COMPOSER = "Landroidx/compose/runtime/q;"
 private const val AD_BLOCK_PARAM = "adContainer"
 private const val AD_LOAD_LOG = "Ad request targeting: "
+private const val RAYGUN_CLIENT = "Lcom/raygun/raygun4android/RaygunClient;"
+private const val RAYGUN_CRASH_REPORTING = "Lcom/raygun/raygun4android/CrashReporting;"
 
 class RteNewsSmokeTest {
 
@@ -27,8 +29,20 @@ class RteNewsSmokeTest {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
     }.orEmpty()
 
+    // Opcode and reference of every instruction: equal lists mean the stock code.
+    private fun Method.code(): List<String> = instructions().map { insn ->
+        "${insn.opcode} ${(insn as? ReferenceInstruction)?.reference}"
+    }
+
+    // return-void first, and behind it the stock body.
+    private fun assertEarlyReturnOverStock(method: Method, diagnostics: String) {
+        assertReturnsEarlyVoid(method, method.label(), diagnostics)
+        val stockMethod = StockMethods.find(method) ?: error("stock ${method.label()} not found")
+        assertEquals(stockMethod.code(), method.code().drop(1), "${method.label()}: the stock body behind the return changed")
+    }
+
     @Test
-    fun `Disable ads removes the article ad block and its load request`() {
+    fun `Disable ads removes the article ad block and its load request, Disable telemetry stops Raygun`() {
         val root = repoRoot()
         val apk = File(root, "apks/rtenews/base.apk")
 
@@ -41,7 +55,7 @@ class RteNewsSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "10.0.5",
-            patchNames = setOf("Disable ads"),
+            patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -82,6 +96,35 @@ class RteNewsSmokeTest {
             stock.map { it.opcode }.filterIndexed { index, _ -> index != containerIndex - 1 },
             patched.map { it.opcode },
             "loader changed beyond the removed loadAd call",
+        )
+
+        // Disable telemetry 1. Every RaygunClient enableCrashReporting, send and enableRUM overload
+        // returns at once.
+        fun cls(type: String) = classes.firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
+        val client = cls(RAYGUN_CLIENT)
+        for ((name, count) in mapOf("enableCrashReporting" to 2, "send" to 4, "enableRUM" to 2)) {
+            val overloads = client.methods.filter { it.name == name && it.returnType == "V" && it.implementation != null }
+            assertEquals(count, overloads.size, "$RAYGUN_CLIENT->$name overloads")
+            overloads.forEach { assertEarlyReturnOverStock(it, diagnostics) }
+        }
+
+        // 2. The stored-report flush returns at once.
+        assertEarlyReturnOverStock(cls(RAYGUN_CRASH_REPORTING).method("postCachedMessages", emptyList()), diagnostics)
+
+        // init, sharedSetup, setVersion and the $default bridges MainActivity calls stay stock.
+        for (method in client.methods.filter {
+            it.implementation != null && (it.name == "init" || it.name == "sharedSetup" || it.name == "setVersion" || it.name.endsWith("\$default"))
+        }) {
+            val stockMethod = StockMethods.find(method) ?: error("stock ${method.label()} not found")
+            assertEquals(stockMethod.code(), method.code(), "${method.label()} changed")
+        }
+        // The flush is still init's last call, so it is the hook that keeps stored reports unsent.
+        val sharedSetup = client.method("sharedSetup").instructions()
+        val lastCall = sharedSetup.last { it.opcode == Opcode.INVOKE_STATIC }
+        assertEquals(
+            "$RAYGUN_CRASH_REPORTING->postCachedMessages",
+            ((lastCall as ReferenceInstruction).reference as MethodReference).let { "${it.definingClass}->${it.name}" },
+            "sharedSetup's last call",
         )
     }
 }

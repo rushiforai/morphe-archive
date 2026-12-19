@@ -1,10 +1,7 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches & Zalo Morphe community contributors (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.navigation;
 
@@ -152,6 +149,43 @@ public final class LiquidGlassNav {
             return Math.min(Math.round(availableWidthPx * fraction), availableWidthPx - sideMarginPx * 2);
         }
         return ViewGroup.LayoutParams.MATCH_PARENT;
+    }
+
+    /**
+     * Pure non-overlapping horizontal layout for the floating bottom dock when the circular
+     * Quick-Hub shortcut pill is enabled beside it (Issue #312).
+     *
+     * @return {@code int[] { dockWidthPx, dockLeftMarginPx }} guaranteeing that
+     * {@code dockLeftMarginPx + dockWidthPx + gapPx <= pillLeftPx} across all screen widths.
+     */
+    public static int[] computeDockLayoutWithX0r(
+            int availableWidthPx, int sideMarginPx, boolean fullBleed,
+            int pillSizePx, int pillRightMarginPx, int gapPx) {
+        int baseWidth = computeDockWidth(availableWidthPx, sideMarginPx, fullBleed);
+        int safeSide = Math.max(0, sideMarginPx);
+        if (availableWidthPx <= 0 || baseWidth <= 0) {
+            return new int[] { baseWidth, safeSide };
+        }
+        int safePill = Math.max(0, pillSizePx);
+        int safePillRight = Math.max(0, pillRightMarginPx);
+        int safeGap = Math.max(0, gapPx);
+        int pillLeft = availableWidthPx - safePillRight - safePill;
+        int maxRight = pillLeft - safeGap;
+        int centeredLeft = (availableWidthPx - baseWidth) / 2;
+        if (centeredLeft >= safeSide && centeredLeft + baseWidth <= maxRight) {
+            return new int[] { baseWidth, centeredLeft };
+        }
+        int maxDockWidth = Math.max(0, maxRight - safeSide);
+        if (maxDockWidth <= 0) {
+            return new int[] { baseWidth, safeSide };
+        }
+        int fittedWidth = Math.min(baseWidth, maxDockWidth);
+        int pairWidth = fittedWidth + safeGap + safePill;
+        int balancedLeft = Math.max(safeSide, (availableWidthPx - pairWidth) / 2);
+        if (balancedLeft + fittedWidth > maxRight) {
+            balancedLeft = safeSide;
+        }
+        return new int[] { fittedWidth, balancedLeft };
     }
 
     /** Opt-in Full-Bleed Floating Liquid Glass mode: content scrolls live behind top, filter, and bottom glass bars. */
@@ -633,6 +667,7 @@ public final class LiquidGlassNav {
         boolean dark = ZaloUi.isDarkMode(context, view);
         boolean fullBleed = isFullBleedEnabled(context);
         boolean softBlur = ChatScreenGlass.isSoftBlurEnabled(context);
+        boolean isDockX0r = TAG_DOCK_X0R_BTN.equals(view.getTag());
         if (isAndroid18M3Style(context)) {
             boolean isActionBtn = !TAG_SEARCH_GLASS.equals(view.getTag());
             view.setBlurOnly(true);
@@ -645,8 +680,8 @@ public final class LiquidGlassNav {
             view.setSpecular(0f);
             view.setTints(0, 0, 0);
             view.setForeground(null);
-            view.setElevation(0f);
-            float cornerDp = isActionBtn ? 16f : 28f;
+            view.setElevation(isDockX0r ? dpf(view, LIGHT_ELEVATION_DP + 0.5f) : 0f);
+            float cornerDp = isDockX0r ? 21f : (isActionBtn ? 16f : 28f);
             view.setCornerRadius(dpf(view, cornerDp));
             view.setBackground(createM3TonalSurfaceDrawable(view, dark, cornerDp, isActionBtn));
             return;
@@ -658,9 +693,9 @@ public final class LiquidGlassNav {
             ? (fullBleed ? 0xFF000000 : DARK_GLASS_BASE_COLOR)
             : LIGHT_GLASS_BASE_COLOR);
         // Critical Z-order invariant: header/search/button underlays sit at child index 0 behind
-        // sibling text & icons (elevation = 0dp). Never raise underlay elevation > 0 or Android
-        // will draw the glass lens ON TOP OF the search text, QR, and '+' icons.
-        view.setElevation(0f);
+        // sibling text & icons (elevation = 0dp). The standalone bottom Quick-Hub pill sits beside
+        // the floating dock and must match/clear the dock's 5dp elevation so the dock never draws over it (#312).
+        view.setElevation(isDockX0r ? dpf(view, LIGHT_ELEVATION_DP + 0.5f) : 0f);
         if (softBlur) return;
 
         boolean droplet = !TAG_SEARCH_GLASS.equals(view.getTag());
@@ -1803,6 +1838,34 @@ public final class LiquidGlassNav {
             return computeDockWidth(avail, sideMargin, fullBleed);
         }
 
+        private void syncDockHorizontalLayout() {
+            if (glass == null || !(glass.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) glass.getLayoutParams();
+            int avail = frame.getWidth() - frame.getPaddingLeft() - frame.getPaddingRight();
+            boolean changed = false;
+            if (dockX0rPill != null && dockX0rPill.getVisibility() != View.GONE && avail > 0) {
+                int pillSize = dp(frame, 42);
+                int pillRight = dp(frame, 12);
+                int gap = dp(frame, 8);
+                int[] layout = computeDockLayoutWithX0r(avail, sideMargin, fullBleed, pillSize, pillRight, gap);
+                int wantGravity = Gravity.BOTTOM | Gravity.START;
+                if (lp.width != layout[0]) { lp.width = layout[0]; changed = true; }
+                if (lp.gravity != wantGravity) { lp.gravity = wantGravity; changed = true; }
+                if (lp.leftMargin != layout[1]) { lp.leftMargin = layout[1]; changed = true; }
+                if (lp.rightMargin != 0) { lp.rightMargin = 0; changed = true; }
+            } else {
+                int wantedWidth = dockWidth();
+                int wantGravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+                if (lp.width != wantedWidth) { lp.width = wantedWidth; changed = true; }
+                if (lp.gravity != wantGravity) { lp.gravity = wantGravity; changed = true; }
+                if (lp.leftMargin != sideMargin) { lp.leftMargin = sideMargin; changed = true; }
+                if (lp.rightMargin != sideMargin) { lp.rightMargin = sideMargin; changed = true; }
+            }
+            if (changed) {
+                glass.setLayoutParams(lp);
+            }
+        }
+
         void install() {
             Context context = frame.getContext();
             LiquidGlassView view = new LiquidGlassView(context);
@@ -1907,8 +1970,8 @@ public final class LiquidGlassNav {
                 pill.setBackdropSource(pager);
                 pill.setBackdropBaseColor(baseColor(frame, tab.getContext()));
                 pill.setDynamicBackground(true);
-                pill.setElevation(0f);
-                if (fullBleed) pill.setTranslationZ(dpf(frame, FULL_BLEED_Z_DP));
+                pill.setElevation(dpf(frame, LIGHT_ELEVATION_DP + 0.5f));
+                if (fullBleed) pill.setTranslationZ(dpf(frame, FULL_BLEED_Z_DP + 0.5f));
                 pill.setClickable(true);
                 pill.setFocusable(true);
                 pill.setContentDescription("Zalo Aurora");
@@ -1927,10 +1990,13 @@ public final class LiquidGlassNav {
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     size, size, Gravity.BOTTOM | Gravity.END);
                 lp.rightMargin = dp(frame, 12);
-                lp.bottomMargin = bottomGap + dp(frame, 5);
+                lp.bottomMargin = Math.max(0, inset) + bottomGap + Math.max(0, (barHeight - size) / 2);
                 frame.addView(pill, lp);
                 registerHeader(pill);
+                pill.setElevation(dpf(frame, LIGHT_ELEVATION_DP + 0.5f));
+                if (fullBleed) pill.setTranslationZ(dpf(frame, FULL_BLEED_Z_DP + 0.5f));
                 dockX0rPill = pill;
+                syncDockHorizontalLayout();
             } catch (RuntimeException | LinkageError failure) {
                 ZaxorLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "dock Aurora shortcut failed", failure);
             }
@@ -2001,7 +2067,8 @@ public final class LiquidGlassNav {
             }
             if (dockX0rPill != null && dockX0rPill.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams dm = (ViewGroup.MarginLayoutParams) dockX0rPill.getLayoutParams();
-                int dockBottom = Math.max(0, bottomInset) + bottomGap + dp(frame, 5);
+                int pillSize = dp(frame, 42);
+                int dockBottom = Math.max(0, bottomInset) + bottomGap + Math.max(0, (barHeight - pillSize) / 2);
                 if (dm.bottomMargin != dockBottom) {
                     dm.bottomMargin = dockBottom;
                     dockX0rPill.setLayoutParams(dm);
@@ -2020,14 +2087,7 @@ public final class LiquidGlassNav {
 
         @Override
         public void onGlobalLayout() {
-            if (glass != null) {
-                ViewGroup.LayoutParams lp = glass.getLayoutParams();
-                int wantedWidth = dockWidth();
-                if (lp != null && lp.width != wantedWidth) {
-                    lp.width = wantedWidth;
-                    glass.setLayoutParams(lp);
-                }
-            }
+            syncDockHorizontalLayout();
             if (fullBleed) {
                 int currentAb = actionBarHeight();
                 if (currentAb > 0 && currentAb != lastSyncedActionBarHeight) {

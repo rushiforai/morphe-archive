@@ -103,7 +103,7 @@ class HevalControlsPatcherTest {
         listOf(
             "HevalSettings;", "Registry;", "RegistryCodec;", "CrashGuard;", "InitProvider;", "PrefsStore;",
             "Sections;", "ui/HevalControlsActivity;", "ui/ListPicker;", "ui/OptionImageLoader;", "ui/Views;", "ui/Palette;",
-            "ui/Diagnostics;", "ui/Icons;", "ui/CalmMode;", "ui/ImageRefresh;",
+            "ui/Diagnostics;", "ui/Icons;", "ui/CalmMode;", "ui/ImageRefresh;", "ui/RowInfo;",
         ).forEach { assertTrue("$EXTENSION$it" in byType, "$EXTENSION$it is not in the patched dex") }
 
         // Readability (2026-11-11): the secondary text colour, two-line descriptions, the row "on" marker,
@@ -122,6 +122,11 @@ class HevalControlsPatcherTest {
         }
         assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}HevalSettings;" && it.name == "showsOn" },
             "HevalControlsActivity does not call HevalSettings.showsOn")
+        // Issue #274: the info button of a cut description and its full-text dialog.
+        listOf("isCut", "text", "label").forEach { name ->
+            assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/RowInfo;" && it.name == name },
+                "HevalControlsActivity does not call RowInfo.$name")
+        }
 
         // Registry getters were rewritten.
         val registry = byType.getValue("${EXTENSION}Registry;")

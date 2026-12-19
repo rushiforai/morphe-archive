@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ProtectedChatFreedom.java
-// Java / Android API 26+ / Clean-room opt-in capture, screenshot, copy & forward freedom in protected chats
+// Java / Android API 26+ / opt-in capture, screenshot, copy & forward freedom in protected chats
 
 package app.zaxor.extension.zalo.chat;
 
@@ -28,7 +24,7 @@ import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 import app.zaxor.extension.zalo.shared.ZaloEnv;
 
 /**
- * Clean-room opt-in ({@code default = false}) runtime controller for unlocking screenshots, screen
+ * opt-in ({@code default = false}) runtime controller for unlocking screenshots, screen
  * recording ({@code FLAG_SECURE} clearance on non-vault/non-passcode screens), copying, forwarding,
  * and media saving in protected chats. Strictly preserves {@code FLAG_SECURE} on passcode, PIN,
  * payment, and KazeXor Biometric Lock screens.

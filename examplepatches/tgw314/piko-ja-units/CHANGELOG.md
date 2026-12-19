@@ -1,3 +1,9 @@
+## [1.0.4](https://github.com/tgw314/piko-ja-units/compare/v1.0.3...v1.0.4) (2026-12-18)
+
+### 🚀 Updated App Support
+
+* support any X version ([921b554](https://github.com/tgw314/piko-ja-units/commit/921b5545f5b1fcf0a42f437318edf5126cb2b7a7))
+
 ## [1.0.3](https://github.com/tgw314/piko-ja-units/compare/v1.0.2...v1.0.3) (2026-12-13)
 
 ### 🚀 Updated App Support

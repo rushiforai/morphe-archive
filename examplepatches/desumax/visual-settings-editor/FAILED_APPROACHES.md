@@ -6,6 +6,16 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-19 · catalogue: a renamed setting takes the place of the setting it replaced
+- **Tried:** in `extract_catalogue.py`, the four `morphe_translate_*` rows of Morphe 2.7 (merged from live chat, flying
+  comments and post translation) took the reviewed place of the first key they replaced, the Live chat translation
+  sub-screen.
+- **Why it failed:** they depend on no switch there, so they came out as a second "Live chat translation" box away
+  from the switch and its sub-options.
+- **Evidence:** regress `dec9-review-slots...`: "comments: morphe_live_chat_translate outside Live chat translation".
+- **What worked / rule:** a new Morphe screen gets a place in `web/js/core.js` SECTIONS (Translation shows in the
+  Comments tab); rows stay on the screen Morphe gives them.
+
 ## 2026-12-16 · The editor's own switch as a Morphe `BooleanSetting`, compiled against one pinned library
 - **Tried:** `VisualEditorSettings.ENABLED = new BooleanSetting(key, FALSE, false, false)`, the extension compiled
   against `morphe-extensions-library` 2.3.0 only.

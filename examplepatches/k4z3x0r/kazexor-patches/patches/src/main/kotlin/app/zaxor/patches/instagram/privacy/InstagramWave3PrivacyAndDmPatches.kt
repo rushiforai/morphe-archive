@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/instagram/privacy/InstagramWave3PrivacyAndDmPatches.kt
-// Kotlin / Morphe Patcher / 10 Clean-Room Instagram Privacy, Stealth & DM Power Suite patches
+// Kotlin / Morphe Patcher / 10 Instagram Privacy, Stealth & DM Power Suite patches
 
 package app.zaxor.patches.instagram.privacy
 
@@ -116,36 +112,6 @@ val instagramAllowScreenshotsUnlockPatch = bytecodePatch(
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.ALLOW_SCREENSHOTS_UNLOCK)
         ensureInstagramFlagSecureUnlockHook()
-    }
-}
-
-@Suppress("unused")
-val instagramInboxLockHiddenThreadsPatch = bytecodePatch(
-    name = "Instagram Inbox-Only Lock & Hidden Threads Vault",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_SECURITY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.INBOX_LOCK_HIDDEN_THREADS)
-    }
-}
-
-@Suppress("unused")
-val instagramDmVoiceAndMediaSaverPatch = bytecodePatch(
-    name = "Instagram DM Voice Note Speed & Media Saver",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_STUDIOS)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.DM_VOICE_AND_MEDIA_SAVER)
     }
 }
 

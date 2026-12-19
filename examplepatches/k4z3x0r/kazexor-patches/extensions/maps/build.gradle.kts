@@ -1,4 +1,4 @@
-// Zaxor Google Maps Clean-Room Morphe Extension (Android API 29+)
+// Zaxor Google Maps Morphe Extension (Android API 29+)
 
 extension {
     name = "extensions/maps.mpe"

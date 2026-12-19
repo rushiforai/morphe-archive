@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T23:26:43",
-  "description": "## [1.7.15](https://github.com/richomeless/x-swipe-patch/compare/v1.7.14...v1.7.15) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** stabilise PiP source size and aspect against feedback ([cbfcd5b](https://github.com/richomeless/x-swipe-patch/commit/cbfcd5b84da52249a75dccb1439cad4ace71315f))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.15/patches-1.7.15.mpp",
+  "created_at": "2026-12-19T02:00:13",
+  "description": "## [1.7.20](https://github.com/richomeless/x-swipe-patch/compare/v1.7.19...v1.7.20) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** swipe only while the video viewer is open ([5fa2898](https://github.com/richomeless/x-swipe-patch/commit/5fa289841abb375a6fb16f8b5555a7f2df39592b))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.7.20/patches-1.7.20.mpp",
   "signature_download_url": "",
-  "version": "1.7.15"
+  "version": "1.7.20"
 }

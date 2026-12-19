@@ -67,6 +67,10 @@ Standalone [Morphe](https://morphe.software) patches for **Gboard Rambler** & **
 
 Running into issues with Writing Tools V2, BYOK API keys, Rambler speed or languages, on-device AICore/Gemini Nano, or work apps like Microsoft Teams? Check the **[FAQ & Troubleshooting Guide](TROUBLESHOOTING.md)**.
 
+## Translations
+
+Bundled UI languages currently include **English**, **Russian (`ru`)**, **Ukrainian (`uk`)** (contributed by `@MANCrimSon`), and partial **Traditional Chinese (`zh-Hant`)**, selectable from **Data & backup -> UI language** on the Settings Hub. Want to add another language? See [`TRANSLATING.md`](TRANSLATING.md) — you only need to add one XML file under `extensions/extension/src/main/settings-text/values-<locale>/` with no Java/Kotlin edits required.
+
 ## Feedback & Issues
 
 If you find these patches useful, consider giving the repo a ⭐, and feel free to open an [issue](https://github.com/abotmaker/gboard-rambler-enhancements/issues) anytime for bug reports, improvements, or feature requests.

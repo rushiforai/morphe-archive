@@ -1,13 +1,9 @@
 package app.template.patches.nikerunclub.theme
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.decode
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.NIKE_RUN_CLUB_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 /**
  * Extends the dark theme to NRC's **View-based** screens.
@@ -38,7 +34,7 @@ import org.w3c.dom.Element
  * `OneNikeLightTheme` and keep their own look.
  */
 @Suppress("unused")
-val nikeAppWideDarkThemePatch = patch(
+val nikeAppWideDarkThemePatch = resourcePatch(
     name = "Enable app-wide dark theme",
     description = "Extends Nike Run Club's dark theme to the View-based screens " +
         "(top bar, toolbars, settings shell) by pointing the light theme alias at " +
@@ -47,7 +43,6 @@ val nikeAppWideDarkThemePatch = patch(
     default = true,
 ) {
     compatibleWith(NIKE_RUN_CLUB_COMPATIBILITY)
-    category("Theme")
 
     execute {
         document("res/values/styles.xml").use { doc ->

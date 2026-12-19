@@ -458,6 +458,19 @@ public final class NativeToolTabs {
         }catch(org.json.JSONException ignored){}
         return "{\"query\":\"https://eddiarchive3rd.boy.jp/\",\"page\":1,\"scroll\":0,\"expanded\":false}";
     }
+    private static String archiveWebUrl(Bundle args){
+        String value=args.getString("haiagaru.eddi.web.url");
+        if(value==null||value.isEmpty())try{
+            org.json.JSONObject state=new org.json.JSONObject(args.getString(Intent.EXTRA_TEXT,"{}"));
+            value=state.optString("query",null);
+        }catch(org.json.JSONException ignored){}
+        try{return "eddiarchive3rd.boy.jp".equalsIgnoreCase(Uri.parse(value==null?"":value).getHost())?value:"https://eddiarchive3rd.boy.jp/";}
+        catch(RuntimeException ignored){return "https://eddiarchive3rd.boy.jp/";}
+    }
+    private static String archiveSearchState(String url){
+        try{return new org.json.JSONObject().put("query",url).put("page",1).put("scroll",0).put("expanded",false).toString();}
+        catch(org.json.JSONException impossible){return null;}
+    }
     /** Replaces only the native WebView-tab constructor, including restored tabs. */
     public static Object createFragment(Object page){
         try{
@@ -485,10 +498,9 @@ public final class NativeToolTabs {
         Bundle args=arguments(fragment);
         if(!marker(args))throw new IllegalStateException("Not a Haiagaru tool tab");
         if("eddi".equals(tool(args))){
-            if(ArchiveSearchLayout.originalSite(activity)||!Haiagaru.dedicatedViewerEnabled()){
+            if(ArchiveSearchLayout.originalSite(activity)){
                 FrameLayout webHost=new FrameLayout(activity);
-                String archiveWebUrl=args.getString("haiagaru.eddi.web.url","https://eddiarchive3rd.boy.jp/");
-                if(!"eddiarchive3rd.boy.jp".equalsIgnoreCase(Uri.parse(archiveWebUrl).getHost()))archiveWebUrl="https://eddiarchive3rd.boy.jp/";
+                String archiveWebUrl=archiveWebUrl(args);
                 HissiMenuController controller=new HissiMenuController(activity,new Intent(Intent.ACTION_VIEW,Uri.parse(archiveWebUrl)).putExtra("haiagaru.eddi.web",true),true,()->closeCurrentTab(activity,fragment),content->{SettingsTabUi.clear(webHost);webHost.addView(content,new FrameLayout.LayoutParams(-1,-1));});
                 controller.create(restored);
                 return new Content(webHost){
@@ -500,6 +512,10 @@ public final class NativeToolTabs {
             }
 
             Bundle state=restored==null?new Bundle():new Bundle(restored);
+            if(args.containsKey("haiagaru.eddi.web.url")){
+                String webUrl=archiveWebUrl(args),searchState=archiveSearchState(webUrl);
+                if(searchState!=null)state.putString(EddiArchiveSearchUi.STATE_KEY,searchState);
+            }
             if(!state.containsKey(EddiArchiveSearchUi.STATE_KEY)&&args.containsKey(Intent.EXTRA_TEXT))state.putString(EddiArchiveSearchUi.STATE_KEY,args.getString(Intent.EXTRA_TEXT));
             Runnable close=()->{if(!closeCurrentTab(activity,fragment))Toast.makeText(activity,"この画面のタブを閉じられませんでした",Toast.LENGTH_SHORT).show();};
             try{
@@ -513,8 +529,7 @@ public final class NativeToolTabs {
             }catch(RuntimeException|LinkageError error){
                 Haiagaru.reportEddiArchiveError(activity,"VIEWER_START_FAILED","Native Edge archive tab could not start",error);
                 FrameLayout webHost=new FrameLayout(activity);
-                String archiveWebUrl=args.getString("haiagaru.eddi.web.url","https://eddiarchive3rd.boy.jp/");
-                if(!"eddiarchive3rd.boy.jp".equalsIgnoreCase(Uri.parse(archiveWebUrl).getHost()))archiveWebUrl="https://eddiarchive3rd.boy.jp/";
+                String archiveWebUrl=archiveWebUrl(args);
                 Intent launch=new Intent(Intent.ACTION_VIEW,Uri.parse(archiveWebUrl)).putExtra("haiagaru.eddi.web",true);
                 HissiMenuController controller=new HissiMenuController(activity,launch,true,close,view->{SettingsTabUi.clear(webHost);webHost.addView(view,new FrameLayout.LayoutParams(-1,-1));});
                 controller.create(restored);

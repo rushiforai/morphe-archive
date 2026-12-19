@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ChatPeekPreview.java
-// Java / Android API 26+ / Clean-room Read-Only Liquid Glass Peek & Pop Chat Preview (zero read receipts)
+// Java / Android API 26+ / Read-Only Liquid Glass Peek & Pop Chat Preview (zero read receipts)
 
 package app.zaxor.extension.zalo.chat;
 
@@ -49,7 +45,7 @@ import app.zaxor.extension.zalo.shared.ZaloEnv;
 import app.zaxor.extension.zalo.ui.ZaloUi;
 
 /**
- * Clean-room Read-Only Peek &amp; Pop preview card triggered from the conversation long-press menu.
+ * Read-Only Peek &amp; Pop preview card triggered from the conversation long-press menu.
  * Reads the latest local cached messages directly from Zalo's on-device message store via
  * {@link ChatExporter#loadRecentRecordsForPeek(Context, String, int, boolean)} without opening
  * {@code ChatView} or dispatching any outbound Read Receipt ACK packets.

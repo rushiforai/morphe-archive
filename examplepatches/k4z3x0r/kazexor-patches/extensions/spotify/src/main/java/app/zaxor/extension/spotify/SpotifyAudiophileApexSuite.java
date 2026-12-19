@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/spotify/src/main/java/app/zaxor/extension/spotify/SpotifyAudiophileApexSuite.java
-// Java 8 / Android API 26+ / 20 Original Clean-Room Premium, Audiophile & Cross-Platform Engines:
+// Java 8 / Android API 26+ / 20 Original Premium, Audiophile & Cross-Platform Engines:
 //   - Audiophile DAC/BT Output Telemetry, Smart Track Auto-Skipper & Instant Blacklist,
 //     A-B Loop Repeater, Safe Offline Cache Cleaner, Podcast Episode Bookmarks,
 //     Offline Mini Wrapped & Scrobble CSV, Dedicated BassBoost 0-100%, Fade-In Morning Alarm,

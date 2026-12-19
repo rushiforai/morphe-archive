@@ -236,6 +236,130 @@ public final class SubFonts {
         } catch (Throwable t) {
             rowBroken = true;
             Log.w(TAG, "settings row failed", t);
+            return;
+        }
+        settingsDescription(composer);
+    }
+
+    private static Method textMethod;
+    private static Method themeMethod;
+    private static Method styleMethod;
+    private static boolean textBroken;
+    private static boolean textResolved;
+    private static long descColor = SubFontsCore.COLOR_UNSPECIFIED;
+    private static boolean colorResolved;
+
+    private static boolean resolveText(Object composer) throws Exception {
+        if (textResolved) return textMethod != null;
+        textResolved = true;
+        String text = cfg().get("text");
+        String textName = cfg().get("textName");
+        if (text == null || textName == null || text.isEmpty()) return false;
+        for (Method m : Class.forName(text).getDeclaredMethods()) {
+            Class<?>[] p = m.getParameterTypes();
+            if (m.getName().equals(textName) && p.length == 19 && p[0] == String.class && p[2] == long.class
+                && p[3] == long.class && p[15].isInstance(composer) && p[16] == int.class && p[17] == int.class
+                && p[18] == int.class) {
+                m.setAccessible(true);
+                textMethod = m;
+            }
+        }
+        if (textMethod == null) throw new NoSuchMethodException(text + "." + textName);
+        // The TextStyle must be passed explicitly (null crashes inside Text, mid-composition): no getter, no line.
+        String style = cfg().get("style");
+        String styleName = cfg().get("styleName");
+        if (style == null || styleName == null || style.isEmpty()) {
+            textMethod = null;
+            return false;
+        }
+        for (Method m : Class.forName(style).getDeclaredMethods()) {
+            Class<?>[] p = m.getParameterTypes();
+            if (m.getName().equals(styleName) && p.length == 1 && p[0].isInstance(composer)
+                && m.getReturnType() == textMethod.getParameterTypes()[14]) {
+                m.setAccessible(true);
+                styleMethod = m;
+            }
+        }
+        if (styleMethod == null) {
+            textMethod = null;
+            throw new NoSuchMethodException(style + "." + styleName);
+        }
+        String theme = cfg().get("theme");
+        String themeName = cfg().get("themeName");
+        if (theme != null && themeName != null && !theme.isEmpty()) {
+            for (Method m : Class.forName(theme).getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getName().equals(themeName) && p.length == 1 && p[0].isInstance(composer)
+                    && m.getReturnType() != void.class) {
+                    m.setAccessible(true);
+                    themeMethod = m;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Stremio's secondary text colour of the current theme, read from the theme's data-class toString. */
+    private static long secondaryColor(Object composer) {
+        if (colorResolved || themeMethod == null) return descColor;
+        colorResolved = true;
+        try {
+            Object theme = themeMethod.invoke(null, composer);
+            if (theme == null) return descColor;
+            String dump = String.valueOf(theme);
+            ArrayList<Long> values = new ArrayList<>();
+            for (Method m : theme.getClass().getMethods()) {
+                if (m.getParameterTypes().length == 0 && m.getReturnType() == long.class) {
+                    values.add((Long) m.invoke(theme));
+                }
+            }
+            long[] arr = new long[values.size()];
+            for (int i = 0; i < arr.length; i++) arr[i] = values.get(i);
+            descColor = SubFontsCore.themeColor(dump, "foregroundColorSecondary=", arr);
+            if (descColor == SubFontsCore.COLOR_UNSPECIFIED) Log.i(TAG, "settings description: theme colour not matched");
+        } catch (Throwable t) {
+            Log.w(TAG, "settings description: theme colour unavailable", t);
+        }
+        return descColor;
+    }
+
+    /** One line of secondary text under the row (Compose Text), in the device language. Optional. */
+    private static void settingsDescription(Object composer) {
+        if (textBroken) return;
+        try {
+            if (!resolveText(composer)) {
+                textBroken = true;
+                return;
+            }
+        } catch (Throwable t) {
+            textBroken = true;
+            Log.w(TAG, "settings description unavailable", t);
+            return;
+        }
+        long color = secondaryColor(composer);
+        Object style;
+        try {
+            // Composable getter, called outside Text: reads a CompositionLocal (no groups of its own to unbalance).
+            style = styleMethod.invoke(null, composer);
+        } catch (Throwable t) {
+            textBroken = true;
+            Log.w(TAG, "settings description: text style unavailable", t);
+            return;
+        }
+        if (style == null) {
+            textBroken = true;
+            Log.w(TAG, "settings description: null text style");
+            return;
+        }
+        try {
+            // Compose Text as compiled in 2.7.1 (19 params): text, modifier, color, fontSize, fontStyle, fontWeight,
+            // letterSpacing, decoration, align, lineHeight, overflow, softWrap, maxLines, minLines, style,
+            // composer, changed, changed1, defaults. Defaults mask keeps text, color and fontSize.
+            textMethod.invoke(null, SubI18n.t(SubI18n.SETTINGS_DESC), null, color, SubFontsCore.sp(13f), null, null,
+                0L, null, null, 0L, 0, Boolean.FALSE, 0, 0, style, composer, 0, 0, SubFontsCore.TEXT_DEFAULTS);
+        } catch (Throwable t) {
+            textBroken = true;
+            Log.w(TAG, "settings description failed", t);
         }
     }
 }

@@ -1,23 +1,30 @@
 package app.template.patches.mailcom.misc.rating
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.literal
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_MAILCOM
 import com.android.tools.smali.dexlib2.Opcode
 
-// MailListModuleAdapterImpl.shouldStartInAppFlow (9.21.2): true at most once per 30 s. On a
-// MailSentEvent, MailListFragment reads it through the MailListModuleAdapter interface and then
-// calls launchInAppReviewFlow, the app's only Play review request. Up to 9.20.2 it delegated to
+// MailListModuleAdapterImpl.shouldStartInAppFlow: true at most once per 30 s. On a MailSentEvent,
+// MailListFragment reads it through the MailListModuleAdapter interface and then calls
+// launchInAppReviewFlow, the app's only Play review request. Up to 9.20.2 it delegated to
 // InAppRatingManager.canRequestInAppReviewFlow; R8 inlined that into this method since 9.21.2.
-// Anchored on the kept method name, no parameters, boolean, and the lastRequestedReviewFlow
-// field it stores (a Kotlin property name; the interface declaration has no body).
+// 9.23.4 obfuscates the method, class and field names, so the anchor is the body itself: a no-arg
+// boolean that reads the last request time, adds 30000 ms, compares it with currentTimeMillis and
+// stores the new time (unique in 9.22.1 and 9.23.4; the interface declaration has no body).
 internal object ShouldStartInAppFlowFingerprint : Fingerprint(
-    name = "shouldStartInAppFlow",
     returnType = "Z",
     parameters = listOf(),
-    filters = listOf(fieldAccess(name = "lastRequestedReviewFlow", opcode = Opcode.IPUT_WIDE)),
+    filters = listOf(
+        opcode(Opcode.IGET_WIDE),
+        literal(30000),
+        methodCall(definingClass = "Ljava/lang/System;", name = "currentTimeMillis"),
+        opcode(Opcode.IPUT_WIDE),
+    ),
     custom = { method, _ -> method.implementation != null },
 )
 

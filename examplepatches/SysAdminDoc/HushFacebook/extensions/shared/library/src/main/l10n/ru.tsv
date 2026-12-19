@@ -220,6 +220,10 @@ Saved to the gallery in lower quality	Сохранено в галерею в н
 Saved at %2$s, under 512 MB, to %1$s	Сохранено в %1$s в %2$s, до 512 МБ
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	Сохранено в галерею в %1$s, до 512 МБ
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	Сохранено в %1$s в %2$s, не %3$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Сохранено в галерею в %1$s, не %2$s
 Saved. Restart Facebook to see the change.	Сохранено. Перезапустите Facebook.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Сохраняет настройки переключателей и параметры скачивания в файл, чтобы создать резервную копию или перенести их на другой телефон. Настройки приостановки, журнала отладки и проверки обновлений не включаются.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -2137,6 +2141,10 @@ Comments will open at half height.	Комментарии будут откры�
 Comments will open where Facebook stops them.	Комментарии будут открываться на той высоте, где их останавливает Facebook.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	Скрывать строку состояния
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Держать Reels ниже камеры
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	Когда включено Скрывать строку состояния, вкладка Reels заканчивается под камерой телефона, а не заходит за неё.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Скрывает строку состояния телефона со временем и уровнем заряда на главном экране Facebook, чтобы приложение занимало весь экран. Проведите вниз от верхнего края, чтобы ненадолго показать ее.
 Center the feed on big screens	Лента по центру на больших экранах
@@ -2404,9 +2412,12 @@ Ahead 10 seconds	Вперёд на 10 секунд
 Playback speed	Скорость воспроизведения
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Добавляет к видео в Ленте кнопки, которые перематывают на 10 секунд назад или вперёд, как в собственном плеере Facebook. Для прямых эфиров и рекламы остаются собственные элементы управления. Если включено воспроизведение по нажатию, необходимо также включить встроенные элементы управления видео в Ленте.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Добавляет к видео в Ленте кнопку, которая показывает скорость. Каждое нажатие переключает на следующую: 1x, 1.25x, 1.5x, 2x, затем 0.5x. Для прямых эфиров и рекламы остаются собственные элементы управления. Если включено воспроизведение по нажатию, необходимо также включить встроенные элементы управления видео в Ленте.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	В полноэкранном плеере Facebook она тоже есть, справа вверху. Если включено «Сохранять скорость видео», выбранная скорость сохраняется для следующих видео.
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	Показывает на левом конце полосы перемотки видео в Ленте, сколько уже просмотрено, а на правом, сколько осталось. Нужна включённая «Полоса перемотки для видео в Ленте».
 Full length on the seek bar	Полная длительность на полосе перемотки
+Times together on the seek bar	Время вместе на полосе перемотки
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	Показывает на правом конце полосы перемотки видео в Ленте его полную длительность вместо оставшегося времени. Нужно включённое «Время на полосе перемотки».
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	Показывает прошедшее время и длительность видео в Ленте вместе на левом конце полосы перемотки, например 0:03 / 2:27, вместо времени на каждом конце. Нужно включённое «Время на полосе перемотки».
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	Добавляет к видео в Ленте кнопку, которая открывает видео в полном плеере Facebook со всеми его элементами управления. Прямые эфиры тоже ее получают. Если включено воспроизведение по нажатию, необходимо также включить встроенные элементы управления видео в Ленте.
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	Кнопка полного плеера рядом с кнопкой звука

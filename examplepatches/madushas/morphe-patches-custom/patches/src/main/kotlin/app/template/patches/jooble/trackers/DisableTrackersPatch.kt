@@ -1,11 +1,8 @@
 package app.template.patches.jooble.trackers
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.JOOBLE_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 private const val MANIFEST = "AndroidManifest.xml"
 
@@ -56,7 +53,7 @@ private val FACEBOOK_OPTS = mapOf(
  * (support chat) and FCM push are left working.
  */
 @Suppress("unused")
-val joobleDisableTrackersPatch = patch(
+val joobleDisableTrackersPatch = resourcePatch(
     name = "Disable trackers",
     description = "Disables AppsFlyer/Facebook/Google measurement components, switches " +
         "Facebook app events and Firebase/Crashlytics/Google-Analytics collection off, and " +
@@ -64,7 +61,6 @@ val joobleDisableTrackersPatch = patch(
     default = true,
 ) {
     compatibleWith(JOOBLE_COMPATIBILITY)
-    category("Privacy")
 
     execute {
         document(MANIFEST).use { doc ->

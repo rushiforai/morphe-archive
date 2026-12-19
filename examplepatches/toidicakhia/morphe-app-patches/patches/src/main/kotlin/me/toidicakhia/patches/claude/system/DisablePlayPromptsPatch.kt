@@ -18,10 +18,10 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * prompt from ever becoming eligible. Pure setter — safe to no-op.
  */
 private object RecordUpdateInfoFingerprint : Fingerprint(
-    definingClass = "Lg64/w;",
+    definingClass = "Lg75/b0;",
     name = "K",
     parameters = listOf(
-        "Lo39/b;",
+        "Lo75/b;",
         "Z",
     ),
     returnType = "V",
@@ -35,10 +35,10 @@ private object RecordUpdateInfoFingerprint : Fingerprint(
  * the patch makes every request take that path.
  */
 private object PlayReviewRequestFingerprint : Fingerprint(
-    definingClass = "Lo46/p;",
+    definingClass = "Lo82/p;",
     name = "B",
     parameters = emptyList(),
-    returnType = "Lo09/m;",
+    returnType = "Lo45/m;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     strings = listOf("requestInAppReview (%s)")
 )
@@ -61,7 +61,7 @@ val claudeDisablePlayPromptsPatch = bytecodePatch(
                 new-instance v0, Lcom/google/android/play/core/review/ReviewException;
                 const/4 v1, -0x1
                 invoke-direct {v0, v1}, Lcom/google/android/play/core/review/ReviewException;-><init>(I)V
-                invoke-static {v0}, Lo09/q;->G(Ljava/lang/Throwable;)Lo09/m;
+                invoke-static {v0}, Lo45/q;->G(Ljava/lang/Exception;)Lo45/m;
                 move-result-object v0
                 return-object v0
             """.trimIndent()

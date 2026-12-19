@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/tinder/src/main/java/app/zaxor/extension/tinder/TinderSettingsDialog.java
 
@@ -42,13 +38,13 @@ public final class TinderSettingsDialog {
         String[] changelog = vi
                 ? new String[]{
                         "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "Bộ 18 bản vá Clean-Room cho Tinder 17.47.0",
+                        "Bộ 18 bản vá cho Tinder 17.47.0",
                         "Nền đen thuần OLED, 120Hz, Khóa sinh trắc học & Úp máy che màn hình",
                         "100% không cần Root, hỗ trợ cài song song Tinder X0R"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "18 Clean-Room modular patches for Tinder 17.47.0",
+                        "18 modular patches for Tinder 17.47.0",
                         "OLED Pure Black, Bedtime Dimmer, 120Hz, Biometric App Lock & Flip-to-Hide Panic Shield",
                         "100% non-root architecture with Side-by-Side Clone coexistence"
                 };

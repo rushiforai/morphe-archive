@@ -226,7 +226,12 @@ public final class CaptionTracks {
     static String sourceIdentity(@Nullable AutoTranslateCaptionsPatch.CaptionTrackInterface track) {
         if (track == null) return null;
 
-        Map<String, String> fields = AutoTranslateCaptionsPatch.captionParameters(track.patch_getUrl());
+        return sourceIdentity(track, AutoTranslateCaptionsPatch.captionParameters(track.patch_getUrl()));
+    }
+
+    @Nullable
+    private static String sourceIdentity(AutoTranslateCaptionsPatch.CaptionTrackInterface track,
+                                         @Nullable Map<String, String> fields) {
         if (fields == null
                 || fields.get("v") == null
                 || !fields.get("v").matches("[A-Za-z0-9_-]{11}")
@@ -272,17 +277,25 @@ public final class CaptionTracks {
             return null;
         }
         try {
-            String key = sourceIdentity(track);
-            if (key == null) return null;
-
             var parameters = AutoTranslateCaptionsPatch.captionParameters(track.patch_getUrl());
+            String key = sourceIdentity(track, parameters);
+            if (key == null) {
+                logTrackDecision(track, parameters, null, "invalid-source");
+                return null;
+            }
+
             // A machine translated track, such as an auto dubbed language, is a translation of the speech.
             final boolean translated = parameters.containsKey("tlang")
-                    || AutoTranslateCaptionsPatch.isMachineTranslatedTrack(track);
+                    || AutoTranslateCaptionsPatch.isMachineTranslatedTrack(track, parameters);
             String secondary = secondaryLanguage();
             // A single language keeps the text and clock of the track. A translated response
             // must never become the source of a translation to a second language.
-            if (secondary != null && translated) return null;
+            if (secondary != null && translated) {
+                logTrackDecision(track, parameters, secondary, "translated-source-rejected");
+                return null;
+            }
+
+            logTrackDecision(track, parameters, secondary, translated ? "single-language-translation" : "source");
 
             return new Track(
                     key,
@@ -295,6 +308,22 @@ public final class CaptionTracks {
             Logger.printException(() -> "track failure", ex);
             return null;
         }
+    }
+
+    private static void logTrackDecision(AutoTranslateCaptionsPatch.CaptionTrackInterface track,
+                                         @Nullable Map<String, String> fields, @Nullable String secondary,
+                                         String decision) {
+        Logger.printDebug(() -> {
+            String video = fields == null ? null : fields.get("v");
+            var origin = CaptionAudioMetadata.forVideo(video);
+            return "Caption source decision=" + decision + " video=" + video
+                    + " vss=" + track.patch_getVssId()
+                    + " variant=" + (fields == null ? null : fields.get("variant"))
+                    + " language=" + (fields == null ? null : fields.get("lang"))
+                    + " originalAudioLanguage=" + (origin == null ? null : origin.language())
+                    + " secondary=" + secondary
+                    + " " + (origin == null ? "audioEvidence=no-catalogue" : origin.describe());
+        });
     }
 
     /**
@@ -561,6 +590,8 @@ public final class CaptionTracks {
             if (primary == null && track.translated) primary = StableCaptionBlockPolicy.parseSource(document);
         }
         if (primary == null) {
+            Logger.printDebug(() -> "Caption source capture failed video=" + track.video
+                    + " automatic=" + track.automatic + " current=" + current);
             if (current) invalidateTranslation();
             return;
         }
@@ -759,6 +790,10 @@ public final class CaptionTracks {
             translatedKey = key;
             translatedPolicy = policy;
             translatedWithCustomProvider = custom;
+            Logger.printDebug(() -> "Caption session created video=" + track.video
+                    + " sourceLanguage=" + track.language + " secondary=" + track.secondary
+                    + " automatic=" + track.automatic + " customProvider=" + custom
+                    + " secondaryUploaded=" + secondUploaded);
             translatedSession = new CaptionSession(
                     policy.sourceBlocks(track.language),
                     track.language,

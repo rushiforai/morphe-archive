@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.0.0-dev.5** (`dev`) · **51 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.0.0-dev.6** (`dev`) · **51 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -47,7 +47,7 @@
 | **Lock chats** | Locks individual chats behind your fingerprint or screen lock, with a Lock chat row in chat info. Locked chats stay open until you leave Zalo. |
 | **Mark as read from notifications** | Adds Mark as read to chat, reaction and missed call notifications, and Mark all as read when several conversations have notifications. |
 | **Message input lines** | Changes how many lines the chat message input shows before scrolling. |
-| **Modern UI** | Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. Each part can be turned off. |
+| **Modern UI** | Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden. Each part can be turned off. |
 | **Mute @All notifications** | Blocks @All and forced notifications in muted group chats, configurable per group in the group options. |
 | **Native signature fix** | Allows Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |
 | **Notification keyword filter** | Hides notifications that contain one of your keywords, set in Nezumi Settings. Messages that mention you are still notified. |

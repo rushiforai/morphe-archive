@@ -55,12 +55,15 @@ public final class AppShortcuts {
             // Same rule as the drawer row: To review only with notification access or something waiting.
             if (declared(context, REVIEW)
                 && (NotificationReviewDrawer.listening(context) || MerchantStore.unread(context) > 0)) {
-                wanted.add(shortcut(context, NewTransactionWidget.TARGET_REVIEW, PlusLang.tr("To review", "Do przejrzenia"),
+                // The counts of the drawer rows, so a long press shows what waits without opening the app.
+                int unread = MerchantStore.unread(context);
+                wanted.add(shortcut(context, NewTransactionWidget.TARGET_REVIEW, PlusLang.tr("To review", "Do przejrzenia") + (unread > 0 ? " (" + unread + ")" : ""),
                     "cb_shortcut_review", 0));
             }
             // Like the drawer row: From bank only once a bank is connected.
             if (declared(context, BANK) && !EnableBankingStore.connections(context).isEmpty()) {
-                wanted.add(shortcut(context, NewTransactionWidget.TARGET_BANK, PlusLang.tr("From bank", "Z banku"),
+                int todo = EnableBankingStore.prefs(context).getInt("drawer_todo", 0);
+                wanted.add(shortcut(context, NewTransactionWidget.TARGET_BANK, PlusLang.tr("From bank", "Z banku") + (todo > 0 ? " (" + todo + ")" : ""),
                     "cb_shortcut_bank", 1));
             }
             android.content.SharedPreferences state = context.getSharedPreferences("cb-plus-shortcuts", Context.MODE_PRIVATE);

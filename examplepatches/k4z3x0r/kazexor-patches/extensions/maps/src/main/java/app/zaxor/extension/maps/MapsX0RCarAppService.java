@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.maps;
 
@@ -14,7 +10,7 @@ import android.os.Binder;
 import android.os.IBinder;
 
 /**
- * 100% clean-room KazeXor Car Host bridge service enabling open-source Android Auto
+ * KazeXor Car Host bridge service enabling open-source Android Auto
  * hosts and cloned packages to bind and exchange navigation/alert telemetry safely.
  */
 public final class MapsX0RCarAppService extends Service {

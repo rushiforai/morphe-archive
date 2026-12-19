@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/duolingo/src/main/java/app/zaxor/extension/duolingo/DuolingoRuntime.java
 
@@ -350,7 +346,16 @@ public final class DuolingoRuntime {
         if (v instanceof TextView) {
             CharSequence cs = ((TextView) v).getText();
             if (cs != null && shouldFilterText(cs.toString())) {
-                View target = v.getParent() instanceof View ? (View) v.getParent() : v;
+                View target = v;
+                if (v.getParent() instanceof ViewGroup) {
+                    ViewGroup parent = (ViewGroup) v.getParent();
+                    // Never hide root/content/large layout containers (prevents blanking HomeActivity #296).
+                    if (parent.getId() != android.R.id.content
+                            && parent.getChildCount() <= 6
+                            && !parent.getClass().getName().contains("DecorView")) {
+                        target = parent;
+                    }
+                }
                 target.setVisibility(View.GONE);
                 return;
             }

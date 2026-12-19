@@ -6,6 +6,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
@@ -19,6 +20,8 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+
+private const val EXT = "Lapp/template/extension/brave/BrowserControls;"
 
 class BraveKeepToolbarVisibleSmokeTest {
 
@@ -55,16 +58,17 @@ class BraveKeepToolbarVisibleSmokeTest {
     private fun Method.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
     @Test
-    fun `constraints getter maps BOTH to SHOWN before every return and nothing else changes`() {
+    fun `constraints getter goes through the shared mapping before every return and the switch is set at app start`() {
         val root = repoRoot()
-        val apk = File(root, "apks/brave/base.apk")
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        // MORPHE_BRAVE_APK: run against another 1.101.66 build too (the Play/Mono build is a separate R8 run).
+        val apk = System.getenv("MORPHE_BRAVE_APK")?.takeIf { it.isNotBlank() }?.let(::File) ?: File(root, "apks/brave/base.apk")
+        assumeTrue(apk.exists(), "skipping: Brave APK not present at ${apk.path}")
 
         val classes: List<ClassDef> = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.63",
+            version = "1.101.66",
             patchNames = setOf("Keep toolbar visible"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -90,21 +94,14 @@ class BraveKeepToolbarVisibleSmokeTest {
         val registers = stock.implementation!!.registerCount
         assertEquals(registers, getter.implementation!!.registerCount, "register count unchanged")
 
-        // 3. Before each stock return: add-int/lit8 vR, vR, -3; if-nez vR, :keep; const/4 vR, 0x1; return vR;
-        //    :keep add-int/lit8 vR, vR, 3; then the stock return vR. vR is the stock return register, so no other
-        //    register is touched. Everything else is the stock code in the stock order.
+        // 3. Before each stock return: invoke-static/range {vR .. vR} BrowserControls.mapConstraints(I)I and
+        //    move-result vR, vR being the stock return register, so no other register is touched. Everything else
+        //    is the stock code in the stock order.
         val stockInsns = stock.instructions()
         val insns = getter.instructions()
         val stockReturns = stockInsns.indices.filter { stockInsns[it].opcode == Opcode.RETURN }
         assertTrue(stockReturns.isNotEmpty(), "stock getter has a return")
-        assertEquals(stockInsns.size + 5 * stockReturns.size, insns.size, "five instructions per return")
-
-        fun assertLit8(insn: Instruction, value: Int, literal: Int, what: String) {
-            assertEquals(Opcode.ADD_INT_LIT8, insn.opcode, what)
-            assertEquals(value, (insn as TwoRegisterInstruction).registerA, "$what: destination")
-            assertEquals(value, insn.registerB, "$what: source")
-            assertEquals(literal, (insn as NarrowLiteralInstruction).narrowLiteral, "$what: literal")
-        }
+        assertEquals(stockInsns.size + 2 * stockReturns.size, insns.size, "two instructions per return")
 
         // stock index -> patched index
         val map = IntArray(stockInsns.size)
@@ -112,19 +109,15 @@ class BraveKeepToolbarVisibleSmokeTest {
         stockInsns.forEachIndexed { s, stockInsn ->
             if (stockInsn.opcode == Opcode.RETURN) {
                 val value = (stockInsn as OneRegisterInstruction).registerA
-                assertLit8(insns[p], value, -3, "return $s: subtract BOTH")
-                val branch = insns[p + 1]
-                assertEquals(Opcode.IF_NEZ, branch.opcode, "return $s: if-nez")
-                assertEquals(value, (branch as OneRegisterInstruction).registerA, "return $s: if-nez tests the returned register")
-                assertEquals(p + 4, target(insns, p + 1), "return $s: if-nez skips the SHOWN return")
-                val shown = insns[p + 2]
-                assertEquals(Opcode.CONST_4, shown.opcode, "return $s: const/4 SHOWN")
-                assertEquals(value, (shown as OneRegisterInstruction).registerA)
-                assertEquals(1, (shown as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals(Opcode.RETURN, insns[p + 3].opcode, "return $s: return SHOWN")
-                assertEquals(value, (insns[p + 3] as OneRegisterInstruction).registerA)
-                assertLit8(insns[p + 4], value, 3, "return $s: add BOTH back")
-                p += 5
+                val call = insns[p]
+                assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode, "return $s: invoke-static/range")
+                call as RegisterRangeInstruction
+                assertEquals(value, call.startRegister, "return $s: maps the returned register")
+                assertEquals(1, call.registerCount, "return $s: one argument")
+                assertEquals("$EXT->mapConstraints(I)I", ReferenceUtil.getReferenceString(insns[p].methodRef()!!), "return $s: target")
+                assertEquals(Opcode.MOVE_RESULT, insns[p + 1].opcode, "return $s: move-result")
+                assertEquals(value, (insns[p + 1] as OneRegisterInstruction).registerA, "return $s: result back into v$value")
+                p += 2
             }
             map[s] = p
             assertEquals(stockInsn.sig(), insns[p].sig(), "stock instruction $s unchanged")
@@ -134,19 +127,33 @@ class BraveKeepToolbarVisibleSmokeTest {
         // 4. Branches keep their stock meaning, except that a branch to a return now lands on the mapping.
         stockInsns.indices.filter { stockInsns[it] is OffsetInstruction }.forEach { s ->
             val stockTarget = target(stockInsns, s)
-            val expected = if (stockInsns[stockTarget].opcode == Opcode.RETURN) map[stockTarget] - 5 else map[stockTarget]
+            val expected = if (stockInsns[stockTarget].opcode == Opcode.RETURN) map[stockTarget] - 2 else map[stockTarget]
             assertEquals(expected, target(insns, map[s]), "branch $s target")
         }
 
-        // 5. Nothing else in the app changed: every other method (the ComposedBrowserControlsVisibilityDelegate
-        //    chain and the other constraint readers included) has its stock code and frame.
-        val changed = classes.flatMap { c ->
+        // 5. App start switches the mapping on: the first instruction of SplitChromeApplication.onCreate, which
+        //    writes no register.
+        val onCreate = classes.single { it.type == "Lorg/chromium/chrome/browser/base/SplitChromeApplication;" }
+            .method("onCreate", emptyList())
+        val first = onCreate.instructions().first()
+        assertEquals(Opcode.INVOKE_STATIC, first.opcode, "onCreate starts with the switch")
+        assertEquals("$EXT->enableKeepToolbarVisible()V", ReferenceUtil.getReferenceString(first.methodRef()!!))
+        val stockOnCreate = StockMethods.find(onCreate)!!.instructions().map { it.sig() }
+        assertEquals(stockOnCreate, onCreate.instructions().drop(1).map { it.sig() }, "the rest of onCreate is stock")
+
+        // 6. The extension's mapping is there, and nothing else in the app changed: every other method (the
+        //    ComposedBrowserControlsVisibilityDelegate chain and the other constraint readers included) has its
+        //    stock code and frame.
+        val ext = classes.single { it.type == EXT }
+        assertTrue(ext.methods.any { it.name == "mapConstraints" && it.implementation != null }, "mapConstraints present")
+        assertTrue(ext.methods.any { it.name == "enableKeepToolbarVisible" && it.implementation != null })
+        val changed = classes.filterNot { it.type.startsWith("Lapp/template/extension/") }.flatMap { c ->
             c.methods.filter { m ->
                 val s = StockMethods.find(m)
                 s == null || s.implementation?.registerCount != m.implementation?.registerCount ||
                     s.instructions().map { it.sig() } != m.instructions().map { it.sig() }
             }.map { it.key() }
         }
-        assertEquals(listOf(getter.key()), changed, "only the constraints getter changed")
+        assertEquals(listOf(getter.key(), onCreate.key()).sorted(), changed.sorted(), "only the getter and onCreate changed")
     }
 }

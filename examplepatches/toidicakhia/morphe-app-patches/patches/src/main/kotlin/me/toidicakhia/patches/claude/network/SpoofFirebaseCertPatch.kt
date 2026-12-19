@@ -27,7 +27,7 @@ import me.toidicakhia.patches.shared.option.certSha1Option
  * the result of the hex-encoder call patched below.
  */
 private object FirebaseInstallationsTransportFingerprint : Fingerprint(
-    definingClass = "Lo93/f;",
+    definingClass = "Lp29/f;",
     name = "D",
     parameters = listOf(
         "Ljava/net/URL;",
@@ -48,7 +48,7 @@ private object FirebaseInstallationsTransportFingerprint : Fingerprint(
  * the header builder that also sets `X-Android-Cert`.
  */
 private object MlKitCertFingerprintFingerprint : Fingerprint(
-    definingClass = "Lo23/ch9;",
+    definingClass = "Lo59/ch9;",
     name = "B",
     parameters = listOf(
         "Landroid/content/pm/PackageManager;",
@@ -98,7 +98,7 @@ val claudeSpoofFirebaseCertPatch = bytecodePatch(
             opcode == Opcode.INVOKE_STATIC &&
                     (this as? ReferenceInstruction)?.reference.let { ref ->
                         ref is MethodReference &&
-                                ref.definingClass == "Ln71/l;" &&
+                                ref.definingClass == "Lo07/l;" &&
                                 ref.name == "B" &&
                                 ref.parameterTypes.map { it.toString() } ==
                                 listOf("[B", "Z") &&

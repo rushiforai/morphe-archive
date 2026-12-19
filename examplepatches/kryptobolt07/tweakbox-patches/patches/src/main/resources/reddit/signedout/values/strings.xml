@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tweakbox_reddit_signed_out_badge">Signed-out view</string>
+    <string name="tweakbox_reddit_signed_out_read_only">Signed-out view is read-only</string>
+    <string name="tweakbox_reddit_signed_out_settings_section">Signed-out view</string>
+    <string name="tweakbox_reddit_signed_out_auto_mature_title">Open mature posts, communities and profiles signed out</string>
+    <string name="tweakbox_reddit_signed_out_auto_mature_summary">View mature content that Reddit shows signed-out visitors without age verification. You stay signed in, and the public view is read-only.</string>
+</resources>

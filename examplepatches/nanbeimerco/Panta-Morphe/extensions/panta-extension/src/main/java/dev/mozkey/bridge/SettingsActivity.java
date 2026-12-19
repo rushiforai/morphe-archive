@@ -177,6 +177,7 @@ public final class SettingsActivity extends Activity {
         list.addView(lpRow, lpl);
 
         for (Settings.Section s : Settings.SECTIONS) {
+            if (s.debugOnly && !Settings.debugBuild(this)) continue;
             addSectionHeader(s.title);
             // By its first setting, not its title (the title changes: "実験的").
             boolean isMeltype = !s.items.isEmpty()

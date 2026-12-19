@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.0** (`main`) · **39 patches** across **19 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.1** (`main`) · **41 patches** across **20 apps** · back to [README](README.md)
 
 ---
 
@@ -67,6 +67,19 @@
 | Patch | Details |
 |---|---|
 | **Unlock Premium** | Unlocks Premium (Pro) features, workouts, puzzles, and all games/exercises in Elevate - Brain Training. |
+
+---
+
+## Expressive Island (app.expressiveisland)
+
+<img src="https://publicmetadata.co.uk/app.expressiveisland" width="48" height="48" alt="">
+
+**Supported versions:** `0.1.29` `0.1.46`
+
+| Patch | Details |
+|---|---|
+| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
+| **Unlock Pro** | Unlocks Expressive Island Pro features, lifetime subscription status, and all premium integrations permanently. |
 
 ---
 

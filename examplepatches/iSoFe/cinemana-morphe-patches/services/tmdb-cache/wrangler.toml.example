@@ -1,0 +1,12 @@
+name = "cinemana-tmdb-cache"
+main = "worker.mjs"
+compatibility_date = "2026-12-17"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cinemana-tmdb-cache"
+database_id = "REPLACE_WITH_FREE_D1_ID"
+
+[triggers]
+crons = ["0 */6 * * *"]

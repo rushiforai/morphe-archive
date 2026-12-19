@@ -1,0 +1,31 @@
+{
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Use Android location instead of Google Play Services",
+      "description": "Replaces the app's vendored RxLocation library (which wraps Google Play Services' old GoogleApiClient-based Fused Location Provider) with a drop-in implementation backed by the system android.location.LocationManager (GPS + network providers). Used by the connection/stop/departure search screens to prefill the user's current location. Works without Play Services installed, at the cost of being somewhat less precise than the fused provider.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "cz.programm.dpmp.mojepmdp",
+          "name": "Moje PMDP",
+          "description": "Native Android location for current-location search instead of Google Play Services",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1E88E5",
+          "targets": [
+            {
+              "version": "1.0.175",
+              "versionCodes": [
+                205
+              ],
+              "isExperimental": false,
+              "minSdk": 19,
+              "description": "Official Moje PMDP 1.0.175 APK"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

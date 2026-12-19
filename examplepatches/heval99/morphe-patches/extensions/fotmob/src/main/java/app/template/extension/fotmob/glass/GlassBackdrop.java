@@ -22,6 +22,7 @@
  * Modified for Heval's Morphe Patches on 2026-12-14 from hxreborn/morphe-patches (commit 55f4dc7),
  * extensions/shared/src/main/java/app/hxreborn/extension/shared/glass/GlassBackdrop.java:
  * package renamed.
+ * 2026-12-18: the edge refraction can be changed (Refraction slider of the Navigation bar page).
  */
 package app.template.extension.fotmob.glass;
 
@@ -66,7 +67,7 @@ public final class GlassBackdrop {
 
     private final GlassLens edgeLens = GlassShaders.isSupported() ? GlassLens.surfaceEdge() : null;
 
-    private final float edgeRefraction;
+    private float edgeRefraction;
 
     private float radius;
 
@@ -103,6 +104,14 @@ public final class GlassBackdrop {
 
     private static boolean blocksBlur(View view) {
         return false;
+    }
+
+    /** Changes the edge refraction (the Refraction slider). */
+    void setEdgeRefraction(float edgeRefraction) {
+        if (edgeRefraction != this.edgeRefraction) {
+            this.edgeRefraction = edgeRefraction;
+            updateEffect();
+        }
     }
 
     public void setRadius(float radius) {

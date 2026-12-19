@@ -1,0 +1,35 @@
+# 👋🧩 Morphe Patches
+
+Repository for Morphe Patches.
+
+## ❓ About
+
+Derivative patches for apps I like, made with aid from LLMs.
+
+<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+
+### How to use these patches
+
+Click the button below, or manually add this repo url to Morphe Manager: https://github.com/trustosas/morphe-patches
+
+<a href="https://morphe.software/add-source?github=trustosas/morphe-patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
+
+## 🩹 Patches list
+
+<!-- PATCHES_START -->
+> **[v1.3.1](https://github.com/trustosas/morphe-patches/releases/tag/v1.3.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**Niagara Launcher**](PATCHES.md#niagara-launcher-bitpitlauncher) | 2 | `1.16.41` | [`bitpit.launcher`](https://play.google.com/store/apps/details?id=bitpit.launcher) |
+| 2 | [**WeatherMaster**](PATCHES.md#weathermaster-compranshulggweather_master_app) | 1 | `3.11.1` | [`com.pranshulgg.weather_master_app`](https://play.google.com/store/apps/details?id=com.pranshulgg.weather_master_app) |
+| 3 | [**WeatherMaster (Play Store)**](PATCHES.md#weathermaster-play-store-compranshulggweather_master) | 1 | `3.11.1` | [`com.pranshulgg.weather_master`](https://play.google.com/store/apps/details?id=com.pranshulgg.weather_master) |
+<!-- PATCHES_END -->
+
+&nbsp;
+
+## 📜 License
+
+trustosas Patches are licensed under the [GNU General Public License v3.0](LICENSE)

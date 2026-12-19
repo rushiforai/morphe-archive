@@ -61,6 +61,8 @@ public final class SwipeFullscreenPatch {
     private static volatile Object handlerStrong;
     private static volatile Object fullscreenEvent;
     private static volatile Object closeEvent;
+    /** True while X's video viewer is open, from its own handler lifecycle. */
+    private static volatile boolean viewerOpen;
     private static Method function1Invoke;
 
     private static WeakReference<Activity> currentActivity = new WeakReference<>(null);
@@ -154,6 +156,21 @@ public final class SwipeFullscreenPatch {
     public static void register(Object handler) {
         handlerStrong = handler;
         handlerRef = new WeakReference<>(handler);
+        viewerOpen = true;
+        dbg("viewer: handler registered, viewer open");
+    }
+
+    /** Every event the viewer's handler receives; close events mark the viewer closed. */
+    public static void onViewerEvent(Object handler, Object event) {
+        if (handler != handlerStrong || event == null) return;
+        String name = event.getClass().getName();
+        if (name.endsWith(".b7") || name.endsWith(".d7")) {
+            viewerOpen = false;
+            dbg("viewer: close event " + name + ", viewer closed");
+        } else if (!viewerOpen) {
+            viewerOpen = true;
+            dbg("viewer: event " + name + ", viewer open");
+        }
     }
 
     /**
@@ -606,6 +623,7 @@ public final class SwipeFullscreenPatch {
         private long downTime, lastUpTime;
         private float lastUpX, lastUpY;
         private boolean doubleTapGesture;
+        private long zoomGuardUntil;   // after a double-tap zoom, leave swipes to X for a while
         private boolean canToggle;
         private long firstMoveTime;   // when the finger first left the touch slop (0 = not yet)
         private int gestureId;
@@ -670,10 +688,13 @@ public final class SwipeFullscreenPatch {
                             && Math.hypot(downX - lastUpX, downY - lastUpY)
                             <= ViewConfiguration.get(a).getScaledDoubleTapSlop();
                     lastUpTime = 0;
-                    if (doubleTapGesture) dbg("down: treated as double-tap, swipe ignored");
+                    if (doubleTapGesture) {
+                        dbg("down: treated as double-tap, swipe ignored");
+                        zoomGuardUntil = downTime + 4000;
+                    }
                     boolean menuOpen = overlayShowing(a);   // popup / dialog open: leave the touch to it
                     if (menuOpen) dbg("down: menu/popup open, swipe ignored");
-                    tracking = !doubleTapGesture && !menuOpen;   // double-tap then drag = zoom: leave it to X
+                    tracking = !doubleTapGesture && !menuOpen;
                     menuProbe = 0;
                     gestureId++;
                     if (tracking) probeMenu(a);   // the three-dot bottom sheet is drawn inside the window
@@ -682,8 +703,11 @@ public final class SwipeFullscreenPatch {
                     return false;
 
                 case MotionEvent.ACTION_POINTER_DOWN:
-                    if (dragging) return true;
-                    cleanup();
+                    // A second finger means pinch zoom, not our swipe: restore the
+                    // surface exactly and hand the whole gesture back to X.
+                    if (dragging) abort();
+                    else cleanup();
+                    zoomGuardUntil = e.getEventTime() + 4000;
                     return false;
 
                 case MotionEvent.ACTION_MOVE: {
@@ -723,6 +747,18 @@ public final class SwipeFullscreenPatch {
                     if (!landscape) m = dy < 0 ? ENTER : DISMISS;
                     else m = dy > 0 ? EXIT : NONE;
                     if (m == NONE) { cleanup(); return false; }
+                    if (!viewerOpen) {
+                        dbg("move: viewer not open, swipe left to X");
+                        cleanup();
+                        return false;
+                    }
+                    // Zoom guard blocks only the fullscreen-enter swipe over a zoomed
+                    // video; swipe-down dismiss must keep working right after zooming.
+                    if (m == ENTER && downTime <= zoomGuardUntil) {
+                        dbg("move: zoom guard, enter swipe ignored");
+                        cleanup();
+                        return false;
+                    }
                     if (handlerRef == null || handlerRef.get() == null) {
                         // the video viewer was never opened in this session: this is not the viewer
                         cleanup();
@@ -738,6 +774,13 @@ public final class SwipeFullscreenPatch {
                     if (g == null) {
                         dbg("move: no viewer video surface (decor " + decor.getWidth() + "x" + decor.getHeight() + ")");
                         ViewerRules.dump(decor, decor.getWidth(), decor.getHeight(), new int[]{4000});
+                        cleanup();
+                        return false;
+                    }
+                    // In landscape without true fullscreen (post UI still around the
+                    // video), a downward swipe is X's own scrolling, not our exit swipe.
+                    if (m == EXIT && g.primary.getHeight() < decor.getHeight() * 0.9f) {
+                        dbg("move: landscape but not fullscreen, scroll left to X");
                         cleanup();
                         return false;
                     }

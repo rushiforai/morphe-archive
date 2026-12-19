@@ -21,6 +21,7 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
+import android.graphics.Rect;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
@@ -62,18 +63,21 @@ public final class LocketVolumeZoom {
                 return;
             }
             Window.Callback delegate = current != null ? current : activity;
-            window.setCallback(WindowCallbackWrapper.wrap(delegate));
+            window.setCallback(WindowCallbackWrapper.wrap(activity, delegate));
+            LocketLogger.d("LocketVolumeZoom", "Window callback wrapped");
         });
         // 🐉 volume-zoom-1011d6
     }
 
     private static final class WindowCallbackWrapper implements InvocationHandler {
 
+        private final Activity activity;
         private final Window.Callback delegate;
         private boolean consumedVolumeUp;
         private boolean consumedVolumeDown;
 
-        private WindowCallbackWrapper(Window.Callback delegate) {
+        private WindowCallbackWrapper(Activity activity, Window.Callback delegate) {
+            this.activity = activity;
             this.delegate = delegate;
         }
 
@@ -83,11 +87,11 @@ public final class LocketVolumeZoom {
                     && Proxy.getInvocationHandler(callback) instanceof WindowCallbackWrapper;
         }
 
-        static Window.Callback wrap(Window.Callback delegate) {
+        static Window.Callback wrap(Activity activity, Window.Callback delegate) {
             return (Window.Callback) Proxy.newProxyInstance(
                     Window.Callback.class.getClassLoader(),
                     new Class<?>[]{Window.Callback.class},
-                    new WindowCallbackWrapper(delegate));
+                    new WindowCallbackWrapper(activity, delegate));
         }
 
         @Override
@@ -144,8 +148,16 @@ public final class LocketVolumeZoom {
             if (action != KeyEvent.ACTION_DOWN) {
                 return false;
             }
-            if (!LocketSettings.VOLUME_ZOOM.isActive()
-                    || !LocketCameraControls.isControlsVisible()) {
+            if (!LocketSettings.VOLUME_ZOOM.isActive()) {
+                return false;
+            }
+            Window window = activity != null ? activity.getWindow() : null;
+            View decor = window != null ? window.getDecorView() : null;
+            if (decor == null) {
+                return false;
+            }
+            Rect preview = LocketCameraControls.findPreviewRect(decor, null);
+            if (preview == null || preview.isEmpty()) {
                 return false;
             }
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) {

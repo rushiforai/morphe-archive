@@ -67,8 +67,10 @@ def res(s):
     return s
 
 # --------------------------------------------------------------- java settings
+# (a declaration ends at ");" or, with a body of its own, at ") {": Morphe 2.7's CAPTION_RECENT_LANGUAGES overrides a
+# method there, and read up to the next ");" it swallowed the setting declared after it, Show more languages, Dec 19)
 SETTING_RE = re.compile(
-    r'public\s+static\s+final\s+(\w+)(?:<[^>]*>)?\s+(\w+)\s*=\s*new\s+(\w+)(?:<[^>]*>)?\(\s*"([^"]+)"\s*,(.*?)\);\s*$',
+    r'public\s+static\s+final\s+(\w+)(?:<[^>]*>)?\s+(\w+)\s*=\s*new\s+(\w+)(?:<[^>]*>)?\(\s*"([^"]+)"\s*,(.*?)\)(?:;|\s*\{)\s*$',
     re.S | re.M)
 
 def split_top(s):
@@ -151,7 +153,7 @@ def load_settings():
     files = [f for f in files if f not in missing]
     for sub in ("shared", "shared-youtube", "youtube"):
         for jf in sorted((ROOT / "extensions" / sub).rglob("*.java")):
-            rel = str(jf.relative_to(ROOT))
+            rel = jf.relative_to(ROOT).as_posix()
             if rel in files or "/settings/" not in rel: continue
             if re.search(r'public\s+static\s+final\s+\w+Setting(?:<[^>]*>)?\s+\w+\s*=\s*new\s+\w+Setting(?:<[^>]*>)?\(\s*"morphe_', jf.read_text(errors="ignore")):
                 print("note: settings also declared in", rel, file=sys.stderr); files.append(rel)
@@ -499,13 +501,13 @@ def build_indirections(files, texts):
         text = texts[f]
         for g in re.findall(r'(?:internal|private)?\s*val\s+(\w+)\s*=\s*mutable(?:Set|List)Of<BasePreference>\(\)', text):
             groups[g] = f
-        if "/shared/" in str(f) and re.search(r'preferenceScreen\s*:\s*BasePreferenceScreen\.(?:Screen|PreferenceContainer)\b', text):
+        if "/shared/" in f.as_posix() and re.search(r'preferenceScreen\s*:\s*BasePreferenceScreen\.(?:Screen|PreferenceContainer)\b', text):
             for fn in re.findall(r'fun\s+(\w+)\s*\(', text):
                 factories[fn] = f
     factory_screen = {}
     for fn, sf in factories.items():
         for f in files:
-            if "/youtube/" not in str(f): continue
+            if "/youtube/" not in f.as_posix(): continue
             t = texts[f]
             m = re.search(r'\b%s\s*\((.*?)\n\)' % fn, t, re.S)
             if m:
@@ -624,11 +626,16 @@ def load_prefs():
     kt_root = ROOT / "patches/src/main/kotlin/app/morphe/patches"
     files = list((kt_root / "youtube").rglob("*.kt")) + list((kt_root / "shared").rglob("*.kt"))
     texts = {f: expand_helpers(expand_ranges(f.read_text())) for f in files}
+    # Morphe 2.7 opens a group of switches in a dialog (switchesDialogPreference(key, preferences = ...), a helper in
+    # another file) where 2.6 opened a sub-screen: its row and its switches are read as that sub-screen. Unread, the row
+    # of Disable fullscreen gestures, Disable haptic feedback, Filter bar and Community posts left the catalogue (Dec 19)
+    for x in texts.values(): SWITCH_DIALOGS.update(re.findall(r'(?<!fun )\bswitchesDialogPreference\(\s*(?:key\s*=\s*)?"([^"]+)"', x))
+    texts = {f: re.sub(r'(?<!fun )\bswitchesDialogPreference\(', 'PreferenceScreenPreference(', x) for f, x in texts.items()}
     GROUPS, FACTORY_SCREEN = build_indirections(files, texts)
     calls_cache = {}
     for f in files:
         text = texts[f]
-        rel = str(f.relative_to(ROOT))
+        rel = f.relative_to(ROOT).as_posix()
         calls = calls_cache.setdefault(f, scan_calls(text))
         close_of = brace_map(text)
         patch_names = [(m.start(), m.group(2), kotlin_text(m.group(3))) for m in PATCH_NAME_RE.finditer(text)]
@@ -713,6 +720,7 @@ def load_prefs():
             })
     return prefs
 
+SWITCH_DIALOGS = set()  # rows that open a dialog of switches (load_prefs)
 PREFS = load_prefs()
 
 # --------------------------------------------------------------- effects that live in another patch
@@ -755,7 +763,7 @@ def load_also_in():
     out = {}
     for jf in sorted((ROOT / "extensions/youtube/src/main/java").rglob("*.java")):
         t = jf.read_text(errors="ignore")
-        cls = str(jf.relative_to(ROOT / "extensions/youtube/src/main/java"))[:-5]
+        cls = jf.relative_to(ROOT / "extensions/youtube/src/main/java").as_posix()[:-5]
         desc = "L" + cls + ";"
         installers = {v for f, kt in ktxt.items() if desc in kt for v in vals_of.get(f, [])}
         if not installers: continue
@@ -853,8 +861,9 @@ def _jstr(expr, local):
 def _caption_languages(t, concrete):
     """The languages CaptionLanguagePreference.choices lists: App language and the video's language unless only real
     languages are asked for, then every language YouTube translates to (AutoTranslateCaptionsPatch), by name."""
-    src = next((_jtext(jf) for jf in _JAVA_ALL if jf.stem == "AutoTranslateCaptionsPatch"), "")
-    m = re.search(r'TRANSLATION_LANGUAGES\s*=\s*\{([^}]*)\}', src)
+    # (an array in AutoTranslateCaptionsPatch up to Morphe 2.6, a List.of(...) in CaptionLanguage from 2.7)
+    m = next((m for jf in _JAVA_ALL if jf.stem in ("AutoTranslateCaptionsPatch", "CaptionLanguage")
+              for m in [re.search(r'TRANSLATION_LANGUAGES\s*=\s*(?:\{|List\.of\()([^})]*)[})]', _jtext(jf))] if m), None)
     out = [] if concrete else [{"value": "default", "label": STRINGS.get("morphe_caption_language_app") or "App language"},
                                {"value": STRING_CONSTS.get("VIDEO_LANGUAGE", "video"), "label": STRINGS.get("morphe_caption_original_language") or "Video language"}]
     return out + [{"value": c, "lang": True} for c in re.findall(r'"([\w-]+)"', m.group(1) if m else "")]
@@ -872,7 +881,10 @@ def pick_dialog(key, occs):
     for v, meth in re.findall(r'\bboolean\s+(\w+)\s*=\s*(\w+)\(\)\s*;', body):
         mm = re.search(r'return\s+"(\w+)"\.equals\(getKey\(\)\)', _method(t, meth))
         if mm: bools[v] = mm.group(1) == key
-    ends = [m.end() for m in re.finditer(r'\.show\(\)\s*;', body)]
+    # (Morphe 2.7 hands the builder to a helper, CaptionDialogs.show(dialog.setOrdered(...)); read as only
+    # builder.show(), all four caption pick lists left the catalogue, Dec 19)
+    ends = sorted([m.end() for m in re.finditer(r'\.show\(\)\s*;', body)]
+                  + [_paren_end(body, m.end() - 1) + 1 for m in re.finditer(r'\b[A-Z]\w*\.show\((?!\))', body)])
     regions = [body[(ends[i - 1] if i else 0):e] for i, e in enumerate(ends)]
     if not regions: return None
     def saves(r): return [FIELD_TO_KEY.get(f) for f in re.findall(r'Settings\.(\w+)\.save\(String\.join\(', r)]
@@ -898,7 +910,10 @@ def pick_dialog(key, occs):
     if "setSingleChoice" in reg: out["single"] = True
     sm = re.search(r'\.setSearch\(\s*(str\([^()]*\))\s*,\s*(str\([^()]*\))\s*\)', full)
     if sm: out["searchHint"], out["noMatches"] = _jstr(sm.group(1), local), _jstr(sm.group(2), local)
-    mm = re.search(r'\.setMessage\(\s*([^;]*?\))\s*\)\s*(?:\.|;)', reg) or re.search(r'\.setMessage\(\s*(str\([^()]*\))\s*\)', reg)
+    # (a message set under a condition is not the dialog's own: 2.7's "Turning off recent languages clears your history"
+    # shows only with a history to clear)
+    own = re.sub(r'\bif\s*\([^{}]*\)\s*\{\s*\w+\.setMessage\([^;]*\)\s*;\s*\}', '', reg)
+    mm = re.search(r'\.setMessage\(\s*([^;]*?\))\s*\)\s*(?:\.|;)', own) or re.search(r'\.setMessage\(\s*(str\([^()]*\))\s*\)', own)
     if mm and _jstr(mm.group(1), local): out["message"] = _jstr(mm.group(1), local)
     om = re.search(r'\.setOrdered\(', reg)
     if om:
@@ -1009,6 +1024,17 @@ def suffix_variants(ek, evk, rel):
         return out or None
     return None
 
+_SRC = {}
+def local_strings(x, rel):
+    """A "${name}" filled from the row's own file: `val name = if (...) "a" else "b"` reads as its first text (the header
+    logo's arrays in Morphe 2.7, "${entries}_entries": unread, the list was left with no choices, Dec 19)."""
+    if not x or "${" not in x: return x
+    if rel not in _SRC: _SRC[rel] = (ROOT / rel).read_text(errors="ignore") if (ROOT / rel).exists() else ""
+    def one(m):
+        v = re.search(r'\bval\s+%s\s*=\s*(?:if\s*\([^)]*\)\s*)?"([^"$]*)"' % m.group(1), _SRC[rel])
+        return v.group(1) if v else m.group(0)
+    return re.sub(r'\$\{(\w+)\}', one, x)
+
 catalogue = []
 for key, p in PREFS.items():
     if p["widget"] in ("PreferenceCategory",):
@@ -1017,8 +1043,8 @@ for key, p in PREFS.items():
     s = SETTINGS.get(key, {})
     # a Kotlin template (e.g. "${arrayKeySuffix}") picks a version-specific array; fall back to the shared one
     tmpl = lambda x: re.sub(r'\$\{[^}]*\}|\$[A-Za-z_]\w*', '', x) if x else x
-    ek = tmpl(o["entriesKey"]) or (key + "_entries")
-    evk = tmpl(o["entryValuesKey"]) or (key + "_entry_values")
+    ek = tmpl(local_strings(o["entriesKey"], o["file"])) or (key + "_entries")
+    evk = tmpl(local_strings(o["entryValuesKey"], o["file"])) or (key + "_entry_values")
     entries = [res(x) for x in ARRAYS.get(ek, [])]
     values = ARRAYS.get(evk, [])
     item = {
@@ -1138,8 +1164,29 @@ if prev:
                 best = max(({json.dumps(x, sort_keys=True) for x in v}), key=lambda j: sum(json.dumps(x, sort_keys=True) == j for x in v))
                 _take(item, json.loads(best))
 
-catalogue.sort(key=lambda x: (x["screen"] or "~", x["subScreen"] or "", x["key"]))
+# A dialog Morphe wrapped around switches the editor already shows elsewhere would open on nothing there (2.7's
+# "Where to hide" of keywords, views and duration): it is listed when a row is placed under it.
+_under = {c["subScreen"] for c in catalogue}
+catalogue = [c for c in catalogue if c["key"] not in SWITCH_DIALOGS or c["key"] in _under]
 rev = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%h %cs"], capture_output=True, text=True).stdout.strip()
+# A row this Morphe no longer has stays, as the catalogue being replaced had it, with "removedIn" (this checkout). One
+# editor build runs on every Morphe version, and the stable Morphe keeps such rows for weeks after a dev release drops
+# them: without them their stories and places were gone for those users too (Morphe 2.7.0-dev.6 dropped 22, Dec 19). In
+# the app a row the installed Morphe lacks is never shown (docs/COMPATIBILITY.md, rule 2). tools/catalogue_losses.py
+# lists them for the watcher's pull request; delete one here by hand once no supported Morphe has it.
+# A renamed row is not kept (the app shows the new row under the old key there, app-pre.js bridgeRenames), unless
+# Morphe merged several into one: the app cannot tell which of them the new row is, so each stays as a removed row.
+_have = {c["key"] for c in catalogue}
+_merged = {o for o, nk in RENAMES.items() if sum(x == nk for x in RENAMES.values()) > 1}
+catalogue += [dict(old, removedIn=old.get("removedIn") or rev) for k, old in prev.items() if k not in _have and (k not in RENAMES or k in _merged)]
+# The same for a choice a list no longer offers (Feed card layout lost four of its six in 2.7): the app lists the
+# choices the installed Morphe has, and one the catalogue does not know says "Preview unsupported yet" there.
+for c in catalogue:
+    was = (prev.get(c["key"]) or {}).get("entries")
+    if was and c.get("entries") and not c.get("removedIn"):
+        has = {str(e["value"]) for e in c["entries"] + [e for v in c.get("entryVariants") or [] for e in v["entries"]]}
+        c["entries"] = c["entries"] + [dict(e, removedIn=e.get("removedIn") or rev) for e in was if str(e["value"]) not in has]
+catalogue.sort(key=lambda x: (x["screen"] or "~", x["subScreen"] or "", x["key"]))
 internal = sorted(k for k in SETTINGS if k not in PREFS)
 consts = (ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/shared/Constants.kt").read_text()
 yt_versions = [{"version": m.group(1), "experimental": "isExperimental = true" in m.group(0)}
@@ -1168,6 +1215,7 @@ out = {
     "generatedBy": "editor/tools/extract_catalogue.py",
     "counts": {
         "preferences": len(catalogue),
+        "removed": sum(1 for c in catalogue if c.get("removedIn")),
         "settingsDeclared": len(SETTINGS),
         "internalOnly": len(internal),
         "unresolvedScreen": sum(1 for c in catalogue if not c["screen"]),

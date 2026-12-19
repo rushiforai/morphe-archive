@@ -17,6 +17,11 @@ android {
     }
 }
 
+dependencies {
+    // Gboard's own copy is used: TypoStatusPreference is a Preference.
+    compileOnly("androidx.preference:preference:1.2.1")
+}
+
 tasks.named("syncExtension") {
     doLast {
         val extensionDex = layout.buildDirectory.asFileTree.matching {

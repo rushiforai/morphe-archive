@@ -890,7 +890,7 @@ dependencies {
     compileOnly(libs.morphe.patcher)
     // XMLPull is supplied by Android and this exact ARSCLib in the desktop patcher. The
     // matching provided jar avoids duplicate XMLPull classes in the bundle's DEX classpath.
-    compileOnly("com.github.MorpheApp:ARSCLib:e016e76dcc")
+    compileOnly(libs.arsclib)
 
     // Used by JsonGenerator.
     implementation(libs.gson)
@@ -904,15 +904,15 @@ dependencies {
     // The register and instruction helpers under app.morphe.util are the only thing tested
     // here. They take dexlib2 methods, so the patcher has to be on the test runtime classpath
     // as well as the compile one.
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
     testImplementation(libs.morphe.patcher)
     // Reads the signing certificate of every retained fixture. The patcher already brings this
     // exact version at run time; this puts it on the test compile classpath as well.
-    testImplementation("com.android.tools.build:apksig:9.1.1")
+    testImplementation(libs.apksig)
     // Reads the resource tables of the fixtures, for the Material You theme's colour table. The
     // patcher already brings this exact version at run time; this puts it on the test compile
     // classpath as well.
-    testImplementation("com.github.MorpheApp:ARSCLib:e016e76dcc")
+    testImplementation(libs.arsclib)
 }
 
 val buildDependencyReport = tasks.register<WriteBuildDependencyReport>("buildDependencyReport") {

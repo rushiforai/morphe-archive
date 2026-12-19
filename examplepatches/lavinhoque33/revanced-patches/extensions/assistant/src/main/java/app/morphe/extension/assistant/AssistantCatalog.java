@@ -26,8 +26,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executor;
 
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.settings.IntegerSetting;
@@ -61,7 +59,7 @@ final class AssistantCatalog {
         final String optionsText;
         @Nullable
         final String parentKey;
-        final String aiHint;
+        String aiHint = "";
         @Nullable
         String parentTitle;
 
@@ -78,8 +76,7 @@ final class AssistantCatalog {
                 String[] choiceLabels,
                 String currentValue,
                 String optionsText,
-                String parentKey,
-                String aiHint) {
+                String parentKey) {
             this.searchItem = searchItem;
             this.key = key;
             this.title = title;
@@ -93,7 +90,6 @@ final class AssistantCatalog {
             this.currentValue = currentValue;
             this.optionsText = optionsText;
             this.parentKey = parentKey;
-            this.aiHint = aiHint;
         }
 
         boolean matchesScreenKeys(Set<String> targetKeys) {
@@ -114,12 +110,13 @@ final class AssistantCatalog {
      * resource by name is slow, and doing it for every setting blocked the main thread for over
      * 200 ms, so each key is looked up only once.
      */
-    private static final Map<String, Integer> AI_HINT_IDS = new ConcurrentHashMap<>();
+    private static final Map<String, Integer> AI_HINT_IDS = new HashMap<>();
 
     private AssistantCatalog() {
     }
 
-    static List<SettingEntry> loadEntries(SettingsAssistantHost host) {
+    /** Copies live preference data on the main thread, without looking up supplemental resources. */
+    static List<SettingEntry> snapshotEntries(SettingsAssistantHost host) {
         BaseSearchViewController controller = host.getSearchController();
         if (controller == null) {
             return Collections.emptyList();
@@ -130,7 +127,6 @@ final class AssistantCatalog {
         }
 
         List<SettingEntry> entries = new ArrayList<>();
-        Map<String, SettingEntry> byKey = new HashMap<>();
         Set<String> seenKeys = new HashSet<>();
 
         for (BaseSearchResultItem item : items) {
@@ -156,23 +152,31 @@ final class AssistantCatalog {
                 continue;
             }
 
-            SettingEntry entry = buildEntry(prefItem, pref, key, title, setting);
-            entries.add(entry);
-            byKey.put(key, entry);
-        }
-
-        for (SettingEntry entry : entries) {
-            if (entry.parentKey != null) {
-                SettingEntry parent = byKey.get(entry.parentKey);
-                if (parent != null) {
-                    entry.parentTitle = parent.title;
-                } else {
-                    entry.parentTitle = optionalString(entry.parentKey + "_title");
-                }
-            }
+            entries.add(buildEntry(prefItem, pref, key, title, setting));
         }
 
         return entries;
+    }
+
+    /** Resolves supplemental resources on the search executor before publishing the catalog. */
+    static void resolveResourceText(List<SettingEntry> entries) {
+        Map<String, SettingEntry> byKey = new HashMap<>();
+        for (SettingEntry entry : entries) {
+            byKey.put(entry.key, entry);
+        }
+
+        for (SettingEntry entry : entries) {
+            int hintId = AI_HINT_IDS.computeIfAbsent(entry.key,
+                    key -> ResourceUtils.getStringIdentifier(key + "_ai_hint"));
+            if (hintId != 0) {
+                entry.aiHint = ResourceUtils.getActivityOrContext().getString(hintId);
+            }
+
+            if (entry.parentKey != null) {
+                SettingEntry parent = byKey.get(entry.parentKey);
+                entry.parentTitle = parent != null ? parent.title : optionalString(entry.parentKey + "_title");
+            }
+        }
     }
 
     private static SettingEntry buildEntry(
@@ -244,11 +248,6 @@ final class AssistantCatalog {
             }
         }
 
-        // Optional words people use to describe what the setting does or the problem it fixes.
-        // Only AI search reads it, so it can say what the title and summary don't.
-        int aiHintId = getAiHintId(key);
-        String aiHint = aiHintId != 0 ? ResourceUtils.getActivityOrContext().getString(aiHintId) : "";
-
         return new SettingEntry(
                 prefItem,
                 key,
@@ -262,8 +261,7 @@ final class AssistantCatalog {
                 choiceLabels,
                 currentValue,
                 optionsText,
-                parentKey,
-                aiHint);
+                parentKey);
     }
 
     private static String resolveCurrentSummary(Preference pref) {
@@ -562,45 +560,6 @@ final class AssistantCatalog {
             return "";
         }
         return value.replace('|', ' ').replace('\n', ' ').replace('\r', ' ').trim();
-    }
-
-    /**
-     * Looks up the AI hints of the settings on a background thread, so loading the entries
-     * does not have to. Call on the main thread once the settings search has its items.
-     */
-    static void loadAiHintIdsInBackground(SettingsAssistantHost host, Executor executor) {
-        BaseSearchViewController controller = host.getSearchController();
-        if (controller == null) {
-            return;
-        }
-        List<String> keys = new ArrayList<>();
-        for (BaseSearchResultItem item : controller.getSearchItems()) {
-            if (item instanceof PreferenceSearchItem prefItem && prefItem.preference != null) {
-                String key = prefItem.preference.getKey();
-                if (key != null && !AI_HINT_IDS.containsKey(key)) {
-                    keys.add(key);
-                }
-            }
-        }
-        if (!keys.isEmpty()) {
-            executor.execute(() -> {
-                for (String key : keys) {
-                    getAiHintId(key);
-                }
-            });
-        }
-    }
-
-    /**
-     * @return The resource id of the AI hint of a setting, or 0 if it has none.
-     */
-    private static int getAiHintId(String key) {
-        Integer id = AI_HINT_IDS.get(key);
-        if (id == null) {
-            id = ResourceUtils.getStringIdentifier(key + "_ai_hint");
-            AI_HINT_IDS.put(key, id);
-        }
-        return id;
     }
 
     /** Embedding documents must never persist a live preference summary or value. */

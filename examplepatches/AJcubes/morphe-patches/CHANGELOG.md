@@ -1,3 +1,33 @@
+## [1.36.0](https://github.com/AJcubes/morphe-patches/compare/v1.35.0...v1.36.0) (2026-12-18)
+
+### ✨ New Features
+
+* MicroG Integration Universal patch to work better ([d66a07d](https://github.com/AJcubes/morphe-patches/commit/d66a07d079a5d3b1d7aea8c3ca73375b8f7c8854))
+
+## [1.35.0](https://github.com/AJcubes/morphe-patches/compare/v1.34.0...v1.35.0) (2026-12-18)
+
+### ✨ New Features
+
+* MicroG Integration (logs again) ([246da18](https://github.com/AJcubes/morphe-patches/commit/246da18a3b0c7b6818c28a194578a725b1198dd3))
+
+## [1.34.0](https://github.com/AJcubes/morphe-patches/compare/v1.33.0...v1.34.0) (2026-12-18)
+
+### ✨ New Features
+
+* MicroG Integration (logs) ([691c15c](https://github.com/AJcubes/morphe-patches/commit/691c15cdc4e6db5d5acd2d8ef9039427ebb5c596))
+
+## [1.33.0](https://github.com/AJcubes/morphe-patches/compare/v1.32.0...v1.33.0) (2026-12-18)
+
+### ✨ New Features
+
+* update universal MicroG Integration patch with more logs for diagnosis ([d8e2d61](https://github.com/AJcubes/morphe-patches/commit/d8e2d619ca522788ce122627243378536a3fd77d))
+
+## [1.32.0](https://github.com/AJcubes/morphe-patches/compare/v1.31.0...v1.32.0) (2026-12-18)
+
+### ✨ New Features
+
+* update universal MicroG Integration patch for better matching across obfuscated R8 (hopefully closing https://github.com/AJcubes/morphe-patches/issues/7) ([c1a4bbd](https://github.com/AJcubes/morphe-patches/commit/c1a4bbd09684ea4cfbdb95591907315586d0afba))
+
 ## [1.31.0](https://github.com/AJcubes/morphe-patches/compare/v1.30.0...v1.31.0) (2026-12-16)
 
 ### ✨ New Features

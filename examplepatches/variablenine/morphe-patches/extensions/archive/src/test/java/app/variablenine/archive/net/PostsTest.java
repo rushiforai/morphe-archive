@@ -178,6 +178,25 @@ public class PostsTest {
     }
 
     @Test
+    public void aPageWithOnlyTheLineOfAHiddenProfileWaitsAsLongAsOneWithNothingOnIt() throws Exception {
+        // Reddit's page holds an entry, the line that says the person hides their posts,
+        // and nothing to look at. The archive takes longer than a page with rows of
+        // Reddit's waits, and far less than one waits that has none.
+        app.reddit.shape = "banner";
+        for (int i = 0; i < 8; i++) {
+            archived(i);
+            now(i, "up");
+        }
+        archive.delayMs = 600;
+        Profile.archiveNs = TimeUnit.MILLISECONDS.toNanos(150);
+        Profile.aloneNs = TimeUnit.MILLISECONDS.toNanos(10_000);
+        NoticeTesting.listen();
+        assertEquals(range(0, 8), ids(app.scrollPosts(USER)));
+        assertEquals(Collections.emptyList(), NoticeTesting.said());
+        assertEquals(1, archive.asked.size());
+    }
+
+    @Test
     public void aProfileThatHidesNothingLooksAsBefore() throws Exception {
         for (int i = 0; i < 60; i++) {
             listed(i);

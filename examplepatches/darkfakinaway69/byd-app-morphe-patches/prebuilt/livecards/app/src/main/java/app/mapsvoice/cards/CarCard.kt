@@ -53,7 +53,7 @@ import kotlin.math.roundToInt
 
 /** What can be turned off. The ids are the extension's (Destroyer05.PARTS). */
 private val PARTS = listOf("levels", "range", "tyres", "fuel_use", "distance", "openings")
-private const val ALL_OFF = "Everything is turned off in Morphe BYD Settings, Live cards, Car info"
+private const val ALL_OFF = "Everything is turned off in BYD Settings, Live cards, Car info"
 
 @Composable
 internal fun CarCard(values: Bundle, fonts: Fonts, action: (String) -> Unit) {

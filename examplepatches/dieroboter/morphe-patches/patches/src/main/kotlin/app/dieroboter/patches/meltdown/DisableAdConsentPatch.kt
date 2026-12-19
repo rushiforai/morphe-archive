@@ -1,6 +1,6 @@
 package app.dieroboter.patches.meltdown
 
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -20,7 +20,12 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_GEOMETRY_DASH_MELTD
  * loading 1 into it) rather than by fixed instruction index, so a compiler
  * reordering in a future build fails loudly instead of silently flipping
  * whichever instruction sits at the old index.
- * Flipping that one constant to 0 disables the flow while leaving the rest
+ * A const/4 loading 0 into the argument register is inserted immediately
+ * before the call, rather than flipping the stock constant in place, so
+ * earlier uses of a compiler-shared constant are unaffected. The register
+ * itself is overwritten, which is safe here: in 2.2.148 it is reloaded
+ * with the privacy-policy URL before any later read.
+ * That disables the flow while leaving the rest
  * of setupGAM — including AppLovinSdk.initialize, which rewarded video
  * depends on — untouched. The Google UMP classes in the stack are driven by
  * the mediation adapters and go quiet with the MAX flow disabled.
@@ -51,6 +56,6 @@ val disableAdConsentPatch = bytecodePatch(
         if (literal != 1) {
             throw PatchException("Expected setEnabled(true) literal 1 in setupGAM, found $literal")
         }
-        method.replaceInstruction(constIndex, "const/4 v$argRegister, 0x0")
+        method.addInstructions(setEnabledIndex, "const/4 v$argRegister, 0x0")
     }
 }

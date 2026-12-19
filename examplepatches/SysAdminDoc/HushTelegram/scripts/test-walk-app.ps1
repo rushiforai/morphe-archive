@@ -12,7 +12,7 @@
     text only, tell the home list from a page, and tell an open section from a closed one. The lease has to
     carry what the installer checks, never take a live lease from another task, and stop the walk
     once it isn't the walk's any more. Then the receipts those results produce are held to
-    Test-WalkReceipt, the same gate release/publish-release.ps1 uses, so a FAIL or PARTIAL walk
+    Test-WalkReceipt, the same gate release/release.ps1 -Stage publish uses, so a FAIL or PARTIAL walk
     can't back a release and a PASS walk of a different bundle can't either.
     test-script-contracts.ps1 runs this suite.
 #>

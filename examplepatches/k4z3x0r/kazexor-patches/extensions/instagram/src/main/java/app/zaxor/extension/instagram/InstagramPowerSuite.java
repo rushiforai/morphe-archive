@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramPowerSuite.java
-// Java / Android API 26+ / Clean-room Instagram Killer Features Suite (HD Saver, Reels Speed/Story Freeze, Action Guard, Copy/Translate, Recalled DM Vault)
+// Java / Android API 26+ / Instagram Killer Features Suite (HD Saver, Reels Speed/Story Freeze, Action Guard, Copy/Translate, Recalled DM Vault)
 
 package app.zaxor.extension.instagram;
 
@@ -56,7 +52,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Clean-room runtime suite powering Instagram X0R's 5 flagship power features:
+ * runtime suite powering Instagram X0R's 5 flagship power features:
  * 1. HD Media, Reels, Story & Avatar Saver (MediaStore scoped storage API 26–38)
  * 2. Reels Seekbar, Speed (0.5x–2.5x) & Disable Story Auto-Advance
  * 3. Accidental Like, Follow & Call Confirmation Guard

@@ -1,6 +1,7 @@
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -13,8 +14,8 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "com.intsig.camscanner"
-private const val VERSION = "7.30.5.2611260000"
-private const val VERSION_CODE = 73051
+private const val VERSION = "7.31.0.2612020000"
+private const val VERSION_CODE = 73101
 
 private val PATCHES = setOf(
     "Disable ads",
@@ -24,9 +25,15 @@ private val PATCHES = setOf(
     "Disable telemetry",
     "GmsCore support",
     "Fix cloud sync",
+    "Spoof signature",
+    "Spoof install source",
 )
 
+// SHA-1 of the original IntSig signing certificate.
+private const val SIGNATURE_SHA1 = "3573b53feb45b6bc34f56abcae5584c0071df854"
+
 private const val MAIN_ACTIVITY = "Lcom/intsig/camscanner/mainmenu/mainactivity/MainActivity;"
+private const val APPLICATION = "Lcom/intsig/camscanner/launch/CsApplication;"
 private const val GMS_EXTENSION_CLASS = "Lapp/template/extension/gmscore/GmsCoreSupport;"
 private const val SIGN_IN_START = "com.google.android.gms.auth.api.signin.service.START"
 private const val GOOGLE_SIGN_IN = "com.google.android.gms.auth.GOOGLE_SIGN_IN"
@@ -199,7 +206,75 @@ class CamScannerSmokeTest {
             val stale = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringOrNull() == action } } }
             assertTrue(stale.isEmpty(), "$action still names Google Play services in ${stale.map { it.name }}\n$diagnostics")
         }
+
+        // Issue #228: signature and install-source spoofs.
+        assertSpoofSignature(classes, PKG, SIGNATURE_SHA1, APPLICATION)
+        assertInstallSourceSpoofed(classes, "com.android.vending")
     }
+}
+
+private fun assertInstallSourceSpoofed(classes: List<ClassDef>, installer: String) {
+    fun MethodReference.isNameGetter(): Boolean {
+        val params = parameterTypes.map { it.toString() }
+        return (definingClass == "Landroid/content/pm/PackageManager;" &&
+            name == "getInstallerPackageName" &&
+            params == listOf("Ljava/lang/String;") &&
+            returnType == "Ljava/lang/String;") ||
+            (definingClass == "Landroid/content/pm/InstallSourceInfo;" &&
+                name in setOf(
+                    "getInitiatingPackageName",
+                    "getInstallingPackageName",
+                    "getOriginatingPackageName",
+                    "getUpdateOwnerPackageName",
+                ) &&
+                params.isEmpty() &&
+                returnType == "Ljava/lang/String;") ||
+            (definingClass == "Landroid/content/pm/PackageInstaller\$SessionInfo;" &&
+                name in setOf(
+                    "getInstallerPackageName",
+                    "getInstallInitiatingPackageName",
+                    "getInstallOriginatingPackageName",
+                ) &&
+                params.isEmpty() &&
+                returnType == "Ljava/lang/String;")
+    }
+    fun MethodReference.isPackageSourceGetter() =
+        definingClass == "Landroid/content/pm/InstallSourceInfo;" &&
+            name == "getPackageSource" &&
+            parameterTypes.isEmpty() &&
+            returnType == "I"
+
+    var patched = 0
+    for (cls in classes) {
+        if (cls.type.startsWith("Lapp/template/extension/")) continue
+        for (method in cls.methods) {
+            val insns = method.implementation?.instructions?.toList() ?: continue
+            insns.forEachIndexed { index, insn ->
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                    return@forEachIndexed
+                }
+                val call = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEachIndexed
+                val isInt = call.isPackageSourceGetter()
+                if (!call.isNameGetter() && !isInt) return@forEachIndexed
+                val next = insns.getOrNull(index + 1)
+                if (isInt) {
+                    assertTrue(
+                        next?.opcode == Opcode.CONST_16 &&
+                            (next as NarrowLiteralInstruction).narrowLiteral == 2,
+                        "${cls.type}.${method.name}: ${call.name} result is not PACKAGE_SOURCE_STORE",
+                    )
+                } else {
+                    val value = ((next as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    assertTrue(
+                        next?.opcode == Opcode.CONST_STRING && value == installer,
+                        "${cls.type}.${method.name}: installer getter did not return $installer; got ${next?.opcode} $value",
+                    )
+                }
+                patched++
+            }
+        }
+    }
+    assertEquals(15, patched, "expected 15 present installer getter call sites patched, found $patched")
 }
 
 private fun assertReturnsWide(

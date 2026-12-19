@@ -11,7 +11,7 @@ android {
     namespace = "app.hushtelegram.extension.shared"
 
     defaultConfig {
-        // The library it carries runs only inside Telegram 449, which declares API 28.
+        // The library it carries runs only inside Telegram, whose floor HushTelegram raises to API 28.
         minSdk = 28
     }
 }

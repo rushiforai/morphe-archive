@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosTakeoutAndGpsEngine.java
 // Java / Android API 26+ / Google Takeout JSON->EXIF Restorer, Offline GPS Home Leak Auditor, Lossless GPS-Only Strip & GPX/GeoJSON Exporter
@@ -42,7 +38,7 @@ import java.util.Set;
 import java.util.TimeZone;
 
 /**
- * Clean-room offline metadata restoration &amp; GPS privacy forensics engine:
+ * offline metadata restoration &amp; GPS privacy forensics engine:
  * <ol>
  *   <li><b>Google Takeout JSON -> Lossless EXIF Restorer:</b> Pairs JPEGs inside a user-picked
  *       SAF Takeout folder with {@code .supplemental-metadata.json} / {@code .json} sidecars

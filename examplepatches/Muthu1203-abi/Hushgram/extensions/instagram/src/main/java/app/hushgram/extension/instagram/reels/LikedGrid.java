@@ -61,18 +61,19 @@ import java.util.regex.Pattern;
  * <p>The read only follows fields and the contents of lists, arrays and maps, and calls none of
  * Instagram's methods. It stops at views, contexts, the session and fragment managers, which lead to
  * the rest of the app rather than the grid, and gives up after a set number of objects or
- * milliseconds, in which case Instagram's own open stands.
+ * milliseconds. When nothing can be read in order, the viewer opens on the tapped reel alone and
+ * {@link LikedPages} finds the reels after it from Instagram's request for your likes.
  */
 final class LikedGrid {
     /** The type the Likes grid hands its open for a reel. */
     static final String REEL = "clips";
 
-    /** The most reels one viewer pages through, the tapped one first. */
-    static final int MOST = 50;
+    /** The most of the grid's reels a viewer opens with, the tapped one first. {@link LikedPages} goes on after them. */
+    static final int MOST = 100;
 
     /** How many objects one look may read, and how long it may take, before it gives up. */
-    static final int NODES = 200_000;
-    static final long MILLIS = 250;
+    static final int NODES = 500_000;
+    static final long MILLIS = 500;
 
     /** How deep a look goes from where it starts. */
     private static final int DEPTH = 40;
@@ -96,6 +97,12 @@ final class LikedGrid {
     private static final String HOLDER_TYPE = "androidx.recyclerview.widget.RecyclerView$ViewHolder";
     private static final String MANAGER_TYPE = "androidx.fragment.app.FragmentManager";
     private static final String SESSION_TYPE = "com.instagram.common.session.UserSession";
+
+    /**
+     * Instagram's analytics events keep every id they logged, the tapped one too, and on 458 they ran
+     * the look out of objects before it reached the grid, so it doesn't go into them.
+     */
+    private static final String ANALYTICS_PACKAGE = "com.instagram.common.analytics.";
 
     /** What a read found: the reels to page through, the tapped one first, and where it sat among them all. */
     static final class Found {
@@ -670,7 +677,8 @@ final class LikedGrid {
 
     /**
      * Whether the look stops at [node]: views, contexts, pictures, threads and the like hold no grid,
-     * and the session and a fragment manager lead to everything else the app keeps.
+     * the session and a fragment manager lead to everything else the app keeps, and analytics events
+     * only hold ids they logged.
      */
     private static boolean skipped(Object node) {
         if (node instanceof View || node instanceof Context || node instanceof Drawable || node instanceof Bitmap
@@ -682,7 +690,8 @@ final class LikedGrid {
         }
         for (Class<?> at = node.getClass(); at != null; at = at.getSuperclass()) {
             String name = at.getName();
-            if (name.equals(HOLDER_TYPE) || name.equals(MANAGER_TYPE) || name.equals(SESSION_TYPE)) return true;
+            if (name.equals(HOLDER_TYPE) || name.equals(MANAGER_TYPE) || name.equals(SESSION_TYPE)
+                    || name.startsWith(ANALYTICS_PACKAGE)) return true;
         }
         return false;
     }

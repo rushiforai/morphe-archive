@@ -1,6 +1,7 @@
 import app.morphe.patcher.patch.Patch
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.HevalRegistryCodec
 import app.template.patches.truecaller.controls.TRUECALLER_CONTROLS_ENTRY
 import app.template.patches.truecaller.misc.privacy.PRIVACY_FEATURES
@@ -95,6 +96,7 @@ private const val SHOW_CALLER_NUMBER = "truecaller.show_caller_number"
 private const val FIX_T9_SEARCH = "truecaller.fix_t9_search"
 private const val HIDE_MESSAGES_TAB = "truecaller.hide_messages_tab"
 private const val HIDE_PREMIUM_TAB = "truecaller.hide_premium_tab"
+private const val HIDE_YOU_TAB = "truecaller.hide_you_tab"
 private const val HIDE_SUBSCRIPTION_OFFERS = "truecaller.hide_subscription_offers"
 private const val RESTORE_CLASSIC_CALL_LOG = "truecaller.restore_classic_call_log"
 private const val HIDE_CALL_LOG_FILTERS = "truecaller.hide_call_log_filters"
@@ -109,6 +111,21 @@ private const val SWAP_CALL_LAYOUTS = "Lapp/template/extension/truecaller/SwapCa
 private const val DISABLE_WHO_VIEWED_ME = "truecaller.disable_who_viewed_me"
 private const val HIDE_INBOX_CARDS = "truecaller.hide_inbox_cards"
 private const val TAP_CALL_HISTORY = "truecaller.tap_call_history_to_call"
+private const val RETURN_TO_CALL_LOG = "truecaller.return_to_call_log"
+private const val HIDE_SEARCH_IN_TEXT_MENU = "truecaller.hide_search_in_text_menu"
+private const val AD_CAMPAIGN_ANALYTICS = "truecaller.turn_off_ad_campaign_analytics"
+private const val USE_SMS_VERIFICATION = "truecaller.use_sms_verification"
+private const val HIDE_AD_CONTROLS_ROW = "truecaller.hide_ad_controls_row"
+private const val HIDE_LINKEDIN_VERIFY = "truecaller.hide_linkedin_verify"
+private const val LINKEDIN_PROMO = "Lapp/template/extension/truecaller/LinkedInPromo;"
+private const val FLOATING_BAR_PAGE = "truecaller.floating_navigation_bar_page"
+private const val NAVIGATION_BAR_PAGE = "Lapp/template/extension/truecaller/glass/NavigationBarPage;"
+private const val GLASS_PACKAGE = "Lapp/template/extension/truecaller/glass/"
+private const val PROCESS_TEXT_MENU = "Lapp/template/extension/truecaller/ProcessTextMenu;"
+private const val FLOATING_BAR = "Lapp/template/extension/truecaller/glass/FloatingNavigationBar;"
+private const val FLOATING_VIEW = "Lapp/template/extension/truecaller/glass/FloatingNavigationView;"
+private const val SEARCH_BAR_VIEW = "Lcom/truecaller/ui/view/SearchBarView;"
+private const val CONTROL_ADS = "Lcom/truecaller/settings/impl/ui/privacy/PrivacySettings\$Activity\$ControlAds;"
 private const val BANNER_ITEM = "Lcom/truecaller/messaging/messaginglist/v2/model/BannerItem;"
 
 // Disable telemetry step 8: first-party reporting toggles, off in every resolver.
@@ -142,6 +159,7 @@ private val HEVAL_FEATURES = listOf(
     Triple("Hide business media", HIDE_BUSINESS_MEDIA, "Contacts & business" to false),
     Triple("Hide Messages tab", HIDE_MESSAGES_TAB, "Tabs & buttons" to true),
     Triple("Hide Premium tab", HIDE_PREMIUM_TAB, "Tabs & buttons" to true),
+    Triple("Hide You tab", HIDE_YOU_TAB, "Tabs & buttons" to true),
     Triple("Hide subscription offers", HIDE_SUBSCRIPTION_OFFERS, "Promotions & nags" to false),
     Triple("Restore classic call log", RESTORE_CLASSIC_CALL_LOG, "Call log & search" to true),
     Triple("Hide call log filters", HIDE_CALL_LOG_FILTERS, "Call log & search" to true),
@@ -151,25 +169,41 @@ private val HEVAL_FEATURES = listOf(
     Triple("Hide surveys", HIDE_SURVEYS, "Contacts & business" to false),
     Triple("Disable call button haptics", DISABLE_CALL_HAPTICS, "Call screen" to false),
     Triple("Swap call answer and decline buttons", SWAP_CALL_BUTTONS, "Call screen" to false),
-    // On once the patch is selected, like the others (2026-11-07; it was off in Patch settings too).
     Triple("Hide poor network warning", HIDE_POOR_NETWORK_WARNING, "Call screen" to false),
+    Triple("Return to call log after calls", RETURN_TO_CALL_LOG, "Call log & search" to false),
+    Triple("Hide Search in Truecaller", HIDE_SEARCH_IN_TEXT_MENU, "Call log & search" to true),
 )
 
-// Controls that stay off in the app until the user turns them on (patch and registry default to
-// false).
+// #254 (2026-12-15): every Truecaller feature patch is selected by default, and only these switches
+// start on; all other switches start off, so a fresh install is stock until the user turns them on.
+private val SWITCHES_ON_BY_DEFAULT = setOf(HIDE_PROMOTIONS, DISABLE_NAGS, DISABLE_AUTO_LAUNCH, DISABLE_UPDATE_PROMPTS, HIDE_SURVEYS)
+
+// Controls that stay off in the app until the user turns them on (registry default false; the patch
+// is selected by default since #254).
 private val OPT_IN_FEATURES = listOf(
     Triple("Disable Who viewed me", DISABLE_WHO_VIEWED_ME, "Privacy"),
     Triple("Hide inbox cards", HIDE_INBOX_CARDS, "Promotions & nags"),
     Triple("Tap call history to call", TAP_CALL_HISTORY, "Call log & search"),
+    // #256 (2026-12-17): the two remaining opt-in patches got switches; #252 follow-up row switch.
+    Triple("Turn off Ad Campaign Analytics", AD_CAMPAIGN_ANALYTICS, "Privacy"),
+    Triple("Use SMS for verification codes", USE_SMS_VERIFICATION, "Sign-in"),
+    Triple("Hide ad controls in Privacy Center", HIDE_AD_CONTROLS_ROW, "Privacy"),
+    // #252 (2026-12-18): the Verify on LinkedIn promo card on the profile screen.
+    Triple("Hide Verify on LinkedIn", HIDE_LINKEDIN_VERIFY, "Profile menu"),
 )
 
-// "Hide profile menu items" (#120): five switches in one patch, all off by default, no restart.
+// Of the controls above, the ones whose switch starts on: SMS verification is needed during sign-up,
+// before Patch settings can be opened (#273).
+private val OPT_IN_FEATURES_ON_BY_DEFAULT = setOf(USE_SMS_VERIFICATION)
+
+// "Hide profile menu items" (#120): six switches in one patch (Fraud insurance added for #252), all off by default, no restart.
 private const val PROFILE_MENU_PATCH = "Hide profile menu items"
 private const val HIDE_PROFILE_PREMIUM_BANNER = "truecaller.hide_profile_premium_banner"
 private const val PROFILE_MENU_ITEM = "Lcom/truecaller/usershome/presentaion/ui/components/menuitems/MenuItem;"
 
 /** Feature id, MenuItem constant and row title of each profile menu row switch. */
 private val PROFILE_MENU_ROWS = listOf(
+    Triple("truecaller.hide_profile_fraud_insurance", "FRAUD_INSURANCE", "Fraud insurance"),
     Triple("truecaller.hide_profile_watch", "ANDROID_WATCH", "Android watch"),
     Triple("truecaller.hide_profile_invite", "INVITE_FRIENDS", "Invite friends"),
     Triple("truecaller.hide_profile_connect", "CONNECT_WITH_US", "Connect with us"),
@@ -309,22 +343,35 @@ class TruecallerSmokeTest {
             check(strings.none { "Heval Controls" in it }) { "$type still shows \"Heval Controls\"" }
         }
 
-        // 2. The registry lists exactly the twenty converted features, with each patch's Manager name
-        // and description, default on, the opt-in controls (default off) and the five profile menu
-        // switches (default off). They are written in registration (patch execution) order, so the
-        // records are compared as a set.
+        // 2. The registry lists exactly the converted features, with each patch's Manager name and
+        // description, on by default only for SWITCHES_ON_BY_DEFAULT (#254: the rest start off; Swap
+        // call buttons was already off, owner 2026-11-23), the opt-in controls (default off) and the
+        // profile menu switches (default off). They are written in registration (patch execution)
+        // order, so the records are compared as a set.
         val expected = HEVAL_FEATURES.map { (name, id, rest) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            // Swap call buttons registers off (owner 2026-11-23: a swap nobody asked for can cost a call).
-            HevalFeature(id, name, patch.description!!, rest.first, default = id != SWAP_CALL_BUTTONS, restartRequired = rest.second)
+            HevalFeature(id, name, patch.description!!, rest.first, default = id in SWITCHES_ON_BY_DEFAULT, restartRequired = rest.second)
         } + OPT_IN_FEATURES.map { (name, id, category) ->
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            HevalFeature(id, name, patch.description!!, category, default = false)
+            HevalFeature(id, name, patch.description!!, category, default = id in OPT_IN_FEATURES_ON_BY_DEFAULT)
         } + PROFILE_MENU_FEATURES + PRIVACY_FEATURES + SHOW_CALLER_NUMBER_CONTACTS + HevalFeature(
+            "truecaller.floating_navigation_bar", "Floating navigation bar", "Turns the bottom bar into a floating glass bar.",
+            "Tabs & buttons", default = false, restartRequired = true,
+        ) + HevalPageFeature(
+            FLOATING_BAR_PAGE, "Navigation bar", "Glass, labels and size of the floating navigation bar.",
+            "Tabs & buttons", page = "app.template.extension.truecaller.glass.NavigationBarPage",
+            dependencies = listOf("truecaller.floating_navigation_bar"), icon = "sliders",
+        ) + HevalFeature(
             "truecaller.hide_after_call_missed_contacts", "Also hide after-call for missed calls from contacts",
             "Also hides the after-call screen for missed calls from saved contacts.",
             "Contacts & business", default = false, dependencies = listOf(HIDE_AFTER_CALL_CONTACTS),
         )
+        // #254: every patch with a Patch settings switch is selected by default (its switch decides).
+        val switchPatches = HEVAL_FEATURES.map { it.first } + OPT_IN_FEATURES.map { it.first } + PROFILE_MENU_PATCH + "Floating navigation bar"
+        val notSelected = switchPatches.filter { name ->
+            !allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }.default
+        }
+        check(notSelected.isEmpty()) { "Patch settings feature patches not selected by default: $notSelected" }
         val registry = byType.getValue("${HEVAL_EXTENSION}Registry;").methods.single { it.name == "encoded" }.instructions()
         check(registry.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registry.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT) {
             "Registry.encoded() was not rewritten"
@@ -387,7 +434,7 @@ class TruecallerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.48.7",
+            version = "26.49.9",
             patchNames = setOf(
                 "Enable Premium",
                 "Disable ads",
@@ -398,6 +445,7 @@ class TruecallerSmokeTest {
                 "Hide Assistant tab",
                 "Hide Scam feed",
                 "Hide Premium tab",
+                "Hide You tab",
                 "Hide subscription offers",
                 "Hide Blocking tab",
                 "Hide Messages tab",
@@ -421,9 +469,14 @@ class TruecallerSmokeTest {
                 "Swap call answer and decline buttons",
                 "Disable call button haptics",
                 "Hide poor network warning",
+                "Return to call log after calls",
                 "Disable Who viewed me",
                 "Hide inbox cards",
                 "Tap call history to call",
+                "Floating navigation bar",
+                "Hide Search in Truecaller",
+                "Hide ad controls in Privacy Center",
+                "Hide Verify on LinkedIn",
                 PROFILE_MENU_PATCH,
                 "GmsCore support",
                 "Spoof signature",
@@ -438,10 +491,16 @@ class TruecallerSmokeTest {
         assertEnablePremium(classes, byType)
         assertDisableAds(classes, byType)
         assertDisableTelemetry(classes, byType)
-        assertTurnOffAdCampaignAnalytics(classes)
+        assertTurnOffAdCampaignAnalytics(classes, byType)
         assertPrivacyDefaults(classes)
+        assertAvatarShortcut(byType)
+        assertHideSearchInTextMenu(byType)
+        assertFloatingNavigationBar(byType)
+        assertHideAdControlsRow(classes)
+        assertHideLinkedInVerify(classes, byType)
         assertDisableUpdatePrompts(classes)
         assertFeatureToggles(classes)
+        assertYouTabSwitch(classes)
         assertReferralGate(classes)
         assertFeedbackCardGates(classes)
         assertSurveyGate(classes)
@@ -993,7 +1052,187 @@ class TruecallerSmokeTest {
         }
     }
 
-    private fun assertTurnOffAdCampaignAnalytics(classes: List<ClassDef>) {
+    /** #264: SearchBarView.onAttachedToWindow passes the bar (p0) to addAvatarShortcut right after super. */
+    private fun assertAvatarShortcut(byType: Map<String, ClassDef>) {
+        val attached = (byType[SEARCH_BAR_VIEW] ?: error("$SEARCH_BAR_VIEW not found")).method("onAttachedToWindow", listOf())
+        val insns = attached.instructions()
+        val superCall = insns.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.call()?.name == "onAttachedToWindow" }
+        check(superCall >= 0) { "SearchBarView.onAttachedToWindow does not call super" }
+        val p0 = attached.implementation!!.registerCount - 1
+        val hook = insns.getOrNull(superCall + 1)
+        check(hook?.opcode == Opcode.INVOKE_STATIC_RANGE && hook.call()?.definingClass == TRUECALLER_CONTROLS_ENTRY &&
+            hook.call()?.name == "addAvatarShortcut" && hook.call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/View;") &&
+            (hook as RegisterRangeInstruction).startRegister == p0 && hook.registerCount == 1
+        ) { "SearchBarView.onAttachedToWindow does not call addAvatarShortcut(p0) after super; got ${hook?.opcode} ${hook?.call()}" }
+        // The stock body follows unchanged (the profile view model binding).
+        check(insns.getOrNull(superCall + 2)?.call()?.name == "getProfileViewModel") { "SearchBarView.onAttachedToWindow: stock code moved" }
+        val strings = byType.getValue(TRUECALLER_CONTROLS_ENTRY).methods.flatMap { it.strings() }
+        check("avatar" in strings && "invalidAvatarIcon" in strings) { "addAvatarShortcut does not look up the profile picture ids" }
+    }
+
+    /** #257: TruecallerInit.onCreate calls ProcessTextMenu.apply(this) right after setContentView(View). */
+    private fun assertHideSearchInTextMenu(byType: Map<String, ClassDef>) {
+        val onCreate = (byType[TRUECALLER_INIT] ?: error("$TRUECALLER_INIT not found")).method("onCreate", listOf("Landroid/os/Bundle;"))
+        val insns = onCreate.instructions()
+        val p0 = onCreate.implementation!!.registerCount - 2 // this, bundle
+        val contentView = insns.indices.single { insns[it].call()?.name == "setContentView" &&
+            insns[it].call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/View;") }
+        val hook = insns[contentView + 1]
+        check(hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.call()?.definingClass == PROCESS_TEXT_MENU &&
+            hook.call()?.name == "apply" && hook.call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/content/Context;") &&
+            (hook as RegisterRangeInstruction).startRegister == p0 && hook.registerCount == 1
+        ) { "TruecallerInit.onCreate does not call ProcessTextMenu.apply(p0) after setContentView; got ${hook.opcode} ${hook.call()}" }
+        // p0 still holds the activity there: nothing before the hook writes it.
+        check(insns.subList(0, contentView + 1).none { (it as? OneRegisterInstruction)?.registerA == p0 && it.opcode.setsRegister() }) {
+            "TruecallerInit.onCreate overwrites p0 (v$p0) before ProcessTextMenu.apply"
+        }
+        check(insns.count { it.call()?.definingClass == PROCESS_TEXT_MENU } == 1) { "ProcessTextMenu.apply is called more than once" }
+        val strings = (byType[PROCESS_TEXT_MENU] ?: error("$PROCESS_TEXT_MENU not merged")).methods.flatMap { it.strings() }
+        check(HIDE_SEARCH_IN_TEXT_MENU in strings && "com.truecaller.search.process_text.ProcessTextActivity" in strings) {
+            "ProcessTextMenu does not name the switch and the ProcessTextActivity"
+        }
+        check("Lcom/truecaller/search/process_text/ProcessTextActivity;" in byType) { "ProcessTextActivity is gone" }
+    }
+
+    /**
+     * The floating bar install call right after TruecallerInit.onCreate stores the bar in the
+     * BottomBarView (the iput's bar register), the #262 shade in HIDDEN_IDS, and the #260 Navigation
+     * bar page: its public create(Activity, Runnable, Runnable) factory, the settings the glass view
+     * reads when it loads, and the live-bar hand-off to
+     * the preview.
+     */
+    private fun assertFloatingNavigationBar(byType: Map<String, ClassDef>) {
+        val onCreate = byType.getValue(TRUECALLER_INIT).method("onCreate", listOf("Landroid/os/Bundle;"))
+        val insns = onCreate.instructions()
+        val store = insns.indices.single { insns[it].opcode == Opcode.IPUT_OBJECT && insns[it].field()?.definingClass == BOTTOM_BAR_VIEW }
+        val bar = (insns[store] as TwoRegisterInstruction).registerB
+        val install = insns[store + 1]
+        check(install.opcode == Opcode.INVOKE_STATIC && install.call()?.definingClass == FLOATING_BAR && install.call()?.name == "install" &&
+            (install as FiveRegisterInstruction).registerCount == 1 && install.registerC == bar
+        ) { "TruecallerInit.onCreate does not pass the bar (v$bar) to FloatingNavigationBar.install after the store; got ${install.opcode} ${install.call()}" }
+        val barStrings = (byType[FLOATING_BAR] ?: error("$FLOATING_BAR not merged")).methods.flatMap { it.strings() }
+        check("floatingToolbarGradient" in barStrings && "bottom_bar_revamp_divider" in barStrings) { "the floating toolbar shade is not hidden (#262)" }
+        check("truecaller.floating_navigation_bar_hide_labels" !in barStrings) { "the replaced Hide labels switch is still read" }
+        val installChecked = byType.getValue(FLOATING_BAR).methods.single { it.name == "installChecked" }
+        check(installChecked.instructions().any { it.call()?.definingClass == "${GLASS_PACKAGE}GlassPreview;" && it.call()?.name == "remember" }) {
+            "FloatingNavigationBar does not hand the installed bar to the page preview"
+        }
+        val loadSettings = (byType[FLOATING_VIEW] ?: error("$FLOATING_VIEW not merged")).methods.single { it.name == "loadSettings" }
+        val reads = loadSettings.instructions().mapNotNull { it.call() }.filter { it.definingClass.startsWith(GLASS_PACKAGE) }
+            .map { it.definingClass.removePrefix(GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()
+        for (read in listOf("LabelsSetting.mode", "SelectionSetting.isActive", "FloatingBarSetting.value",
+            "GlassSetting.blurStrengthDp", "GlassSetting.tintAlpha", "GlassSetting.refraction", "GlassChoice.read",
+            "GlassChoice.hasRoundEnds", "BehaviourSetting.isEnabled", "HideOnScroll.setEnabled")) {
+            check(read in reads) { "FloatingNavigationView.loadSettings does not read $read; reads $reads" }
+        }
+        // #279 Hide on scroll: the window scroll listener drives it, and BottomSpace hands over the lists it pads.
+        fun ClassDef.callsIn(name: String) = methods.single { it.name == name }.instructions().mapNotNull { it.call() }
+            .filter { it.definingClass.startsWith(GLASS_PACKAGE) }
+            .map { it.definingClass.removePrefix(GLASS_PACKAGE).removeSuffix(";") + "." + it.name }.toSet()
+        check("HideOnScroll.onScrolled" in byType.getValue(FLOATING_VIEW).callsIn("onPageScrolled")) {
+            "FloatingNavigationView.onPageScrolled does not call HideOnScroll.onScrolled"
+        }
+        check("FloatingNavigationView.trackScroller" in (byType["${GLASS_PACKAGE}BottomSpace;"] ?: error("BottomSpace not merged"))
+            .callsIn("reserve")) { "BottomSpace.reserve does not hand padded lists to the bar" }
+        val page = byType[NAVIGATION_BAR_PAGE] ?: error("$NAVIGATION_BAR_PAGE not merged")
+        val create = page.methods.singleOrNull {
+            it.name == "create" && it.parameterTypes.map(CharSequence::toString) ==
+                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
+        } ?: error("NavigationBarPage has no create(Activity, Runnable, Runnable)")
+        check(create.returnType == "Landroid/view/View;" && AccessFlags.STATIC.isSet(create.accessFlags) &&
+            AccessFlags.PUBLIC.isSet(create.accessFlags) && AccessFlags.PUBLIC.isSet(page.accessFlags)) {
+            "NavigationBarPage.create is not a public static View factory"
+        }
+    }
+
+    /**
+     * #252: the Privacy Center row builder call that takes the ControlAds singleton is skipped while
+     * the switch is on; the gate sits between the load and the call and its scratch register is none
+     * of the call's arguments.
+     */
+    private fun assertHideAdControlsRow(classes: List<ClassDef>) {
+        val sites = classes.flatMap { it.methods }.mapNotNull { method ->
+            val insns = method.instructions()
+            val load = insns.indexOfFirst {
+                it.opcode == Opcode.SGET_OBJECT && it.field()?.definingClass == CONTROL_ADS && it.field()?.type == CONTROL_ADS
+            }
+            if (load < 0 || insns.getOrNull(load + 1)?.stringOrNull() != HIDE_AD_CONTROLS_ROW) null else method to load
+        }
+        check(sites.size == 1) { "expected one gated ControlAds row, found ${sites.map { (m, _) -> "${m.definingClass}->${m.name}" }}" }
+        val (method, load) = sites.single()
+        val label = "${method.definingClass}->${method.name}"
+        val insns = method.instructions()
+        val call = load + 5
+        assertSkipGate(method, HIDE_AD_CONTROLS_ROW, call, call + 1, label)
+        val builder = insns[call]
+        check(builder.opcode == Opcode.INVOKE_STATIC_RANGE && builder.call()?.returnType == "V" &&
+            builder.call()?.parameterTypes?.map(CharSequence::toString)?.getOrNull(1) == "Lcom/truecaller/settings/impl/framework/ui/model/CategoryType;"
+        ) { "$label: the skipped call is not the row builder; got ${builder.opcode} ${builder.call()}" }
+        val range = builder as RegisterRangeInstruction
+        val arguments = range.startRegister until range.startRegister + range.registerCount
+        val controlAds = (insns[load] as OneRegisterInstruction).registerA
+        val scratch = (insns[load + 1] as OneRegisterInstruction).registerA
+        check(range.startRegister + 1 == controlAds) { "$label: the row builder does not take ControlAds (v$controlAds)" }
+        check(scratch !in arguments) { "$label: the gate's scratch v$scratch is an argument of the row builder" }
+        // The scratch is dead at the call on both paths: the skip target loads a constant into it.
+        val next = insns[call + 1]
+        check(next is NarrowLiteralInstruction && (next as OneRegisterInstruction).registerA == scratch) {
+            "$label: the skip target ${next.opcode} does not overwrite the gate's scratch v$scratch"
+        }
+    }
+
+    /**
+     * #252: the Verify on LinkedIn promo state (found by its toString, as the patch does) passes its
+     * one constructor parameter through LinkedInPromo.linkedInPromoVisible(Z)Z before anything else,
+     * and the stock body still stores that same register into isVisible. The helper is called nowhere
+     * else, and it answers the stock flag unless the switch is on.
+     */
+    private fun assertHideLinkedInVerify(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
+        val (state, _) = classes.singleMethod("LinkedInStickyPromoViewState.toString") { _, m ->
+            m.name == "toString" && m.parameterTypes.isEmpty() &&
+                m.strings().any { it.startsWith("LinkedInStickyPromoViewState(") }
+        }
+        val label = "${state.type}.<init>(Z)"
+        val constructors = state.methods.filter { it.name == "<init>" }
+        check(constructors.size == 1 && constructors.single().params() == listOf("Z")) {
+            "${state.type}: expected one (Z)V constructor, found ${constructors.map { it.params() }}"
+        }
+        val constructor = constructors.single()
+        val p0 = constructor.implementation!!.registerCount - 2
+        val p1 = p0 + 1
+        val insns = constructor.instructions()
+        val hook = insns.getOrNull(0)
+        check(hook?.opcode == Opcode.INVOKE_STATIC_RANGE && hook.call()?.definingClass == LINKEDIN_PROMO &&
+            hook.call()?.name == "linkedInPromoVisible" && hook.call()?.params() == listOf("Z") && hook.call()?.returnType == "Z" &&
+            (hook as RegisterRangeInstruction).startRegister == p1 && hook.registerCount == 1
+        ) { "$label does not start with LinkedInPromo.linkedInPromoVisible(p1); got ${hook?.opcode} ${hook?.call()}" }
+        val result = insns.getOrNull(1)
+        check(result?.opcode == Opcode.MOVE_RESULT && (result as OneRegisterInstruction).registerA == p1) {
+            "$label does not keep the helper's answer in p1 (v$p1); got ${result?.opcode}"
+        }
+        // Stock body after the hook: super(), iput-boolean p1 -> isVisible on p0, return-void.
+        val stock = insns.drop(2)
+        check(stock.map { it.opcode } == listOf(Opcode.INVOKE_DIRECT, Opcode.IPUT_BOOLEAN, Opcode.RETURN_VOID)) {
+            "$label: the stock body changed: ${stock.map { it.opcode }}"
+        }
+        val store = stock[1] as TwoRegisterInstruction
+        check(stock[1].field()?.definingClass == state.type && stock[1].field()?.type == "Z" && store.registerA == p1 && store.registerB == p0) {
+            "$label does not store p1 (v$p1) into its boolean on p0 (v$p0); got v${store.registerA} -> v${store.registerB} ${stock[1].field()}"
+        }
+        val callers = classes.methodsWhere { c, m ->
+            c.type != LINKEDIN_PROMO && m.instructions().any { it.call()?.definingClass == LINKEDIN_PROMO }
+        }
+        check(callers.map { (c, m) -> c.type to m.name } == listOf(state.type to "<init>")) {
+            "LinkedInPromo is called from ${callers.map { (c, m) -> "${c.type}.${m.name}" }}, expected only $label"
+        }
+        val helper = (byType[LINKEDIN_PROMO] ?: error("$LINKEDIN_PROMO is not in the patched dex")).method("linkedInPromoVisible", listOf("Z"))
+        check(AccessFlags.STATIC.isSet(helper.accessFlags) && helper.returnType == "Z") { "$LINKEDIN_PROMO.linkedInPromoVisible is not a static (Z)Z" }
+        check(byType.getValue(LINKEDIN_PROMO).methods.any { HIDE_LINKEDIN_VERIFY in it.strings() }) {
+            "$LINKEDIN_PROMO does not ask for $HIDE_LINKEDIN_VERIFY"
+        }
+    }
+
+    private fun assertTurnOffAdCampaignAnalytics(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
         val key = "biz_privacy_vc_events"
         fun Instruction.getBoolean() = call()?.takeIf {
             (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE) &&
@@ -1031,15 +1270,12 @@ class TruecallerSmokeTest {
                 is RegisterRangeInstruction -> invoke.startRegister + 2
                 else -> error("$label: getBoolean is not a register invoke (${invoke.opcode})")
             }
-            val zero = insns[call - 1]
-            check(zero is NarrowLiteralInstruction && (zero.opcode == Opcode.CONST_4 || zero.opcode == Opcode.CONST_16) &&
-                (zero as OneRegisterInstruction).registerA == register && zero.narrowLiteral == 0
-            ) {
-                "$label: the getBoolean fallback is not set to 0 in v$register; " +
-                    "got ${zero.opcode} ${(zero as? NarrowLiteralInstruction)?.narrowLiteral}"
-            }
+            // #256: the fallback goes through the switch's (Z)Z helper, which answers false while
+            // the switch is on and passes the stock fallback through while it is off.
+            val path = assertThroughValueHelper(insns, call - 2, register, byType, AD_CAMPAIGN_ANALYTICS, "Z", label)
+            check(path.isReturnZero()) { "$label: the Ad Campaign Analytics helper does not answer false while on" }
             // The shared fallback register is saved before and restored after the read.
-            val save = insns[call - 2].takeIf {
+            val save = insns[call - 3].takeIf {
                 it.opcode == Opcode.MOVE_16 && (it as TwoRegisterInstruction).registerB == register
             } as TwoRegisterInstruction?
             val result = (insns[call + 1] as? OneRegisterInstruction)?.registerA?.takeIf { insns[call + 1].opcode == Opcode.MOVE_RESULT }
@@ -1221,6 +1457,37 @@ class TruecallerSmokeTest {
             ) { "$label does not answer false after the gate" }
             check(key in insns.drop(6).mapNotNull { it.stringOrNull() }) { "$label lost its stock code" }
         }
+    }
+
+    private fun assertYouTabSwitch(classes: List<ClassDef>) {
+        // Hide You tab: the tab assembler (the class of the (Z, Family$MemberRole, I, I, I, Z) -> List
+        // tab list method) has two no-argument booleans. The You tab switch (Lazy flag, then an
+        // injected ()Z check) starts with the feature's gate answering false and keeps its stock
+        // code; the other one (a Lazy flag only) is untouched.
+        val assembler = classes.single { cls ->
+            cls.methods.any {
+                it.returnType == "Ljava/util/List;" && !AccessFlags.STATIC.isSet(it.accessFlags) &&
+                    it.params() == listOf("Z", "Lcom/truecaller/familyprotect/api/model/Family\$MemberRole;", "I", "I", "I", "Z")
+            }
+        }
+        val booleans = assembler.methods.filter {
+            it.returnType == "Z" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
+        }
+        val gated = booleans.filter { m -> m.instructions().any { it.call()?.definingClass == HEVAL_SETTINGS_CLASS } }
+        check(booleans.size == 2 && gated.size == 1) {
+            "${assembler.type}: expected two booleans with one gated, got ${booleans.map { it.name }} gated ${gated.map { it.name }}"
+        }
+        val switch = gated.single()
+        val label = "${assembler.type}.${switch.name}() (You tab switch)"
+        check(assertGate(switch, HIDE_YOU_TAB, label) == 6) { "$label: the gate does not skip the forced value" }
+        val insns = switch.instructions()
+        check(insns[4].opcode == Opcode.CONST_4 && (insns[4] as NarrowLiteralInstruction).narrowLiteral == 0 &&
+            insns[5].opcode == Opcode.RETURN && (insns[5] as OneRegisterInstruction).registerA == (insns[4] as OneRegisterInstruction).registerA
+        ) { "$label does not answer false after the gate" }
+        val stockCalls = insns.drop(6).filter { it.opcode == Opcode.INVOKE_INTERFACE }.mapNotNull { it.call() }
+        check(stockCalls.any { it.definingClass == "Lkotlin/Lazy;" && it.name == "getValue" } &&
+            stockCalls.any { it.definingClass != "Lkotlin/Lazy;" && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+        ) { "$label lost its stock Lazy flag and injected check" }
     }
 
     private fun assertReferralGate(classes: List<ClassDef>) {
@@ -1884,6 +2151,9 @@ class TruecallerSmokeTest {
             "featureMessagingShortcutNudge" to 0,
             "EnableAssistantHintForIncomingCalls_44218" to 0,
             "EnableAssistantHintForOngoingCalls_44401" to 0,
+            // 2026-12-15 (#232): Return to call log after calls.
+            "showDVPostInAppCall_53449" to 0,
+            "showDVPostPSTNCallFromACS_56352" to 0,
         ) + TELEMETRY_TOGGLE_KEYS.associateWith { 0 }
         // The overrides of Heval Controls features apply only while their feature is on; the rest
         // (Disable ads, Disable contact upload, Disable telemetry) are unconditional.
@@ -1901,6 +2171,8 @@ class TruecallerSmokeTest {
             "featureMessagingShortcutNudge" to DISABLE_NAGS,
             "EnableAssistantHintForIncomingCalls_44218" to HIDE_ASSISTANT_TAB,
             "EnableAssistantHintForOngoingCalls_44401" to HIDE_ASSISTANT_TAB,
+            "showDVPostInAppCall_53449" to RETURN_TO_CALL_LOG,
+            "showDVPostPSTNCallFromACS_56352" to RETURN_TO_CALL_LOG,
         ) + listOf(
             "featureBizVerifiedCampaigns", "featureBizVerifiedCampaignForOutgoingCalls", "featureBizVerifiedCampaignInRevampedInCallUi",
             "featureBizVerifiedCampaignsCarouselACS", "featureBizVerifiedCampaignsDetailsView",
@@ -1926,6 +2198,7 @@ class TruecallerSmokeTest {
             "featureBizPriorityCallAwareness", "featureCtTabsMigrationTooltip",
             "ShowSocialProofBanner_60490", "EnableACSPremiumPromo_45105", "featureFamilyPlan", "featureMessagingShortcutNudge",
             "EnableAssistantHintForIncomingCalls_44218", "EnableAssistantHintForOngoingCalls_44401",
+            "showDVPostInAppCall_53449", "showDVPostPSTNCallFromACS_56352",
         ) + TELEMETRY_TOGGLE_KEYS) {
             assertPassesKeyToResolver(classes, resolvers, key)
         }
@@ -2433,23 +2706,40 @@ class TruecallerSmokeTest {
     }
 
     private fun assertUseSmsVerification(classes: List<ClassDef>) {
-        // The selection branch now loads SMS where it loaded GOOGLE and returns it. Located by its
-        // check-cast to OtpSmsApi right before, since the GOOGLE read the patch anchored on is gone.
+        // #256: a gate right before the selection branch's GOOGLE load returns SMS while the switch
+        // is on; while it is off the stock load and comparison run.
         val selections = classes.methodsWhere { _, m ->
             m.returnType == "Ljava/lang/Object;" && m.parameterTypes.isEmpty() &&
-                m.instructions().windowed(3).any { (cast, sms, ret) ->
-                    cast.opcode == Opcode.CHECK_CAST &&
-                        ((cast as ReferenceInstruction).reference as TypeReference).type == OTP_SMS_API &&
-                        sms.opcode == Opcode.SGET_OBJECT && sms.field()?.definingClass == OTP_SMS_API && sms.field()?.name == "SMS" &&
-                        ret.opcode == Opcode.RETURN_OBJECT &&
-                        (ret as OneRegisterInstruction).registerA == (sms as OneRegisterInstruction).registerA
-                }
+                m.instructions().any { it.opcode == Opcode.CONST_STRING && it.stringOrNull() == USE_SMS_VERIFICATION }
         }
-        check(selections.size == 1) { "expected one OtpSmsApi selection returning SMS, found ${selections.map { (c, m) -> "${c.type}.${m.name}" }}" }
+        check(selections.size == 1) { "expected one gated OtpSmsApi selection, found ${selections.map { (c, m) -> "${c.type}.${m.name}" }}" }
         val (cls, method) = selections.single()
-        check(method.instructions().none { it.opcode == Opcode.SGET_OBJECT && it.field()?.definingClass == OTP_SMS_API && it.field()?.name == "GOOGLE" }) {
-            "${cls.type}.${method.name} still compares with OtpSmsApi.GOOGLE"
-        }
+        val label = "${cls.type}.${method.name}"
+        val insns = method.instructions()
+        val gate = insns.indexOfFirst { it.stringOrNull() == USE_SMS_VERIFICATION }
+        val stock = assertGate(method, USE_SMS_VERIFICATION, label, at = gate)
+        val scratch = (insns[gate] as OneRegisterInstruction).registerA
+        // The patched path: load SMS into the scratch register and return it.
+        val sms = insns[gate + 4]
+        val ret = insns[gate + 5]
+        check(sms.opcode == Opcode.SGET_OBJECT && sms.field()?.definingClass == OTP_SMS_API && sms.field()?.name == "SMS" &&
+            (sms as OneRegisterInstruction).registerA == scratch && ret.opcode == Opcode.RETURN_OBJECT &&
+            (ret as OneRegisterInstruction).registerA == scratch
+        ) { "$label: the switch path does not return OtpSmsApi.SMS from v$scratch" }
+        // The stock path: the GOOGLE load into the same register, compared with the configured value
+        // (a different, live register set by the check-cast right before the gate).
+        val google = insns[stock]
+        check(stock == gate + 6 && google.opcode == Opcode.SGET_OBJECT && google.field()?.definingClass == OTP_SMS_API &&
+            google.field()?.name == "GOOGLE" && (google as OneRegisterInstruction).registerA == scratch
+        ) { "$label: the gate's stock target is not the GOOGLE load into v$scratch" }
+        val cast = insns[gate - 1]
+        check(cast.opcode == Opcode.CHECK_CAST && cast.typeOrNull() == OTP_SMS_API) { "$label: no check-cast to OtpSmsApi before the gate" }
+        val configured = (cast as OneRegisterInstruction).registerA
+        check(configured != scratch) { "$label: the gate overwrites the configured value v$configured" }
+        val compare = insns[stock + 1]
+        check(compare.opcode == Opcode.IF_NE && (compare as TwoRegisterInstruction).let {
+            setOf(it.registerA, it.registerB) == setOf(configured, scratch)
+        }) { "$label: the stock comparison of v$configured with GOOGLE is gone; got ${compare.opcode}" }
     }
 
     private fun assertFixT9ContactSearch(classes: List<ClassDef>, byType: Map<String, ClassDef>) {
@@ -2681,7 +2971,8 @@ class TruecallerSmokeTest {
         // invoke-static/range {vState}, State.morpheHideInboxCategories(State)Z and move-result vR, so
         // the stock if-nez also skips the item while the helper answers true.
         val patch = allPatches.single { p -> p.name == "Hide inbox categories" && p.compatibility.orEmpty().any { it.packageName == PKG } }
-        check(!patch.default) { "Hide inbox categories is selected by default" }
+        // #254: selected by default; its switch (registry default off) keeps it stock.
+        check(patch.default) { "Hide inbox categories is not selected by default" }
         val key = "available-filters"
         val (cls, builder) = classes.singleMethod("$key list builder") { _, m ->
             m.name == "invoke" && m.returnType == "Ljava/lang/Object;" && m.params() == listOf("Ljava/lang/Object;") && key in m.strings()
@@ -2815,7 +3106,7 @@ class TruecallerSmokeTest {
         val label = "${cls.type}.${builder.name} (inbox cards)"
         for (name in listOf("Hide inbox cards", "Disable Who viewed me")) {
             val patch = allPatches.single { p -> p.name == name && p.compatibility.orEmpty().any { it.packageName == PKG } }
-            check(!patch.default) { "$name is selected by default" }
+            check(patch.default) { "$name is not selected by default (#254)" }
         }
         val insns = builder.instructions()
         val isEmpty = insns.indices.filter {
@@ -2872,7 +3163,7 @@ class TruecallerSmokeTest {
 
     private fun assertHideProfileMenuItems(classes: List<ClassDef>, byType: Map<String, ClassDef>, allPatches: Set<Patch>, apk: File) {
         val patch = allPatches.single { p -> p.name == PROFILE_MENU_PATCH && p.compatibility.orEmpty().any { it.packageName == PKG } }
-        check(!patch.default) { "$PROFILE_MENU_PATCH is selected by default" }
+        check(patch.default) { "$PROFILE_MENU_PATCH is not selected by default (#254)" }
         fun isEnabledCall(insn: Instruction?, register: Int) = insn?.call()?.let {
             it.definingClass == HEVAL_SETTINGS_CLASS && it.name == "isEnabled"
         } == true && insn.arguments() == listOf(register)

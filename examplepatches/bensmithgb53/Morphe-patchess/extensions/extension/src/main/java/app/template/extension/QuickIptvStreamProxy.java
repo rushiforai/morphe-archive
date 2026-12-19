@@ -29,7 +29,7 @@ final class QuickIptvStreamProxy {
     private static final String TAG = "QuickIptvMorphe";
     private static final String DEFAULT_UA = "QuickIPTVPlayer/1.0";
     private static final int CONNECT_TIMEOUT_MS = 10000;
-    private static final int READ_TIMEOUT_MS = 12000;
+    private static final int READ_TIMEOUT_MS = 5000;
     private static final int TS_PACKET_SIZE = 188;
     private static final int MAX_REDIRECTS = 5;
     private static final int MAX_CONSECUTIVE_RECONNECTS = 5;
@@ -52,11 +52,13 @@ final class QuickIptvStreamProxy {
         volatile HttpURLConnection activeConn;
         long maxOutAudioPts90k = -1L;
         long maxRawAudioPts90k = -1L;
+        long lastAudioStep90k = 2880L; // measured audio PES step (default 32ms)
         long ptsOffset90k = 0L;
         int videoPid = -1;
         int audioPid = -1;
         boolean skipOverlap = false;
         int skipOverlapPackets = 0;
+        long lastAttemptForwardedBytes = 0L;
         boolean needCalibration = false;
         boolean waitForVideoPusi = false;
         final List<byte[]> preCalibPackets = new ArrayList<>();
@@ -206,10 +208,13 @@ final class QuickIptvStreamProxy {
 
             boolean headersSent = false;
             int consecutiveFailures = 0;
+            boolean lastErrorWasRateLimit = false;
 
             while (!session.cancelled && consecutiveFailures <= MAX_CONSECUTIVE_RECONNECTS) {
                 if (consecutiveFailures > 0) {
-                    long delay = RECONNECT_DELAYS_MS[Math.min(consecutiveFailures - 1, RECONNECT_DELAYS_MS.length - 1)];
+                    long delay = lastErrorWasRateLimit
+                        ? Math.min(5000L, 1500L * consecutiveFailures)
+                        : RECONNECT_DELAYS_MS[Math.min(consecutiveFailures - 1, RECONNECT_DELAYS_MS.length - 1)];
                     if (delay > 0L) {
                         try {
                             Thread.sleep(delay);
@@ -221,8 +226,10 @@ final class QuickIptvStreamProxy {
                         break;
                     }
                 }
+                lastErrorWasRateLimit = false;
 
                 HttpURLConnection conn = null;
+                session.lastAttemptForwardedBytes = 0L;
                 try {
                     conn = openUpstream(session.originalUrl);
                     session.activeConn = conn;
@@ -264,11 +271,22 @@ final class QuickIptvStreamProxy {
                     if (session.cancelled) {
                         break;
                     }
-                    consecutiveFailures++;
-                    Log.w(TAG, "Proxy upstream error (" + consecutiveFailures + "/" + MAX_CONSECUTIVE_RECONNECTS + "): " + t.getMessage());
-                    if (!headersSent && consecutiveFailures > 1) {
-                        writeErrorAndClose(clientOut, "502 Bad Gateway");
-                        break;
+                    String errMsg = t.getMessage();
+                    if (session.lastAttemptForwardedBytes >= 65536L) {
+                        consecutiveFailures = 0;
+                        lastErrorWasRateLimit = false;
+                        Log.w(TAG, "Proxy upstream stalled after " + session.lastAttemptForwardedBytes + "B (" + errMsg + ") -> seamless stitch #1");
+                    } else {
+                        consecutiveFailures++;
+                        lastErrorWasRateLimit = errMsg != null && (errMsg.contains("407")
+                            || errMsg.contains("HTTP_PROXY_AUTH")
+                            || errMsg.contains("429")
+                            || errMsg.contains("503"));
+                        Log.w(TAG, "Proxy upstream error (" + consecutiveFailures + "/" + MAX_CONSECUTIVE_RECONNECTS + "): " + errMsg);
+                        if (!headersSent && consecutiveFailures > 2) {
+                            writeErrorAndClose(clientOut, "502 Bad Gateway");
+                            break;
+                        }
                     }
                 } finally {
                     session.activeConn = null;
@@ -366,7 +384,7 @@ final class QuickIptvStreamProxy {
                     if (session.needCalibration) {
                         long audioRawPts = findAudioPesPts(packet, session);
                         if (audioRawPts >= 0L) {
-                            session.ptsOffset90k = (session.maxOutAudioPts90k + STITCH_GAP_90K - audioRawPts) & TS_33BIT_MASK;
+                            session.ptsOffset90k = (session.maxOutAudioPts90k + session.lastAudioStep90k - audioRawPts) & TS_33BIT_MASK;
                             session.needCalibration = false;
                             for (int p = 0; p < session.preCalibPackets.size(); p++) {
                                 byte[] queued = session.preCalibPackets.get(p);
@@ -374,6 +392,7 @@ final class QuickIptvStreamProxy {
                                     rewriteTsTimestamps(queued, session);
                                     writePacket(clientOut, queued);
                                     totalForwarded += TS_PACKET_SIZE;
+                                    session.lastAttemptForwardedBytes = totalForwarded;
                                 }
                             }
                             session.preCalibPackets.clear();
@@ -387,7 +406,7 @@ final class QuickIptvStreamProxy {
                             // Fallback if stream has no audio in first 4096 packets: calibrate on first video/PCR PTS
                             long anyPts = findAnyPesPts(packet);
                             if (anyPts >= 0L) {
-                                session.ptsOffset90k = (session.maxOutAudioPts90k + STITCH_GAP_90K - anyPts) & TS_33BIT_MASK;
+                                session.ptsOffset90k = (session.maxOutAudioPts90k + session.lastAudioStep90k - anyPts) & TS_33BIT_MASK;
                             }
                             session.needCalibration = false;
                             for (int p = 0; p < session.preCalibPackets.size(); p++) {
@@ -396,6 +415,7 @@ final class QuickIptvStreamProxy {
                                     rewriteTsTimestamps(queued, session);
                                     writePacket(clientOut, queued);
                                     totalForwarded += TS_PACKET_SIZE;
+                                    session.lastAttemptForwardedBytes = totalForwarded;
                                 }
                             }
                             session.preCalibPackets.clear();
@@ -405,6 +425,7 @@ final class QuickIptvStreamProxy {
                         rewriteTsTimestamps(packet, session);
                         writePacket(clientOut, packet);
                         totalForwarded += TS_PACKET_SIZE;
+                        session.lastAttemptForwardedBytes = totalForwarded;
                     }
                     packetFill = 0;
                 }
@@ -420,7 +441,6 @@ final class QuickIptvStreamProxy {
     }
 
     private static final long TS_33BIT_MASK = 0x1FFFFFFFFL;
-    private static final long STITCH_GAP_90K = 2880L; // +32ms (1 audio frame) forward on stitch
 
     private static void writePacket(OutputStream clientOut, byte[] packet) throws ClientDisconnectedException {
         try {
@@ -526,7 +546,13 @@ final class QuickIptvStreamProxy {
                 if (session.maxRawAudioPts90k < 0L || isNewer33Bit(rawPts, session.maxRawAudioPts90k)) {
                     session.maxRawAudioPts90k = rawPts;
                 }
-                if (session.maxOutAudioPts90k < 0L || isNewer33Bit(outPts, session.maxOutAudioPts90k)) {
+                if (session.maxOutAudioPts90k < 0L) {
+                    session.maxOutAudioPts90k = outPts;
+                } else if (isNewer33Bit(outPts, session.maxOutAudioPts90k)) {
+                    long step = (outPts - session.maxOutAudioPts90k) & TS_33BIT_MASK;
+                    if (step >= 1800L && step <= 45000L) {
+                        session.lastAudioStep90k = step;
+                    }
                     session.maxOutAudioPts90k = outPts;
                 }
             }
@@ -623,7 +649,7 @@ final class QuickIptvStreamProxy {
             conn.setReadTimeout(READ_TIMEOUT_MS);
             conn.setRequestProperty("User-Agent", ua);
             conn.setRequestProperty("Accept-Encoding", "identity");
-            conn.setRequestProperty("Connection", "keep-alive");
+            conn.setRequestProperty("Connection", "close");
             if (cookie != null && !cookie.isEmpty()) {
                 conn.setRequestProperty("Cookie", cookie);
             }

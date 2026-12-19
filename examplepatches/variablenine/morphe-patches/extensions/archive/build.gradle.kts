@@ -35,8 +35,8 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     // Robolectric downloads the Android runtime it simulates from Maven Central. Where
-    // that is rate limited, a mirror can be named: -Pduet.robolectricRepo=https://...
-    providers.gradleProperty("duet.robolectricRepo").orNull?.let {
+    // that is rate limited, a mirror can be named: -Parchive.robolectricRepo=https://...
+    providers.gradleProperty("archive.robolectricRepo").orNull?.let {
         systemProperty("robolectric.dependency.repo.url", it)
     }
     testLogging {

@@ -108,6 +108,8 @@ public final class SettingsStatus {
     public static boolean suggestedCommunityCards() { return false; }
     public static boolean hideSuggestedTags() { return false; }
     public static boolean suggestedTagCards() { return false; }
+    public static boolean hideFollowedTagsRow() { return false; }
+    public static boolean followedTagsRow() { return false; }
     public static boolean hideWatchItRows() { return false; }
     public static boolean watchItRows() { return false; }
     public static boolean hideMorePostsLikeThis() { return false; }
@@ -175,6 +177,8 @@ public final class SettingsStatus {
     public static boolean notificationsTab() { return false; }
     public static boolean hideForYouTab() { return false; }
     public static boolean forYouTab() { return false; }
+    public static boolean hideDashboardTabRow() { return false; }
+    public static boolean dashboardTabRow() { return false; }
     public static boolean hideSideMenu() { return false; }
     public static boolean sideMenuFlags() { return false; }
     public static boolean sideMenuRows() { return false; }

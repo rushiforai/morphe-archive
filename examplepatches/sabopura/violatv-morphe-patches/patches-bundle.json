@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-17T07:20:00",
-  "description": "### New Features\n\n- **Live captions and translation:** Transcribe live streams on your phone with a local model (downloaded once in settings, no account or API key, audio stays on your phone) or with Deepgram or OpenAI. Rolling two-line captions can also be translated automatically, and the player menu adds \"Transcribe last 30s\".\n- **Ad-free proxy only during ads:** Run the optional ad-free proxy only when an ad can't be avoided directly, keeping normal playback direct from Twitch. Uses Luminous Asia by default, switches to another preset if one fails, and adds a shortcut to the proxy setting while an ad is hidden.\n\n### Bug Fixes\n\n- **Stream ads:** Try all ad-free stream sources before falling back, end ad waits early once an ad-free stream is ready, and keep unavoidable ads muted and hidden in the floating mini-player too.\n\n### Updated App Support\n\n- **Twitch:** Supports `32.5.0` and `32.4.0`, with every feature working on both (`32.3.0` is no longer in the supported list).",
-  "download_url": "https://github.com/sabopura/violatv-morphe-patches/releases/download/v1.5.0/violatv-morphe-patches-1.5.0.mpp",
+  "created_at": "2026-12-18T22:32:00",
+  "description": "### Bug Fixes\n\n- **Live captions:** Turning live captions off from the player menu now stays off when switching to another stream or restarting the app, until you turn it back on from the player menu or ViolaTV Settings. The menu row now reads \"Live captions: Off\" and hides \"Transcribe last 30s\" immediately while off.",
+  "download_url": "https://github.com/sabopura/violatv-morphe-patches/releases/download/v1.5.2/violatv-morphe-patches-1.5.2.mpp",
   "signature_download_url": "",
-  "version": "1.5.0",
+  "version": "1.5.2",
   "public_key": "trIQhoyDoEaDDrsAciT3/+6hO3KJ6dyX/2PUZKBhQ68="
 }

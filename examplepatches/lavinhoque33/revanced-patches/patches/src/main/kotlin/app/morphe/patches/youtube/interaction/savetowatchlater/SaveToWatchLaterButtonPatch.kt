@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  *
  * Modified by lavinhoque33, 2026-10-25
  */
@@ -15,6 +16,7 @@ import app.morphe.patches.youtube.general.downloads.downloadActionsPatch
 import app.morphe.patches.youtube.player.icons.copyPlayerIconStyles
 import app.morphe.patches.youtube.utils.auth.authHookPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
+import app.morphe.patches.youtube.utils.extension.Constants.PATCHES_PATH
 import app.morphe.patches.youtube.utils.patch.PatchList.SAVE_TO_WATCH_LATER
 import app.morphe.patches.youtube.utils.playercontrols.addTopControl
 import app.morphe.patches.youtube.utils.playercontrols.injectControl
@@ -25,6 +27,7 @@ import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.patches.youtube.video.information.videoInformationPatch
 import app.morphe.util.ResourceGroup
 import app.morphe.util.copyResources
+import app.morphe.util.setExtensionIsPatchIncluded
 
 private val saveToWatchLaterButtonResourcePatch = resourcePatch {
     dependsOn(
@@ -89,6 +92,7 @@ val saveToWatchLaterButtonPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     execute {
+        setExtensionIsPatchIncluded("$PATCHES_PATH/SaveToWatchLaterPatch;")
         injectControl(EXTENSION_BUTTON_DESCRIPTOR)
     }
 }

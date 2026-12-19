@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	Salvato in galleria a qualità più bassa
 Saved at %2$s, under 512 MB, to %1$s	Salvato a %2$s, sotto 512 MB, in %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	Salvato in galleria a %1$s, sotto 512 MB
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	Salvato a %2$s, non %3$s, in %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Salvato in galleria a %1$s, non %2$s
 Saved. Restart Facebook to see the change.	Salvato. Riavvia Facebook per vedere la modifica.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Salva interruttori e scelte di download in un file, per farne un backup o copiarli su un altro telefono. Pausa, Log di debug e il controllo degli aggiornamenti non sono inclusi.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -2095,6 +2099,10 @@ Comments will open at half height.	I commenti si apriranno a metà altezza.
 Comments will open where Facebook stops them.	I commenti si apriranno dove li ferma Facebook.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	Nascondi la barra di stato
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Tieni i reel sotto la fotocamera
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	Con Nascondi la barra di stato attivo, la scheda Reels si ferma sotto la fotocamera del telefono invece di salire dietro di essa.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Toglie la barra di stato del telefono, con l'ora e la batteria, dalla schermata principale di Facebook, così l'app occupa tutto lo schermo. Scorri verso il basso dal bordo superiore per vederla per un momento.
 Center the feed on big screens	Centra il feed sugli schermi grandi
@@ -2362,9 +2370,12 @@ Ahead 10 seconds	Avanti di 10 secondi
 Playback speed	Velocità di riproduzione
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Aggiunge ai video del feed dei pulsanti per tornare indietro o andare avanti di 10 secondi, come quelli del player di Facebook. Le dirette e le inserzioni mantengono i loro controlli. Con Tocca per riprodurre attivo, richiede anche Controlli integrati nei video del feed attivo.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Aggiunge ai video del feed un pulsante che mostra la loro velocità. Ogni tocco passa alla successiva: 1x, 1.25x, 1.5x, 2x, poi 0.5x. Le dirette e le inserzioni mantengono i loro controlli. Con Tocca per riprodurre attivo, richiede anche Controlli integrati nei video del feed attivo.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Anche il lettore a schermo intero di Facebook lo ha, in alto a destra. Con Mantieni la velocità dei video attivo, la velocità che scegli resta per i video successivi.
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	Mostra a che punto sei di un video del feed all'estremità sinistra della barra di scorrimento, e quanto manca all'estremità destra. Richiede Barra di scorrimento nei video del feed attivo.
 Full length on the seek bar	Durata totale sulla barra di scorrimento
+Times together on the seek bar	Tempi insieme sulla barra di scorrimento
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	Mostra la durata totale di un video del feed all'estremità destra della barra di scorrimento, al posto del tempo rimanente. Richiede Tempi sulla barra di scorrimento attivo.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	Mostra il tempo trascorso e la durata di un video del feed insieme all'estremità sinistra della barra di scorrimento, come 0:03 / 2:27, invece di uno a ogni estremità. Richiede Tempi sulla barra di scorrimento attivo.
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	Aggiunge ai video del feed un pulsante che apre il video nel player completo di Facebook, con tutti i suoi controlli. Lo ricevono anche le dirette. Con Tocca per riprodurre attivo, richiede anche Controlli integrati nei video del feed attivo.
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	Pulsante del player completo accanto all'audio

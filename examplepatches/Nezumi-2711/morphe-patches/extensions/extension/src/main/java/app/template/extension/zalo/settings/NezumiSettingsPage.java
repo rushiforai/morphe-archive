@@ -961,18 +961,12 @@ public final class NezumiSettingsPage {
         Dialog page = ZaloUi.page(context, vietnamese ? "Giao diện" : "Appearance", darkMode);
         LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("nezumi-list");
         if ((features & FEATURE_MODERN_UI) != 0) {
-            ZaloUi.addGroup(list, context, "Modern UI", darkMode);
-            SearchIndex.toggleRow(list, context, SearchIndex.of("modern_ui_header"), "search",
-                prefs.getBoolean(NezumiPrefs.MODERN_UI_HEADER, true), darkMode, (button, checked) -> {
-                if (prefs.getBoolean(NezumiPrefs.MODERN_UI_HEADER, true) == checked) return;
-                prefs.edit().putBoolean(NezumiPrefs.MODERN_UI_HEADER, checked).apply();
+            SearchIndex.toggleRow(list, context, SearchIndex.of("modern_ui"), "grid_view",
+                NezumiPrefs.modernUi(context), darkMode, (button, checked) -> {
+                // The main screen is recreated when Settings closes; chats pick it up when reopened.
+                if (NezumiPrefs.modernUi(context) == checked) return;
+                prefs.edit().putBoolean(NezumiPrefs.MODERN_UI, checked).apply();
                 liquidGlassChanged[0] = true;
-            });
-            SearchIndex.toggleRow(list, context, SearchIndex.of("modern_ui_chat"), "chat",
-                prefs.getBoolean(NezumiPrefs.MODERN_UI_CHAT, true), darkMode, (button, checked) -> {
-                // Read when a chat row is bound: applies the next time a chat is opened.
-                if (prefs.getBoolean(NezumiPrefs.MODERN_UI_CHAT, true) == checked) return;
-                prefs.edit().putBoolean(NezumiPrefs.MODERN_UI_CHAT, checked).apply();
             });
         }
         if ((features & (FEATURE_NAVIGATION_TABS | FEATURE_LIQUID_GLASS_NAV)) != 0) {

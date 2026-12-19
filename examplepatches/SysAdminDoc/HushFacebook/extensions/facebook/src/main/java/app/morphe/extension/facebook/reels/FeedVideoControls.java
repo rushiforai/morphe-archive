@@ -46,6 +46,7 @@ import app.morphe.extension.facebook.comments.OpenSheets;
 import app.morphe.extension.facebook.download.OpenInAnotherApp;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.media.ProgressBar;
+import app.morphe.extension.facebook.media.ReelSpeed;
 import app.morphe.extension.facebook.media.ResumePlayback;
 import app.morphe.extension.facebook.media.TapToPlay;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -387,6 +388,11 @@ public final class FeedVideoControls {
         return Settings.FEED_VIDEO_SEEK_BAR_LENGTH.get();
     }
 
+    /** The bar's times show together at its left end, "0:03 / 2:27" (#730). */
+    private static boolean togetherOn() {
+        return Settings.FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER.get();
+    }
+
     private static boolean storySeekOn() {
         return inBuild() && Settings.STORY_SEEK_BAR.get();
     }
@@ -436,7 +442,8 @@ public final class FeedVideoControls {
             ViewGroup container = control.expected.get();
             boolean story = player != null && storyPlayer(control, player);
             control.story = story;
-            // Facebook's full screen player has its own controls, so a video there gets only the cast button (#182).
+            // Facebook's full screen player has its own controls, so a video there gets only the cast button (#182)
+            // and the speed button, which saves a trip to the player's gear menu (#749).
             boolean full = !story && container != null && inFullPlayer(container);
             control.full = full;
             boolean play = !story && !full && playOn();
@@ -444,7 +451,7 @@ public final class FeedVideoControls {
             boolean seek = story ? storySeekOn() : !full && seekOn();
             boolean open = !story && !full && openOn();
             boolean skip = !story && !full && skipOn();
-            boolean speed = !story && !full && speedOn();
+            boolean speed = !story && speedOn();
             // A video paused from the middle button that plays again some other way gives it the usual time
             // left. The player can take a moment to say it paused, so the tap's own pause isn't read as that.
             long now = SystemClock.uptimeMillis();
@@ -471,7 +478,7 @@ public final class FeedVideoControls {
                 control.remove(false);
                 return;
             }
-            Target target = story ? storyTarget(control) : full ? fullTarget(control)
+            Target target = story ? storyTarget(control) : full ? fullTarget(control, cast && speed)
                     : target(control, play, open, cast, skip, speed);
             if (target == null) {
                 control.remove(false);
@@ -853,12 +860,13 @@ public final class FeedVideoControls {
 
     /**
      * Where the cast button goes on a video in Facebook's full screen player, or null when it can't
-     * go there (#182). That player has its own play, seek and speed controls, so it gets the cast
-     * button alone, in the player's top right corner below Facebook's top row. A live video has no
-     * file to hand over.
+     * go there (#182). That player has its own play and seek controls, so it gets the cast button, in
+     * the player's top right corner below Facebook's top row, and the speed button, which the
+     * player only has in its gear menu (#749): next to cast when [both] show, or in its corner
+     * alone. A live video has no file to hand over and plays at its own pace.
      */
     @Nullable
-    private static Target fullTarget(Control control) {
+    private static Target fullTarget(Control control, boolean both) {
         Object player = control.player.get();
         ViewGroup container = control.expected.get();
         if (player == null || container == null || control.released || access.view(player) != container
@@ -894,7 +902,9 @@ public final class FeedVideoControls {
         at[1] += content.getPaddingTop();
         control.missed = null;
         int right = visible.right - at[0] - margin - size;
-        return new Target(params, id, surface, (FrameLayout) content, size, right, 0, right,
+        // The speed button takes the first spot, one button in from cast's when both show.
+        int left = both ? right - size - margin : right;
+        return new Target(params, id, surface, (FrameLayout) content, size, left, 0, right,
                 visible.top - at[1] + down, null, false, null, false);
     }
 
@@ -1228,7 +1238,9 @@ public final class FeedVideoControls {
                 float next = nextSpeed(access.speed(player));
                 access.speed(player, next);
                 button.rate(next);
-                HookStatus.counted(FAMILY, "inline speed");
+                // Keep the video speed carries it to the next videos, as it does a gear menu pick (#749).
+                ReelSpeed.buttonPicked(player, next);
+                HookStatus.counted(FAMILY, control.full ? "full player speed" : "inline speed");
                 return;
             }
             if (kind == CAST) {
@@ -1345,7 +1357,7 @@ public final class FeedVideoControls {
     /** Whether [view], made for [videoId]'s [params] on [surface], still sits on that video. */
     private static boolean stillOver(Control control, View view, WeakReference<Object> params, String videoId,
             WeakReference<View> surface) {
-        Target current = control.story ? storyTarget(control) : control.full ? fullTarget(control)
+        Target current = control.story ? storyTarget(control) : control.full ? fullTarget(control, false)
                 : target(control, false, false, false, false, false);
         return current != null && current.params == params.get() && videoId.equals(current.videoId)
                 && current.surface == surface.get() && view.getParent() == current.content;
@@ -1440,7 +1452,7 @@ public final class FeedVideoControls {
         volatile boolean released;
         /** A story's player, which gets only the story seek bar. */
         volatile boolean story;
-        /** A player in Facebook's full screen player, which gets only the cast button (#182). */
+        /** A player in Facebook's full screen player, which gets only the cast and speed buttons (#182, #749). */
         volatile boolean full;
         /** The last reason the debug log gave for no button, or null since one showed. */
         @Nullable String missed;
@@ -1803,6 +1815,8 @@ public final class FeedVideoControls {
         boolean times;
         /** The right end shows the whole length, not the time left. */
         boolean length;
+        /** The times show together at the left end, "0:03 / 2:27", in place of one at each end (#730). */
+        boolean together;
         /** Thin line seek bar: only the line, flush with the bottom, until a drag (#431). */
         boolean thin;
         /** Drag along the bottom edge: a drag on the thin line keeps it there (#539). */
@@ -1866,7 +1880,7 @@ public final class FeedVideoControls {
             flat = line && flatOn();
             // The thin line still runs the whole width, its times sitting just above its ends (#487).
             boolean shown = !control.story && timesOn();
-            times(shown, shown && lengthOn());
+            times(shown, shown && lengthOn(), shown && togetherOn());
             boolean story = control.story && storyTimesOn();
             if (story != storyTimes) {
                 storyTimes = story;
@@ -1885,20 +1899,29 @@ public final class FeedVideoControls {
          * With [whole], Full length on the seek bar, the right end shows the video's length in place of
          * the time left (#487). The room is measured on the time left either way, the wider of the two,
          * so the line keeps its length when the switch changes. The thin line keeps no room: its times
-         * sit just above its two ends instead, and it runs the whole width as before (#487).
+         * sit just above its two ends instead, and it runs the whole width as before (#487). With
+         * [joined], Times together on the seek bar, the time so far and the whole length show together
+         * at the left end, "0:03 / 2:27", the room is kept on that side alone, and the line runs on to
+         * the right edge (#730). The thin line shows them together above its left end.
          */
-        void times(boolean on, boolean whole) {
-            int room = 0;
+        void times(boolean on, boolean whole, boolean joined) {
+            int left = 0;
+            int right = 0;
             if (on && !thin && getMax() > 0) {
                 paint.setTextSize(timeSize());
-                room = Math.round(paint.measureText("-" + ProgressBar.time(getMax()))
-                        + 8 * getResources().getDisplayMetrics().density);
+                float gap = 8 * getResources().getDisplayMetrics().density;
+                if (joined) {
+                    left = Math.round(paint.measureText(joinedTime(getMax())) + gap);
+                } else {
+                    left = right = Math.round(paint.measureText("-" + ProgressBar.time(getMax())) + gap);
+                }
             }
-            boolean changed = on != times || whole != length;
+            boolean changed = on != times || whole != length || joined != together;
             times = on;
             length = whole;
-            if (getPaddingLeft() != room || getPaddingRight() != room) {
-                setPadding(room, 0, room, 0);
+            together = joined;
+            if (getPaddingLeft() != left || getPaddingRight() != right) {
+                setPadding(left, 0, right, 0);
             } else if (changed) {
                 invalidate();
             }
@@ -1997,9 +2020,13 @@ public final class FeedVideoControls {
             paint.setShadowLayer(2 * density, 0, 0, 0xCC000000);
             float base = bottom - paint.descent();
             paint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(ProgressBar.time(getProgress()), 4 * density, base, paint);
-            paint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(rightTime(), getWidth() - 4 * density, base, paint);
+            if (together) {
+                canvas.drawText(joinedTime(getProgress()), 4 * density, base, paint);
+            } else {
+                canvas.drawText(ProgressBar.time(getProgress()), 4 * density, base, paint);
+                paint.setTextAlign(Paint.Align.RIGHT);
+                canvas.drawText(rightTime(), getWidth() - 4 * density, base, paint);
+            }
             paint.setTextAlign(Paint.Align.CENTER);
             paint.clearShadowLayer();
         }
@@ -2036,18 +2063,26 @@ public final class FeedVideoControls {
         private String rightTime() {
             return length ? ProgressBar.time(getMax()) : "-" + ProgressBar.time(getMax() - getProgress());
         }
+        /** The time at [position] and the whole length together, "0:03 / 2:27" (#730). */
+        private String joinedTime(int position) {
+            return ProgressBar.time(position) + " / " + ProgressBar.time(getMax());
+        }
         /**
-         * The time so far at the left end and the time left (or the whole length) at the right, white
-         * with a dark edge so they read on any video.
+         * The time so far at the left end and the time left (or the whole length) at the right, or
+         * both together at the left end, white with a dark edge so they read on any video.
          */
         private void drawTimes(Canvas canvas, float y, float density) {
             paint.setTextSize(timeSize());
             paint.setShadowLayer(2 * density, 0, 0, 0xCC000000);
             float base = y - (paint.ascent() + paint.descent()) / 2;
             paint.setTextAlign(Paint.Align.LEFT);
-            canvas.drawText(ProgressBar.time(getProgress()), 2 * density, base, paint);
-            paint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(rightTime(), getWidth() - 2 * density, base, paint);
+            if (together) {
+                canvas.drawText(joinedTime(getProgress()), 2 * density, base, paint);
+            } else {
+                canvas.drawText(ProgressBar.time(getProgress()), 2 * density, base, paint);
+                paint.setTextAlign(Paint.Align.RIGHT);
+                canvas.drawText(rightTime(), getWidth() - 2 * density, base, paint);
+            }
             paint.setTextAlign(Paint.Align.CENTER);
             paint.clearShadowLayer();
         }

@@ -389,6 +389,31 @@ internal object LocketCameraJpegQualityFingerprint : Fingerprint(
     filters = listOf(string("jpegQuality"))
 )
 
+internal object LocketCameraConfigBuilderFingerprint : Fingerprint(
+    definingClass = "Lwz7;",
+    name = "<init>",
+    parameters = listOf("Lwca;", "B"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR)
+)
+
+internal object LocketUseCaseCameraBindFingerprint : Fingerprint(
+    definingClass = "Ll4g;",
+    name = "b",
+    parameters = listOf("Lz22;", "Lz22;", "Lm5g;", "Lm5g;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL)
+)
+
+internal object LocketCaptureFinalizeFingerprint : Fingerprint(
+    definingClass = "Lzn4;",
+    name = "c",
+    parameters = listOf("Lgcb;", "Lkotlin/jvm/functions/Function1;"),
+    returnType = "Lwa9;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    filters = listOf(string("image.jpg"))
+)
+
 internal object LocketCameraSettingsResolveFingerprint : Fingerprint(
     definingClass = "Lj02;",
     name = "a",

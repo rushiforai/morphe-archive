@@ -1,9 +1,10 @@
 package app.template.extension.truecaller.glass;
 
 /**
- * The floating glass bar's fixed look and the plain decisions around it. Upstream these came from
- * slider settings; here they are hxreborn's defaults as constants (there is one on/off switch, in
- * Patch settings). Plain Java, so a JVM unit test can check it.
+ * The floating glass bar's default look and the plain decisions around it. The look can be changed
+ * on the Navigation bar page of Patch settings (NavigationBarPage, ported from hxreborn); these
+ * constants are its defaults, so with nothing changed on the page the bar looks as it did before
+ * the page existed. Plain Java, so a JVM unit test can check it.
  */
 public final class GlassConfig {
     /** Blur radius of the page behind the bar, in dp (upstream FloatingNavigationView default). */
@@ -12,7 +13,13 @@ public final class GlassConfig {
     /** Alpha (0-255) of the stock bar colour drawn over the blur (upstream FloatingNavigationView default). */
     public static final int TINT_ALPHA = 150;
 
-    /** Bar height relative to the stock bar's own row height, in percent (upstream HEIGHT default). */
+    /** The Bar opacity slider position (percent) that gives TINT_ALPHA: round(59 * 255 / 100) = 150. */
+    public static final int TINT_OPACITY_PERCENT = 59;
+
+    /**
+     * Bar height relative to the stock bar's own row height, in percent (upstream HEIGHT default).
+     * Values below 100 only shrink the bar while labels are off (contentHeight keeps the labelled row).
+     */
     public static final int HEIGHT_PERCENT = 100;
 
     /** Bar width from the narrowest fit (0) to the full width (50), upstream WIDTH default. */
@@ -30,6 +37,15 @@ public final class GlassConfig {
     /** Visibility of the thin edge around the bar, in percent (upstream EDGE default). */
     public static final int EDGE_PERCENT = 100;
 
+    /** Edge refraction of the blurred page, in percent of the shipped strength (GlassSurface). */
+    public static final int REFRACTION_PERCENT = 100;
+
+    /** Light along the top and the edge of the bar, in percent; off as shipped. */
+    public static final int SHINE_PERCENT = 0;
+
+    /** Fine grain on the glass, in percent; off as shipped. */
+    public static final int GRAIN_PERCENT = 0;
+
     /** The selection grows into a magnifying lens while pressed (Android 13+). */
     public static final boolean GLASS_LENS = true;
 
@@ -42,7 +58,7 @@ public final class GlassConfig {
     /** A tick when a drag crosses a tab. */
     public static final boolean HAPTIC_FEEDBACK = true;
 
-    /** Labels under the icons. */
+    /** Labels under the icons (the page's Labels choice: always, selected tab only or off). */
     public static final boolean SHOW_LABELS = true;
 
     /** Gap between the bar and the system navigation bar (gesture handle or buttons), in dp. */
@@ -50,6 +66,25 @@ public final class GlassConfig {
 
     /** The floating bar is shown only while the stock bar has at least this many visible tabs. */
     public static final int MIN_TABS = 2;
+
+    /**
+     * The screen the search button beside the bar opens (#279), or null where the app has no such
+     * button (the Navigation bar page then hides its rows). Truecaller has none: its main screen
+     * already has a search field.
+     */
+    public static final String SEARCH_ACTIVITY = null;
+
+    /** The search button is off until it is switched on. */
+    public static final boolean SEARCH_BUTTON = false;
+
+    /** Gap between the bar and the search button, in dp. */
+    public static final int SEARCH_GAP_DP = 8;
+
+    /**
+     * Narrowest labelled tab beside the search button, in dp: five tabs, the gap and a 48 dp button
+     * fit on a 360 dp phone (5 x 56 + 8 + 8 + 48 = 344).
+     */
+    public static final int COMPACT_TAB_DP = 56;
 
     private GlassConfig() {
     }
@@ -82,7 +117,73 @@ public final class GlassConfig {
         return Math.max(0, systemBarBottom) + Math.max(0, gapPx);
     }
 
+    /** Whether the search button is shown: the app has a search screen and the switch is on. */
+    static boolean showsSearchButton(String searchActivity, boolean switchedOn) {
+        return searchActivity != null && switchedOn;
+    }
+
+    /** Whether the search button sits left of the bar: at the start in a left-to-right layout. */
+    static boolean searchButtonOnLeft(boolean atStart, boolean rightToLeft) {
+        return atStart != rightToLeft;
+    }
+
+    /**
+     * The search button's size beside the bar: the bar's height, else the touch size, whichever
+     * still leaves the bar's narrowest fit and the gap within the available width; 0 when neither
+     * does (the button is then hidden for that layout).
+     */
+    static int searchButtonSize(int availableWidth, int minimumBarWidth, int barHeight, int minimumTouch, int gap) {
+        if (minimumBarWidth + gap + barHeight <= availableWidth) return barHeight;
+        final int small = Math.min(barHeight, minimumTouch);
+        if (small > 0 && minimumBarWidth + gap + small <= availableWidth) return small;
+        return 0;
+    }
+
+    /** The compact bar width beside the search button: each tab at {@code tabWidth}, plus the insets. */
+    static int compactBarWidth(int tabs, int tabWidth, int insets) {
+        return Math.max(0, tabs) * Math.max(0, tabWidth) + Math.max(0, insets);
+    }
+
+    /** The bar width beside a button of {@code buttonSize}: never wider than the room left for it. */
+    static int barWidthBesideButton(int barWidth, int availableWidth, int buttonSize, int gap) {
+        return Math.max(0, Math.min(barWidth, availableWidth - buttonSize - gap));
+    }
+
     static float fraction(int percent) {
         return percent / 100f;
+    }
+
+    /** Material's label visibility mode "unlabeled" (NavigationBarView.LABEL_VISIBILITY_UNLABELED). */
+    static final int LABEL_VISIBILITY_UNLABELED = 2;
+
+    /** Gravity.CENTER, kept as a plain constant for the JVM unit test. */
+    private static final int GRAVITY_CENTER = 0x11;
+
+    /**
+     * Whether an icon slot (Material's content container) is already centred: CENTER gravity with
+     * equal top and bottom margins, as Material's icon-only layout sets it.
+     */
+    static boolean centeredIcon(int gravity, int topMargin, int bottomMargin) {
+        return gravity == GRAVITY_CENTER && topMargin == bottomMargin;
+    }
+
+    /**
+     * The width a tab needs before the gap is added: with labels the whole Material item (label
+     * included), without labels only its icon, so hidden labels no longer widen the bar.
+     */
+    static int tabContentWidth(boolean labels, int itemWidth, int iconWidth) {
+        return (labels || iconWidth <= 0) ? itemWidth : iconWidth;
+    }
+
+    /**
+     * The lowest bar height that still fits the tabs: with labels the stock row (capped at the base
+     * height, as before), without labels the tallest icon with the pill padding around it; never
+     * below the minimum touch size.
+     */
+    static int contentHeight(boolean labels, int rowHeight, int baseHeight, int iconHeight, int padding,
+            int minimumTouch) {
+        final int content = (labels || iconHeight <= 0) ? Math.min(rowHeight, baseHeight)
+                : iconHeight + 2 * Math.max(0, padding);
+        return Math.max(content, minimumTouch);
     }
 }

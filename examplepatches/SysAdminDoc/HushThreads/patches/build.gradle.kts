@@ -25,7 +25,12 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import javax.xml.parsers.DocumentBuilderFactory
-import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
+import app.morphe.hushthreads.buildlogic.BouncyCastleGuard
+import app.morphe.hushthreads.buildlogic.BuildJson
+import app.morphe.hushthreads.buildlogic.Purl
+import app.morphe.hushthreads.buildlogic.Sha256
+import app.morphe.hushthreads.buildlogic.TestSelection
+import app.morphe.hushthreads.buildlogic.VerifyBouncyCastleGraph
 
 /** SOURCE_DATE_EPOCH, when the environment sets one. It wins over everything below. */
 val sourceDateEpochFromEnvironment: Long? =
@@ -38,13 +43,15 @@ val sourceDateEpochFromEnvironment: Long? =
  * committed; ignored ones don't. No optional locks, so reading the tree never refreshes the index
  * under a git command running in the same checkout.
  */
-val uncommittedChanges: List<String>? = try {
-    providers.exec {
-        commandLine("git", "--no-optional-locks", "status", "--porcelain")
-        workingDir = rootProject.projectDir
-    }.standardOutput.asText.get().lines().filter { it.isNotBlank() }
-} catch (_: Exception) {
-    null
+val uncommittedChanges: List<String>? by lazy {
+    try {
+        providers.exec {
+            commandLine("git", "--no-optional-locks", "status", "--porcelain")
+            workingDir = rootProject.projectDir
+        }.standardOutput.asText.get().lines().filter { it.isNotBlank() }
+    } catch (_: Exception) {
+        null
+    }
 }
 
 /**
@@ -63,10 +70,10 @@ val uncommittedChanges: List<String>? = try {
  * tree as the build starts is seen here: scripts/build-release-receipt.ps1 also refuses a bundle
  * older than any of its sources, which is the trace an edit made and put back later leaves.
  */
-val sourceDateEpoch: Long = run {
-    sourceDateEpochFromEnvironment?.let { return@run it }
+val sourceDateEpoch: Long by lazy {
+    sourceDateEpochFromEnvironment?.let { return@lazy it }
     // Only a tree git calls clean is the commit its time would name.
-    if (uncommittedChanges?.isEmpty() != true) return@run 0L
+    if (uncommittedChanges?.isEmpty() != true) return@lazy 0L
     try {
         providers.exec {
             commandLine("git", "log", "-1", "--format=%ct")
@@ -92,6 +99,10 @@ val buildIdentityInputs = files(
         exclude("**/build/**")
     },
     rootProject.fileTree("gradle"),
+    // The helpers the SBOM and the build classpath inventory are written with.
+    rootProject.fileTree("build-logic") {
+        include("src/main/**", "*.gradle.kts")
+    },
     rootProject.files("build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat", "NOTICE"),
 )
 
@@ -154,12 +165,15 @@ fun snapshotBuildIdentity(): BuildSourceSnapshot {
 }
 
 // Captured before compilation and checked again at the producer boundary. A changed input cannot
-// stamp the outputs of an earlier compile as a clean build of its new bytes.
-val buildSourceSnapshot = snapshotBuildIdentity()
+// stamp the outputs of an earlier compile as a clean build of its new bytes. Taken only by a build
+// that makes the bundle, before its first task runs: the task graph hook at the end of this script
+// reads them, with the tree state and source date above, once it knows buildAndroid is in the
+// graph. Hashing every input and asking git about each one cost every build, test runs included.
+val buildSourceSnapshot by lazy { snapshotBuildIdentity() }
 fun snapshotInputTimes() = buildIdentityInputs.files.filter { it.isFile }.associate {
     it.relativeTo(rootDir).invariantSeparatorsPath to Files.getLastModifiedTime(it.toPath())
 }
-val buildIdentityInputTimes = snapshotInputTimes()
+val buildIdentityInputTimes by lazy { snapshotInputTimes() }
 
 /**
  * Signs the bundle with MorpheSig1, the signature morphe-patcher's PatchBundleSignature checks and
@@ -370,22 +384,6 @@ object Sbom {
         return found
     }
 
-    fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-
-    fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(1 shl 16)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
     /** The files an artifact holds, by the path they'd have inside the bundle. */
     fun entryNames(artifact: File): Set<String> =
         if (artifact.isDirectory) {
@@ -394,19 +392,6 @@ object Sbom {
             ZipFile(artifact).use { zip -> zip.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet() }
         }
 
-    /** A purl segment, percent-encoded outside the characters the purl spec leaves as they are. */
-    fun purlSegment(text: String): String = buildString {
-        for (byte in text.toByteArray(Charsets.UTF_8)) {
-            val c = byte.toInt() and 0xff
-            val plain = c in 'a'.code..'z'.code || c in 'A'.code..'Z'.code || c in '0'.code..'9'.code ||
-                c == '.'.code || c == '-'.code || c == '_'.code || c == '~'.code
-            if (plain) append(c.toChar()) else append("%%%02X".format(c))
-        }
-    }
-
-    fun purl(group: String, name: String, version: String) =
-        "pkg:maven/${purlSegment(group)}/${purlSegment(name)}@${purlSegment(version)}"
-
     fun writeGraph(file: File, payload: String, root: String, nodes: Map<String, Node>, artifacts: List<Pair<String, File>>) {
         val lines = mutableListOf("payload\t$payload", "root\t$root")
         for (node in nodes.values) {
@@ -414,7 +399,7 @@ object Sbom {
             for (target in node.dependsOn) lines += "edge\t${node.key}\t$target"
         }
         for ((owner, artifact) in artifacts.sortedWith(compareBy({ it.first }, { it.second.name }))) {
-            lines += "artifact\t$owner\t${artifact.name}\t${sha256(artifact)}"
+            lines += "artifact\t$owner\t${artifact.name}\t${Sha256.of(artifact)}"
         }
         file.parentFile.mkdirs()
         file.writeText(lines.joinToString("\n", postfix = "\n"), Charsets.UTF_8)
@@ -441,37 +426,6 @@ object Sbom {
         for ((from, to) in edges) nodes.getValue(from).dependsOn += to
         return Graph(payload ?: throw GradleException("$file names no payload."),
             root ?: throw GradleException("$file names no root."), nodes, artifacts)
-    }
-
-    fun quote(text: String): String = buildString {
-        append('"')
-        for (ch in text) {
-            when {
-                ch == '\\' -> append("\\\\")
-                ch == '"' -> append("\\\"")
-                ch == '\n' -> append("\\n")
-                ch.code < 0x20 || ch.code > 0x7e -> append("\\u%04x".format(ch.code))
-                else -> append(ch)
-            }
-        }
-        append('"')
-    }
-
-    /** JSON in the order the maps were built, two spaces a level, ASCII only. */
-    fun json(value: Any?, indent: String = ""): String {
-        val inner = "$indent  "
-        return when (value) {
-            null -> "null"
-            is String -> quote(value)
-            is Number, is Boolean -> value.toString()
-            is Map<*, *> -> if (value.isEmpty()) "{}" else value.entries.joinToString(",\n", "{\n", "\n$indent}") {
-                inner + quote(it.key.toString()) + ": " + json(it.value, inner)
-            }
-            is Iterable<*> -> if (!value.iterator().hasNext()) "[]" else value.joinToString(",\n", "[\n", "\n$indent]") {
-                inner + json(it, inner)
-            }
-            else -> throw GradleException("The SBOM can't hold a ${value::class.java.simpleName}.")
-        }
     }
 }
 
@@ -582,14 +536,14 @@ abstract class WriteReleaseSbom : DefaultTask() {
     }
 
     private fun ref(node: Sbom.Node): String =
-        if (node.kind == "module") Sbom.purl(node.group, node.name, node.version) else "project" + node.name
+        if (node.kind == "module") Purl.maven(node.group, node.name, node.version) else "project" + node.name
 
     @TaskAction
     fun write() {
         val bundleFile = bundle.get().asFile
         val bundleName = bundleFile.name
         val version = bundleVersion.get()
-        val bundleHash = Sbom.sha256(bundleFile)
+        val bundleHash = Sha256.of(bundleFile)
 
         val bundleFiles = sortedSetOf<String>()
         val payloadHashes = sortedMapOf<String, String>()
@@ -598,7 +552,7 @@ abstract class WriteReleaseSbom : DefaultTask() {
                 if (entry.isDirectory) continue
                 bundleFiles += entry.name
                 if (entry.name.startsWith("extensions/") && entry.name.endsWith(".mpe")) {
-                    payloadHashes[entry.name] = Sbom.sha256(zip.getInputStream(entry).use { it.readBytes() })
+                    payloadHashes[entry.name] = Sha256.of(zip.getInputStream(entry).use { it.readBytes() })
                 }
             }
         }
@@ -682,7 +636,7 @@ abstract class WriteReleaseSbom : DefaultTask() {
         val runtimeRootKey = Sbom.key(runtimeRoot.id)
         val bundledKeys = bundled.map { it.first }.toSortedSet()
         add(runtimeNodes, bundledKeys + runtimeRootKey, bundleName) { key ->
-            bundled.filter { it.first == key }.map { it.second.name to Sbom.sha256(it.second) }
+            bundled.filter { it.first == key }.map { it.second.name to Sha256.of(it.second) }
         }
         val bundleDependsOn = sortedSetOf(ref(runtimeNodes.getValue(runtimeRootKey)))
         for (graph in graphs) {
@@ -753,7 +707,7 @@ abstract class WriteReleaseSbom : DefaultTask() {
         )
         val target = output.get().asFile
         target.parentFile.mkdirs()
-        target.writeText(Sbom.json(document) + "\n", Charsets.UTF_8)
+        target.writeText(BuildJson.write(document) + "\n", Charsets.UTF_8)
     }
 }
 
@@ -782,99 +736,30 @@ patches {
 // does not stay in a reproducible graph either way. Every request is rewritten to the reviewed
 // release the catalog pins, the same treatment :extensions:threads gives its test graph.
 val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
-// What the patcher and the Android build tools are known to ask for. A request for anything
-// else is a version nobody has read the advisories for, and the gate below stops the build on
-// it rather than rewriting it away in silence.
-val reviewedBouncyCastleRequests = setOf("1.77", "1.79", safeBouncyCastleVersion)
-// Guarded by hand rather than with a synchronized collection wrapper: in a Kotlin build script
-// `java` is the Java extension, so the java.util package cannot be named here.
-val requestedBouncyCastleVersions = sortedSetOf<String>()
+// What the patcher and the Android build tools are known to ask for. A request for anything else,
+// or one with no version of its own, is one nobody has read the advisories for, and the rule stops
+// the resolution that made it rather than rewriting it away in silence.
+BouncyCastleGuard.rewrite(configurations, safeBouncyCastleVersion, setOf("1.77", "1.79", safeBouncyCastleVersion),
+    emptySet(), "The build classpath must use the reviewed Bouncy Castle release.")
 
-configurations.configureEach {
-    resolutionStrategy.eachDependency {
-        if (requested.group == "org.bouncycastle") {
-            // Recorded before the rewrite, and recorded as a name rather than dropped when the
-            // request carries no version of its own: a request arriving through a platform or
-            // a constraint would otherwise be rewritten and never counted.
-            // Blank as well as null: a declaration with no version reports "" rather than null,
-            // and a plain ?: leaves the failure message with an empty name in it.
-            val asked = requested.version?.takeIf { it.isNotBlank() } ?: "a request with no version of its own"
-            synchronized(requestedBouncyCastleVersions) { requestedBouncyCastleVersions.add(asked) }
-            useVersion(safeBouncyCastleVersion)
-            because("The build classpath must use the reviewed Bouncy Castle release.")
-        }
-    }
-}
-
-val verifyBouncyCastleBuildGraph = tasks.register("verifyBouncyCastleBuildGraph") {
+// Named rather than "every resolvable configuration": the ones the patcher's graph actually
+// arrives on. Their resolution results are handed over while the build is configured, so the
+// check reads no project state while it runs. Named modules, not merely some: a force at a version
+// that doesn't publish one leaves it out of the graph, which is what 1.85.2, a bcprov-only release,
+// did while bcpkix and bcutil read FAILED in the dependency report.
+val verifyBouncyCastleBuildGraph = tasks.register<VerifyBouncyCastleGraph>("verifyBouncyCastleBuildGraph") {
     group = "verification"
     description = "Checks this module's resolvable graphs for unreviewed Bouncy Castle requests."
-
-    doLast {
-        // Resolving is what runs the rewrite above, so the requests are collected here rather
-        // than read out of a set nothing has filled yet. Checking the resolved version instead
-        // would prove nothing: the rewrite guarantees that answer, so its failure branch could
-        // never run. The request underneath it is the live fact.
-        // Named rather than "every resolvable configuration": the ones the patcher's graph
-        // actually arrives on. Resolution failures are not caught. A swallowed one is how this
-        // gate first passed while reporting a single module, because dependency verification
-        // was refusing the very artifacts the force had just introduced.
-        val inspected = listOf("patcherProvidedClasspath", "compileClasspath", "runtimeClasspath",
-            "testCompileClasspath", "testRuntimeClasspath")
-        val seen = sortedMapOf<String, String>()
-        val missing = mutableListOf<String>()
-        for (name in inspected) {
-            val configuration = configurations.findByName(name)
-            if (configuration == null || !configuration.isCanBeResolved) {
-                missing += name
-                continue
-            }
-            val modules = configuration.incoming.resolutionResult.allComponents
-                .mapNotNull { it.moduleVersion?.takeIf { module -> module.group == "org.bouncycastle" } }
-            for (module in modules) seen[module.name] = module.version
-        }
-        if (missing.isNotEmpty()) {
-            throw GradleException(
-                "These configurations were not there to inspect: " + missing.joinToString(", ") +
-                    ". The plugin renamed them, so this gate is looking at the wrong graph."
-            )
-        }
-        // Named, not merely non-empty. A module that fails to resolve is absent from
-        // allComponents rather than raising, so a force at a version that does not publish a
-        // module leaves this reporting the ones that did resolve and passing. That is exactly
-        // what 1.85.2 did: it is a bcprov-only release, and bcpkix and bcutil read FAILED in
-        // the dependency report while this gate said the graph was clean.
-        val expected = setOf("bcpkix-jdk18on", "bcprov-jdk18on", "bcutil-jdk18on")
-        val absent = expected - seen.keys
-        if (absent.isNotEmpty()) {
-            throw GradleException(
-                "Bouncy Castle " + absent.sorted().joinToString(", ") + " is not on the build " +
-                    "graph. Either the force names a version that does not publish it, or the " +
-                    "patcher stopped bringing it and this gate is now blind."
-            )
-        }
-        val wrong = seen.filterValues { it != safeBouncyCastleVersion }
-        if (wrong.isNotEmpty()) {
-            throw GradleException(
-                "Bouncy Castle resolved at " + wrong.entries.joinToString(", ") { "${it.key}:${it.value}" } +
-                    " rather than the reviewed $safeBouncyCastleVersion."
-            )
-        }
-        logger.lifecycle(
-            "Bouncy Castle on the build graph: " + seen.entries.joinToString(", ") { "${it.key}:${it.value}" }
-        )
-
-        val requested = synchronized(requestedBouncyCastleVersions) { requestedBouncyCastleVersions.toSet() }
-        val unreviewed = requested - reviewedBouncyCastleRequests
-        if (unreviewed.isNotEmpty()) {
-            throw GradleException(
-                "The build graph now asks for Bouncy Castle " + unreviewed.sorted().joinToString(", ") +
-                    ", which nobody has reviewed. It is being rewritten to $safeBouncyCastleVersion. " +
-                    "Check the advisory for the requested release, then add it to " +
-                    "reviewedBouncyCastleRequests or move the pin."
-            )
-        }
+    val inspected = listOf("patcherProvidedClasspath", "compileClasspath", "runtimeClasspath",
+        "testCompileClasspath", "testRuntimeClasspath")
+    val missing = inspected.filter { configurations.findByName(it)?.isCanBeResolved != true }
+    if (missing.isNotEmpty()) {
+        throw GradleException("These configurations were not there to inspect: " + missing.joinToString(", ") +
+            ". The plugin renamed them, so this check is looking at the wrong graph.")
     }
+    for (name in inspected) graphs.put(name, configurations.getByName(name).incoming.resolutionResult.rootComponent)
+    safeVersion.set(safeBouncyCastleVersion)
+    expectedModules.set(setOf("bcpkix-jdk18on", "bcprov-jdk18on", "bcutil-jdk18on"))
 }
 
 // By type rather than by the one name, so a second test task cannot start on a graph nothing
@@ -898,21 +783,15 @@ dependencies {
     // The register and instruction helpers under app.morphe.util are the only thing tested
     // here. They take dexlib2 methods, so the patcher has to be on the test runtime classpath
     // as well as the compile one.
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
     testImplementation(libs.morphe.patcher)
     // GuavaPatchSourceGuardTest reads Kotlin import directives with the build's own parser.
     testImplementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:${libs.versions.kotlin.stdlib.get()}")
-    // Reads the signing certificate of every retained fixture. The patcher already brings this
-    // exact version at run time; this puts it on the test compile classpath as well.
-    testImplementation("com.android.tools.build:apksig:9.1.1")
-    // Reads the resource tables of the fixtures, for the Material You theme's colour table. This is
-    // the module and commit patcher 2.9.0 brings at run time, as 2.8.2 and 2.7.0 did (2.6.0 pinned 6435903152, 2.5.0 and 2.4.0
-    // 50418a07a8); it puts that copy on the test compile classpath as well. Gradle keeps whichever of
-    // two commits sorts higher, and 675bed2de3 (2.3.0's) sorts above 50418a07a8, so this pin moves
-    // with the patcher. REAndroid's own arsclib is a
-    // different module sharing most of its com.reandroid classes, so it sat beside the patcher's copy
-    // and won: the resource coder then failed on ApkModule.setTableReadProgress.
-    testImplementation("com.github.MorpheApp:ARSCLib:e016e76dcc")
+    // Reads the signing certificate of every retained fixture, on the test compile classpath.
+    testImplementation(libs.apksig)
+    // Reads the resource tables of the fixtures, for the Material You theme's colour table, with
+    // the ARSCLib commit the patcher brings at run time (the catalog says why it moves with it).
+    testImplementation(libs.arsclib)
 }
 
 // The patch tests run in two parts. fixtureTest takes the ones that read the Threads fixtures,
@@ -941,25 +820,15 @@ val fixtureFiles = fixtureDirectory.map { configured ->
             .filter { it.isFile }.sortedBy { it.name }
     }
 }.orElse(emptyList())
-fun fixtureSha256(file: File): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-    file.inputStream().use { stream ->
-        val buffer = ByteArray(1 shl 16)
-        while (true) {
-            val read = stream.read(buffer)
-            if (read < 0) break
-            digest.update(buffer, 0, read)
-        }
-    }
-    return digest.digest().joinToString("") { "%02x".format(it) }
-}
-fun hashFixtures(): Map<String, String> = fixtureFiles.get().associate { it.name to fixtureSha256(it) }
+fun hashFixtures(): Map<String, String> = fixtureFiles.get().associate { it.name to Sha256.of(it) }
 // Gradle's file-hash cache can reuse a digest after a file is replaced with the same size and
 // timestamp, so the fixture bytes are hashed here too, once per build, as fixtureTest's input.
 val fixtureDigests by lazy { hashFixtures() }
-// The --tests selection given to :patches:test, which fixtureTest takes as well. The pinned
-// Gradle's TestFilter has no public getter for it.
-fun patchTestSelection(): Set<String> = (tasks.test.get().filter as DefaultTestFilter).commandLineIncludePatterns
+// The --tests selection given to :patches:test, which fixtureTest takes as well, and any given to
+// fixtureTest by name. TestFilter has no public getter for the command line's patterns, so they're
+// read from the start parameter as the build is configured, and no task reads another while it runs.
+val patchTestSelection: Set<String> = TestSelection.commandLinePatterns(gradle.startParameter, project.path, "test")
+val fixtureTestSelection: Set<String> = TestSelection.commandLinePatterns(gradle.startParameter, project.path, "fixtureTest")
 
 val fixtureTest = tasks.register<Test>("fixtureTest") {
     group = "verification"
@@ -983,11 +852,11 @@ val fixtureTest = tasks.register<Test>("fixtureTest") {
     inputs.property("fixturesConfigured", fixtureDirectory.map { it.isNotBlank() }.orElse(false))
     inputs.files(fixtureFiles).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("fixtureBytes", provider { fixtureDigests })
-    inputs.property("suiteSelection", provider { patchTestSelection() })
-    failOnNoDiscoveredTests.set(provider { patchTestSelection().isEmpty() })
+    val selected = patchTestSelection
+    inputs.property("suiteSelection", selected.toList())
+    failOnNoDiscoveredTests.set(selected.isEmpty())
     var startedWith = emptyMap<String, String>()
     doFirst {
-        val selected = patchTestSelection()
         if (selected.isNotEmpty()) {
             setTestNameIncludePatterns(selected.toList())
             filter.isFailOnNoMatchingTests = false
@@ -1009,6 +878,11 @@ val verifyPatchTestSelection = tasks.register("verifyPatchTestSelection") {
     description = "Checks that test and fixtureTest ran every patch test class between them."
     mustRunAfter(tasks.test, fixtureTest)
     val results = layout.buildDirectory.dir("test-results")
+    val fixturesSet = fixtureDirectory.map { it.isNotBlank() }.orElse(false)
+    // A command-line selection given to either task makes this part of a run, which the
+    // completeness checks below would refuse. Nothing in this script filters either task itself.
+    val unfiltered = patchTestSelection.isEmpty() && fixtureTestSelection.isEmpty()
+    val expected = fileTree(patchTestSources) { include("**/*Test.kt") }.files.map { it.nameWithoutExtension }.toSet()
     doLast {
         val parser = DocumentBuilderFactory.newInstance().apply {
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
@@ -1037,12 +911,7 @@ val verifyPatchTestSelection = tasks.register("verifyPatchTestSelection") {
                 "${skipped.getValue("test")}. A test that reads the fixtures has to call Fixtures or " +
                 "FixtureDex in its own source, which is how fixtureTest picks its classes."
         }
-        // A selection given to either task, on the command line or in the build, makes this part
-        // of a run, which the completeness checks below would refuse.
-        val unfiltered = listOf(tasks.test.get(), fixtureTest.get()).all {
-            (it.filter as DefaultTestFilter).commandLineIncludePatterns.isEmpty() && it.filter.includePatterns.isEmpty()
-        }
-        if (fixtureDirectory.map { it.isNotBlank() }.getOrElse(false)) {
+        if (fixturesSet.get()) {
             check(skipped.getValue("fixtureTest").isEmpty()) {
                 "These fixture tests skipped with HUSHTHREADS_FIXTURE_DIR set: ${skipped.getValue("fixtureTest")}."
             }
@@ -1051,7 +920,6 @@ val verifyPatchTestSelection = tasks.register("verifyPatchTestSelection") {
             logger.lifecycle("HUSHTHREADS_FIXTURE_DIR is unset, so ${skipped.getValue("fixtureTest").size} fixture test classes skipped.")
         }
         if (unfiltered) {
-            val expected = fileTree(patchTestSources) { include("**/*Test.kt") }.files.map { it.nameWithoutExtension }.toSet()
             val ran = suites.values.flatten().map { it.substringAfterLast('.') }.toSet()
             check(ran == expected) { "Incomplete patch test run. Missing: ${expected - ran}; orphaned: ${ran - expected}" }
         }
@@ -1173,7 +1041,7 @@ tasks {
         dependsOn("buildAndroid")
         bundle.set(layout.buildDirectory.file("release/$releaseBundleName"))
         bundleVersion.set(project.version.toString())
-        epochSeconds.set(sourceDateEpoch)
+        epochSeconds.set(provider { sourceDateEpoch })
         gradleVersion.set(gradle.gradleVersion)
         sourceUrl.set(project.extensions.getByType(PatchesExtension::class.java).about.source ?: "")
         val runtime = configurations.named("runtimeClasspath")
@@ -1195,23 +1063,23 @@ tasks {
     }
     named("buildAndroid") {
         inputs.files(buildIdentityInputs).withPropertyName("identityInputs").withPathSensitivity(PathSensitivity.RELATIVE)
-        inputs.property("identitySource", listOf(buildSourceSnapshot.commit, buildSourceSnapshot.tree,
-            buildSourceSnapshot.state, buildSourceSnapshot.inputs))
+        inputs.property("identitySource", provider {
+            listOf(buildSourceSnapshot.commit, buildSourceSnapshot.tree, buildSourceSnapshot.state, buildSourceSnapshot.inputs)
+        })
         dependsOn(rootProject.tasks.named("prepareAdvisoryTool"))
         // Resolved at configuration time. Reaching for project inside doLast is what the
         // configuration cache refuses, and Gradle 10 turns that refusal into an error.
         val bundleFile = layout.buildDirectory.file("libs/$releaseBundleName")
         val releaseDirectory = layout.buildDirectory.dir("release")
-        val pinnedEpoch = sourceDateEpoch
         val signingKey = bundleSigningKey
         val publicKeyFile = rootProject.layout.projectDirectory.file("morphe-signing.pub")
         // Whether the bundle is signed changes the output, but the key itself is never an input.
         inputs.property("bundleSigned", signingKey.map { it.isNotBlank() }.orElse(false))
         inputs.file(publicKeyFile).withPropertyName("bundlePublicKey").withPathSensitivity(PathSensitivity.NONE)
-        // Why the stamp is zero, when the tree is the reason, said where the stamp is written: the
-        // release receipt refuses such a bundle, and only this build saw the tree it came from.
-        val unheldChanges = if (sourceDateEpochFromEnvironment == null) uncommittedChanges else emptyList()
         doLast {
+            // Why the stamp is zero, when the tree is the reason, said where the stamp is written:
+            // the release receipt refuses such a bundle, and only this build saw the tree it came from.
+            val unheldChanges = if (sourceDateEpochFromEnvironment == null) uncommittedChanges else emptyList()
             if (snapshotBuildIdentity() != buildSourceSnapshot || snapshotInputTimes() != buildIdentityInputTimes) {
                 throw GradleException("Build source inputs changed during compilation. Rebuild before using this bundle.")
             }
@@ -1225,7 +1093,7 @@ tasks {
             val releaseBundle = directory.resolve(releaseBundleName)
             bundleFile.get().asFile.copyTo(releaseBundle)
             // Before the checksum, so what is recorded is what a rebuild will produce.
-            pinBundleTimestamp(releaseBundle, pinnedEpoch, buildSourceSnapshot)
+            pinBundleTimestamp(releaseBundle, sourceDateEpoch, buildSourceSnapshot)
             // Signed before the checksum too: the bundle a release publishes is the signed file.
             signBundle(releaseBundle, signingKey.orNull, publicKeyFile.asFile.readText().trim())
             if (unheldChanges == null) {
@@ -1240,10 +1108,7 @@ tasks {
             }
             // Record only at the producer boundary. Standalone verification must not
             // bless a modified bundle by generating its own expected checksum.
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest(releaseBundle.readBytes())
-                .joinToString("") { "%02x".format(it) }
-            directory.resolve("bundle.sha256").writeText(digest)
+            directory.resolve("bundle.sha256").writeText(Sha256.of(releaseBundle))
         }
         finalizedBy(verifyBundle)
         finalizedBy(releaseSbom)
@@ -1275,9 +1140,18 @@ tasks {
 
 // Gradle's file snapshots can reuse a hash when size and mtime are unchanged. Bind the raw-byte
 // digest before producer tasks execute, so a changed clean checkout cannot reuse stale classes.
+// Asked by path, so a build without the bundle neither configures buildAndroid nor takes any of the
+// snapshots above.
 gradle.taskGraph.whenReady {
-    val producer = tasks.named("buildAndroid").get()
-    if (hasTask(producer)) {
+    if (hasTask("${project.path}:buildAndroid")) {
+        // Read here, before any task runs: the tree, the source date, then the inputs and their times.
+        val tree = uncommittedChanges
+        val epoch = sourceDateEpoch
+        val identity = buildSourceSnapshot
+        val times = buildIdentityInputTimes
+        logger.info("Building the bundle from ${identity.commit} (${identity.state}, ${times.size} inputs), " +
+            "stamped $epoch, with ${tree?.size?.toString() ?: "unknown"} uncommitted changes")
+        val producer = tasks.named("buildAndroid").get()
         val visited = mutableSetOf<Task>()
         fun bind(task: Task) {
             if (!visited.add(task)) return

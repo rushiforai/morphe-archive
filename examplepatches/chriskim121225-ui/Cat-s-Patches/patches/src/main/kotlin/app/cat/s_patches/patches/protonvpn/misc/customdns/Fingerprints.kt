@@ -1,0 +1,23 @@
+﻿/*
+ * Copyright (C) 2026 Hoo-dles
+ * Copyright (C) 2026 hxreborn
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * Ported from hoo-dles/morphe-patches:
+ * https://github.com/hoo-dles/morphe-patches/commit/3ad54cf13090739041b9f74c64c95e9994a0d980
+ * Commit 3ad54cf13090739041b9f74c64c95e9994a0d980 (2026-07-27),
+ * patches/src/main/kotlin/hoodles/morphe/patches/protonvpn/customdns/Fingerprints.kt
+ */
+package app.cat.s_patches.patches.protonvpn.misc.customdns
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.resource.ResourceType
+import app.cat.s_patches.patches.protonvpn.misc.anchors.resourceField
+import app.cat.s_patches.patches.protonvpn.misc.restrictions.restrictionGuardFingerprint
+
+internal object CustomDnsViewStateFingerprint : Fingerprint(
+    name = "<init>",
+    filters = listOf(resourceField(ResourceType.STRING, "settings_custom_dns_title")),
+)
+
+internal fun customDnsRestrictionFingerprint() = restrictionGuardFingerprint("getCustomDns")

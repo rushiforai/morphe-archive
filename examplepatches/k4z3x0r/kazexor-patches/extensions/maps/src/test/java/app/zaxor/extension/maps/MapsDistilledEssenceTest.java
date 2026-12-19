@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.maps;
 
@@ -19,7 +15,7 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 /**
- * Unit tests for the distilled 100% Clean-Room Google Maps essence engines:
+ * Unit tests for the distilled Google Maps essence engines:
  * - {@link MapsLocalPlacesVault} (Vietnamese diacritic search, Home/Work priority, KML/GPX/Takeout)
  * - {@link MapsSpeedCameraRadar} (OSM/CSV/GPX parser, ±45° heading-cone filter, speeding chime)
  * - {@link MapsOledPowerSaverActivity}, {@link MapsFloatingMediaStrip}, {@link MapsRegionAndProxy}

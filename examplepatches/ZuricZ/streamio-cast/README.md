@@ -55,7 +55,19 @@ Stremio's **Play in external player** setting is left alone: it opens your exter
 (Only if the patch cannot add the cast button, as on another Stremio version, does the external player
 open the cast screen instead, with **Play on this phone** to go on to the external player.)
 
+### Tested on
+
+So far only on **Google TV** and an **older-generation Chromecast**, from one Android phone. Other Cast
+devices (newer Chromecasts, Nest Hubs, TVs with Chromecast built in) should work the same way but have
+not been tried. DLNA TVs have not been confirmed on a real TV yet. If you try it on other hardware,
+please open an issue and say what worked and what didn't.
+
 ### Known limits
+
+- **x265/HEVC video does not work** on these devices: you get sound but no picture. The patch converts
+  only the audio and passes the video through as it is, and these Chromecasts cannot decode HEVC
+  (especially 10-bit). Pick an x264/H.264 stream instead. Converting the video is on the to-do list
+  below.
 
 - **Sign in with Google** does not work in a re-signed app; sign in with email and password.
 - Embedded subtitles (inside the video file) cannot be cast, only addon subtitles.
@@ -63,11 +75,24 @@ open the cast screen instead, with **Play on this phone** to go on to the extern
   Stremio's player before casting.
 - DLNA TVs get no subtitles, and play only files they can decode themselves (no transcoding). Many TVs
   cannot open HTTPS (debrid) links; torrents, served over plain HTTP from the phone, work best.
-- Video is not converted: a Chromecast that cannot decode the video (for example an older model and
-  x265/HEVC 10-bit) still cannot play it.
 - The bundled ffmpeg makes the download about 9 MB and the installed app about 18 MB bigger. It is
   added only to arm64-v8a builds of Stremio.
 - Only Stremio 2.7.0 is supported. A newer Stremio may need an updated patch.
+
+### To do
+
+- **Convert x265/HEVC video to H.264** for Chromecasts that cannot play it, with the phone's hardware
+  video encoder (ffmpeg's `h264_mediacodec`; the bundled LGPL build has no software x264 encoder).
+  Not started: it needs testing on real phones for speed, heat and battery.
+- Subtitles for DLNA TVs.
+- Casting embedded subtitles (inside the video file).
+
+## Contributing
+
+Collaborators are very welcome: bug reports, testing on other Cast devices and TVs, and pull requests
+alike. The x265 conversion above is a good place to start. See
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for how to build and test the patch, and open an issue or pull
+request against the `dev` branch.
 
 ## Patches
 

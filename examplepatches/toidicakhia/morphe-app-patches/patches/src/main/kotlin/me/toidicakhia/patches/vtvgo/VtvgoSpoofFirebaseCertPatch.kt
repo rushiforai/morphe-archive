@@ -14,7 +14,7 @@ private const val CERT_SPOOF_CLASS = "Lme/toidicakhia/extension/shared/CertSpoof
  * Morphe re-signs the APK, so Firebase sees a different X-Android-Cert and
  * may reject Firebase Installations / FCM registration with 403.
  *
- * In 12.12.10 every Firebase SDK obtains the certificate SHA-1 from one
+ * In 12.12.18 every Firebase SDK obtains the certificate SHA-1 from one
  * digest producer. Returning the original VTVGo certificate digest for this
  * package (and falling through to the stock method for any other package)
  * covers Firebase Installations, Remote Config, FCM and Firebase Auth.

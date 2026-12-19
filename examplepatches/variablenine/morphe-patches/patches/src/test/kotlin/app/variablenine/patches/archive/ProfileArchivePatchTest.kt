@@ -10,7 +10,6 @@ import app.morphe.patcher.patch.loadPatchesFromJar
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
-import app.variablenine.patches.duet.StubApk
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
@@ -79,7 +78,6 @@ private class Facts(
     val hasExtension: Boolean,
     val authorities: List<String>,
     val providerExported: String?,
-    val duetProviders: Int,
 )
 
 /**
@@ -89,13 +87,26 @@ private class Facts(
  * That the patch fits the real Reddit app is a different question, answered by
  * [ProfileArchiveRealAppTest] for whoever has the app file (see docs/MAINTENANCE.md).
  */
+private val PROFILE_LISTS = arrayOf("SubmittedPostsFeedSdui", "SubmittedComments")
+private val THREAD_LISTS = arrayOf("PostComments", "GetCommentByIdWithChildren")
+
 class ProfileArchivePatchTest {
 
-    private val bundle = File(System.getProperty("duet.bundle"))
+    private val bundle = File(System.getProperty("patches.bundle"))
 
     private val patches: Set<Patch> by lazy { loadPatchesFromJar(setOf(bundle)) }
 
     private val archive: Patch get() = patches.single { it.name == "Profile archive" }
+
+    private val thread: Patch get() = patches.single { it.name == "Thread archive" }
+
+    /**
+     * Which parts of the extension are switched on in an app. A switch that is on answers
+     * yes before anything else: two instructions in front of the two it was built with.
+     */
+    private fun switchedOn(apk: File): Set<String> =
+        codeOf(apk, "Lapp/variablenine/archive/core/Features;").methods
+            .filter { (name, code) -> name.endsWith("Patch") && code.size == 4 }.keys
 
     private fun run(apk: File, vararg selected: Patch, out: File? = null) {
         val work = createTempDirectory("archive-patcher").toFile()
@@ -162,7 +173,6 @@ class ProfileArchivePatchTest {
                             classDefByOrNull("Lapp/variablenine/archive/ArchiveProvider;") != null,
                         authorities = ours.mapNotNull { it.attribute("android:authorities") },
                         providerExported = ours.firstOrNull()?.attribute("android:exported"),
-                        duetProviders = providers.count { it.attribute("android:name") == "app.variablenine.nudge.NudgeProvider" },
                     )
                 }
             }
@@ -182,7 +192,11 @@ class ProfileArchivePatchTest {
         vararg more: ClassDef,
         okHttp: Set<ClassDef> = OkHttpStub.classes(),
         settings: Set<ClassDef> = setOf(ReadingStub.settings()),
-    ): File = StubApk.build(dir, REDDIT, okHttp + ReadingStub.operations() + ReadingStub.lookalikes() + settings + more)
+    ): File = StubApk.build(
+        dir,
+        REDDIT,
+        okHttp + ReadingStub.operations(*PROFILE_LISTS, *THREAD_LISTS) + ReadingStub.lookalikes() + settings + more,
+    )
 
     /** The code of every constructor of a class, and of its other methods by name, read out of an app. */
     private class Code(val constructors: List<List<String>>, val methods: Map<String, List<String>>)
@@ -204,7 +218,11 @@ class ProfileArchivePatchTest {
 
     @Test
     fun `the bundle offers the patch for Reddit, switched off until someone chooses it`() {
-        assertEquals(3, patches.size)
+        assertEquals(2, patches.size)
+        // The one for the comments of a post sends a third party what somebody reads, too.
+        assertFalse(thread.default)
+        assertTrue(thread.description!!.contains("arctic-shift.photon-reddit.com"))
+        assertEquals(REDDIT, thread.compatibility!!.single().packageName)
         val patch = archive
         // It sends the names of the profiles a person opens to a third party. That is theirs to decide.
         assertFalse(patch.default)
@@ -245,15 +263,64 @@ class ProfileArchivePatchTest {
     }
 
     @Test
-    fun `it goes together with Duet reminders`() {
+    fun `each patch switches on its own part of the extension and no other`() {
         val dir = tempDir()
-        val out = dir.resolve("both.apk")
-        val duet = patches.single { p -> p.name == "Duet reminders" && p.compatibility!!.any { it.packageName == REDDIT } }
-        run(app(dir), archive, duet, out = out)
-        val facts = inspect(out)
+        val profileOnly = dir.resolve("profile.apk")
+        run(app(dir), archive, out = profileOnly)
+        assertEquals(setOf("profilePatch"), switchedOn(profileOnly))
+
+        val threadOnly = dir.resolve("thread.apk")
+        run(app(dir), thread, out = threadOnly)
+        assertEquals(setOf("threadPatch"), switchedOn(threadOnly))
+        // Chosen alone, it brings everything the two share.
+        val facts = inspect(threadOnly)
+        assertEquals(listOf("$HOOK_CLASS->onClientBuild"), facts.callsInBuild)
+        assertTrue(facts.hasExtension)
+        assertEquals(listOf("$REDDIT.profilearchive"), facts.authorities)
+        assertEquals(1, codeOf(threadOnly).constructors.single().count { it.contains(REPORT) })
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `the two patches together change the app once and switch on both parts`() {
+        val dir = tempDir()
+        val both = dir.resolve("both.apk")
+        run(app(dir), archive, thread, out = both)
+        assertEquals(setOf("profilePatch", "threadPatch"), switchedOn(both))
+        val facts = inspect(both)
         assertEquals(listOf("$HOOK_CLASS->onClientBuild"), facts.callsInBuild)
         assertEquals(listOf("$REDDIT.profilearchive"), facts.authorities)
-        assertEquals(1, facts.duetProviders)
+        assertEquals(1, codeOf(both).constructors.single().count { it.contains(REPORT) })
+
+        // One after the other, and once more: nothing is added twice, and nothing is switched off.
+        val first = dir.resolve("first.apk")
+        run(app(dir), archive, out = first)
+        val second = dir.resolve("second.apk")
+        run(first, thread, out = second)
+        val third = dir.resolve("third.apk")
+        run(second, thread, archive, out = third)
+        assertEquals(setOf("profilePatch", "threadPatch"), switchedOn(third))
+        assertEquals(listOf("$HOOK_CLASS->onClientBuild"), inspect(third).callsInBuild)
+        assertEquals(codeOf(both).constructors, codeOf(third).constructors)
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `an app that asks for comments under other names is refused by the patch for them alone`() {
+        val dir = tempDir()
+        val renamed = StubApk.build(
+            dir,
+            REDDIT,
+            OkHttpStub.classes() + ReadingStub.operations(*PROFILE_LISTS, "PostComments") +
+                ReadingStub.lookalikes() + setOf(ReadingStub.settings()),
+        )
+        val message = failure(renamed, thread)
+        assertTrue(message.contains("no longer asks for a list named GetCommentByIdWithChildren"), message)
+        assertTrue(message.contains("the comments of a post"), message)
+        // The other patch has nothing to do with those requests.
+        val out = dir.resolve("profile.apk")
+        run(renamed, archive, out = out)
+        assertEquals(setOf("profilePatch"), switchedOn(out))
         dir.deleteRecursively()
     }
 
@@ -305,7 +372,7 @@ class ProfileArchivePatchTest {
     private fun rowCheck(apk: File): RowCheck {
         lateinit var check: RowCheck
         val reader = patch(name = "Read rows", description = "Test only", default = true) {
-            execute { check = checkRows() }
+            execute { check = checkRows("profile", PROFILE_LISTS.toList()) }
         }
         run(apk, reader)
         return check

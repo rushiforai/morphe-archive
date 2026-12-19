@@ -73,6 +73,8 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
     private final Headers.Builder requestHeaders = new Headers.Builder();
     private BufferedBody requestBody;
     private volatile Call call;
+    // Published with response. The thread executing the call owns its response body.
+    private Thread responseOwner;
     private volatile Response response;
     private volatile boolean disconnected;
     private IOException failure;
@@ -92,8 +94,8 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
 
     @Override
     public void connect() throws IOException {
-        // Callers with output can still write after connect(); do not send a partial body.
-        if (doOutput) connected = true;
+        // Callers with a body method can still write after connect(); do not send a partial body.
+        if (doOutput || BODY_METHODS.contains(method)) connected = true;
         else execute();
     }
 
@@ -103,7 +105,8 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
         Call sent = call;
         if (sent != null) sent.cancel();
         Response received = response;
-        if (received != null) received.close();
+        // Closing an unread body may drain it. A concurrent disconnect only cancels the call to unblock its reader.
+        if (received != null && Thread.currentThread() == responseOwner) received.close();
     }
 
     @Override
@@ -160,11 +163,13 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
 
     @Override
     public OutputStream getOutputStream() throws IOException {
-        if (!doOutput || call != null || failure != null) {
+        if (call != null || failure != null) {
             throw new ProtocolException("Cannot write a body for this request");
         }
-        if ("GET".equals(method)) method = "POST";
+        if (doOutput && "GET".equals(method)) method = "POST";
         if (!BODY_METHODS.contains(method)) throw new ProtocolException(method + " does not support output");
+
+        doOutput = true;
         connected = true;
         if (requestBody == null) requestBody = new BufferedBody();
         return requestBody;
@@ -265,6 +270,7 @@ final class FastFallbackHttpURLConnection extends HttpURLConnection {
             // The call and disconnect flag are both published before reading the other.
             if (disconnected) sending.cancel();
             Response received = sending.execute();
+            responseOwner = Thread.currentThread();
             response = received;
             if (disconnected) {
                 received.close();

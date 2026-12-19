@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/fblite/privacy/FbLiteTier2SecondaryDexPatches.kt
-// Kotlin / Morphe Patcher / 6 Clean-Room Tier-2 Secondary DEX Micro-Patcher patches (Ghost Read/Typing, Protocol Ads, C2PA, PYMK, Meta AI, Impression Telemetry)
+// Kotlin / Morphe Patcher / 6 Tier-2 Secondary DEX Micro-Patcher patches (Ghost Read/Typing, Protocol Ads, C2PA, PYMK, Meta AI, Impression Telemetry)
 
 package app.zaxor.patches.fblite.privacy
 

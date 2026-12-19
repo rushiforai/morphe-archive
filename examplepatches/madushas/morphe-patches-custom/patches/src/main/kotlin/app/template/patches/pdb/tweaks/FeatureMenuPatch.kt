@@ -1,16 +1,15 @@
 package app.template.patches.pdb.tweaks
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.string
+import app.morphe.patcher.Fingerprint
 import app.template.patches.pdb.AppAttachBaseContextFingerprint
 import app.template.patches.pdb.SettingsFragmentFingerprint
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-
 
 private const val EXT_PREFIX = "Lapp/template/extension/pdb/"
 private const val INIT_PROVIDER = "app.template.extension.pdb.PdbInitProvider"
@@ -36,7 +35,15 @@ private fun Document.el(tag: String, vararg attrs: Pair<String, String>): Elemen
  * supports no preference navigation, and this way the whole feature set is
  * reachable in one tap without the 4-tap-on-the-version-row gesture.
  */
-private fun injectPdbExtrasResources() {
+@Suppress("unused")
+val pdbExtrasResourcePatch = resourcePatch(
+    name = "Pdb Extras \u2014 resources",
+    description = "Adds the Pdb Extras entry to the Settings screen and registers the extension components.",
+    default = true,
+) {
+    compatibleWith(PDB_COMPATIBILITY)
+
+    execute {
         document(SETTINGS_LAYOUT).use { doc ->
             // The scroll content of the settings screen: the first vertical
             // LinearLayout inside the NestedScrollView, id @id/contentLayout.
@@ -137,6 +144,7 @@ private fun injectPdbExtrasResources() {
                 )
             }
         }
+    }
 }
 
 /**
@@ -151,24 +159,23 @@ private fun injectPdbExtrasResources() {
  *     matched by the framework-stable method signature — and wires the injected
  *     "Pdb Extras" entry row to open the extras screen.
  *
- * The extras screen itself is injected by [injectPdbExtrasResources] (entry row +
+ * The extras screen itself is injected by [pdbExtrasResourcePatch] (entry row +
  * manifest registration); premium and ad removal are forced by the `Unlock Pro`
  * and `Remove ads` patches and have no switch.
  */
 @Suppress("unused")
-val pdbExtrasPatch = patch(
+val pdbExtrasPatch = bytecodePatch(
     name = "Pdb Extras feature menu",
     description = "Adds a single Pdb Extras entry to the top of Pdb's Settings screen.",
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
-    category("Tools")
+
+    dependsOn(pdbExtrasResourcePatch)
 
     extendWith("extensions/extension.mpe")
 
     execute {
-        injectPdbExtrasResources()
-
         // Earliest hook: right after Application.attachBaseContext() has run.
         // `pdb.app.App.attachBaseContext(Context)` has `.locals 0` + one parameter,
         // so the inline-smali frame is `.registers 2` and `p1` == v1 (valid).

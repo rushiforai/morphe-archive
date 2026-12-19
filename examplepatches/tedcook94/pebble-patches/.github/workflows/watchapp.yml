@@ -1,0 +1,93 @@
+name: Pebble watchapp
+
+# Builds the Pebble watchapp for a release and attaches it. With `publish`, also publishes it to the
+# Pebble app store when its version differs from the store's.
+# Called by release.yml after each release; can also be run by hand, for example to retry.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and attach to, such as v1.0.0
+        type: string
+        required: true
+      publish:
+        description: Publish to the Pebble app store if the version is new
+        type: boolean
+        default: false
+
+jobs:
+  watchapp:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: watchapps/udisc
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      STORE_APP_ID: 2deda7bc503a4cea914c7092
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      # The pebble tool uses uv to create the SDK's Python environment.
+      - name: Setup uv
+        # setup-uv publishes no major-version tags after v7, so pin the full version.
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install the Pebble SDK
+        working-directory: .
+        run: |
+          uv tool install --python 3.12 pebble-tool==5.4.0
+          pebble sdk install 4.44
+
+      - name: Build
+        run: pebble build
+
+      - name: Attach to the release
+        run: |
+          version=$(jq -r .version package.json)
+          cp build/udisc.pbw "build/udisc-watchapp-$version.pbw"
+          gh release upload "$TAG" "build/udisc-watchapp-$version.pbw" --clobber
+
+      - name: Publish to the Pebble app store
+        if: inputs.publish
+        env:
+          PEBBLE_REFRESH_TOKEN: ${{ secrets.PEBBLE_REFRESH_TOKEN }}
+        run: |
+          version=$(jq -r .version package.json)
+          store_version=$(curl -fsS "https://appstore-api.repebble.com/api/v1/apps/id/$STORE_APP_ID" \
+            | jq -r '.data[0].latest_release.version')
+          if [ "$version" = "$store_version" ]; then
+            echo "The store already has version $version."
+            exit 0
+          fi
+          if [ -z "$PEBBLE_REFRESH_TOKEN" ]; then
+            echo "::error::Set the PEBBLE_REFRESH_TOKEN secret to publish to the Pebble app store."
+            exit 1
+          fi
+
+          # Same exchange the pebble tool does after `pebble login`, with its public Firebase API key.
+          api_key=$("$(uv tool dir)/pebble-tool/bin/python" -c \
+            'from pebble_tool.firebase_account import DEFAULT_FIREBASE_API_KEY as k; print(k)')
+          id_token=$(curl -fsS "https://securetoken.googleapis.com/v1/token?key=$api_key" \
+            --data-urlencode grant_type=refresh_token \
+            --data-urlencode "refresh_token=$PEBBLE_REFRESH_TOKEN" | jq -r .id_token)
+          echo "::add-mask::$id_token"
+
+          pebble publish --pbw build/udisc.pbw --version "$version" \
+            --release-notes "$(cat store/release-notes.txt)" \
+            --firebase-id-token "$id_token" --is-published --non-interactive

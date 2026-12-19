@@ -103,6 +103,8 @@ public final class RamblerWritingToolsByokClient {
         public final String model;
         public final String apiKeyUrl;
         public final String apiKeyButtonLabel;
+        final int labelResId;
+        final int apiKeyButtonLabelResId;
 
         Preset(
                 String id,
@@ -111,7 +113,9 @@ public final class RamblerWritingToolsByokClient {
                 String baseUrl,
                 String model,
                 String apiKeyUrl,
-                String apiKeyButtonLabel) {
+                String apiKeyButtonLabel,
+                int labelResId,
+                int apiKeyButtonLabelResId) {
             this.id = id;
             this.label = label;
             this.provider = provider;
@@ -119,6 +123,16 @@ public final class RamblerWritingToolsByokClient {
             this.model = model;
             this.apiKeyUrl = apiKeyUrl;
             this.apiKeyButtonLabel = apiKeyButtonLabel;
+            this.labelResId = labelResId;
+            this.apiKeyButtonLabelResId = apiKeyButtonLabelResId;
+        }
+
+        public String displayLabel(Context context) {
+            return RamblerText.get(context, labelResId);
+        }
+
+        public String displayApiKeyButtonLabel(Context context) {
+            return RamblerText.get(context, apiKeyButtonLabelResId);
         }
     }
 
@@ -130,7 +144,9 @@ public final class RamblerWritingToolsByokClient {
                     GROQ_BASE_URL,
                     GROQ_DEFAULT_MODEL,
                     GROQ_API_KEY_URL,
-                    "Get free Groq API key \u2197"),
+                    "Get free Groq API key \u2197",
+                    R.string.rambler_wt_byok_preset_groq,
+                    R.string.rambler_wt_byok_get_key_groq),
             new Preset(
                     PRESET_ID_GEMINI,
                     "Gemini (Free)",
@@ -138,7 +154,9 @@ public final class RamblerWritingToolsByokClient {
                     DEFAULT_GEMINI_BASE_URL,
                     DEFAULT_GEMINI_MODEL,
                     GEMINI_API_KEY_URL,
-                    "Get free Gemini API key \u2197"),
+                    "Get free Gemini API key \u2197",
+                    R.string.rambler_wt_byok_preset_gemini,
+                    R.string.rambler_wt_byok_get_key_gemini),
             new Preset(
                     PRESET_ID_OPENROUTER,
                     "OpenRouter (Free)",
@@ -146,7 +164,9 @@ public final class RamblerWritingToolsByokClient {
                     OPENROUTER_BASE_URL,
                     OPENROUTER_DEFAULT_MODEL,
                     OPENROUTER_API_KEY_URL,
-                    "Get free OpenRouter API key \u2197"),
+                    "Get free OpenRouter API key \u2197",
+                    R.string.rambler_wt_byok_preset_openrouter,
+                    R.string.rambler_wt_byok_get_key_openrouter),
             new Preset(
                     PRESET_ID_OPENAI,
                     "OpenAI",
@@ -154,7 +174,9 @@ public final class RamblerWritingToolsByokClient {
                     DEFAULT_OPENAI_BASE_URL,
                     DEFAULT_OPENAI_MODEL,
                     OPENAI_API_KEY_URL,
-                    "Get OpenAI API key \u2197"),
+                    "Get OpenAI API key \u2197",
+                    R.string.rambler_wt_byok_preset_openai,
+                    R.string.rambler_wt_byok_get_key_openai),
     };
 
     public static final class Config {
@@ -197,8 +219,12 @@ public final class RamblerWritingToolsByokClient {
         }
 
         public String providerLabel() {
+            return providerLabel(null);
+        }
+
+        public String providerLabel(Context context) {
             if (PROVIDER_GEMINI.equals(provider)) {
-                return "Gemini API";
+                return RamblerText.get(context, R.string.rambler_wt_byok_format_gemini);
             }
             String lower = baseUrl.toLowerCase(Locale.US);
             if (lower.contains("openrouter.ai")) {
@@ -210,12 +236,18 @@ public final class RamblerWritingToolsByokClient {
             if (lower.contains("api.openai.com")) {
                 return "OpenAI";
             }
-            return "OpenAI-compatible";
+            return RamblerText.get(context, R.string.rambler_wt_byok_format_openai);
         }
 
         public String maskedKey() {
+            return maskedKey(null);
+        }
+
+        public String maskedKey(Context context) {
             if (apiKey.isEmpty()) {
-                return isLocalEndpoint(baseUrl) ? "No key (local)" : "Not set";
+                return isLocalEndpoint(baseUrl)
+                        ? RamblerText.get(context, R.string.rambler_wt_byok_key_local)
+                        : RamblerText.get(context, R.string.rambler_wt_byok_key_not_set);
             }
             if (apiKey.length() <= 6) {
                 return "\u2022\u2022\u2022\u2022";

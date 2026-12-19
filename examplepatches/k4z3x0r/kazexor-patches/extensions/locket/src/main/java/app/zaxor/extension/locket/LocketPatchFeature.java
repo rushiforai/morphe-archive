@@ -1,2475 +1,514 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketPatchFeature.java
-// Java / Android API 26+ / Single-source-of-truth declarative registry for Locket Patches features
+// Java / Android API 26+ / 50 Independent Native 2.6.0 Locket feature descriptors & 55+ AuroraI18n localization
 
 package app.zaxor.extension.locket;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
-/**
- * Single declarative registry for every patchable Locket feature, unifying SharedPreferences keys,
- * {@code RNFBConfigModule} bridge keys, default toggle states, Settings UI grouping, and metadata.
- */
+import app.zaxor.aurora.AuroraI18n;
+
 public enum LocketPatchFeature {
 
-    BACKGROUND_BLUR(
-            "background_blur",
-            "background_blur",
-            "lp_background_blur",
-            "android_background_blur_enabled",
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_moon_stars",
-            false,
-            "Frosted background blur",
-            "Enables frosted glass blur across navigation bars, reply bars, and sheets"
+    // 01 · Settings & Core Hub (5)
+    AURORA_HUB(
+            "lk_kx_hub",
+            Section.CORE_HUB,
+            "Aurora Control Hub",
+            "Trung tâm điều khiển Aurora",
+            "Firebase signature bridge, exclusive native Settings entry, dynamic shortcut, Safe Mode, and opt-in floating pill (default OFF).",
+            "Cầu tương thích chữ ký Firebase, nút cài đặt riêng, phím tắt Launcher, Safe Mode và nút nổi X0R (mặc định TẮT).",
+            true
     ),
-    DISABLE_HAPTICS(
-            "disable_haptics",
-            "disable_haptics",
-            "lp_disable_haptics",
-            "android_haptics_enabled",
-            false,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_flash_small",
-            false,
-            "Disable haptic feedback",
-            "Turns off vibration feedback on camera, tabs, and UI buttons"
+    UPDATE_BYPASS(
+            "lk_kx_update_bypass",
+            Section.CORE_HUB,
+            "Forced-Update Bypass",
+            "Bỏ qua ép cập nhật",
+            "Dismisses mandatory update walls on patched builds so Locket keeps launching smoothly.",
+            "Bỏ qua màn hình bắt buộc cập nhật trên bản đã vá để Locket mở mượt mà.",
+            true
     ),
-    FAST_CAMERA(
-            "fast_camera",
-            "fast_camera",
-            "lp_fast_camera",
-            "take_photo_api_levels",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_photo_camera",
-            true,
-            "Faster camera shutter",
-            "Uses quick preview snapshot on Android 14+ (trades HDR/low-light quality for speed)"
+    EMAIL_LOGIN(
+            "lk_kx_email_login",
+            Section.CORE_HUB,
+            "Email Sign-In Unlocker",
+            "Mở khóa đăng nhập Email",
+            "Always exposes direct Email sign-in alongside phone authentication.",
+            "Luôn hiển thị tùy chọn đăng nhập trực tiếp bằng Email song song với số điện thoại.",
+            true
     ),
-    REMOVE_WATERMARKS(
-            "remove_watermarks",
-            "remove_watermarks",
-            "lp_remove_watermarks",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_locket_watermark",
-            false,
-            "Remove share watermarks",
-            "Strips Locket overlays when sharing images — takes effect immediately"
+    FLAG_LAB(
+            "lk_kx_flag_lab",
+            Section.CORE_HUB,
+            "Live Flag Lab",
+            "Phòng thí nghiệm cờ cấu hình",
+            "Inspects and overrides local Remote Config booleans and strings live without re-patching.",
+            "Xem và ghi đè trực tiếp các cờ Remote Config cục bộ mà không cần vá lại APK.",
+            false
     ),
-    DEFAULT_BACK_CAMERA(
-            "default_back_camera",
-            "default_back_camera",
-            "lp_default_back_camera",
-            "cameraPosition",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_camera_flip",
-            false,
-            "Default back camera",
-            "Starts main camera on the rear lens instead of the front selfie camera"
+    MULTI_WINDOW(
+            "lk_kx_multi_window",
+            Section.CORE_HUB,
+            "Multi-Window & Foldable Mode",
+            "Đa cửa sổ & màn hình gập",
+            "Enables split-screen, freeform windows, and compact foldable layouts across Locket activities.",
+            "Bật chia đôi màn hình, cửa sổ tự do và bố cục màn hình gập trên toàn bộ Locket.",
+            true
     ),
-    HIGH_QUALITY_MEDIA(
-            "high_quality_media",
-            "high_quality_media",
-            "lp_hq_media",
-            "android_use_thumbnails_in_timeline",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_photo_library",
-            true,
-            "High-quality media",
-            "High-res photo uploads (92%, 1440px+), 1080p video recording, and full-res History"
+
+    // 02 · Camera & Capture Studio (12)
+    FAST_SHUTTER(
+            "lk_kx_fast_shutter",
+            Section.CAMERA_CAPTURE,
+            "Instant Zero-Lag Shutter",
+            "Màn trập tức thì không độ trễ",
+            "Reduces shutter latency and prevents accidental double-captures during fast taps.",
+            "Giảm độ trễ màn trập và chống chụp đúp khi bấm liên tiếp.",
+            false
     ),
-    UNLOCK_OVERLAYS(
-            "unlock_overlays",
-            "unlock_overlays",
-            "lp_unlock_overlays",
-            "android_overlay_items_enabled",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_music_note",
-            true,
-            "Unlock all caption overlays",
-            "Enables Music, Weather, Location, Review, Streak & time-locked overlays 24/7"
+    SILENT_SHUTTER(
+            "lk_kx_silent_shutter",
+            Section.CAMERA_CAPTURE,
+            "Silent Capture & Shutter Sounds",
+            "Chụp im lặng & âm màn trập cơ",
+            "Mutes camera capture sound or plays a subtle mechanical shutter click.",
+            "Tắt tiếng chụp ảnh hoặc phát âm thanh màn trập cơ học nhẹ nhàng.",
+            false
     ),
-    SAVE_MOMENTS(
-            "save_moments",
-            "save_moments",
-            "lp_save_moments",
-            "android_history_share_config",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_save",
-            false,
-            "Save & share any moment",
-            "Unlocks sharing restricted moments, shares raw video Memories & removes Rewind watermarks"
+    REAR_UNMIRROR(
+            "lk_kx_rear_unmirror",
+            Section.CAMERA_CAPTURE,
+            "Rear Lens Default & True Selfie",
+            "Mặc định camera sau & bỏ lật selfie",
+            "Opens on the rear lens by default and preserves true unmirrored orientation for selfies.",
+            "Mở mặc định bằng camera sau và giữ đúng chiều thật không lật gương cho ảnh selfie.",
+            false
     ),
-    UNLIMITED_CAPTIONS(
-            "unlimited_captions",
-            "unlimited_captions",
-            "lp_unlimited_captions",
-            "MULTILINE_MAX_CHARS",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_text",
-            false,
-            "Unlimited captions",
-            "Raises text caption caps (12 lines / 1,000 chars) & shows full captions in History"
+    ZOOM_BAR(
+            "lk_kx_zoom_bar",
+            Section.CAMERA_CAPTURE,
+            "CameraX Zoom Stops & Bar",
+            "Thanh zoom nhanh CameraX",
+            "Adds quick 0.5x–5x tap stops and smooth CameraX zoom transitions.",
+            "Thêm các mốc phóng đại nhanh 0.5x–5x và chuyển zoom CameraX mượt mà.",
+            false
     ),
-    UNMIRROR_SELFIE(
-            "unmirror_selfie",
-            "unmirror_selfie",
-            "lp_unmirror_selfie",
-            "is_mirrored",
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_flip_24",
-            false,
-            "Unmirror front camera",
-            "Flips front-camera selfies horizontally on preview & upload"
+    EXPOSURE_FOCUS(
+            "lk_kx_exposure_focus",
+            Section.CAMERA_CAPTURE,
+            "Exposure EV & Focus Ring HUD",
+            "Bù sáng EV & vòng lấy nét",
+            "Displays live exposure compensation controls, focus reticle, and low-light boost.",
+            "Hiển thị thanh bù sáng EV, vòng lấy nét trực tiếp và chế độ tăng sáng thiếu sáng.",
+            false
     ),
-    UNLOCK_QR_CODE(
-            "unlock_qr_code",
-            "unlock_qr_code",
-            "lp_unlock_qr_code",
-            "android_qr_code_config",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_qr_code",
-            true,
-            "Unlock QR code & scanner",
-            "Enables the 3D gyroscope QR profile card and in-app camera QR friend scanner"
+    GRID_HORIZON(
+            "lk_kx_grid_horizon",
+            Section.CAMERA_CAPTURE,
+            "Viewfinder Grid & Horizon Level",
+            "Lưới bố cục & đường chân trời",
+            "Overlays rule-of-thirds / golden-ratio guides and a real-time tilt horizon bar.",
+            "Hiển thị lưới bố cục 3x3 / tỷ lệ vàng và thanh cân bằng đường chân trời theo thời gian thực.",
+            false
     ),
-    VIDEO_PASSTHROUGH(
-            "video_passthrough",
-            "video_passthrough",
-            "lp_video_passthrough",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_videocam",
-            false,
-            "Lossless square video passthrough",
-            "Skips Media3 re-encoding when a video already matches target square dimensions & size limit"
+    TORCH_MIC(
+            "lk_kx_torch_mic",
+            Section.CAMERA_CAPTURE,
+            "Torch Hold & Viewfinder Mic Mute",
+            "Giữ đèn pin & tắt mic khung ngắm",
+            "Keeps rear LED torch active while composing and adds a quick mic mute toggle for video.",
+            "Giữ sáng đèn LED khi căn khung và thêm nút tắt mic nhanh khi quay video.",
+            false
     ),
-    SMOOTH_CAMERA_RENDER(
-            "smooth_camera_render",
-            "smooth_camera_render",
-            null,
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.PATCH_TIME,
-            "ic_photo_camera",
-            false,
-            "Smooth camera UI render",
-            "Moves CameraConfig capture overrides off the synchronous JS render thread"
+    SELFIE_FLASH(
+            "lk_kx_selfie_flash",
+            Section.CAMERA_CAPTURE,
+            "Selfie Screen Fill Light",
+            "Đèn màn hình trợ sáng selfie",
+            "Illuminates the front screen with warm fill tones and boosts viewfinder brightness outdoors.",
+            "Chiếu sáng màn hình tông ấm cho camera trước và tăng độ sáng khung ngắm ngoài trời.",
+            false
     ),
-    PREVENT_DOUBLE_SHUTTER(
-            "prevent_double_shutter",
-            "prevent_double_shutter",
-            "lp_prevent_double_shutter",
-            "Camera is not ready for a snapshot",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_photo_camera",
-            false,
-            "Prevent double shutter firing",
-            "Only triggers full-photo fallback when preview snapshot had no camera frame"
+    VOLUME_TIMER(
+            "lk_kx_volume_timer",
+            Section.CAMERA_CAPTURE,
+            "Volume Shutter & Self-Timer",
+            "Chụp bằng phím âm lượng & hẹn giờ",
+            "Maps hardware volume keys to shutter/zoom and adds 3s/5s/10s self-timer countdowns.",
+            "Gán phím âm lượng để chụp hoặc zoom và thêm hẹn giờ đếm ngược 3s/5s/10s.",
+            false
     ),
-    CAMERA_GRID_OVERLAY(
-            "camera_grid_overlay",
-            "camera_grid_overlay",
-            "lp_camera_grid",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_add_box",
-            false,
-            "Camera grid overlay",
-            "Draws a composition grid & quick toggle button on the viewfinder — never appears in photos"
+    LANDSCAPE_POCKET(
+            "lk_kx_landscape_pocket",
+            Section.CAMERA_CAPTURE,
+            "Landscape Capture & Pocket Lock",
+            "Chụp ngang & khóa chạm trong túi",
+            "Allows landscape viewfinder rotation and guards against accidental pocket shutter presses.",
+            "Hỗ trợ xoay ngang khung ngắm và chống chạm nhầm màn trập khi bỏ túi.",
+            false
     ),
-    ZOOM_TAP_STOPS(
-            "zoom_tap_stops",
-            "zoom_tap_stops",
-            "lp_zoom_tap_stops",
-            "neutralZoom",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_expand_content",
-            false,
-            "Extended zoom tap stops",
-            "Customize the zoom pill stop cycle (e.g. 0.5× · 1× · 3× or 0.5× · 1× · 2× · 3×)"
+    HQ_MEDIA(
+            "lk_kx_hq_media",
+            Section.CAMERA_CAPTURE,
+            "High-Clarity 92% JPEG Pipeline",
+            "Ảnh chất lượng cao JPEG 92%",
+            "Raises capture output resolution and preserves crisp 92% JPEG encoding on upload.",
+            "Nâng độ phân giải ảnh đầu ra và giữ chất lượng nén JPEG 92% sắc nét khi tải lên.",
+            true
     ),
-    VOLUME_ZOOM_AND_TIMER(
-            "volume_zoom_and_timer",
-            "volume_zoom_and_timer",
-            "lp_volume_zoom_timer",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Volume zoom & self-timer",
-            "Use volume keys to zoom (or restore stock shutter / system volume) and add a 1–60 s capture countdown"
+    GALLERY_IMPORT(
+            "lk_kx_gallery_import",
+            Section.CAMERA_CAPTURE,
+            "Gallery Photo & Video Importer",
+            "Nhập ảnh/video & Motion Photo",
+            "Imports photos, videos, and Motion Photo MP4 streams from gallery with no-crop fit.",
+            "Nhập ảnh, video và tách clip từ Motion Photo trong thư viện không bị cắt khung.",
+            false
     ),
-    FORCE_SILENT_SHUTTER(
-            "force_silent_shutter",
-            "force_silent_shutter",
-            "lp_force_silent_shutter",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_mute",
-            false,
-            "Force-silent shutter",
-            "Suppresses camera shutter sound even under shutterSound=\"on\" overrides or JP/KR regional defaults"
+
+    // 03 · Creative FX & Film Lab (7)
+    FILM_FILTERS(
+            "lk_kx_film_filters",
+            Section.CREATIVE_LAB,
+            "Analog Film Filters & Grain Lab",
+            "Bộ lọc màu phim & hạt phim 35mm",
+            "Applies curated film color curves (Classic, CineStill, Pastel, Noir) and subtle 35mm grain.",
+            "Áp dụng các bộ lọc màu phim chọn lọc (Classic, CineStill, Pastel, Noir) và hạt phim 35mm.",
+            false
+    ),
+    LUT_GRADING(
+            "lk_kx_lut_grading",
+            Section.CREATIVE_LAB,
+            "Custom 3D LUT Color Grading",
+            "Chỉnh màu 3D LUT & cân bằng trắng",
+            "Loads local .cube 3D LUT profiles with manual Kelvin warmth, fade, and contrast tuning.",
+            "Nhập hồ sơ màu .cube 3D LUT cục bộ kèm chỉnh nhiệt độ màu Kelvin, độ mờ và tương phản.",
+            false
+    ),
+    DUAL_PHOTOBOOTH(
+            "lk_kx_dual_photobooth",
+            Section.CREATIVE_LAB,
+            "Dual-Lens PiP & Photobooth Mode",
+            "Chụp 2 camera PiP & Photobooth",
+            "Combines front/rear PiP frames, 35mm half-frame diptychs, and 4-shot photobooth strips.",
+            "Kết hợp khung ảnh 2 camera PiP, ghép đôi 35mm và dải ảnh 4 khung Photobooth.",
+            false
+    ),
+    DATE_STAMP(
+            "lk_kx_date_stamp",
+            Section.CREATIVE_LAB,
+            "Retro Date Stamp & EXIF Badge",
+            "Dấu ngày phim cổ điển & chữ ký EXIF",
+            "Burns classic 90s quartz date stamps and custom camera model badges onto moments.",
+            "In dấu ngày kiểu máy phim thập niên 90 và chữ ký thông số máy ảnh lên khoảnh khắc.",
+            false
+    ),
+    DOODLE_STICKER(
+            "lk_kx_doodle_sticker",
+            Section.CREATIVE_LAB,
+            "Doodle Mosaic & Sticker Studio",
+            "Vẽ tay, làm mờ & dán nhãn PNG",
+            "Provides freehand drawing, privacy mosaic blur brushes, and PNG sticker overlays.",
+            "Hỗ trợ vẽ tay, bút làm mờ vùng nhạy cảm và chèn nhãn dán PNG trước khi gửi.",
+            false
+    ),
+    VIDEO_FX(
+            "lk_kx_video_fx",
+            Section.CREATIVE_LAB,
+            "Video Passthrough & Audio FX",
+            "Giữ nguyên video vuông & hiệu ứng tiếng",
+            "Preserves square video streams without re-crop and adds slow-mo, 2x speed, and mute.",
+            "Giữ nguyên luồng video vuông không cắt lại và thêm tua chậm, 2x và tắt tiếng.",
+            false
+    ),
+    DRAFTS_VAULT(
+            "lk_kx_drafts_vault",
+            Section.CREATIVE_LAB,
+            "Offline Camera Drafts Vault",
+            "Kho bản nháp cục bộ & hẹn giờ gửi",
+            "Saves unfinished moments offline and queues scheduled sends without losing edits.",
+            "Lưu bản nháp khoảnh khắc ngoại tuyến và xếp hàng gửi hẹn giờ an toàn.",
+            false
+    ),
+
+    // 04 · Feed, Captions & Gold Suite (9)
+    GOLD_SUITE(
+            "lk_kx_gold_suite",
+            Section.FEED_GOLD,
+            "Local Gold & Upsell Blocker",
+            "Mở khóa Gold cục bộ & ẩn mời nâng cấp",
+            "Enables local Gold UI perks and celebrity star badge while hiding subscription upsell prompts.",
+            "Bật tiện ích giao diện Gold cục bộ cùng huy hiệu sao và ẩn biểu ngữ mời mua gói.",
+            true
+    ),
+    AD_SHIELD(
+            "lk_kx_ad_shield",
+            Section.FEED_GOLD,
+            "Ad-Free History & Nimbus Shield",
+            "Chặn quảng cáo Nimbus & lịch sử sạch",
+            "Suppresses Nimbus ad SDK initialization and keeps history and friend feeds ad-free.",
+            "Ngăn khởi tạo SDK quảng cáo Nimbus giúp lịch sử và bảng tin bạn bè hoàn toàn sạch.",
+            true
+    ),
+    CAPTIONS_OVERLAYS(
+            "lk_kx_captions_overlays",
+            Section.FEED_GOLD,
+            "Endless Captions & 24/7 Overlays",
+            "Chú thích không giới hạn & overlay 24/7",
+            "Lifts caption length caps and unlocks weather, location, music, and mood overlays anytime.",
+            "Gỡ giới hạn ký tự chú thích và mở khóa overlay thời tiết, vị trí, nhạc mọi lúc.",
+            false
+    ),
+    CAPTION_PACKS(
+            "lk_kx_caption_packs",
+            Section.FEED_GOLD,
+            "Seasonal & Viral Caption Packs",
+            "Kho chú thích lễ hội & tiếng Việt",
+            "Adds quick-fill seasonal, holiday, and Vietnamese viral caption presets plus story cards.",
+            "Bổ sung bộ mẫu chú thích lễ hội, tiếng Việt bắt trend và thẻ trạng thái đẹp mắt.",
+            false
+    ),
+    TIMESTAMPS_COPY(
+            "lk_kx_timestamps_copy",
+            Section.FEED_GOLD,
+            "Exact Timestamps & Text Copy",
+            "Giờ chụp chính xác & sao chép chữ",
+            "Displays exact HH:mm:ss timestamps on moments and lets you copy any caption or bio.",
+            "Hiển thị thời gian chụp chính xác đến giây và cho phép sao chép mọi chú thích.",
+            false
+    ),
+    QUICK_REACTIONS(
+            "lk_kx_quick_reactions",
+            Section.FEED_GOLD,
+            "Custom Quick Emoji Reactions",
+            "Thanh biểu cảm nhanh tùy chỉnh",
+            "Customizes your quick-reaction emoji bar and preserves animated reaction bursts.",
+            "Tùy chỉnh danh sách biểu cảm thả nhanh và giữ nguyên hiệu ứng động.",
+            false
+    ),
+    CLEAN_SAVE(
+            "lk_kx_clean_save",
+            Section.FEED_GOLD,
+            "Watermark-Free Clean Downloader",
+            "Tải ảnh/video sạch không logo",
+            "Saves full-resolution moments, avatars, and VIP posts cleanly with zero watermarks.",
+            "Tải ảnh, video, ảnh đại diện gốc và tự lưu bài VIP hoàn toàn không dính logo.",
+            true
+    ),
+    RECALL_VAULT(
+            "lk_kx_recall_vault",
+            Section.FEED_GOLD,
+            "Moment Recall & Deleted Vault",
+            "Kho chống thu hồi khoảnh khắc",
+            "Archives deleted lockets and unsent chat messages locally so nothing vanishes unexpectedly.",
+            "Lưu trữ cục bộ các khoảnh khắc đã xóa và tin nhắn bị thu hồi.",
+            false
+    ),
+    CATCHUP_REWIND(
+            "lk_kx_catchup_rewind",
+            Section.FEED_GOLD,
+            "Catch-Up Deck & Annual Rewind",
+            "Tổng kết Catch-Up & nhìn lại năm",
+            "Unlocks Catch-Up recap decks, On This Day memory cards, and monthly/annual rewind stats.",
+            "Mở khóa thẻ tổng kết Catch-Up, kỷ niệm ngày này năm xưa và thống kê hàng tháng.",
+            false
+    ),
+
+    // 05 · Privacy & Security Shields (8)
+    TELEMETRY_SHIELD(
+            "lk_kx_telemetry_shield",
+            Section.PRIVACY_SECURITY,
+            "Zero-Telemetry & Sentry Blocker",
+            "Chặn AppsFlyer, Sentry & Telemetry",
+            "Blocks AppsFlyer attribution, Sentry crash uploads, and background analytics beacons.",
+            "Chặn theo dõi AppsFlyer, gửi báo cáo Sentry và các tín hiệu phân tích chạy ngầm.",
+            true
+    ),
+    TLS_INTEGRITY(
+            "lk_kx_tls_integrity",
+            Section.PRIVACY_SECURITY,
+            "TLS Pinning & Integrity Guard",
+            "Bỏ qua TLS Pinning & Play Integrity",
+            "Optionally bypasses OkHttp CertificatePinner and Play Integrity checks for local diagnostics.",
+            "Tùy chọn bỏ qua CertificatePinner của OkHttp và kiểm tra Play Integrity khi phân tích.",
+            false
     ),
     GHOST_MODE(
-            "ghost_mode",
-            "ghost_mode",
-            "lp_ghost_mode",
-            "android_mark_moment_as_viewed",
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_eye_slash",
-            true,
-            "Ghost mode",
-            "Prevents Locket from marking viewed History moments as seen and adds a manual mark-as-viewed icon"
-    ),
-    CHAT_GHOST_MODE(
-            "chat_ghost_mode",
-            "chat_ghost_mode",
-            "lp_chat_ghost_mode",
-            "read_receipts",
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_message_bubble",
-            true,
-            "Chat ghost mode",
-            "Suppresses DM & group read receipts (keeps local badge clearing) and adds a manual mark-as-read icon"
-    ),
-    UNSEND_DELETE(
-            "unsend_delete",
-            "unsend_delete",
-            "lp_unsend_delete",
-            "android_unsend_message_enabled",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_delete",
-            true,
-            "Unsend & delete",
-            "Unlocks Group Chat unsend, removes the 24h DM unsend limit, and enables deleting any moment"
-    ),
-    COPY_TEXT(
-            "copy_text",
-            "copy_text",
-            "lp_copy_text",
-            "getBodyText",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_copy_link",
-            false,
-            "Long-press copy captions",
-            "Long-press any moment caption to copy it live, and copy group moment captions from the chat menu"
-    ),
-    FULL_RES_AVATAR_SAVE(
-            "full_res_avatar_save",
-            "full_res_avatar_save",
-            "lp_full_res_avatar_save",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_save",
-            false,
-            "Full-res avatar viewer & save",
-            "Long-press any profile avatar to preview in full resolution and save to your gallery"
-    ),
-    UNLOCK_CATCH_UP(
-            "unlock_catch_up",
-            "unlock_catch_up",
-            "lp_unlock_catch_up",
-            "android_catch_up_enabled",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_expand_content",
-            true,
-            "Unlock Catch Up deck",
-            "Enables Locket's swipeable Catch Up stack for missed moments & Settings preview"
-    ),
-    CUSTOM_QUICK_REACTIONS(
-            "custom_quick_reactions",
-            "custom_quick_reactions",
-            "lp_custom_reactions",
-            "quick_reaction_params",
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_reactions",
-            false,
-            "Custom quick reactions",
-            "Replaces the default Moment reaction bar with your custom emojis"
-    ),
-    ACCOUNT_EXPORT_LINK(
-            "account_export_link",
-            "account_export_link",
-            "lp_account_export_link",
-            "android_user_data_export_enabled",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_copy_link",
-            false,
-            "Account export & copy link",
-            "Unlocks Account Data Export in Privacy settings and 1-tap Copy Profile Link"
-    ),
-    REMOVE_ADS(
-            "remove_ads",
-            "remove_ads",
-            "lp_remove_ads",
-            "android_history_ads_enabled",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_block",
-            false,
-            "Remove ads",
-            "Disables History feed ads, ad reporting, eligibility gates, and Nimbus SDK startup"
-    ),
-    HIDE_UPSELLS(
-            "hide_upsells",
-            "hide_upsells",
-            "lp_hide_upsells",
-            "android_subscribe_gold_button_enabled",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_sparkle",
-            false,
-            "Hide upgrade & invite prompts",
-            "Hides Gold subscribe buttons, discovery popups, upsells, and referral prompts"
-    ),
-    BYPASS_UPDATES(
-            "bypass_updates",
-            "bypass_updates",
-            "lp_bypass_updates",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_shield_verified",
-            false,
-            "Bypass forced updates",
-            "Toggles native Play in-app update flows live (JS update/review prompts stay bypassed)"
-    ),
-    DISABLE_TRACKING(
-            "disable_tracking",
-            "disable_tracking",
-            "lp_disable_tracking",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_shield_locked",
-            false,
-            "Disable tracking & analytics",
-            "Toggles native SDK telemetry & Promise hooks live (manifest & JS flags stay disabled)"
-    ),
-    FIX_HISTORY_REACTIONS(
-            "fix_history_reactions",
-            "fix_history_reactions",
-            null,
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.PATCH_TIME,
-            "ic_heart",
-            false,
-            "Fix reactions in History",
-            "Adds from_memory: true to History reactions — baked at patch time"
-    ),
-    EXACT_TIMESTAMPS(
-            "exact_timestamps",
-            "exact_timestamps",
-            "lp_exact_timestamps",
-            "createdAtString",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_clock_black_24dp",
-            false,
-            "Exact timestamps",
-            "Shows exact clock times & dates on History, Catch Up, and chat messages"
-    ),
-    REMOTE_CONFIG_EXPLORER(
-            "remote_config_explorer",
-            "remote_config_explorer",
-            "lp_remote_config_explorer",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_admin_panel_settings",
-            true,
-            "Remote Config overrides",
-            "Apply local Firebase Remote Config overrides (live for native, restart for JS)"
-    ),
-    WIDGET_CONTROL(
-            "widget_control",
-            "widget_control",
-            "lp_widget_control",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_widget_preview_static",
-            false,
-            "Widget refresh control",
-            "Adjust home-screen widget refresh interval, pause polling, or stealth-open to camera"
-    ),
-    STREAK_NUDGE_SILENCER(
-            "streak_nudge_silencer",
-            "streak_nudge_silencer",
-            "lp_streak_nudge_silencer",
-            "streak_count",
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_notifications",
-            false,
-            "Streak & nudge silencer",
-            "Unlocks Locket's Notifications sheet and silences daily streak reminders & Rollcall prompts live"
-    ),
-    MICROPHONE_AUDIO(
-            "microphone_audio",
-            "microphone_audio",
-            "lp_microphone_audio",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_videocam",
-            false,
-            "Record video with audio",
-            "Records audio with video clips; also toggleable live from the viewfinder drawer"
-    ),
-    EXTRA_CAPTION_PRESETS(
-            "extra_caption_presets",
-            "extra_caption_presets",
-            null,
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.PATCH_TIME,
-            "ic_sparkle",
-            true,
-            "Extra caption presets",
-            "Adds 8 decorative emoji & gradient caption cards (Fit check, Coffee run, Weekend, and more)"
-    ),
-    SHOW_USERNAMES(
-            "show_usernames",
-            "show_usernames",
-            null,
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.PATCH_TIME,
-            "ic_search",
-            false,
-            "Show usernames in friend lists",
-            "Always displays @username under display names in search results and friend suggestions"
-    ),
-    UPLOAD_SIZE_DEBUG(
-            "upload_size_debug",
-            "upload_size_debug",
-            "lp_upload_size_debug",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_text",
-            false,
-            "Upload size debug",
-            "Shows exact photo/video upload byte size as a toast and log entry before sending"
-    ),
-    CAMERA_ROLL_HOME_PREVIEW(
-            "camera_roll_home_preview",
-            "camera_roll_home_preview",
-            "lp_camera_roll_home_preview",
-            "android_camera_roll_home_preview",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_photo_library",
-            false,
-            "Camera roll home preview",
-            "Shows a live thumbnail preview of your latest Camera Roll photo right on the home camera"
-    ),
-    FLASHLIST_GALLERY(
-            "flashlist_gallery",
-            "flashlist_gallery",
-            "lp_flashlist_gallery",
-            "android_gallery_flash_list_enabled",
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_flash_small",
-            false,
-            "FlashList fast gallery",
-            "Enables the high-performance FlashList recycler for smoother 120Hz scrolling in History"
-    ),
-    HIDE_HISTORY_FRIEND_CARD(
-            "hide_history_friend_card",
-            "hide_history_friend_card",
-            "lp_hide_history_friend_card",
-            "android_history_friend_card_enabled",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_block",
-            false,
-            "Hide History friend suggestions",
-            "Removes injected friend-suggestion cards in History and dismisses nagging QR & username tips"
-    ),
-    HIDE_ROLLCALL_BANNERS(
-            "hide_rollcall_banners",
-            "hide_rollcall_banners",
-            "lp_hide_rollcall_banners",
-            "android_rollcall_banner_config",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_block",
-            false,
-            "Hide Rollcall banners",
-            "Hides intrusive Rollcall promo banners on Home and Profile while keeping friends' Rollcall posts"
-    ),
-    CAMERA_ORIENTATION_ROTATION(
-            "camera_orientation_rotation",
-            "camera_orientation_rotation",
-            "lp_camera_orientation_rotation",
-            "android_orientation_rotation_enabled",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_camera_flip",
-            false,
-            "Camera orientation rotation",
-            "Unlocks automatic camera control rotation and landscape orientation handling when tilted"
-    ),
-    KEEP_SCREEN_AWAKE(
-            "keep_screen_awake",
-            "keep_screen_awake",
-            "lp_keep_screen_awake",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_moon_stars",
-            false,
-            "Keep screen awake",
-            "Prevents the screen from dimming or turning off while Locket is open"
-    ),
-    CAMERA_BRIGHTNESS_BOOST(
-            "camera_brightness_boost",
-            "camera_brightness_boost",
-            "lp_camera_brightness_boost",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Camera brightness boost",
-            "Boosts screen brightness to 100% (night selfie fill-light / QR helper) — also in viewfinder drawer"
-    ),
-    CUSTOM_APP_NAME(
-            "custom_app_name",
-            "custom_app_name",
-            null,
-            null,
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.PATCH_TIME,
-            "ic_text",
-            false,
-            "Custom app name",
-            "Customizes Locket's home-screen launcher name without changing its package ID"
-    ),
-    FIX_WEATHER_LOCATION_OVERLAYS(
-            "fix_weather_location_overlays",
-            "fix_weather_location_overlays",
-            "lp_fix_weather_location_overlays",
-            "android_location_caption_recaptcha_enabled",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_moon_stars",
-            true,
-            "Fix Weather & Location overlays",
-            "Restores live Weather (MET Norway / wttr.in / Open-Meteo) & Location search (OSM) broken by App Check"
-    ),
-    IOS_SMOOTH_HISTORY_BOOST(
-            "ios_smooth_history_boost",
-            "ios_smooth_history_boost",
-            "lp_ios_smooth_history_boost",
-            "android_history_manager_max_window_size",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_sparkle",
-            true,
-            "iOS-smooth History & archive boost",
-            "5,000-photo archive (90d), 3x faster pagination, 100-user batch sync, ignore-reached-end, 24x CDN threads & 768 MiB Glide cache"
-    ),
-    LIVE_CAMERA_FILTERS(
-            "live_camera_filters",
-            "live_camera_filters",
-            "lp_live_camera_filters",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Live Camera Filters (iOS & Film)",
-            "15 real-time GPU viewfinder & capture filters (iOS Vivid, CPM35, D Classic, GRD R, Fuji, Kodak 90s, Noir...) switchable from the drawer"
-    ),
-    RETRO_DATE_STAMP(
-            "retro_date_stamp",
-            "retro_date_stamp",
-            "lp_retro_date_stamp",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_clock_black_24dp",
-            false,
-            "Retro Film Date Stamp",
-            "Imprints a glowing 90s film-camera date stamp ('26 12 06) onto your chosen corner of captured & uploaded photos"
-    ),
-    NO_CROP_GALLERY_FIT(
-            "no_crop_gallery_fit",
-            "no_crop_gallery_fit",
-            "lp_no_crop_gallery_fit",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_library",
-            false,
-            "No-Crop Blur Fit & Polaroid Frame",
-            "Keeps full portrait/landscape gallery photos uncropped inside a 1:1 Gaussian-blurred backdrop or Polaroid frame"
-    ),
-    MONTHLY_REWIND_247(
-            "monthly_rewind_247",
-            "monthly_rewind_247",
-            "lp_monthly_rewind_247",
-            "widget_rewind_monthly_schedule",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_videocam",
-            true,
-            "Monthly Rewind 24/7",
-            "Unlocks Locket's Monthly Rewind video recap every day of the month instead of a 2-day end-of-month window"
-    ),
-    VIETNAMESE_CAPTION_PRESETS(
-            "vietnamese_caption_presets",
-            "vietnamese_caption_presets",
-            "lp_vietnamese_caption_presets",
-            "overlay_items",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_text",
-            true,
-            "Vietnamese Viral Caption Pack",
-            "Adds 12 Vietnamese Gen Z gradient caption cards (Trend VN) and custom caption support to the caption picker"
-    ),
-    DEFAULT_START_TAB(
-            "default_start_tab",
-            "default_start_tab",
-            "lp_default_start_tab",
-            "initialRoute",
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_expand_content",
-            false,
-            "Default start tab",
-            "Choose which tab Locket opens on a plain launcher cold start (Camera, History, or Chat)"
-    ),
-    SELFIE_SCREEN_FLASH(
-            "selfie_screen_flash",
-            "selfie_screen_flash",
-            "lp_selfie_screen_flash",
-            "HomeFauxFlash",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_flash_small",
-            true,
-            "Selfie screen-flash boost",
-            "Boosts display brightness to 100% during front-camera flash and lets you customize the softbox color tone"
-    ),
-    ALWAYS_ON_TORCH(
-            "always_on_torch",
-            "always_on_torch",
-            "lp_always_on_torch",
-            "torchMode",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_flash_small",
-            true,
-            "Always-on flash (hold icon)",
-            "Hold the camera flash icon to latch continuous LED torch on across preview, photos, and video"
-    ),
-    BULK_SAVE_MOMENTS(
-            "bulk_save_moments",
-            "bulk_save_moments",
-            "lp_bulk_save_moments",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_save",
-            true,
-            "Bulk save moments",
-            "Batch-download loaded photos and videos in full quality to DCIM/Locket with original dates & dedup"
-    ),
-    VIDEO_PLAYBACK_CONTROL(
-            "video_playback_control",
-            "video_playback_control",
-            "lp_video_playback_control",
-            "videoPlaybackEnabled",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_videocam",
-            false,
-            "Video autoplay & data saver",
-            "Control video moment autoplay (Always, Wi-Fi only, or Tap to play), cellular prefetch, and start muted"
-    ),
-    APP_CHAT_LOCK(
-            "app_chat_lock",
-            "app_chat_lock",
-            "lp_app_chat_lock",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_shield_locked",
-            true,
-            "App & chat biometric lock",
-            "Locks Locket and/or Chat behind fingerprint, face, or device PIN with a recents privacy shield"
-    ),
-    LOCAL_FRIEND_MUTE(
-            "local_friend_mute",
-            "local_friend_mute",
-            "lp_local_friend_mute",
-            "toggleFriendHidden",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_eye_slash",
-            false,
-            "Local friend feed mute",
-            "Hide chosen friends' moments from History and Catch Up locally without unadding or notifying them"
-    ),
-    FRIEND_NOTIF_MUTE(
-            "friend_notif_mute",
-            "friend_notif_mute",
-            "lp_friend_notif_mute",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_notifications",
-            false,
-            "Per-friend notification mute",
-            "Silence push notifications from chosen friends live while optionally keeping their 1-on-1 DMs"
-    ),
-    CHAT_EXPORT(
-            "chat_export",
-            "chat_export",
-            "lp_chat_export",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_message_bubble",
-            false,
-            "Chat conversation export",
-            "Export 1-on-1 DMs (including kept unsent messages) and Group Chats to formatted .txt or .json"
-    ),
-    CAP_CAMERA_PHOTO_RESOLUTION(
-            "cap_camera_photo_resolution",
-            "cap_camera_photo_resolution",
-            null,
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.PATCH_TIME,
-            "ic_photo_camera",
-            false,
-            "Cap camera photo resolution",
-            "Caps VisionCamera's default fallback from 12MP UHD_4_3 down to 1440x1920 FHD_4_3 for ~4x faster photo capture"
-    ),
-    FASTER_PHOTO_FALLBACK(
-            "faster_photo_fallback",
-            "faster_photo_fallback",
-            "lp_faster_photo_fallback",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_flash_small",
-            false,
-            "Faster photo fallback & JPEG quality",
-            "Switches VisionCamera fallback to speed-first ZSL capture and lets you tune live camera JPEG quality (60–100%)"
-    ),
-    AUTO_SAVE_SENT_MOMENTS(
-            "auto_save_sent_moments",
-            "auto_save_sent_moments",
-            "lp_auto_save_sent_moments",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_save",
-            true,
-            "Auto-save sent moments",
-            "Automatically saves a clean copy of every photo & video Moment you send directly to DCIM/Locket"
-    ),
-    FORCE_JPEG_UPLOADS(
-            "force_jpeg_uploads",
-            "force_jpeg_uploads",
-            "lp_force_jpeg_uploads",
-            "android_upload_use_webp_thumbnail",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_photo_library",
-            false,
-            "Force crisp JPEG uploads",
-            "Disables Android WebP thumbnail down-conversion so Locket uploads pure crisp JPEG images matching iOS"
-    ),
-    NOTIFICATION_PRIVACY_SHIELD(
-            "notification_privacy_shield",
-            "notification_privacy_shield",
-            "lp_notification_privacy_shield",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_shield_locked",
-            true,
-            "Notification privacy shield",
-            "Masks sender names, DM text, and preview photos on lockscreen or all push notifications live"
-    ),
-    HIGH_REFRESH_RATE(
-            "high_refresh_rate",
-            "high_refresh_rate",
-            "lp_high_refresh_rate",
-            null,
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.LIVE,
-            "ic_flash_small",
-            true,
-            "High refresh rate (120Hz)",
-            "Locks Locket's window to the highest display refresh rate (120Hz/90Hz/60Hz) to stop OEM 60Hz throttling"
-    ),
-    RECENTS_PRIVACY_SHIELD(
-            "recents_privacy_shield",
-            "recents_privacy_shield",
-            "lp_recents_privacy_shield",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_eye_slash",
-            false,
-            "Hide Locket in Recents",
-            "Blanks Locket's preview card in the App Switcher without requiring biometric lock or breaking screenshots"
-    ),
-    CLEAN_MINIMAL_WIDGET(
-            "clean_minimal_widget",
-            "clean_minimal_widget",
-            "lp_clean_minimal_widget",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_widget_preview_static",
-            true,
-            "Minimalist home-screen widget",
-            "Hide captions, sender avatar, unread/streak badges, or frame borders on your Locket widget live"
-    ),
-    VIDEO_FILTERS_AND_STAMP(
-            "video_filters_and_stamp",
-            "video_filters_and_stamp",
-            "lp_video_filters_and_stamp",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_videocam",
-            true,
-            "Video GPU filters, date stamp & no-crop",
-            "Applies active GPU color filters, Retro Date Stamp, or No-Crop fit to recorded & uploaded videos via Media3"
-    ),
-    APP_ICON_STUDIO(
-            "app_icon_studio",
-            "app_icon_studio",
-            "lp_app_icon_studio",
-            null,
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.LIVE,
-            "ic_gold_heart",
-            true,
-            "App icon studio (35 icons)",
-            "Switch between all 35 built-in Gold, Pastel 3D, Neon, Waves, Flowers & Year of the Horse launcher icons live"
-    ),
-    AMOLED_BACKDROP_THEME(
-            "amoled_backdrop_theme",
-            "amoled_backdrop_theme",
-            "lp_amoled_backdrop_theme",
-            null,
-            false,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.LIVE,
-            "ic_moon_stars",
-            true,
-            "AMOLED black & custom backdrop theme",
-            "Overrides feed & history dynamic backdrop colors live to Pitch-Black AMOLED or curated dark palettes"
-    ),
-    WEATHER_LOCATION_SPOOFER(
-            "weather_location_spoofer",
-            "weather_location_spoofer",
-            "lp_weather_location_spoofer",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_search",
-            true,
-            "Weather & location overlay spoofer",
-            "Inject custom temperature, weather condition, day/night & city names into Locket's live Weather & Location overlays"
-    ),
-    CAMERA_EXPOSURE_FOCUS(
-            "camera_exposure_focus",
-            "camera_exposure_focus",
-            "lp_camera_exposure_focus",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            true,
-            "Pro exposure (EV), focus ring & dual-lens filters",
-            "Hardware EV exposure compensation (-2..+2), golden tap-to-focus reticle & separate front/back camera filter presets"
-    ),
-    PRO_CAMERA_STUDIO(
-            "pro_camera_studio",
-            "pro_camera_studio",
-            "lp_pro_camera_studio",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Pro-Mist glow, Leica frames & Photobooth studio",
-            "Dreamy Pro-Mist highlight bloom, Leica/35mm film archival frames & built-in 2x2 / 4-Strip Photobooth collage creator"
-    ),
-    AUTO_SAVE_VIP_MOMENTS(
-            "auto_save_vip_moments",
-            "auto_save_vip_moments",
-            "lp_auto_save_vip_moments",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_save",
-            true,
-            "VIP friends incoming auto-save",
-            "Automatically archives incoming photos & videos from chosen VIP friends to DCIM/Locket/VIP without duplicates"
-    ),
-    LOCKET_WRAPPED_STATS(
-            "locket_wrapped_stats",
-            "locket_wrapped_stats",
-            "lp_locket_wrapped_stats",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Locket Wrapped & activity analytics",
-            "Offline analytics dashboard (Top Friends, streak, peak hour) with 1-tap 1080x1080 Wrapped share card export"
-    ),
-    CUSTOM_LUT_3D_STUDIO(
-            "custom_lut_3d_studio",
-            "custom_lut_3d_studio",
-            "lp_custom_lut_3d_studio",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "3D LUT (.cube) cinema color grading",
-            "Built-in film 3D LUTs (Kodak 2383, Fuji Eterna, Tokyo Neon) & custom .cube LUT importer with intensity control"
-    ),
-    EXIF_WATERMARK_SIGNATURE(
-            "exif_watermark_signature",
-            "exif_watermark_signature",
-            "lp_exif_watermark_signature",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_text",
-            true,
-            "Real EXIF camera metadata & signature",
-            "Reads real device model, focal length, aperture & ISO onto Leica/35mm frames plus customizable corner signature"
-    ),
-    LOCAL_DRAFTS_VAULT(
-            "local_drafts_vault",
-            "local_drafts_vault",
-            "lp_local_drafts_vault",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_save",
-            true,
-            "Local drafts vault (never lose captures)",
-            "Archives captured & graded camera shots privately so cancelling review never loses a great photo"
-    ),
-    DOODLE_BLUR_EDITOR(
-            "doodle_blur_editor",
-            "doodle_blur_editor",
-            "lp_doodle_blur_editor",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_library",
-            true,
-            "Doodle, privacy mosaic blur & stamp studio",
-            "Interactive touch editor to freehand draw, mosaic-blur faces/plates, add text stamps & export to DCIM/Locket"
-    ),
-    MEMORIES_CALENDAR_FAVORITES(
-            "memories_calendar_favorites",
-            "memories_calendar_favorites",
-            "lp_memories_calendar_favorites",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Memories calendar heatmap, Favorites & Streak Guard",
-            "Monthly photo heatmap calendar, offline pinned Favorites album & local daily Streak Guard reminder"
-    ),
-    VIP_WIDGET_STUDIO(
-            "vip_widget_studio",
-            "vip_widget_studio",
-            "lp_vip_widget_studio",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_gold_heart",
-            true,
-            "VIP-only home widget, slideshow & frames",
-            "Pin VIP/Favorite photos onto the home-screen widget with rotating slideshow and Gold, Neon or Polaroid frames"
-    ),
-    CAMERA_GESTURES_REMOTE(
-            "camera_gestures_remote",
-            "camera_gestures_remote",
-            "lp_camera_gestures_remote",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_camera_flip",
-            true,
-            "Bluetooth headset shutter & wrist-shake gestures",
-            "Capture hands-free via Bluetooth headset / remote buttons and trigger shutter, filter cycle, or brightness via wrist shake"
-    ),
-    USERNAME_LOOKUP_BYPASS(
-            "username_lookup_bypass",
-            "username_lookup_bypass",
-            "lp_username_lookup_bypass",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_search",
-            true,
-            "Bypass Play Integrity for username search",
-            "Resolves @username search via locket.cam & fetchUserV2 when App Check is unavailable on patched non-root APKs"
-    ),
-    SHOW_EMAIL_LOGIN(
-            "show_email_login",
-            "show_email_login",
-            "lp_show_email_login",
-            "android_auth_config",
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.RESTART,
-            "ic_shield_verified",
-            false,
-            "Always show email sign-in",
-            "Pins Locket's auth config to email-first so Remote Config cannot lock patched builds into phone-only login"
-    ),
-    CUSTOM_APP_FONT(
-            "custom_app_font",
-            "custom_app_font",
-            "lp_custom_app_font",
-            null,
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_text",
-            true,
-            "Global custom app font & .TTF/.OTF Studio",
-            "Replace Locket's typography globally with 6 curated styles or your own imported .ttf / .otf font file"
-    ),
-    CUSTOM_GOLD_COLOR(
-            "custom_gold_color",
-            "custom_gold_color",
-            "lp_custom_gold_color",
-            null,
-            true,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Custom Gold theme & accent color",
-            "Personalize Locket's Gold palette (patch-time) and live VIP Widget Glow / Studio accents across 8 curated colors"
-    ),
-    PRIVACY_EXIF_SCRUBBER(
-            "privacy_exif_scrubber",
-            "privacy_exif_scrubber",
-            "lp_privacy_exif_scrubber",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_shield_locked",
-            true,
-            "Privacy EXIF & GPS metadata scrubber",
-            "Losslessly strips GPS coordinates, serials & user comments from JPEG uploads before sending while keeping orientation"
-    ),
-    ALWAYS_SHOW_ZOOM_BUTTON(
-            "always_show_zoom_button",
-            "always_show_zoom_button",
-            "lp_always_show_zoom_button",
-            "minZoom",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_expand_content",
-            false,
-            "Always show camera zoom button",
-            "Shows Locket's camera zoom overlay pill even on devices without an ultra-wide lens (minZoom == neutralZoom)"
-    ),
-    DISABLE_PLAY_STORE_UPDATES(
-            "disable_play_store_updates",
-            "disable_play_store_updates",
-            null,
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.PATCH_TIME,
-            "ic_shield_verified",
-            false,
-            "Disable Play Store auto-updates",
-            "Raises manifest versionCode to Int.MAX_VALUE to block Play Store overwrites while spoofing original versionCode in-app"
-    ),
-    INTERACTIVE_ZOOM_PICKER(
-            "interactive_zoom_picker",
-            "interactive_zoom_picker",
-            "lp_interactive_zoom_picker",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_expand_content",
-            true,
-            "Camera zoom quick picker bar",
-            "Floating 1-tap focal-length bar (0.5× / 1× / 2× / 3× / 5×) with smooth VisionCamera 5 hardware zoom animation"
-    ),
-    NIGHT_BOOST_OPTICAL_PRO(
-            "night_boost_optical_pro",
-            "night_boost_optical_pro",
-            "lp_night_boost_optical_pro",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_moon_stars",
-            true,
-            "Night Low-Light Boost & optical pro controls",
-            "Hardware Night Low-Light Boost, Smooth AF, Lens Distortion Correction, LED Torch dimmer (10–100%) & live AE/AF Lock"
-    ),
-    VIRTUAL_HORIZON_HUD(
-            "virtual_horizon_hud",
-            "virtual_horizon_hud",
-            "lp_virtual_horizon_hud",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            true,
-            "Virtual horizon level & live sensor HUD",
-            "Zero-permission Leica/iOS tilt horizon spirit level, live ISO/shutter telemetry strip & optional VisionCamera 5 debug overlay"
-    ),
-    POLL_STREAK_ZODIAC_CAPTIONS(
-            "poll_streak_zodiac_captions",
-            "poll_streak_zodiac_captions",
-            "lp_poll_streak_zodiac_captions",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_sparkle",
-            true,
-            "Interactive Poll, Streak & Zodiac captions",
-            "Unlocks Locket's hidden native 2-emoji interactive Poll creator, live Flame Streak pill & Zodiac Star Sign caption overlays"
-    ),
-    DUAL_CAMERA_PIP(
-            "dual_camera_pip",
-            "dual_camera_pip",
-            "lp_dual_camera_pip",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_camera_flip",
-            true,
-            "Dual-Camera PiP mode (BeReal style)",
-            "2-shot Front+Back Dual-Cam PiP camera pipeline & interactive 2-photo Gallery composer with Gold Glow / Polaroid borders"
-    ),
-    STORY_CARD_STUDIO(
-            "story_card_studio",
-            "story_card_studio",
-            "lp_story_card_studio",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_nav_share",
-            true,
-            "Instagram & TikTok Story Card Studio",
-            "Export watermark-free 9:16 (1080×1920) aesthetic Story cards across 5 themes (Frosted Glass, AMOLED, Polaroid, Leica, Neon)"
-    ),
-    QUICK_TILE_SHORTCUTS(
-            "quick_tile_shortcuts",
-            "quick_tile_shortcuts",
-            "lp_quick_tile_shortcuts",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_flash_small",
-            true,
-            "Quick Settings tile & launcher shortcuts",
-            "Adds a non-root Android Quick Settings 'Locket Snap' tile plus 4 app-icon shortcuts (Camera, History, Chat, Settings)"
-    ),
-    CAPTION_TEMPLATES_STUDIO(
-            "caption_templates_studio",
-            "caption_templates_studio",
-            "lp_caption_templates_studio",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_text",
-            true,
-            "Quick caption templates & snippets studio",
-            "Curated bilingual caption templates, kaomojis & custom saved snippets with 1-tap clipboard copy"
-    ),
-    UNLOCK_GROUPS_ROLLCALL(
-            "unlock_groups_rollcall",
-            "unlock_groups_rollcall",
-            "lp_unlock_groups_rollcall",
-            "android_rollcall_enabled",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_heart",
-            true,
-            "Unlock Groups chat, creation & Rollcall",
-            "Enables full Group Chat & Group Creation, expands client member limit, unlocks Weekly Rollcall & Privacy Choices setting"
-    ),
-    GRANULAR_CAPTION_FILTERS(
-            "granular_caption_filters",
-            "granular_caption_filters",
-            "lp_granular_caption_filters",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_music_note",
-            false,
-            "Granular caption overlay filters",
-            "Individually show or hide Music, Weather, Location, Review, Time & Decorative caption cards inside the overlay picker"
-    ),
-    MUSIC_CAPTION_SPOOFER(
-            "music_caption_spoofer",
-            "music_caption_spoofer",
-            "lp_music_caption_spoofer",
-            "musicCaptionData",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_music_note",
-            true,
-            "Live Now Playing (YouTube Music & Studio)",
-            "Auto-detects live YouTube Music, Spotify, SoundCloud, Zing MP3 & more via Now Playing (plus instant custom song studio — no restart)"
-    ),
-    ZODIAC_SEASON_SPOOFER(
-            "zodiac_season_spoofer",
-            "zodiac_season_spoofer",
-            "lp_zodiac_season_spoofer",
-            "star_sign",
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_sparkle",
-            true,
-            "12-Zodiac Star Sign spoofer",
-            "Switch Locket's native Star Sign caption card to any of the 12 Zodiac signs all year round instead of only the current month"
-    ),
-    CELEBRITY_STAR_BADGE(
-            "celebrity_star_badge",
-            "celebrity_star_badge",
-            "lp_celebrity_star_badge",
-            "showCelebrityBadge",
-            false,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_sparkle",
-            true,
-            "Celebrity Star badge (self)",
-            "Display Locket's verified Celebrity star badge next to your own moments in History (local cosmetic, opt-in)"
-    ),
-    HISTORY_CACHE_AND_EVENTS(
-            "history_cache_and_events",
-            "history_cache_and_events",
-            "lp_history_cache_and_events",
-            "birthday_feature_config",
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_calendar",
-            true,
-            "Deep History cache, Birthday & client friend cap",
-            "Expand journaling cache up to 60 months, unlock Birthday frame/menu config & raise the client max-friends display cap"
-    ),
-    LIVE_DYNAMIC_BADGES(
-            "live_dynamic_badges",
-            "live_dynamic_badges",
-            "lp_live_dynamic_badges",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Live photo badges (Battery, Love Counter & Music)",
-            "Burn crisp glassmorphic phone Battery %, Love/Anniversary day counter (D+) & Mini Music pills directly into captured photos"
-    ),
-    HALF_FRAME_DIPTYCH(
-            "half_frame_diptych",
-            "half_frame_diptych",
-            "lp_half_frame_diptych",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            true,
-            "35mm Half-Frame Diptych camera",
-            "Olympus Pen F 2-in-1 split 35mm film strip mode (17A | 18A) with Kodak sprockets & interactive 2-photo Gallery composer"
-    ),
-    CINEMA_FILM_FX(
-            "cinema_film_fx",
-            "cinema_film_fx",
-            "lp_cinema_film_fx",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "CineStill 800T Halation, Light Leak & RGB FX",
-            "Optical analog film post-processing: crimson highlight Halation bloom, warm vintage Light Leaks & RGB Prism chromatic edge shift"
-    ),
-    MECHANICAL_SHUTTER_SOUND(
-            "mechanical_shutter_sound",
-            "mechanical_shutter_sound",
-            "lp_mechanical_shutter_sound",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_music_note",
-            false,
-            "Mechanical camera shutter sounds",
-            "Procedural 44.1 kHz analog film shutter audio (Leica M6 cloth, Nikon F3 mirror-slap, Polaroid SX-70 motor whirr)"
-    ),
-    GHOST_FRIENDS_RADAR(
-            "ghost_friends_radar",
-            "ghost_friends_radar",
-            "lp_ghost_friends_radar",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_search",
-            true,
-            "Ghost Friends detector & activity radar",
-            "100% offline radar identifying dormant Ghost friends, Top Active posters & Night Owls with 1080×1080 PNG card export"
-    ),
-    PANIC_PRIVACY_SHIELD(
-            "panic_privacy_shield",
-            "panic_privacy_shield",
-            "lp_panic_privacy_shield",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_eye_slash",
-            true,
-            "Panic privacy blur & shake-to-lock shield",
-            "Double-shake in foreground to instantly throw an Obsidian Lock or interactive Decoy Calculator curtain over Locket"
-    ),
-    VIDEO_SPEED_AND_MUTE(
-            "video_speed_and_mute",
-            "video_speed_and_mute",
-            "lp_video_speed_and_mute",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_videocam",
-            true,
-            "Video Speed (Slow-Mo / 2×) & Mute Export",
-            "Change recorded & uploaded video speed (0.5× Slow-Mo to 2.0× Time-Lapse) or strip video audio cleanly via Media3"
-    ),
-    BURST_PHOTOBOOTH_LIVE(
-            "burst_photobooth_live",
-            "burst_photobooth_live",
-            "lp_burst_photobooth_live",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_library",
-            true,
-            "Live 4-Shot Burst Photobooth Camera",
-            "Arm sequential 2-shot or 4-shot live camera bursts that auto-compose a crisp 1440×1440 Photobooth directly onto the review screen"
-    ),
-    NATIVE_UX_POLISH_PACK(
-            "native_ux_polish_pack",
-            "native_ux_polish_pack",
-            "lp_native_ux_polish_pack",
-            "android_catch_up_skeleton_dismiss_enabled",
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.RESTART,
-            "ic_sparkle",
-            true,
-            "Native UI Polish & Hidden UX Flags",
-            "Enables instant Catch Up skeleton dismiss, smart username suggestions, festive Horse icon & declutters QR discovery tooltips"
-    ),
-    PRO_COLOR_TONE_STUDIO(
-            "pro_color_tone_studio",
-            "pro_color_tone_studio",
-            "lp_pro_color_tone_studio",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Live Viewfinder Pro Color Tone & LUT Preview",
-            "Real-time Temperature, Contrast, Saturation & Film Fade sliders plus Vulkan-safe live 3D LUT viewfinder preview"
-    ),
-    TEXT_STATUS_STUDIO(
-            "text_status_studio",
-            "text_status_studio",
-            "lp_text_status_studio",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_edit",
-            true,
-            "Text-Only Aesthetic Locket Status Studio",
-            "Compose 1080×1080 mood quote & note cards across 8 curated themes and stage directly for your next Locket snap"
-    ),
-    OPTICAL_LENS_FX(
-            "optical_lens_fx",
-            "optical_lens_fx",
-            "lp_optical_lens_fx",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            true,
-            "Optical Lens FX (0.5× Fisheye, Bokeh & Auto-HDR)",
-            "Pure-pixel 0.5× Fisheye barrel lens, Portrait radial bokeh, Tilt-Shift miniature, Disposable lens & Backlight HDR rescue"
-    ),
-    STICKER_OVERLAY_EDITOR(
-            "sticker_overlay_editor",
-            "sticker_overlay_editor",
-            "lp_sticker_overlay_editor",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            true,
-            "Interactive Sticker & Transparent PNG Editor",
-            "Adds 12 Film/VN stickers + SAF transparent PNG cutout importer with 2-finger pinch scale & rotate inside Photo Editor"
-    ),
-    BOOMERANG_SLIDESHOW(
-            "boomerang_slideshow",
-            "boomerang_slideshow",
-            "lp_boomerang_slideshow",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_videocam",
-            true,
-            "Boomerang Loop & Photo-to-Video Reel Studio",
-            "Hardware H.264 encoder turning 2–5 photos into Ken Burns/Crossfade MP4 Reels or short clips into smooth Boomerang loops"
-    ),
-    VIDEO_BGM_VOICE_FX(
-            "video_bgm_voice_fx",
-            "video_bgm_voice_fx",
-            "lp_video_bgm_voice_fx",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_music_note",
-            true,
-            "Video Voice FX Pitch & Custom MP3/M4A BGM Mixer",
-            "Live Media3 Chipmunk/Deep Bass/Helium/Nightcore voice pitch FX plus offline local MP3/M4A background music muxer"
-    ),
-    SCHEDULED_LOCKET_QUEUE(
-            "scheduled_locket_queue",
-            "scheduled_locket_queue",
-            "lp_scheduled_locket_queue",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_clock",
-            true,
-            "Scheduled Locket Queue & 1-Tap Send Reminders",
-            "Schedule photos & captions for exact times (00:00, 23:00, daily streak) with BigPicture notifications & 1-tap staging"
-    ),
-    MOMENT_SEARCH_VAULT(
-            "moment_search_vault",
-            "moment_search_vault",
-            "lp_moment_search_vault",
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_search",
-            true,
-            "Offline Moment Search & Biometric Secret Vault",
-            "Search cached Locket history by caption, friend & media type plus a .nomedia biometric-locked Secret Photo Vault"
-    ),
-    WIDGET_PRO_ENCRYPTED_BACKUP(
-            "widget_pro_encrypted_backup",
-            "widget_pro_encrypted_backup",
-            "lp_widget_pro_encrypted_backup",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield_locked",
-            true,
-            "Widget Shuffle/Blur Tile & Encrypted .zaxor Backup",
-            "1-tap Home Widget memory shuffle, Quick Settings Widget Privacy Blur tile & AES-256-GCM .zaxor archive backup (Settings+LUT+Font)"
-    ),
-    KEEP_REACTION_ANIMATIONS(
-            "keep_reaction_animations",
-            "keep_reaction_animations",
-            null,
-            null,
-            true,
-            Section.FEED_PRIVACY,
-            ToggleMode.PATCH_TIME,
-            "ic_reactions",
-            false,
-            "Keep reaction animations",
-            "Keeps reaction emoji rain visible even when Android system animations (Reduce Motion) are turned off"
-    ),
-    KEEP_HOLIDAY_CAPTIONS(
-            "keep_holiday_captions",
-            "keep_holiday_captions",
-            "lp_keep_holiday_captions",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.RESTART,
-            "ic_sparkle",
-            true,
-            "Keep seasonal & holiday captions",
-            "Keeps curated seasonal & holiday gradient caption cards (Tet, Valentine, Summer, Mid-Autumn, Halloween, Christmas, New Year) available year-round"
-    ),
-    WIDGET_BATTERY_THROTTLE(
-            "widget_battery_throttle",
-            "widget_battery_throttle",
-            "lp_widget_battery_throttle",
-            null,
-            true,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_widget_preview_static",
-            false,
-            "Battery-aware widget refresh throttle",
-            "Automatically relaxes home-screen widget refresh polling to 60 min under Battery Saver or <=15% battery without changing your saved interval"
-    ),
-    OFFLINE_CAPTION_MUSIC_HISTORY(
-            "offline_caption_music_history",
-            "offline_caption_music_history",
-            "lp_offline_caption_music_history",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_text",
-            false,
-            "Offline caption & music history",
-            "Keeps a local on-device history of recently used captions and Now Playing song tags for 1-tap offline reuse"
-    ),
-    HIGH_CONTRAST_CAMERA_HUD(
-            "high_contrast_camera_hud",
-            "high_contrast_camera_hud",
-            "lp_high_contrast_camera_hud",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "High-contrast outdoor camera HUD",
-            "Boosts camera HUD pill scrim opacity and WCAG AA contrast so zoom, timer, flash, and horizon overlays stay crisp in bright sunlight"
-    ),
-    GALLERY_PHOTO_UPLOAD(
-            "gallery_photo_upload",
-            "gallery_photo_upload",
-            "lp_gallery_photo_upload",
-            null,
-            true,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_library",
-            true,
-            "Gallery photo upload & Flash button swap",
-            "Pick still photos from your device gallery to post on Locket, and optionally repurpose the camera Flash button into a 1-tap Gallery picker (hold Flash still toggles LED torch)"
-    ),
-    UNLOCK_LOCKET_GOLD(
-            "unlock_locket_gold",
-            "unlock_locket_gold",
-            "lp_unlock_locket_gold",
-            "android_gold_subscription_override",
-            false,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.RESTART,
-            "ic_gold_crown",
-            false,
-            "Unlock Locket Gold entitlement",
-            "Treats your account as a Locket Gold subscriber locally (video recording, custom widget frames, icon picker & camera themes) across both Locket 1.247.3 and 2.2.3+"
-    ),
-    KEEP_DELETED_LOCKETS(
-            "keep_deleted_lockets",
-            "keep_deleted_lockets",
-            "lp_keep_deleted_lockets",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_history",
-            false,
-            "Keep deleted Lockets in History",
-            "Preserves locally cached History moments even after the sender deletes them"
-    ),
-    KEEP_UNSENT_MESSAGES(
-            "keep_unsent_messages",
-            "keep_unsent_messages",
-            "lp_keep_unsent_messages",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_chat",
-            false,
-            "Keep unsent chat messages",
-            "Retains locally cached chat message text after the sender unsends it"
-    ),
-    UNSEND_ANY_MESSAGE(
-            "unsend_any_message",
-            "unsend_any_message",
-            "lp_unsend_any_message",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.RESTART,
-            "ic_undo",
-            false,
-            "Unsend any message (bypass 24h limit)",
-            "Shows Undo Send for your own chat messages even after Locket's 24-hour window"
-    ),
-    SCREENSHOT_PRIVACY_UNBLOCK(
-            "screenshot_privacy_unblock",
-            "screenshot_privacy_unblock",
-            "lp_screenshot_privacy_unblock",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Screenshot & screen-record unblock",
-            "Clears FLAG_SECURE while Locket is in the foreground so screenshots and screen recordings work"
-    ),
-    BYPASS_PLAY_INTEGRITY(
-            "bypass_play_integrity",
-            "bypass_play_integrity",
-            "lp_bypass_play_integrity",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.RESTART,
-            "ic_shield",
-            false,
-            "Bypass Play Integrity & App Check",
-            "Provides a clean-room App Check placeholder fallback and fetchUserV2 friendship lookup on modified builds"
-    ),
-    BYPASS_SSL_PINNING(
-            "bypass_ssl_pinning",
-            "bypass_ssl_pinning",
-            "lp_bypass_ssl_pinning",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.RESTART,
-            "ic_lock_open",
-            false,
-            "Bypass SSL pinning (TLS inspection)",
-            "Disables OkHttp CertificatePinner checks so user-installed inspection certificates work"
-    ),
-    SYNCED_LYRICS_PHOTO_CARD(
-            "synced_lyrics_photo_card",
-            "synced_lyrics_photo_card",
-            "lp_w14_synced_lyrics",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            true,
-            "Synced Music Lyrics Photo Card",
-            "Overlays live synced song lyrics onto captured Locket moments when Apple Music, Spotify, or YouTube Music is playing."
-    ),
-    GALLERY_VIDEO_COMPRESSOR(
-            "gallery_video_compressor",
-            "gallery_video_compressor",
-            "lp_w14_gallery_vid_comp",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Smart Gallery Video Trimmer & Compressor",
-            "Trims long gallery videos up to 60 seconds and compresses them under Locket's 6 MiB upload budget automatically."
-    ),
-    AUTO_APPLY_APEX_FX(
-            "auto_apply_apex_fx",
-            "auto_apply_apex_fx",
-            "lp_w14_auto_apex_fx",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            true,
-            "Auto-Apply Apex Studio FX on Capture",
-            "Automatically applies your active Apex Studio skin tone, Black Mist glow, and Polaroid frame right after capture."
-    ),
-    LIVE_FOCUS_PEAKING(
-            "live_focus_peaking",
-            "live_focus_peaking",
-            "lp_w14_focus_peaking",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Live Focus Peaking (Green Corner Guides)",
-            "Draws 4 green L-shaped corner guides on the live camera viewfinder (preview only, never saved in captured photos). Disable to hide the green corners."
-    ),
-    CINEMA_ASPECT_MASKS(
-            "cinema_aspect_masks",
-            "cinema_aspect_masks",
-            "lp_w14_cinema_masks",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Cinema Aspect-Ratio Viewfinder Masks",
-            "Adds toggleable 2.39:1 Anamorphic, 16:9 Cinema, and 4:5 Portrait framing guides over the square camera preview."
-    ),
-    KELVIN_WHITE_BALANCE(
-            "kelvin_white_balance",
-            "kelvin_white_balance",
-            "lp_w14_kelvin_wb",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Manual Kelvin White-Balance Tuner",
-            "Fine-tunes camera warmth and coolness continuously from 2500K tungsten to 8500K crisp daylight."
-    ),
-    ORGANIC_FILM_GRAIN(
-            "organic_film_grain",
-            "organic_film_grain",
-            "lp_w14_film_grain",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Analog 35mm Organic Film Grain Engine",
-            "Synthesizes natural fine 35mm luminance grain onto captured moments for authentic analog film texture."
-    ),
-    OPTICAL_VIGNETTE_GLOW(
-            "optical_vignette_glow",
-            "optical_vignette_glow",
-            "lp_w14_optical_vignette",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Optical Lens Vignette & Soft Edge Glow",
-            "Applies subtle radial optical lens falloff and soft peripheral glow to draw focus toward the subject."
-    ),
-    WARM_RING_LIGHT_FILL(
-            "warm_ring_light_fill",
-            "warm_ring_light_fill",
-            "lp_w14_warm_ring_light",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Front-Camera Warm Ring-Light Fill",
-            "Projects a soft peach-warm perimeter ring light around the front viewfinder for flattering low-light selfies."
-    ),
-    ONE_HANDED_SHUTTER_SHIFT(
-            "one_handed_shutter_shift",
-            "one_handed_shutter_shift",
-            "lp_w14_one_hand_shutter",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "One-Handed Reachability Shutter Shift",
-            "Shifts the shutter and zoom bar comfortably toward the left or right thumb for effortless one-handed capture."
-    ),
-    VIP_QUICK_REACT_MACROS(
-            "vip_quick_react_macros",
-            "vip_quick_react_macros",
-            "lp_w14_vip_react_macro",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_eye_slash",
-            true,
-            "VIP Close-Friends Quick-React Macros",
-            "Assigns custom favorite emoji reaction combos per VIP friend for instant one-tap responses in History."
-    ),
-    CLOSE_FRIENDS_FEED_FILTER(
-            "close_friends_feed_filter",
-            "close_friends_feed_filter",
-            "lp_w14_close_friends_filter",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_eye_slash",
-            false,
-            "Close-Friends Inner Circle Feed Filter",
-            "Adds a one-tap Inner Circle filter chip to browse moments exclusively from your starred VIP friends."
-    ),
-    BIRTHDAY_COUNTDOWN_RIBBON(
-            "birthday_countdown_ribbon",
-            "birthday_countdown_ribbon",
-            "lp_w14_bday_countdown",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_eye_slash",
-            false,
-            "Friend Birthday Countdown Ribbon",
-            "Displays a subtle countdown ribbon ahead of close friends' birthdays so you never miss sending a birthday Locket."
-    ),
-    FRIEND_NICKNAME_ALIASES(
-            "friend_nickname_aliases",
-            "friend_nickname_aliases",
-            "lp_w14_friend_aliases",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_eye_slash",
-            false,
-            "Custom Friend Nickname Alias Display",
-            "Lets you assign private local nicknames to friends across History, chat headers, and Home Widgets."
-    ),
-    CAPTION_BILINGUAL_TRANSLATOR(
-            "caption_bilingual_translator",
-            "caption_bilingual_translator",
-            "lp_w14_caption_translate",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_copy_link",
-            false,
-            "Bilingual Caption Instant Translator",
-            "Adds a quick translate action on foreign-language moment captions right from the History detail bar."
-    ),
-    MOOD_AURA_RING_OVERLAYS(
-            "mood_aura_ring_overlays",
-            "mood_aura_ring_overlays",
-            "lp_w14_mood_aura_ring",
-            null,
-            false,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            true,
-            "Ambient Mood Aura Ring Overlays",
-            "Frames your captured moment with a customizable pastel or neon mood aura ring before sending."
-    ),
-    DAILY_PHOTO_PROMPT_SPARK(
-            "daily_photo_prompt_spark",
-            "daily_photo_prompt_spark",
-            "lp_w14_daily_prompt",
-            null,
-            false,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Daily Creative Photo Prompt Spark",
-            "Shows an optional daily bilingual creative photography prompt inside the Hub to inspire fresh moments."
-    ),
-    SOCIAL_STORY_CROSS_SHARE(
-            "social_story_cross_share",
-            "social_story_cross_share",
-            "lp_w14_story_cross_share",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "One-Tap Social Story Cross-Share",
-            "Exports clean border-matched 9:16 cards directly to Instagram Stories, TikTok, or Messenger without watermarks."
-    ),
-    WIDGET_CLOCK_WEATHER_HUD(
-            "widget_clock_weather_hud",
-            "widget_clock_weather_hud",
-            "lp_w14_widget_mini_hud",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            true,
-            "Home Widget Clock & Weather Mini-HUD",
-            "Renders a compact time and temperature pill in the corner of your Home Screen Locket widget."
-    ),
-    WIDGET_CUSTOM_CORNER_RADIUS(
-            "widget_custom_corner_radius",
-            "widget_custom_corner_radius",
-            "lp_w14_widget_corner_rad",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "Custom Home Widget Corner Radius",
-            "Adjusts the Home Screen Locket widget rounding cleanly between sharp 8dp cards and pill-soft 40dp frames."
-    ),
-    WIDGET_AMOLED_NIGHT_DIMMER(
-            "widget_amoled_night_dimmer",
-            "widget_amoled_night_dimmer",
-            "lp_w14_widget_night_dim",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "AMOLED Night Dimmer for Home Widgets",
-            "Gently dims bright white Home Screen Locket photos at night to prevent eye strain on OLED displays."
-    ),
-    WIDGET_CUSTOM_FRAME_UPLOADER(
-            "widget_custom_frame_uploader",
-            "widget_custom_frame_uploader",
-            "lp_w14_widget_custom_frame",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            true,
-            "Custom Image Widget Frame Uploader",
-            "Lets you pick any custom PNG or JPG image from your gallery to wrap Locket moments and widget frames."
-    ),
-    WIDGET_NIGHT_BATTERY_GUARD(
-            "widget_night_battery_guard",
-            "widget_night_battery_guard",
-            "lp_w14_widget_night_guard",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "Smart Widget Night & Low-Battery Guard",
-            "Pauses background widget refreshes during sleeping hours (00:00–06:00) or when battery drops below 15%."
-    ),
-    WIDGET_FRIEND_BORDER_PALETTE(
-            "widget_friend_border_palette",
-            "widget_friend_border_palette",
-            "lp_w14_widget_friend_border",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "Per-Friend Custom Widget Border Palette",
-            "Color-codes your Home Screen Locket widget border automatically based on which friend sent the latest moment."
-    ),
-    PRIVATE_ONLY_ME_POSTING(
-            "private_only_me_posting",
-            "private_only_me_posting",
-            "lp_w14_private_only_me",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_lock_open",
-            true,
-            "Private Only-Me Journal Posting Mode",
-            "Adds a one-tap Only-Me privacy mode in Apex Studio to keep personal daily photo logs strictly private."
-    ),
-    QUIET_HOURS_DND_SCHEDULER(
-            "quiet_hours_dnd_scheduler",
-            "quiet_hours_dnd_scheduler",
-            "lp_w14_quiet_hours_dnd",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_mute",
-            false,
-            "Quiet-Hours Notification DND Scheduler",
-            "Silences non-VIP Locket push chimes automatically during your configured night or study quiet hours."
-    ),
-    CUSTOM_EXIF_MODEL_SIGNATURE(
-            "custom_exif_model_signature",
-            "custom_exif_model_signature",
-            "lp_w14_custom_exif_model",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "Custom EXIF Camera Model Signature",
-            "Writes a custom camera model tag (e.g. Leica M11, Fujifilm X100VI) into locally exported Locket photos."
-    ),
-    WIFI_ONLY_HD_UPLOAD_GUARD(
-            "wifi_only_hd_upload_guard",
-            "wifi_only_hd_upload_guard",
-            "lp_w14_wifi_hd_guard",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "Wi-Fi-Only Deferred HD Upload Guard",
-            "Automatically steps down cellular upload bitrate on 4G/5G while preserving full HD quality over Wi-Fi."
-    ),
-    THERMAL_VIDEO_BITRATE_SHIELD(
-            "thermal_video_bitrate_shield",
-            "thermal_video_bitrate_shield",
-            "lp_w14_thermal_vid_shield",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_photo_camera",
-            false,
-            "Thermal-Aware Long-Video Bitrate Shield",
-            "Adapts 30s–60s video encoder bitrate automatically when device temperature rises to prevent frame drops."
-    ),
-    POCKET_SHUTTER_TOUCH_LOCK(
-            "pocket_shutter_touch_lock",
-            "pocket_shutter_touch_lock",
-            "lp_w14_pocket_touch_lock",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_lock_open",
-            false,
-            "Accidental Pocket-Shutter Touch Lock",
-            "Requires a deliberate touch confirmation when proximity or orientation indicates the phone is in a pocket."
-    ),
-    PIN_FAVORITE_MOMENTS_TOP(
-            "pin_favorite_moments_top",
-            "pin_favorite_moments_top",
-            "lp_w14_pin_fav_top",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            true,
-            "Pin Favorite Moments to Top of History",
-            "Keeps up to 12 starred favorite moments pinned at the top of your Aurora Memories Vault for instant access."
-    ),
-    HISTORY_INSTANT_DATE_JUMPER(
-            "history_instant_date_jumper",
-            "history_instant_date_jumper",
-            "lp_w14_history_date_jump",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "History Calendar Instant Date Jumper",
-            "Jumps straight to any month or year in your Memories Calendar without endlessly scrolling backwards."
-    ),
-    PER_FRIEND_FOLDER_ORGANIZER(
-            "per_friend_folder_organizer",
-            "per_friend_folder_organizer",
-            "lp_w14_friend_folder_org",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "Per-Friend Gallery Folder & EXIF Organizer",
-            "Saves downloaded Locket photos into clean Pictures/Locket/<FriendName> subfolders with caption EXIF notes."
-    ),
-    MONTHLY_ARCHIVE_EXPORTER(
-            "monthly_archive_exporter",
-            "monthly_archive_exporter",
-            "lp_w14_monthly_archive",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_shield",
-            false,
-            "Monthly Moment Archive Bundle Exporter",
-            "Packages an entire month of Locket memories into a single neatly named offline archive bundle."
-    ),
-    SMART_STORAGE_AUTO_CLEANER(
-            "smart_storage_auto_cleaner",
-            "smart_storage_auto_cleaner",
-            "lp_w14_smart_cache_clean",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.LIVE,
-            "ic_delete",
-            false,
-            "Smart Locket Storage Quota & Auto-Cleaner",
-            "Prunes stale temporary thumbnails older than 7 days automatically while strictly preserving login and Vaults."
-    ),
-    MULTI_WINDOW_SUPPORT(
-            "multi_window_support",
-            "multi_window_support",
-            "lp_w15_multi_window",
-            null,
-            false,
-            Section.SYSTEM_TOOLS,
-            ToggleMode.PATCH_TIME,
-            "ic_shield",
-            false,
-            "Split-Screen & Freeform Multi-Window",
-            "Enables Android split-screen, freeform, and foldable multi-window support across Locket activities."
-    ),
-    MOTION_PHOTO_VIDEO_EXTRACTOR(
-            "motion_photo_video_extractor",
-            "motion_photo_video_extractor",
-            "lp_w15_motion_photo_video",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_video",
-            false,
-            "Motion Photo Live-Video Extractor",
-            "Detects Motion Photos picked from the gallery, extracts the embedded MP4 stream, and stages it as a video moment."
-    ),
-    CAMERA_ROLL_VIDEO_UPLOAD(
-            "camera_roll_video_upload",
-            "camera_roll_video_upload",
-            "lp_w15_camera_roll_video",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_video",
-            false,
-            "Camera Roll Video Moment Uploader",
-            "Expands the gallery picker to select MP4 videos up to 60 seconds and stages them for Locket upload."
-    ),
-    SETTINGS_PRIVACY_MASKER(
-            "settings_privacy_masker",
-            "settings_privacy_masker",
-            "lp_w15_settings_privacy_mask",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_shield_locked",
-            false,
-            "Settings Contact & PII Masker",
-            "Masks personal email addresses and phone numbers in Settings and exported diagnostics so screenshots stay private."
-    ),
-    CAMERA_FILM_STYLES(
-            "camera_film_styles",
-            "camera_film_styles",
-            "lp_w15_camera_film_styles",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_camera",
-            false,
-            "Camera Film Styles & Theme Studio",
-            "Unlocks Locket's native camera theme gate and adds 6 curated film styles (Classic, 90s, CineStill, Pastel, Noir, Sunset)."
-    ),
-    STREAK_COUNTER_SPOOFER(
-            "streak_counter_spoofer",
-            "streak_counter_spoofer",
-            "lp_w15_streak_spoofer",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            false,
-            "Custom Streak Counter Spoofer",
-            "Overrides local streak configuration and dynamic streak badge counts with your chosen custom streak number."
-    ),
-    MOMENT_TIME_SPOOFER(
-            "moment_time_spoofer",
-            "moment_time_spoofer",
-            "lp_w15_moment_time_spoofer",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_clock",
-            false,
-            "Moment Capture Timestamp Spoofer",
-            "Lets you pin a custom HH:mm time or apply an hour offset to retro date stamps and time overlay badges."
-    ),
-    COVER_SCREEN_COMPACT_LAYOUT(
-            "cover_screen_compact_layout",
-            "cover_screen_compact_layout",
-            "lp_w15_cover_screen_compact",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_camera",
-            false,
-            "Foldable Cover Screen & Compact Viewfinder",
-            "Adapts camera viewfinder spacing and control margins automatically for foldable cover screens, compact phones, and split-screen windows."
-    ),
-    PORTRAIT_SKIN_GLOW(
-            "portrait_skin_glow",
-            "portrait_skin_glow",
-            "lp_w16_portrait_skin_glow",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            false,
-            "Soft-Skin & Portrait Glow Enhancer",
-            "Applies an adjustable natural soft-skin smoothing and warm portrait lighting pass to captured Locket photos."
-    ),
-    GRADIENT_CAPTION_STUDIO(
-            "gradient_caption_studio",
-            "gradient_caption_studio",
-            "lp_w16_gradient_caption_studio",
-            null,
-            false,
-            Section.GOLD_APPEARANCE,
-            ToggleMode.LIVE,
-            "ic_palette",
-            false,
-            "Gradient & Glass Caption Pill Studio",
-            "Brings WebApp-style custom gradient, neon, and liquid-glass caption pills with emoji prefixes directly into Locket."
-    ),
-    SEND_CIRCLES_PRESETS(
-            "send_circles_presets",
-            "send_circles_presets",
-            "lp_w16_send_circles_presets",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_friends",
-            false,
-            "One-Tap Close-Friend Send Circles",
-            "Saves named recipient circles locally so you can select close friends, partner, or family in a single tap."
-    ),
-    SMART_CAPTION_CHIPS(
-            "smart_caption_chips",
-            "smart_caption_chips",
-            "lp_w16_smart_caption_chips",
-            null,
-            false,
-            Section.CAMERA_MEDIA,
-            ToggleMode.LIVE,
-            "ic_sparkle",
-            false,
-            "Smart Quick-Fill Caption Chips",
-            "Provides one-tap chips to insert Now Playing music, current time, battery level, or location/weather into captions."
-    ),
-    ON_THIS_DAY_MEMORIES(
-            "on_this_day_memories",
-            "on_this_day_memories",
-            "lp_w16_on_this_day_memories",
-            null,
-            false,
-            Section.FEED_PRIVACY,
-            ToggleMode.LIVE,
-            "ic_clock",
-            false,
-            "On This Day Offline Memory Deck",
-            "Surfaces saved Locket photos from this exact day in previous months or years offline in a scrollable memory deck."
+            "lk_kx_ghost_mode",
+            Section.PRIVACY_SECURITY,
+            "Stealth Moment & Chat Ghost",
+            "Chế độ ẩn thân & đăng chỉ mình tôi",
+            "Suppresses view/typing telemetry in moments and chats and adds private Only-Me journal posting.",
+            "Ẩn trạng thái đã xem/đang nhập và hỗ trợ đăng nhật ký chế độ chỉ mình tôi.",
+            false
+    ),
+    APP_LOCK(
+            "lk_kx_app_lock",
+            Section.PRIVACY_SECURITY,
+            "Biometric & PIN Vault Lock",
+            "Khóa ứng dụng PIN & màn che khẩn cấp",
+            "Protects Locket with a local PIN/biometric gate and shake-to-blur panic privacy curtain.",
+            "Bảo vệ Locket bằng mã PIN cục bộ và màn che làm mờ khẩn cấp khi lắc máy.",
+            false
+    ),
+    RECENTS_PUSH(
+            "lk_kx_recents_push",
+            Section.PRIVACY_SECURITY,
+            "Recents Veil & Push Privacy",
+            "Ẩn Đa nhiệm & che thông báo khóa",
+            "Sets FLAG_SECURE in Recent Apps and masks sender text on lockscreen push notifications.",
+            "Gắn FLAG_SECURE ẩn xem trước trong Đa nhiệm và che nội dung thông báo ngoài màn hình khóa.",
+            false
+    ),
+    EXIF_SCRUBBER(
+            "lk_kx_exif_scrubber",
+            Section.PRIVACY_SECURITY,
+            "EXIF & GPS Metadata Scrubber",
+            "Xóa tọa độ GPS & EXIF ảnh",
+            "Strips GPS coordinates, device serial hints, and camera metadata before photo upload.",
+            "Xóa sạch tọa độ GPS và thông tin thiết bị khỏi tệp ảnh trước khi tải lên.",
+            true
+    ),
+    SCREENSHOT_PII(
+            "lk_kx_screenshot_pii",
+            Section.PRIVACY_SECURITY,
+            "Screenshot Unblock & PII Masker",
+            "Gỡ chặn chụp màn hình & che PII",
+            "Allows screenshots cleanly and masks personal email/phone rows inside Settings.",
+            "Cho phép chụp màn hình thoải mái và tự động che email/SĐT cá nhân trong Cài đặt.",
+            false
+    ),
+    FRIEND_DND(
+            "lk_kx_friend_dnd",
+            Section.PRIVACY_SECURITY,
+            "Friend Mute, Lookup & Quiet DND",
+            "Tắt tiếng bạn bè, tra cứu & DND đêm",
+            "Silences per-friend streak nudges, adds quiet-hours DND scheduling, and improves @handle lookup.",
+            "Tắt nhắc nhở từng bạn bè, đặt lịch im lặng ban đêm và hỗ trợ tra cứu @username nhanh.",
+            false
+    ),
+
+    // 06 · Appearance & Performance (5)
+    AMOLED_THEME(
+            "lk_kx_amoled_theme",
+            Section.APPEARANCE_PERF,
+            "AMOLED & Glass Backdrop Studio",
+            "Nền đen AMOLED & bảng màu nhấn",
+            "Applies true OLED black surfaces, frosted glass sheets, and custom gold/accent palettes.",
+            "Áp dụng nền đen thuần AMOLED, hiệu ứng kính mờ và bảng màu nhấn tùy biến.",
+            false
+    ),
+    CUSTOM_FONT(
+            "lk_kx_custom_font",
+            Section.APPEARANCE_PERF,
+            "Global Custom Font Studio",
+            "Font chữ tùy chỉnh .ttf/.otf",
+            "Imports local .ttf/.otf typefaces and applies adjustable font scaling across Locket.",
+            "Nhập tệp font .ttf/.otf cục bộ và tùy chỉnh tỷ lệ chữ đồng bộ toàn ứng dụng.",
+            false
+    ),
+    REFRESH_AWAKE(
+            "lk_kx_refresh_awake",
+            Section.APPEARANCE_PERF,
+            "120Hz Refresh & Awake Engine",
+            "Khóa 120Hz, giữ sáng & tắt rung",
+            "Locks preferred high display refresh rate, keeps screen awake on camera, and mutes haptics.",
+            "Khóa tần số quét màn hình cao 120Hz, giữ sáng màn hình và tùy chọn tắt rung phản hồi.",
+            false
+    ),
+    AUTOPLAY_STORAGE(
+            "lk_kx_autoplay_storage",
+            Section.APPEARANCE_PERF,
+            "Wi-Fi Autoplay & Storage Guard",
+            "Chỉ tải HD trên Wi-Fi & dọn cache",
+            "Defers heavy HD uploads/autoplay to Wi-Fi and trims Coil 3 disk cache automatically.",
+            "Chỉ tự phát video/tải HD trên Wi-Fi và tự động dọn bộ nhớ đệm Coil 3.",
+            false
+    ),
+    CUSTOM_LABEL(
+            "lk_kx_custom_label",
+            Section.APPEARANCE_PERF,
+            "Custom Launcher Label",
+            "Đổi tên hiển thị ứng dụng",
+            "Replaces Locket's launcher label at patch time.",
+            "Đổi tên hiển thị của Locket trên màn hình chính khi vá APK.",
+            false
+    ),
+
+    // 07 · Home Widget & Packaging (4)
+    WIDGET_BATTERY(
+            "lk_kx_widget_battery",
+            Section.WIDGET_PACKAGING,
+            "Widget Refresh & Battery Guard",
+            "Tiết kiệm pin & nhịp làm mới Widget",
+            "Throttles background widget refresh cadence and pauses updates during night/low battery.",
+            "Điều chỉnh nhịp cập nhật widget nền và tạm dừng làm mới khi pin yếu hoặc ban đêm.",
+            false
+    ),
+    WIDGET_PRIVACY(
+            "lk_kx_widget_privacy",
+            Section.WIDGET_PACKAGING,
+            "Minimal & Privacy Blur Widget",
+            "Widget tối giản & làm mờ bảo mật",
+            "Adds privacy blur, AMOLED night dimming, and clean caption-free home widgets.",
+            "Bật làm mờ bảo mật, giảm sáng ban đêm AMOLED và giao diện widget tối giản.",
+            false
+    ),
+    QUICK_TILE(
+            "lk_kx_quick_tile",
+            Section.WIDGET_PACKAGING,
+            "Quick Tile & Shortcut Launcher",
+            "Ô cài đặt nhanh & phím tắt chụp",
+            "Registers Quick Settings tiles and dynamic launcher shortcuts for 1-tap camera or Hub access.",
+            "Thêm ô cài đặt nhanh trên thanh trạng thái và phím tắt mở nhanh camera hoặc Hub.",
+            true
+    ),
+    PLAY_SHIELD(
+            "lk_kx_play_shield",
+            Section.WIDGET_PACKAGING,
+            "Play Store Update Shield",
+            "Chống Play Store tự cập nhật",
+            "Prevents Google Play from overwriting your patched Locket installation.",
+            "Ngăn Google Play tự động cập nhật ghi đè bản Locket đã vá.",
+            false
     );
 
     public enum Section {
-        GOLD_APPEARANCE("GOLD & APPEARANCE"),
-        CAMERA_MEDIA("CAMERA & MEDIA"),
-        FEED_PRIVACY("FEED & PRIVACY"),
-        SYSTEM_TOOLS("WIDGETS & TOOLS");
+        CORE_HUB("Core & Hub", "Lõi & Trung tâm"),
+        CAMERA_CAPTURE("Camera & Capture", "Camera & Chụp ảnh"),
+        CREATIVE_LAB("Creative & Film Lab", "Sáng tạo & Phim"),
+        FEED_GOLD("Feed & Gold", "Bảng tin & Gold"),
+        PRIVACY_SECURITY("Privacy & Security", "Riêng tư & Bảo mật"),
+        APPEARANCE_PERF("Appearance & Speed", "Giao diện & Tốc độ"),
+        WIDGET_PACKAGING("Widget & System", "Widget & Hệ thống");
 
-        public final String header;
+        public final String titleEn;
+        public final String titleVi;
 
-        Section(String header) {
-            this.header = header;
+        Section(String titleEn, String titleVi) {
+            this.titleEn = titleEn;
+            this.titleVi = titleVi;
+        }
+
+        public String getLocalizedTitle() {
+            return AuroraI18n.localize("locket.section." + name(), titleEn, titleVi);
         }
     }
 
-    public enum ToggleMode {
-        LIVE("LIVE", LocketTheme.COLOR_LIVE_BG, LocketTheme.COLOR_LIVE_TEXT, false),
-        RESTART("RESTART", LocketTheme.COLOR_GOLD_TINT, LocketTheme.COLOR_GOLD, true),
-        PATCH_TIME("PATCH-TIME", LocketTheme.COLOR_WHITE_08, LocketTheme.COLOR_WHITE_50, false);
-
-        public final String label;
-        public final int bgColor;
-        public final int textColor;
-        public final boolean needsRestart;
-
-        ToggleMode(String label, int bgColor, int textColor, boolean needsRestart) {
-            this.label = label;
-            this.bgColor = bgColor;
-            this.textColor = textColor;
-            this.needsRestart = needsRestart;
-        }
-    }
+    public final String id;
+    public final Section section;
+    public final String titleEn;
+    public final String titleVi;
+    public final String descEn;
+    public final String descVi;
+    public final boolean defaultEnabled;
 
     private static final Map<String, LocketPatchFeature> BY_ID;
 
@@ -2481,68 +520,42 @@ public enum LocketPatchFeature {
         BY_ID = Collections.unmodifiableMap(map);
     }
 
-    /** Chỉ đăng ký công tắc khi đã có mã xử lý. Giữ nguyên tùy chọn cũ khi nâng cấp. */
-    boolean hasRuntimeControl() {
-        switch (this) {
-            case BIRTHDAY_COUNTDOWN_RIBBON:
-            case CAPTION_BILINGUAL_TRANSLATOR:
-            case CLOSE_FRIENDS_FEED_FILTER:
-            case FRIEND_NICKNAME_ALIASES:
-            case HISTORY_INSTANT_DATE_JUMPER:
-            case MONTHLY_ARCHIVE_EXPORTER:
-            case PER_FRIEND_FOLDER_ORGANIZER:
-            case PIN_FAVORITE_MOMENTS_TOP:
-            case SOCIAL_STORY_CROSS_SHARE:
-            case VIP_QUICK_REACT_MACROS:
-                return false;
-            default:
-                return true;
-        }
-    }
-
-    public final String id;
-    public final String patchGroup;
-    public final String prefKey;
-    public final String runtimeConfigKey;
-    public final boolean defaultEnabled;
-    public final Section section;
-    public final ToggleMode mode;
-    public final String iconDrawable;
-    public final boolean goldAccent;
-    public final String title;
-    public final String subtitle;
-
     LocketPatchFeature(
             String id,
-            String patchGroup,
-            String prefKey,
-            String runtimeConfigKey,
-            boolean defaultEnabled,
             Section section,
-            ToggleMode mode,
-            String iconDrawable,
-            boolean goldAccent,
-            String title,
-            String subtitle
+            String titleEn,
+            String titleVi,
+            String descEn,
+            String descVi,
+            boolean defaultEnabled
     ) {
         this.id = id;
-        this.patchGroup = patchGroup;
-        this.prefKey = prefKey;
-        this.runtimeConfigKey = runtimeConfigKey;
-        this.defaultEnabled = defaultEnabled;
         this.section = section;
-        this.mode = mode;
-        this.iconDrawable = iconDrawable;
-        this.goldAccent = goldAccent;
-        this.title = title;
-        this.subtitle = subtitle;
-    }
-
-    public boolean isToggleable() {
-        return prefKey != null && mode != ToggleMode.PATCH_TIME;
+        this.titleEn = titleEn;
+        this.titleVi = titleVi;
+        this.descEn = descEn;
+        this.descVi = descVi;
+        this.defaultEnabled = defaultEnabled;
     }
 
     public static LocketPatchFeature fromId(String id) {
         return id == null ? null : BY_ID.get(id);
+    }
+
+    public String getTitle() {
+        return AuroraI18n.localize("locket.feat." + id + ".title", titleEn, titleVi);
+    }
+
+    public String getDescription() {
+        return AuroraI18n.localize("locket.feat." + id + ".desc", descEn, descVi);
+    }
+
+    public boolean matchesQuery(String query) {
+        if (query == null || query.trim().isEmpty()) return true;
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        if (id.toLowerCase(Locale.ROOT).contains(q)) return true;
+        return AuroraI18n.matchesCrossLanguage(q, getTitle(), titleEn, titleVi, id)
+                || AuroraI18n.matchesCrossLanguage(q, getDescription(), descEn, descVi, id)
+                || AuroraI18n.matchesCrossLanguage(q, section.getLocalizedTitle(), section.titleEn, section.titleVi, section.name());
     }
 }

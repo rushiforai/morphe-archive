@@ -1,15 +1,15 @@
 {
   "repo": "muhib-karim/Rambler-Bangla",
-  "generated_at": "2026-12-17T23:49:25Z",
+  "generated_at": "2026-12-18T12:16:35Z",
   "stars": 13,
   "forks": 0,
   "published_releases": 85,
-  "total_downloads": 14874,
-  "mpp_downloads": 13455,
-  "apk_downloads": 860,
-  "other_downloads": 559,
+  "total_downloads": 15312,
+  "mpp_downloads": 13822,
+  "apk_downloads": 891,
+  "other_downloads": 599,
   "latest_tag": "v41.1.1",
-  "latest_downloads": 30,
+  "latest_downloads": 440,
   "issues_closed": 12,
   "issues_open": 1,
   "issues_total": 13,
@@ -39,22 +39,22 @@
     {
       "tag": "offline-nmt-models-v1",
       "date": "2026-12-17",
-      "downloads": 17
+      "downloads": 37
     },
     {
       "tag": "v41.0.0",
       "date": "2026-12-17",
-      "downloads": 350
+      "downloads": 355
     },
     {
       "tag": "v41.1.0",
       "date": "2026-12-17",
-      "downloads": 95
+      "downloads": 98
     },
     {
       "tag": "v41.1.1",
       "date": "2026-12-17",
-      "downloads": 30
+      "downloads": 440
     }
   ]
 }

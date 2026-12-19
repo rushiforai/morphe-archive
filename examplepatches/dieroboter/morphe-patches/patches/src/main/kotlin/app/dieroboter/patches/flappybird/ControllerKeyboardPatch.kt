@@ -2,6 +2,7 @@ package app.dieroboter.patches.flappybird
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
@@ -51,9 +52,9 @@ private val PRESS = """
     invoke-static {}, $SCENE_CLASS->fbxPlayY()F
     move-result v1
     const/4 v2, 0x0
-    cmpg-float v3, v0, v2
+    cmpl-float v3, v0, v2
     if-ltz v3, :no_button
-    cmpg-float v3, v1, v2
+    cmpl-float v3, v1, v2
     if-gez v3, :have_button
     :no_button
     return-void
@@ -123,6 +124,13 @@ val controllerKeyboardPatch = bytecodePatch(
             addSmaliMethod("fbxIsFlapKey", listOf("I", "Landroid/view/KeyEvent;"), "Z", 2, IS_FLAP_KEY)
             addSmaliMethod("fbxPress", emptyList(), "V", 16, PRESS, static = false)
             requireMethod("onKeyDown", "I", "Landroid/view/KeyEvent;").apply {
+                // The hook writes v0; it must be a local, not p0 (this).
+                val paramRegisters = parameterTypes.sumOf {
+                    if (it.toString() == "J" || it.toString() == "D") 2 else 1
+                } + 1
+                if (implementation!!.registerCount - paramRegisters < 1) {
+                    throw PatchException("GameActivity.onKeyDown has no scratch local register")
+                }
                 val first = getInstruction(0)
                 addInstructionsWithLabels(
                     0,

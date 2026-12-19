@@ -65,7 +65,8 @@ final class RamblerUiKit {
         EXPAND_DOWN,
         EXPAND_UP,
         GITHUB,
-        X_SOCIAL
+        X_SOCIAL,
+        LANGUAGE
     }
 
     interface IntSelectionConsumer {
@@ -200,7 +201,7 @@ final class RamblerUiKit {
         FrameLayout backBtn = new FrameLayout(activity);
         backBtn.setClickable(true);
         backBtn.setFocusable(true);
-        backBtn.setContentDescription("Navigate up");
+        backBtn.setContentDescription(RamblerText.get(activity, R.string.rambler_uikit_navigate_up));
         backBtn.setBackground(ovalRipple(activity, Color.TRANSPARENT, pal.pressed));
         backBtn.setOnClickListener(v -> {
             if (onNavigateUp != null) {
@@ -728,7 +729,7 @@ final class RamblerUiKit {
         wrap.setOrientation(LinearLayout.VERTICAL);
 
         TextView header = new TextView(context);
-        header.setText(headerText == null ? "Starter templates" : headerText);
+        header.setText(headerText == null ? RamblerText.get(context, R.string.rambler_prod_starter_templates_header) : headerText);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         header.setTypeface(Typeface.DEFAULT_BOLD);
         header.setTextColor(pal.secondary);
@@ -1356,6 +1357,17 @@ final class RamblerUiKit {
                     path.close();
                     canvas.drawPath(path, paint);
                     canvas.drawLine(ox + s * 0.84f, oy + s * 0.14f, ox + s * 0.16f, oy + s * 0.86f, paint);
+                    break;
+                }
+                case LANGUAGE: {
+                    // Clean globe outline with equator and meridian oval
+                    float cx = ox + s * 0.50f;
+                    float cy = oy + s * 0.50f;
+                    float r = s * 0.38f;
+                    canvas.drawCircle(cx, cy, r, paint);
+                    canvas.drawLine(cx - r, cy, cx + r, cy, paint);
+                    rect.set(cx - r * 0.48f, cy - r, cx + r * 0.48f, cy + r);
+                    canvas.drawOval(rect, paint);
                     break;
                 }
             }

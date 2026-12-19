@@ -178,10 +178,11 @@ scen("look", "ungroup_notifications", (box, on) => {
   const th = (a, x = 0) => `<i style="position:absolute;left:${x}px;top:${x}px;width:18px;height:10px;border-radius:2px;background:${ART[a]};box-shadow:0 0 0 .6px #0f0f0f"></i>`;
   const rows = on ? vids.map(([a, t, w], i) => note(0, `Fjord &amp; Timber uploaded: ${t}`, w, `<span style="position:relative;width:18px;height:10px;flex:none">${th(a)}</span>`, 120 + i * 70)).join("")
     : note(0, "Fjord &amp; Timber uploaded 3 videos: Building a tiny cabin and more", "2 hours ago", `<span style="position:relative;width:22px;height:14px;flex:none">${th(6, 4)}${th(5, 2)}${th(4, 0)}</span>`, 120);
-  box.innerHTML = device("port", pageRows(top7() + big7(2, "Night train to Bodø") + big7(3, "Pocket Science: magnets"))
+  // (the bell is the story's own button: it stays whatever the settings do to the top bar, kit-more.js barNow)
+  box.innerHTML = device("port", pageRows(top7("YouTube", ["cast", `<span class="nb7" style="display:contents">${ico7("bell")}</span>`, "search"]) + big7(2, "Night train to Bodø") + big7(3, "Pocket Science: magnets"))
     + `<div class="ntf7" style="position:absolute;inset:0;z-index:3;opacity:0;transform:translateX(14px)">${pageRows(top7("Notifications", ["cast", "search"]) + `<b style="font-size:6px;color:#f1f1f1">Important</b>` + rows + note(1, "Pocket Science is live: Magnets at home", "Yesterday", `<span style="position:relative;width:18px;height:10px;flex:none">${th(3)}</span>`, on ? 360 : 200) + note(2, "Midnight Tapes premieres Friday", "2 days ago", `<span style="position:relative;width:18px;height:10px;flex:none">${th(7)}</span>`, on ? 430 : 270))}</div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), W = dev.clientWidth;
-  const bell = dev.querySelector(".pg7 .ico:nth-of-type(2)") || dev.querySelector(".pg7 svg"), [bx, by] = midOf(dev, bell);
+  const bell = dev.querySelector(".nb7 svg"), [bx, by] = midOf(dev, bell);
   at(150, () => fingerTo(f, bx, by + 3));
   at(450, () => tapF(f));
   at(620, () => {

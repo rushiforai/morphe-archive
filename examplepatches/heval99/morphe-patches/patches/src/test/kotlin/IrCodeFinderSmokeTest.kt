@@ -46,7 +46,7 @@ class IrCodeFinderSmokeTest {
     }
 
     @Test
-    fun `Disable ads hides the banner containers and skips the interstitial load`() {
+    fun `Disable ads hides the banners and skips the interstitial, Disable telemetry stops Firebase and AppMetrica`() {
         val root = repoRoot()
         val apk = File(root, "apks/ircodefinder/base.apk")
 
@@ -59,7 +59,7 @@ class IrCodeFinderSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "14.17.0 build 206 InAPP",
-            patchNames = setOf("Disable ads"),
+            patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val methods = classes.flatMap(ClassDef::getMethods)
@@ -153,6 +153,26 @@ class IrCodeFinderSmokeTest {
             ret?.opcode == Opcode.RETURN_OBJECT &&
                 (ret as OneRegisterInstruction).registerA == (load as OneRegisterInstruction).registerA,
             "${loader.label()} does not return the loaded value; second instruction is ${ret?.opcode}"
+        )
+
+        // 3. Disable telemetry: the Firebase switches are forced (no Performance in the build).
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = false)
+
+        // 4. AppMetrica: both library-adapter activations, the adapter's reportEvent and
+        // AppMetrica.activate return at once (assertAllReturnEarly also checks they changed).
+        val adapter = classes.single { it.type == "Lio/appmetrica/analytics/AppMetricaLibraryAdapter;" }
+        assertTrue(
+            adapter.methods.count { it.name == "activate" && it.implementation != null } == 2,
+            "AppMetricaLibraryAdapter no longer has two activate overloads",
+        )
+        assertAllReturnEarly(classes, "Lio/appmetrica/analytics/AppMetricaLibraryAdapter;", "activate", "reportEvent")
+        assertAllReturnEarly(classes, "Lio/appmetrica/analytics/AppMetrica;", "activate")
+        // The reporter API the ads SDK also uses keeps its stock body.
+        val appMetrica = classes.single { it.type == "Lio/appmetrica/analytics/AppMetrica;" }
+        val getReporter = appMetrica.method("getReporter")
+        assertTrue(
+            getReporter.instructions().map { it.opcode } == StockMethods.find(getReporter)!!.instructions().map { it.opcode },
+            "AppMetrica.getReporter changed",
         )
     }
 }

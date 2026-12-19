@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/booking/src/main/java/app/zaxor/extension/booking/BookingPropertyIntel.java
-// Java / Android API 26+ / Clean-room Property Deal Audit, FX Markup Detector, Hidden Fee Alarm,
+// Java / Android API 26+ / Property Deal Audit, FX Markup Detector, Hidden Fee Alarm,
 // Side-by-Side Shortlist Tray, Anti-Catfish Street View, Price Watch, Review Trust & Direct Contact Engine
 
 package app.zaxor.extension.booking;
@@ -351,7 +347,7 @@ public final class BookingPropertyIntel {
         return lastSnapshot;
     }
 
-    /** Clean-room crossed-out / strikethrough price authenticity audit. */
+    /** crossed-out / strikethrough price authenticity audit. */
     public static CrossedOutAudit auditCrossedOutPrice(double basePrice, double allInclusivePrice, double strikethroughPrice) {
         double safeBase = Math.max(0.0, basePrice);
         double safeAllInc = allInclusivePrice > 0.0 ? allInclusivePrice : safeBase;
@@ -376,7 +372,7 @@ public final class BookingPropertyIntel {
         return new CrossedOutAudit(true, claimedPct, effectivePct, hiddenTaxPct, verdict);
     }
 
-    /** Clean-room FX / Dynamic Currency Conversion (DCC) markup detector. */
+    /** FX / Dynamic Currency Conversion (DCC) markup detector. */
     public static FxMarkupAudit auditFxMarkup(String localCurrency, double localAmount,
             String paymentCurrency, double paymentAmount) {
         if (localCurrency == null || paymentCurrency == null
@@ -394,7 +390,7 @@ public final class BookingPropertyIntel {
         return new FxMarkupAudit(true, localCurrency, paymentCurrency, markupPct, markupPct >= 2.0);
     }
 
-    /** Clean-room Bayesian shrinkage & sample-size review reliability audit. */
+    /** Bayesian shrinkage & sample-size review reliability audit. */
     public static ReviewTrustAudit auditReviewTrust(double score, int reviewsCount) {
         double clamped = Math.max(0.0, Math.min(10.0, score));
         int n = Math.max(0, reviewsCount);

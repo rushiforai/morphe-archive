@@ -55,6 +55,7 @@ public final class ConflictReviewActivity extends Activity {
                 JSONObject records = ConflictStore.active(app, id);
                 ArrayList<Card> cards = new ArrayList<>();
                 ArrayList<Card> changed = new ArrayList<>();
+                ArrayList<Card> sameSchedule = new ArrayList<>();
                 try (SQLiteDatabase db = ConflictResolution.read(app, id)) {
                     boolean writable = canWrite(db);
                     // Conflicts that a later sync settled are hidden first, so grouping never sees them.
@@ -68,6 +69,11 @@ public final class ConflictReviewActivity extends Activity {
                         else if (ConflictResolution.changedSince(db, record)) {
                             settled.add(key);
                             changed.add(new Card(key, record.getString("sha256"),
+                                new JSONObject(record.getString("payload")), null, null, null, null));
+                        } else if (ConflictResolution.sameScheduledEntry(db, record)) {
+                            // Both devices entered the same schedule: identical, nothing to choose; shown as settled.
+                            settled.add(key);
+                            sameSchedule.add(new Card(key, record.getString("sha256"),
                                 new JSONObject(record.getString("payload")), null, null, null, null));
                         }
                     }
@@ -88,6 +94,7 @@ public final class ConflictReviewActivity extends Activity {
                 }
                 Collections.sort(cards, (a, b) -> a.key.compareTo(b.key)); // API 23: no List.sort / Comparator.comparing
                 Collections.sort(changed, (a, b) -> a.key.compareTo(b.key));
+                Collections.sort(sameSchedule, (a, b) -> a.key.compareTo(b.key));
                 boolean folder = BackendSelector.FOLDER.equals(BackendSelector.chosen());
                 java.util.List<FolderConflictReview.Entry> files = Collections.emptyList();
                 String fileIssue = null;
@@ -101,7 +108,7 @@ public final class ConflictReviewActivity extends Activity {
                 }
                 java.util.List<FolderConflictReview.Entry> shown = files;
                 String problem = fileIssue;
-                runOnUiThread(() -> render(id, cards, changed, folder, shown, problem));
+                runOnUiThread(() -> render(id, cards, changed, sameSchedule, folder, shown, problem));
             } catch (Exception unreadable) {
                 runOnUiThread(() -> unavailable(tr("Saved conflicts could not be read.",
                     "Nie udało się odczytać zachowanych konfliktów.")));
@@ -124,12 +131,13 @@ public final class ConflictReviewActivity extends Activity {
         }
     }
 
-    private void render(String id, java.util.List<Card> records, java.util.List<Card> changed, boolean folder,
+    private void render(String id, java.util.List<Card> records, java.util.List<Card> changed,
+                        java.util.List<Card> sameSchedule, boolean folder,
                         java.util.List<FolderConflictReview.Entry> files, String fileIssue) {
         if (isFinishing() || isDestroyed()) return;
         content.removeAllViews();
         text(tr("Transaction conflicts", "Konflikty transakcji"), 20);
-        if (records.isEmpty() && changed.isEmpty()) text(tr("No saved transaction conflicts for this budget.",
+        if (records.isEmpty() && changed.isEmpty() && sameSchedule.isEmpty()) text(tr("No saved transaction conflicts for this budget.",
             "W tym budżecie nie ma zapisanych konfliktów transakcji."), 16);
         else if (records.isEmpty()) text(tr("No conflicts need your choice.",
             "Żaden konflikt nie wymaga wyboru."), 16);
@@ -170,10 +178,23 @@ public final class ConflictReviewActivity extends Activity {
                 button(tr("Edit the result", "Edytuj wynik"), "conflict-edit",
                     () -> confirmNote(id, card, note(local), true));
             } else if (card.chosen == null) {
-                text(tr("You can compare both versions here. Selecting a result requires a supported transaction "
-                    + "in a test budget and both versions synchronized to this phone.",
-                    "Tu można porównać obie wersje. Zapis wyniku wymaga obsługiwanej transakcji "
-                    + "w budżecie testowym oraz synchronizacji obu wersji na tym telefonie."), 14);
+                text(tr("You can compare both versions here. Plus cannot save a choice for this kind of difference yet "
+                    + "(for example a cleared transaction, or both versions not yet synchronized to this phone); "
+                    + "edit the transaction itself if one version is wrong.",
+                    "Tu można porównać obie wersje. Plus nie umie jeszcze zapisać wyboru dla takiej różnicy "
+                    + "(np. transakcja rozliczona albo obie wersje jeszcze niezsynchronizowane na tym telefonie); "
+                    + "jeśli któraś wersja jest zła, popraw samą transakcję."), 14);
+            }
+        }
+        if (!sameSchedule.isEmpty()) {
+            text(tr("Settled: the same scheduled transaction", "Rozstrzygnięte samo: to samo zlecenie stałe"), 20);
+            text(tr("Both devices entered the same due schedule before they saw each other's change. YNAB 4 gives it "
+                + "the same transaction, so there is one entry and both versions are identical. Nothing to do.",
+                "Oba urządzenia wprowadziły to samo zlecenie stałe, zanim zobaczyły nawzajem swoje zmiany. YNAB 4 "
+                + "tworzy z niego tę samą transakcję, więc wpis jest jeden, a obie wersje są identyczne. Nic nie trzeba robić."), 14);
+            for (Card card : sameSchedule) {
+                text(details(card.payload.optJSONObject("local").optJSONObject("row"),
+                    card.payload.optJSONObject("display"), "local", true), 15);
             }
         }
         if (!changed.isEmpty()) {
@@ -491,7 +512,7 @@ public final class ConflictReviewActivity extends Activity {
     }
 
     private void button(String label, String description, Runnable action) {
-        Button view = new Button(this);
+        Button view = PlusUi.style(new Button(this), false);
         view.setAllCaps(false);
         view.setText(label);
         view.setContentDescription(description);

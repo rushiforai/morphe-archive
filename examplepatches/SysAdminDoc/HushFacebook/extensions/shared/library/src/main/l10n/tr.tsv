@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	Galeriye düşük kalitede kaydedildi
 Saved at %2$s, under 512 MB, to %1$s	Kaydedildi (%2$s, 512 MB altı): %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	Galeriye %1$s kaydedildi, 512 MB altı
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	Kaydedildi (%2$s, %3$s değil): %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Galeriye %1$s kaydedildi, %2$s değil
 Saved. Restart Facebook to see the change.	Kaydedildi. Facebook'u yeniden başlat.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Anahtarlarınızı ve indirme seçimlerinizi bir dosyaya kaydeder; yedeklemek veya başka bir telefona taşımak için. Duraklat, Hata ayıklama günlüğü ve güncelleme denetimi dahil değildir.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -2095,6 +2099,10 @@ Comments will open at half height.	Yorumlar yarım yükseklikte açılacak.
 Comments will open where Facebook stops them.	Yorumlar, Facebook'un durdurduğu yerde açılacak.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	Durum çubuğunu gizle
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Reels'i kameranın altında tut
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	Durum çubuğunu gizle açıkken Reels sekmesi, kameranın arkasına uzanmak yerine telefonun kamerasının altında durur.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Telefonun saat ve pil gösteren durum çubuğunu Facebook'un ana ekranından kaldırır, böylece uygulama tüm ekranı kullanır. Kısa bir süre görmek için üst kenardan aşağı kaydırın.
 Center the feed on big screens	Büyük ekranlarda akışı ortala
@@ -2362,9 +2370,12 @@ Ahead 10 seconds	10 saniye ileri
 Playback speed	Oynatma hızı
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Akış videolarına, Facebook'un kendi oynatıcısındaki gibi 10 saniye geri veya ileri atlayan düğmeler ekler. Canlı videolar ve reklamlar kendi denetimlerini korur. “Oynatmak için dokun” açıksa “Akış videosu denetimleri” de açık olmalıdır.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Akış videolarına hızlarını gösteren bir düğme ekler. Her dokunuş bir sonrakine geçer: 1x, 1.25x, 1.5x, 2x, sonra 0.5x. Canlı videolar ve reklamlar kendi denetimlerini korur. “Oynatmak için dokun” açıksa “Akış videosu denetimleri” de açık olmalıdır.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Facebook'un tam ekran oynatıcısında da sağ üstte bulunur. “Video hızını koru” açıksa seçtiğin hız sonraki videolarda da kalır.
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	Bir akış videosunun ne kadarını izlediğinizi sarma çubuğunun sol ucunda, ne kadar kaldığını sağ ucunda gösterir. “Akış videolarında sarma çubuğu” açık olmalıdır.
 Full length on the seek bar	Sarma çubuğunda toplam süre
+Times together on the seek bar	Sarma çubuğunda süreler bir arada
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	Bir akış videosunun toplam süresini, kalan süre yerine sarma çubuğunun sağ ucunda gösterir. “Sarma çubuğunda süreler” açık olmalıdır.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	Bir akış videosunun geçen süresini ve toplam süresini, her uçta birer tane yerine sarma çubuğunun sol ucunda 0:03 / 2:27 gibi bir arada gösterir. “Sarma çubuğunda süreler” açık olmalıdır.
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	Akış videolarına, videoyu Facebook'un kendi tam oynatıcısında tüm denetimleriyle açan bir düğme ekler. Canlı videolarda da bulunur. “Oynatmak için dokun” açıksa “Akış videosu denetimleri” de açık olmalıdır.
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	Tam oynatıcı düğmesi hoparlörün yanında

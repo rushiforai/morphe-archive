@@ -14,15 +14,11 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.music.utils.extension.Constants.UTILS_PATH
 import app.morphe.patches.music.utils.resourceid.actionBarLogoRingo2
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
+import app.morphe.patches.music.utils.toolbar.DRAWABLE
+import app.morphe.patches.music.utils.toolbar.TOOLBAR
+import app.morphe.patches.music.utils.toolbar.findLogoSetterByLogoView
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-
-private const val TOOLBAR = "Landroid/support/v7/widget/Toolbar;"
-private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
-private const val IMAGE_VIEW = "Landroid/widget/ImageView;"
 
 internal fun BytecodePatchContext.installLightMusicWordmarkHook() {
     val toolbar = mutableClassDefByOrNull(TOOLBAR) ?: throw PatchException("Music toolbar not found")
@@ -55,17 +51,3 @@ private fun findLogoSetterByResource(toolbar: MutableClass): MutableMethod? {
     return toolbar.methods.single { it.name == setter.name && it.parameterTypes == setter.parameterTypes }
 }
 
-/**
- * YouTube Music 9.50 sets the wordmark through the action bar with a resource id chosen at runtime, and the toolbar
- * has no setter that loads it. The logo setter is the only public Drawable setter that writes the `ImageView`
- * field of the toolbar, because the navigation and collapse icons are `ImageButton`s.
- */
-private fun findLogoSetterByLogoView(toolbar: MutableClass): MutableMethod? = toolbar.methods.singleOrNull { method ->
-    AccessFlags.PUBLIC.isSet(method.accessFlags) &&
-            !AccessFlags.STATIC.isSet(method.accessFlags) &&
-            method.returnType == "V" &&
-            method.parameterTypes.map(CharSequence::toString) == listOf(DRAWABLE) &&
-            method.implementation?.instructions?.any {
-                it.opcode == Opcode.IGET_OBJECT && it.getReference<FieldReference>()?.type == IMAGE_VIEW
-            } == true
-}

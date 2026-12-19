@@ -28,7 +28,8 @@
       packages and version an index showed for it and why it isn't used.
 
     scripts/audit-telegram-sources.ps1 refreshes the ledger against those indexes and the forges.
-    validate-release-facts.ps1 refuses a release whose census is more than two weeks old. Nothing in
+    validate-release-facts.ps1 names a census more than two weeks old in its summary and refuses a
+    ledger that breaks these rules. Nothing in
     this file reads the network or any source's code.
 #>
 
@@ -48,8 +49,8 @@ function Get-SourceRelatedPackages {
 }
 
 function Get-SourceCensusMaxAgeDays {
-    # A release goes out on a census no older than this. Telegram ships weekly and so do the busier
-    # sources, so two weeks is one missed cycle, not two.
+    # A census older than this is named in the release summary (not refused). Telegram ships weekly
+    # and so do the busier sources, so two weeks is one missed cycle, not two.
     return 14
 }
 

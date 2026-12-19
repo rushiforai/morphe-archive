@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-18)
+
+### New Features
+
+* add custom accent color picker for F-Droid 2.0+ ([3ea0a36](https://github.com/better-patched/enhanced-morphe-patches/commit/3ea0a362709d0c696ec49804550c435c4a3dd4da))
+
 ## [1.3.0](https://github.com/better-patched/enhanced-morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-17)
 
 ### New Features

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.maps;
 
@@ -36,7 +32,7 @@ import java.util.Locale;
 import java.util.WeakHashMap;
 
 /**
- * 100% clean-room KazeXor UI declutter, multi-touch pinch zoom controls,
+ * KazeXor UI declutter, multi-touch pinch zoom controls,
  * review-badge helper, and diagnostic log exporter for Google Maps.
  *
  * <p>Operates strictly via standard Android {@link ViewGroup} traversal and
@@ -293,7 +289,7 @@ public final class MapsViewDeclutterAndZoomEngine {
     }
 
     // -------------------------------------------------------------------------
-    // Clean-Room Multi-Touch Pinch Zoom Synthesizer (+ / -)
+    // Multi-Touch Pinch Zoom Synthesizer (+ / -)
     // -------------------------------------------------------------------------
 
     private static void attachZoomOverlay(final Activity activity) {
@@ -529,7 +525,7 @@ public final class MapsViewDeclutterAndZoomEngine {
     }
 
     // -------------------------------------------------------------------------
-    // Clean-Room Debug Log Export
+    // Debug Log Export
     // -------------------------------------------------------------------------
 
     public static File exportDebugSnapshot(Context ctx) {

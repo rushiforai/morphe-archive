@@ -122,6 +122,13 @@ private object VerticalPagerFingerprint : Fingerprint(
     },
 )
 
+private object ViewerHandlerInvokeFingerprint : Fingerprint(
+    definingClass = "Lai/x/grok/bots/rendercards/a4;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;")
+)
+
 /** Force userScrollEnabled=false on the video VerticalPager. Silent, part of the swipe patch. */
 private fun disableVideoPlayerScrolling() {
     val method = VerticalPagerFingerprint.method
@@ -174,6 +181,13 @@ val swipeFullscreenPatch = patch(
                 sget-object p1, Lcom/x/video/tab/b7;->a:Lcom/x/video/tab/b7;
                 invoke-static {p1}, $EXTENSION_CLASS;->setCloseEvent(Ljava/lang/Object;)V
             """
+        )
+
+        // 2b) Watch the viewer's own events so the swipe only runs while the viewer
+        //     is actually open (not on the post page / timeline).
+        ViewerHandlerInvokeFingerprint.method.addInstructions(
+            0,
+            "invoke-static {p0, p1}, $EXTENSION_CLASS;->onViewerEvent(Ljava/lang/Object;Ljava/lang/Object;)V"
         )
 
         // 3) Disable vertical video-player scrolling (no next-video swipe in the viewer).

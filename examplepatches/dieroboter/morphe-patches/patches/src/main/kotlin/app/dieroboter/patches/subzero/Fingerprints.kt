@@ -39,11 +39,10 @@ object HasCachedInterstitialFingerprint : Fingerprint(
 /**
  * LiteRobTopActivity.setupGAM()V — configures and initializes the AppLovin
  * SDK. Among other things it enables AppLovin's terms-and-privacy consent
- * flow: instruction 9 is `const/4 v2, 1`, feeding the
- * AppLovinTermsAndPrivacyPolicyFlowSettings.setEnabled(Z) call at
- * instruction 10 (verified against the 2.2.147 dex). The fingerprint's
- * methodCall filter pins that exact call so a layout change fails the match
- * instead of patching the wrong constant.
+ * flow via AppLovinTermsAndPrivacyPolicyFlowSettings.setEnabled(Z)
+ * (verified against the 2.2.148 dex). The fingerprint's methodCall filter
+ * pins that exact call; the patch locates the boolean constant from the
+ * call itself rather than by fixed instruction index.
  */
 object SetupGamFingerprint : Fingerprint(
     definingClass = LITE_ACTIVITY,

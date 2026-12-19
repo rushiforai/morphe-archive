@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build patches bundle
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: patches/build/libs/patches-*.mpp
+          generate_release_notes: true
+          body: |
+            ### Патчи для Почты Mail.ru (`ru.mail.mailapp` `15.120.1.157682`)
+            - **Отключение рекламы:** баннеры в списке писем, нижний блок (`AdFloor`), полноэкранная реклама и MyTarget.
+            - **Скрытие лишних вкладок:** убирает «Облако», «Календарь» и «Сервисы», оставляя «Почта» и «Аккаунт».
+            - **Скрытие панели Нейропочты:** убирает верхнюю выдвижную панель «Ваша нейропочта» с виджетами.

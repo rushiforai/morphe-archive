@@ -85,6 +85,7 @@ public enum PatchFamily {
     HIDE_SUGGESTED_COMMUNITIES(FamilyNames.HIDE_SUGGESTED_COMMUNITIES, "hideSuggestedCommunities", null,
             Settings.HIDE_SUGGESTED_COMMUNITIES, Settings.HIDE_COMMUNITY_POSTS, Settings.HIDE_UNJOINED_COMMUNITY_POSTS),
     HIDE_SUGGESTED_TAGS(FamilyNames.HIDE_SUGGESTED_TAGS, "hideSuggestedTags", null, Settings.HIDE_SUGGESTED_TAGS),
+    HIDE_FOLLOWED_TAGS_ROW(FamilyNames.HIDE_FOLLOWED_TAGS_ROW, "hideFollowedTagsRow", null, Settings.HIDE_FOLLOWED_TAGS_ROW),
     HIDE_WATCH_IT_ROWS(FamilyNames.HIDE_WATCH_IT_ROWS, "hideWatchItRows", null, Settings.HIDE_WATCH_IT_ROWS),
     HIDE_MORE_POSTS_LIKE_THIS(FamilyNames.HIDE_MORE_POSTS_LIKE_THIS, "hideMorePostsLikeThis", null,
             Settings.HIDE_MORE_POSTS_LIKE_THIS),
@@ -122,6 +123,7 @@ public enum PatchFamily {
     HIDE_EXPLORE_TAB(FamilyNames.HIDE_EXPLORE_TAB, "hideExploreTab", null, Settings.HIDE_EXPLORE_TAB),
     HIDE_NOTIFICATIONS_TAB(FamilyNames.HIDE_NOTIFICATIONS_TAB, "hideNotificationsTab", null, Settings.HIDE_NOTIFICATIONS_TAB),
     HIDE_FOR_YOU_TAB(FamilyNames.HIDE_FOR_YOU_TAB, "hideForYouTab", null, Settings.HIDE_FOR_YOU_TAB),
+    HIDE_DASHBOARD_TAB_ROW(FamilyNames.HIDE_DASHBOARD_TAB_ROW, "hideDashboardTabRow", null, Settings.HIDE_DASHBOARD_TAB_ROW),
     HIDE_SIDE_MENU(FamilyNames.HIDE_SIDE_MENU, "hideSideMenu", null, Settings.HIDE_SIDE_MENU),
     REORDER_TABS(FamilyNames.REORDER_TABS, "reorderTabs", null, Settings.REORDER_TABS),
     FIX_PUSH_NOTIFICATIONS(FamilyNames.FIX_PUSH_NOTIFICATIONS, "fixPushNotifications", null, Settings.FIX_PUSH_NOTIFICATIONS),
@@ -205,12 +207,13 @@ public enum PatchFamily {
             HIDE_POSTS_WITH_WORDS, HIDE_TEXT_POSTS, HIDE_PHOTO_POSTS, HIDE_VIDEO_POSTS, HIDE_LIKED_POSTS, HIDE_OWN_REBLOGS,
             HIDE_REBLOGS_OF_YOURS, HIDE_FOLLOWED_IN_FOR_YOU,
             HIDE_REBLOGS, HIDE_WATCH_IT_ROWS, HIDE_FEATURED_POSTS,
-            HIDE_SUGGESTED_TAGS, HIDE_SUGGESTED_COMMUNITIES, HIDE_SUGGESTED_BLOGS, HIDE_AD_FREE_BANNER, HIDE_ADS,
+            HIDE_FOLLOWED_TAGS_ROW, HIDE_SUGGESTED_TAGS, HIDE_SUGGESTED_COMMUNITIES, HIDE_SUGGESTED_BLOGS, HIDE_AD_FREE_BANNER, HIDE_ADS,
             MUTE_ROOT_POSTS));
 
     /** The families the Interface page holds. The page and its home row both read this. */
     static final Set<PatchFamily> INTERFACE_PAGE = Collections.unmodifiableSet(EnumSet.of(REORDER_TABS,
-            HIDE_NOTIFICATIONS_TAB, HIDE_EXPLORE_TAB, HIDE_FOR_YOU_TAB, HIDE_SIDE_MENU, DARK_BACKGROUND, HIDE_UNREAD_DOTS, HIDE_TUMBLRMART,
+            HIDE_NOTIFICATIONS_TAB, HIDE_EXPLORE_TAB, HIDE_FOR_YOU_TAB, HIDE_DASHBOARD_TAB_ROW, HIDE_SIDE_MENU, DARK_BACKGROUND,
+            HIDE_UNREAD_DOTS, HIDE_TUMBLRMART,
             TURN_OFF_SCREENSHOT_SHARING, SKIP_REVIEW_PROMPTS, HIDE_BLOG_NOTIFICATION_REMINDERS,
             HIDE_GIFT_MESSAGE_POPUPS, HIDE_BLAZE_PROMPTS, HIDE_COMMUNITIES_TAB, HIDE_TUMBLR_TV, LINE_BETWEEN_POSTS, APP_FONT,
             FIT_FULL_SCREEN_VIDEOS, FULL_SCREEN_STAYS_ON_BLOG, TAP_TO_PLAY_FEED_VIDEOS, HIDE_MORE_POSTS_LIKE_THIS, TEXT_SIZE,
@@ -277,6 +280,7 @@ public enum PatchFamily {
         SUGGESTED_COMMUNITY_CARDS(HIDE_SUGGESTED_COMMUNITIES, "suggestedCommunityCards",
                 "Hide suggested communities"),
         SUGGESTED_TAG_CARDS(HIDE_SUGGESTED_TAGS, "suggestedTagCards", "Hide suggested tags"),
+        FOLLOWED_TAGS_ROW(HIDE_FOLLOWED_TAGS_ROW, "followedTagsRow", "Hide the followed tags row"),
         WATCH_IT_ROWS(HIDE_WATCH_IT_ROWS, "watchItRows", "Hide Watch it rows"),
         MORE_POSTS_LIKE_THIS(HIDE_MORE_POSTS_LIKE_THIS, "morePostsLikeThis", "Hide More posts like this"),
         FEATURED_POSTS(HIDE_FEATURED_POSTS, "featuredPosts", "Hide Featured posts"),
@@ -308,6 +312,7 @@ public enum PatchFamily {
         EXPLORE_TAB(HIDE_EXPLORE_TAB, "exploreTab", "Hide the Explore tab"),
         NOTIFICATIONS_TAB(HIDE_NOTIFICATIONS_TAB, "notificationsTab", "Hide the Notifications tab"),
         FOR_YOU_TAB(HIDE_FOR_YOU_TAB, "forYouTab", "Hide the For you tab"),
+        DASHBOARD_TAB_ROW(HIDE_DASHBOARD_TAB_ROW, "dashboardTabRow", "Hide the dashboard tab row"),
         // Two parts: the flag that brings the new header, and the menu's rows while it's kept.
         SIDE_MENU_FLAGS(HIDE_SIDE_MENU, "sideMenuFlags", "Hide the side menu"),
         SIDE_MENU_ROWS(HIDE_SIDE_MENU, "sideMenuRows", "the side menu's rows"),

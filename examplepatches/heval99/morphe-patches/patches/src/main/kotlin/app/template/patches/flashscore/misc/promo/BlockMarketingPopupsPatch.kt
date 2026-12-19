@@ -4,6 +4,8 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
+import app.template.patches.flashscore.shared.ForcedConfigValue
+import app.template.patches.flashscore.shared.forceRemoteConfigValues
 import app.template.patches.shared.Constants.COMPATIBILITY_FLASHSCORE
 import app.template.patches.shared.addInstructionChecked
 import app.template.patches.shared.addInstructionsChecked
@@ -21,6 +23,11 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // implements this kept interface and the interface keeps the method name. Only the display side
 // is touched: FIAM's campaign fetching and Firebase Messaging (push) are left alone.
 private const val FIAM_DISPLAY = "Lcom/google/firebase/inappmessaging/FirebaseInAppMessagingDisplay;"
+
+private const val IN_APP_STRIP_HELPER_NAME = "morpheInAppStripGet"
+
+// The remote-config switch of the in-app (sponsored) promo strips, a "1"/"0" boolean (26.12.1).
+private const val INAPP_STRIP_ENABLED = "INAPP_STRIP_ENABLED"
 
 /**
  * Makes every FirebaseInAppMessagingDisplay.displayMessage implementation return at once, so
@@ -94,6 +101,16 @@ val blockMarketingPopupsPatch = bytecodePatch(
                 move-result-object v0
                 return-object v0
             """.trimIndent()
+        )
+
+        // 4. The app's own promo-strip switch (INAPP_STRIP_ENABLED, server-controlled) answers false
+        // too, so the strip feature is off at its source and not only left with an empty list (step 3).
+        // Build-time like the rest of this patch.
+        forceRemoteConfigValues(
+            patchName = "Block marketing popups",
+            helperName = IN_APP_STRIP_HELPER_NAME,
+            forced = mapOf(INAPP_STRIP_ENABLED to ForcedConfigValue.FALSE),
+            required = setOf(INAPP_STRIP_ENABLED),
         )
     }
 }

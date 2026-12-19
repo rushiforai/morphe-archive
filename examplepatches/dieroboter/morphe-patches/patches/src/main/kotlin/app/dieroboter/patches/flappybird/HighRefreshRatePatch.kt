@@ -176,6 +176,11 @@ private val PREDICT = buildString {
 private val TICK = """
     sget v0, $C->fbxAcc:F
     move v1, p0
+    const/4 v3, 0x0
+    cmpl-float v2, v1, v3
+    if-gez v2, :dt_ok
+    const/4 v1, 0x0
+    :dt_ok
     const v3, $MAX_DT
     cmpl-float v2, v1, v3
     if-lez v2, :clamped

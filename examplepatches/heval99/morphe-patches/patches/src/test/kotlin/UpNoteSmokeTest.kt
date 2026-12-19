@@ -25,7 +25,7 @@ class UpNoteSmokeTest {
     }
 
     @Test
-    fun `Enable Premium makes the subscription record report premium`() {
+    fun `Enable Premium reports premium and Disable telemetry turns crash reporting off`() {
         val root = repoRoot()
         val apk = File(root, "apks/upnote/base.apk")
 
@@ -57,7 +57,7 @@ class UpNoteSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "9.22.8",
-            patchNames = setOf("Enable Premium"),
+            patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val patched = classes.flatMap { it.methods }.single { it.label() == label }
@@ -71,5 +71,10 @@ class UpNoteSmokeTest {
             field.definingClass == "Ljava/lang/Boolean;" && field.name == "TRUE",
             "$label returns $field, not Boolean.TRUE",
         )
+
+        // Disable telemetry: Crashlytics' arbiter getter answers false and the Sessions override
+        // Boolean.FALSE; no Analytics or Performance. App.onCreate also holds the Crashlytics key, so
+        // the helper's holder search covers App too and must still find exactly one getter.
+        assertFirebaseSwitchesForced(classes, analytics = false, crashlytics = true, sessions = true, performance = false)
     }
 }

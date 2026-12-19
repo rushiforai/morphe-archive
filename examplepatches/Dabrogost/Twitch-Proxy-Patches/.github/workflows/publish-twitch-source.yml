@@ -1,0 +1,81 @@
+name: Publish Twitch Proxy Patches
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, github-twitch]
+    timeout-minutes: 30
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify runner toolchain
+        run: /usr/local/bin/toolcheck
+
+      - name: Read release version
+        shell: bash
+        run: |
+          VERSION=$(sed -nE 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*([^[:space:]#]+).*/\1/p' gradle.properties | head -n 1)
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected semantic version in gradle.properties"; exit 1; }
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "Release v${VERSION} already exists; bump version in gradle.properties before publishing."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Build Morphe patch bundle
+        run: bash ./gradlew --no-daemon --max-workers=2 :patches:buildAndroid
+
+      - name: Stage release asset
+        shell: bash
+        run: |
+          mkdir -p dist
+          mapfile -t bundles < <(find patches/build/libs -maxdepth 1 -type f -name '*.mpp' ! -name '*sources*' ! -name '*javadoc*')
+          if (( ${#bundles[@]} != 1 )); then
+            echo "Expected exactly one .mpp bundle; found ${#bundles[@]}"
+            printf '%s\n' "${bundles[@]}"
+            exit 1
+          fi
+          cp "${bundles[0]}" "dist/patches-${VERSION}.mpp"
+
+      - name: Publish GitHub Release
+        shell: bash
+        run: |
+          gh release create "v${VERSION}" "dist/patches-${VERSION}.mpp" \
+            --title "Twitch Proxy Patches v${VERSION}" \
+            --notes "Twitch HTTPS Proxy patch bundle for Morphe."
+
+      - name: Update Morphe source metadata
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          version = os.environ['VERSION']
+          repo = os.environ['GITHUB_REPOSITORY']
+          metadata = {
+              'created_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S'),
+              'description': f'Twitch Proxy Patches v{version}: TTV LOL-style routing through a user-provided HTTPS proxy.',
+              'download_url': f'https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp',
+              'signature_download_url': '',
+              'version': version,
+          }
+          Path('patches-bundle.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add patches-bundle.json
+          git commit -m "chore: publish Morphe source v${VERSION} [skip ci]"
+          git push origin HEAD:main

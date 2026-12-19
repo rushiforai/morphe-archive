@@ -60,8 +60,12 @@ public final class FloatingNavigationBar {
     static final String[] LIFTED_IDS = {
             "floating_action_button", "toastTextView", "floatingToolbarGroup", "container" };
 
-    /** The stock bar's top divider line, which has no place on a floating bar. */
-    static final String[] HIDDEN_IDS = { "bottom_bar_revamp_divider" };
+    /**
+     * The stock bar's top divider line, which has no place on a floating bar, and the dark shade
+     * (#262) at the bottom of floatingToolbarGroup (a FrameLayout lifted above the bar; the shade is a
+     * plain View with background_floating_toolbar_gradient that sat over the stock bar's top edge).
+     */
+    static final String[] HIDDEN_IDS = { "bottom_bar_revamp_divider", "floatingToolbarGradient" };
 
     private FloatingNavigationBar() {
     }
@@ -129,6 +133,7 @@ public final class FloatingNavigationBar {
         final int gap = GlassUnits.dp(context, GlassConfig.SYSTEM_BAR_GAP_DP);
         glass.setOnApplyWindowInsetsListener((view, insets) -> placeAboveSystemBars(view, insets, gap, space));
         parent.getViewTreeObserver().addOnGlobalLayoutListener(space);
+        GlassPreview.remember(glass);
         glass.requestApplyInsets();
         parent.requestLayout();
     }

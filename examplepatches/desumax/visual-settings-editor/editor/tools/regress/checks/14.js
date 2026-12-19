@@ -194,11 +194,13 @@ module.exports = [
   }),
   on("the-pinch-caption-says-what-the-picture-does", HUNT + "Disable pinch-to-zoom gesture: the picture showed the video snapping to fill while the caption said it zooms with the fingers; on YouTube before 21.36 it drew the snap that only 21.36 has.", "index.html", WEB, async p => {
     const r = await p.evaluate(async () => { const k = "morphe_disable_fullscreen_zoom_gesture", out = []; setPicker(false);
-      for (const ver of ["21.47.484", "21.35.448"]) { $("ytVer").value = ver; $("ytVer").onchange({ target: $("ytVer") }); await __rt.wait(500); setPref(k, false); goToSetting(k); let seen = "no picture";
+      // (the newest YouTube the catalogue lists, and one before 21.36: Morphe's list moves with every release)
+      const at = v => v.split(".")[0] * 100 + +v.split(".")[1], vs = CAT.youtubeVersions.map(v => v.version);
+      for (const ver of [vs.find(v => at(v) >= 2136), vs.find(v => at(v) < 2136)]) { $("ytVer").value = ver; $("ytVer").onchange({ target: $("ytVer") }); await __rt.wait(500); setPref(k, false); goToSetting(k); let seen = "no picture";
         for (let i = 0; i < 20; i++) { await __rt.wait(150); const zr = [...document.querySelectorAll(".zr7")]; if (zr.length && seen !== "zooms") seen = zr.some(z => z.style.opacity === "1") ? "zooms" : "snaps"; }
-        out.push(`${ver}: ${seen}, says ${/zooms with your fingers/.test($("canvas").innerText) ? "zooms" : /only snaps/.test($("canvas").innerText) ? "snaps" : "neither"}`); }
+        out.push(`${at(ver) >= 2136 ? "21.36+" : "older"}: ${seen}, says ${/zooms with your fingers/.test($("canvas").innerText) ? "zooms" : /only snaps/.test($("canvas").innerText) ? "snaps" : "neither"}`); }
       return out; });
-    ok(r[0] === "21.47.484: snaps, says snaps" && r[1] === "21.35.448: zooms, says zooms", `picture and caption agree, and each version draws its own pinch: ${r.join(" | ")}`);
+    ok(r[0] === "21.36+: snaps, says snaps" && r[1] === "older: zooms, says zooms", `picture and caption agree, and each version draws its own pinch: ${r.join(" | ")}`);
   }),
   on("a-setting-of-another-youtube-version-is-not-drawn", HUNT + "Large fullscreen seekbar turned on, then a YouTube version picked that does not have it: the preview kept drawing the large seekbar.", "index.html", WEB, async p => {
     const r = await p.evaluate(async () => { const k = "morphe_fullscreen_large_seekbar", pick = async v => { $("ytVer").value = v; $("ytVer").onchange({ target: $("ytVer") }); await __rt.wait(500); }, tall = () => { const e = document.querySelector("#stage #seek"); return e ? e.style.height : "no seekbar"; };

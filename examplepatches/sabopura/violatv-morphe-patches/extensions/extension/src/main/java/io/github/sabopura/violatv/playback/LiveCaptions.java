@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.media.AudioTrack;
 import android.os.Handler;
 import android.os.Looper;
@@ -85,9 +86,13 @@ public final class LiveCaptions {
     private static final PcmResampler RESAMPLER = new PcmResampler();
     static final AtomicInteger generation = new AtomicInteger();
 
+    static final String PREFS = "violatv_captions";
+    static final String KEY_MENU_OFF = "menu_off";
+
     static volatile boolean active;
     static volatile int activeSessionId;
-    static volatile boolean pausedInMenu;
+    static volatile boolean menuOff;
+    static volatile boolean menuOffLoaded;
 
     static volatile CaptionLayer layer;
     static volatile AsrClient client;
@@ -127,6 +132,35 @@ public final class LiveCaptions {
 
     public static boolean on() {
         return Settings.enabled(FEATURE) && !Guard.failed(FEATURE);
+    }
+
+    static boolean isMenuOff(Context context) {
+        if (!menuOffLoaded && context != null) {
+            SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (sp != null) {
+                menuOff = sp.getBoolean(KEY_MENU_OFF, false);
+                menuOffLoaded = true;
+            }
+        }
+        return menuOff;
+    }
+
+    static void setMenuOff(Context context, boolean off) {
+        menuOff = off;
+        menuOffLoaded = true;
+        if (context == null) return;
+        SharedPreferences sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (sp != null) sp.edit().putBoolean(KEY_MENU_OFF, off).apply();
+    }
+
+    private static boolean menuOffNow() {
+        View shown = OnScreen.view();
+        return isMenuOff(shown == null ? null : shown.getContext());
+    }
+
+    /** Called when the viewer explicitly turns Live captions on in ViolaTV Settings. */
+    public static void resumeFromSettings(Context context) {
+        setMenuOff(context, false);
     }
 
     // ---- AudioTrackRenderer hooks ----
@@ -215,10 +249,9 @@ public final class LiveCaptions {
             CaptionLayer old = layer;
             layer = new CaptionLayer(player, theatre);
             if (old != null) old.leave();
-            pausedInMenu = false;
             lastSeq = 0;
             generation.incrementAndGet();
-            if (on()) ensureStarted(player.getContext());
+            if (on() && !isMenuOff(player.getContext())) ensureStarted(player.getContext());
         } catch (Throwable error) {
             Guard.failed(FEATURE, error);
             shutdown();
@@ -227,7 +260,7 @@ public final class LiveCaptions {
 
     static void tick(Object presenter, View shown) {
         try {
-            if (!on() || pausedInMenu) {
+            if (!on() || isMenuOff(shown.getContext())) {
                 if (active) {
                     active = false;
                     AsrClient c = client;
@@ -366,7 +399,7 @@ public final class LiveCaptions {
         @Override
         public void onConnected() {
             main.accept(() -> {
-                if (!on() || pausedInMenu) return;
+                if (!on() || menuOff) return;
                 CaptionLayer l = layer;
                 if (l != null) ensureStarted(l.appContext());
             });
@@ -395,7 +428,7 @@ public final class LiveCaptions {
 
     static void handleStateChanged(int state, String detail) {
         CaptionLayer l = layer;
-        if (l == null || !on() || pausedInMenu) return;
+        if (l == null || !on() || menuOff) return;
         if (state == LocalAsrService.STATE_NO_MODEL) {
             active = false;
             l.showHint(Notice.text(
@@ -415,7 +448,7 @@ public final class LiveCaptions {
     }
 
     static void handleCaption(String text, boolean isFinal, long seq) {
-        if (!on() || pausedInMenu || text == null || text.trim().isEmpty()) return;
+        if (!on() || menuOff || text == null || text.trim().isEmpty()) return;
         String trimmed = text.trim();
         if (seq < lastSeq) return;
         lastSeq = seq;
@@ -485,14 +518,14 @@ public final class LiveCaptions {
 
     private static void commitFinal(String primary, String secondary) {
         CaptionLayer l = layer;
-        if (l != null && on() && !pausedInMenu) {
+        if (l != null && on() && !menuOff) {
             l.pushFinal(primary, secondary);
         }
     }
 
     private static void showProvisionalOnLayer(String primary) {
         CaptionLayer l = layer;
-        if (l != null && on() && !pausedInMenu) {
+        if (l != null && on() && !menuOff) {
             l.showProvisional(primary);
         }
     }
@@ -534,23 +567,32 @@ public final class LiveCaptions {
     // ---- Player gear menu rows & 30s recap dialog ----
 
     static String menuToggleLabel() {
-        return pausedInMenu
-                ? Notice.text("Live captions: Paused", "自動字幕：一時停止中")
+        return menuOffNow()
+                ? Notice.text("Live captions: Off", "自動字幕：オフ")
                 : Notice.text("Live captions: On", "自動字幕：オン");
     }
 
     static void toggleFromMenu() {
-        View shown = OnScreen.view();
-        if (shown == null) return;
-        pausedInMenu = !pausedInMenu;
-        if (pausedInMenu) {
-            active = false;
-            AsrClient c = client;
-            if (c != null) c.stopSession();
-            CaptionLayer l = layer;
-            if (l != null) l.clearText();
-        } else {
-            ensureStarted(shown.getContext());
+        try {
+            View shown = OnScreen.view();
+            if (shown == null) return;
+            Context ctx = shown.getContext();
+            boolean nextOff = !isMenuOff(ctx);
+            setMenuOff(ctx, nextOff);
+            if (nextOff) {
+                active = false;
+                generation.incrementAndGet();
+                AsrClient c = client;
+                if (c != null) c.stopSession();
+                CaptionLayer l = layer;
+                if (l != null) l.clearText();
+            } else {
+                ensureStarted(ctx);
+            }
+            PlayerMenu.refresh();
+        } catch (Throwable error) {
+            Guard.failed(FEATURE, error);
+            shutdown();
         }
     }
 
@@ -559,7 +601,7 @@ public final class LiveCaptions {
     }
 
     static boolean recapShown() {
-        return on() && !pausedInMenu;
+        return on() && !menuOffNow();
     }
 
     static void requestRecapFromMenu() {

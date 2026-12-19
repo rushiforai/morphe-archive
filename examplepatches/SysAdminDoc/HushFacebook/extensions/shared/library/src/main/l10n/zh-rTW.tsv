@@ -220,6 +220,10 @@ Saved to the gallery in lower quality	已以較低畫質儲存至相片庫
 Saved at %2$s, under 512 MB, to %1$s	已以 %2$s（低於 512 MB）儲存至 %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	已以 %1$s（低於 512 MB）儲存至相片庫
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	已以 %2$s（非 %3$s）儲存至 %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	已以 %1$s（非 %2$s）儲存至相片庫
 Saved. Restart Facebook to see the change.	已儲存。重新啟動 Facebook 後生效。
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	將開關與下載選項儲存為檔案，以便備份或複製到其他手機。不包含暫停、偵錯記錄與更新檢查設定。
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -2097,6 +2101,10 @@ Comments will open at half height.	留言將以半螢幕高度開啟。
 Comments will open where Facebook stops them.	留言將在 Facebook 預設的位置開啟。
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	隱藏狀態列
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Reels 保持在相機鏡頭下方
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	開啟隱藏狀態列後，Reels 分頁會停在手機相機鏡頭下方，不再延伸到鏡頭後面。
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	從 Facebook 主畫面移除顯示時間與電量的手機狀態列，讓應用程式使用整個螢幕。從頂端邊緣向下滑動可暫時顯示。
 Center the feed on big screens	在大螢幕將動態消息置中
@@ -2366,9 +2374,12 @@ Ahead 10 seconds	快轉 10 秒
 Playback speed	播放速度
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	為動態影片加入倒轉或快轉 10 秒的按鈕，和 Facebook 本身的播放器一樣。直播影片和廣告仍使用各自的控制項。開啟「點按播放」時，也需要開啟「動態消息影片控制項」。
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	為動態影片加入一個顯示播放速度的按鈕。每點一下就切換到下一個速度：1x、1.25x、1.5x、2x，然後是 0.5x。直播影片和廣告仍使用各自的控制項。開啟「點按播放」時，也需要開啟「動態消息影片控制項」。
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Facebook 的全螢幕播放器右上角也會顯示它。開啟「保留影片播放速度」後，你選的速度會沿用到後面的影片。
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	在動態影片進度列的左端顯示已播放的時間，右端顯示剩餘時間。需要開啟「動態影片上的進度列」。
 Full length on the seek bar	進度列上顯示總長度
+Times together on the seek bar	進度列上的時間合併顯示
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	在動態影片進度列的右端顯示影片總長度，而不是剩餘時間。需要開啟「進度列上的時間」。
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	在動態影片進度列的左端一起顯示已播放時間和總長度，例如 0:03 / 2:27，而不是兩端各顯示一個。需要開啟「進度列上的時間」。
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	為動態中的影片加入一個按鈕，在 Facebook 本身的完整播放器中開啟影片，附帶所有控制項。直播影片也有。開啟「點按播放」時，也需要開啟「動態消息影片控制項」。
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	完整播放器按鈕放在喇叭旁

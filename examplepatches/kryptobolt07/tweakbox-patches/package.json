@@ -1,0 +1,25 @@
+{
+  "scripts": {
+    "brief": "node scripts/brief.mjs",
+    "apk:slice": "node scripts/apk-slice.mjs",
+    "check": "node scripts/check-repo-health.mjs",
+    "check:strict": "node scripts/check-repo-health.mjs --strict",
+    "verify": "npm run docs:index && npm run check:strict && npm run test:tooling",
+    "verify:behavior": "./gradlew check buildAndroid",
+    "docs:index": "node scripts/docs-index.mjs",
+    "docs:find": "node scripts/docs-find.mjs",
+    "anchors": "node scripts/anchors.mjs",
+    "anchors:check": "node scripts/anchors.mjs check",
+    "analysis:note": "node scripts/local-note.mjs",
+    "test:tooling": "node --test \"tests/tooling/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@cleyrop-org/semantic-release-backmerge": "^6.2.0",
+    "@MorpheApp/changelog": "git+https://github.com/MorpheApp/changelog.git#bundle",
+    "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/git": "^11.0.1",
+    "conventional-changelog-conventionalcommits": "^9.3.1",
+    "gradle-semantic-release-plugin": "^1.10.3",
+    "semantic-release": "^25.0.9"
+  }
+}

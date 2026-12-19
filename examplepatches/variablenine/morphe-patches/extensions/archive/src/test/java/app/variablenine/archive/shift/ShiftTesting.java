@@ -48,6 +48,11 @@ public final class ShiftTesting {
         ArcticShift.pauseOver();
     }
 
+    /** For how long it is remembered that the archive does not have a thing that was asked for by its id. */
+    public static void rememberMissingFor(long ms) {
+        Records.missingForMs = ms;
+    }
+
     /** For tests that read the archive's records without asking a server for them. */
     public static void setTheTime() {
         Thing.clock = NOW;

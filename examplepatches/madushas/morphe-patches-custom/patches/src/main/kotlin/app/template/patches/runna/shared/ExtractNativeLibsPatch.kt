@@ -1,11 +1,8 @@
 package app.template.patches.runna.shared
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
 import org.w3c.dom.Element
-
-
 
 /**
  * Flips `android:extractNativeLibs` to true on the application element.
@@ -25,7 +22,7 @@ import org.w3c.dom.Element
  * is why this is an expert-only patch.
  */
 @Suppress("unused")
-val extractNativeLibsPatch = patch(
+val extractNativeLibsPatch = resourcePatch(
     name = "Extract native libraries (emulator support)",
     description = "Flips android:extractNativeLibs to true so the ARM-only libraries are " +
         "unpacked to disk. Required to run Runna on x86_64 emulators with ARM " +

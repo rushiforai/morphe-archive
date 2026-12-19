@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramRecalledDmKeeper.java
-// Java / Android API 26+ / Clean-Room In-Chat Recalled DM Preservation & [Đã thu hồi • HH:mm] Badge Engine
+// Java / Android API 26+ / In-Chat Recalled DM Preservation & [Đã thu hồi • HH:mm] Badge Engine
 
 package app.zaxor.extension.instagram;
 
@@ -39,7 +35,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Clean-room in-chat Recalled DM Keeper for Instagram:
+ * in-chat Recalled DM Keeper for Instagram:
  * 1. Intercepts {@code SQLiteDatabase.delete(...)} inside {@code com.instagram.direct.*}
  *    so single-message unsend deletes preserve the local row and archive the exact recall timestamp.
  * 2. Decorates matching in-chat message bubbles with a Messenger-style inline badge:

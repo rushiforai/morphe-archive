@@ -3,7 +3,7 @@
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART, V } from "../core.js";
-import { SCN_HOLD, SCN_KNOWS, scen, device, devScale, scStretch, situation, later, at, KEEP, fingerTo,
+import { SCN_HOLD, SCN_KNOWS, scen, part7, device, devScale, scStretch, situation, later, at, KEEP, fingerTo,
   tapF } from "./kit.js";
 import { ytVersion, entriesFor } from "./version.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
@@ -18,8 +18,8 @@ import { sameVal } from "../list-controls.js";
 // Fullscreen ads: the ad that covers the whole screen as a video opens. Its red outline runs round the whole ad
 // (it went round the two lines of text in its middle, "improve the red outline"), and the ad fades away
 // over the page instead of folding up.
-hidePage("ads", "hide_fullscreen_ads", "", player7(3) + row7(2, "Up next") + row7(4, "Up next") + `<div class="tgt7 fade7" style="position:absolute;inset:0;background:#fff;color:#111;z-index:4;display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px 8px;font-size:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="padding:1px 4px;border-radius:3px;background:#f2c200;color:#111;font-size:5.5px">Ad · 0:05</b>${ico7("close", 7, "#555")}</div><div style="display:grid;justify-items:center;align-content:center;gap:4px;text-align:center"><span style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#9b6bf2);display:grid;place-items:center">${ico7("clock", 14, "#fff")}</span><b style="font-size:7.5px">Pocket Planner</b><span style="color:#666">Plan your week in a minute</span></div><span style="justify-self:stretch;text-align:center;padding:3px 0;border-radius:8px;background:#065fd4;color:#fff;font-weight:700">Install</span></div>`);
-hidePage("channel", "hide_channel_tab", "A channel page", top7("Fjord & Timber", ["search", "more"]) + `<div style="height:18px;border-radius:2px;background:${ART[3]}"></div><div style="display:flex;gap:5px;font-size:5.5px;white-space:nowrap;border-bottom:1px solid #333;padding-bottom:2px"><span style="flex:none">Home</span><span style="flex:none">Videos</span>${tgt7("<span>Shorts</span>", 1)}${tgt7("<span>Store</span>", 1)}</div>` + row7(2, "Building a tiny cabin"), { hidden: "Channel tabs you filtered are removed" });
+hidePage("ads", "hide_fullscreen_ads", "", () => player7(3) + row7(2, "Up next") + row7(4, "Up next") + `<div class="tgt7 fade7" style="position:absolute;inset:0;background:#fff;color:#111;z-index:4;display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px 8px;font-size:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="padding:1px 4px;border-radius:3px;background:#f2c200;color:#111;font-size:5.5px">Ad · 0:05</b>${ico7("close", 7, "#555")}</div><div style="display:grid;justify-items:center;align-content:center;gap:4px;text-align:center"><span style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#9b6bf2);display:grid;place-items:center">${ico7("clock", 14, "#fff")}</span><b style="font-size:7.5px">Pocket Planner</b><span style="color:#666">Plan your week in a minute</span></div><span style="justify-self:stretch;text-align:center;padding:3px 0;border-radius:8px;background:#065fd4;color:#fff;font-weight:700">Install</span></div>`);
+hidePage("channel", "hide_channel_tab", "A channel page", () => top7("Fjord & Timber", ["search", "more"]) + `<div style="height:18px;border-radius:2px;background:${ART[3]}"></div><div style="display:flex;gap:5px;font-size:5.5px;white-space:nowrap;border-bottom:1px solid #333;padding-bottom:2px"><span style="flex:none">Home</span><span style="flex:none">Videos</span>${tgt7("<span>Shorts</span>", 1)}${tgt7("<span>Store</span>", 1)}</div>` + row7(2, "Building a tiny cabin"), { hidden: "Channel tabs you filtered are removed" });
 // Channel tab filter (LayoutComponentsFilter.hideChannelTab): a tab whose whole name is a line of the filter
 // (any case) is left out of the channel's tab row; the last tab left always stays. The row scrolls sideways
 // like YouTube's, turned so the pressed or switched name is in view; that tab alone is marked and leaves (Hide)
@@ -202,9 +202,9 @@ scen("look", "native_snackbar", (box, on) => {
   return "";
 });
 SCN_HOLD.morphe_native_snackbar = SNACK_LOOP * SNACK_N + 200; // all three messages, each with its going
-hidePage("look", "override_youtube_music_buttons", "Tapping a YouTube Music link", feed7(big7(6, "Midnight Tapes · Neon Fjord")) + tgt7(`<div style="padding:3px;border-radius:4px;background:#1b1b1b;font-size:6px;display:flex;gap:3px;align-items:center">${ico7("music", 7, "#ff0033")}Opens your preferred music app</div>`), { invert: true, shown: "Music buttons open your preferred music app", hidden: "Music buttons open the stock YouTube Music (stock)" });
+hidePage("look", "override_youtube_music_buttons", "Tapping a YouTube Music link", () => feed7(big7(6, "Midnight Tapes · Neon Fjord")) + tgt7(`<div style="padding:3px;border-radius:4px;background:#1b1b1b;font-size:6px;display:flex;gap:3px;align-items:center">${ico7("music", 7, "#ff0033")}Opens your preferred music app</div>`), { invert: true, shown: "Music buttons open your preferred music app", hidden: "Music buttons open the stock YouTube Music (stock)" });
 // Morphe's settings search (BaseSearchViewController): with the box empty it shows "Recent searches" and Clear history
-hidePage("look", "settings_search_history", "", `<div style="display:flex;gap:4px;align-items:center">${ico7("back")}<div style="flex:1;min-width:0;height:11px;border-radius:6px;background:#272727;font-size:6.5px;line-height:11px;padding:0 5px;color:#888">Search settings</div></div>` + tgt7(`<div style="display:grid;gap:2px"><b style="font-size:6.5px;color:#aaa">Recent searches</b>${item7("clock", "speed")}${item7("clock", "captions")}<div style="font-size:6px;color:#3ea6ff">Clear history</div></div>`), { invert: true });
+hidePage("look", "settings_search_history", "", () => `<div style="display:flex;gap:4px;align-items:center">${ico7("back")}<div style="flex:1;min-width:0;height:11px;border-radius:6px;background:#272727;font-size:6.5px;line-height:11px;padding:0 5px;color:#888">Search settings</div></div>` + tgt7(`<div style="display:grid;gap:2px"><b style="font-size:6.5px;color:#aaa">Recent searches</b>${item7("clock", "speed")}${item7("clock", "captions")}<div style="font-size:6px;color:#3ea6ff">Clear history</div></div>`), { invert: true });
 // Show Morphe setting icons: the icons beside the sections of Morphe's own settings screen (not YouTube's
 // menus). Tap Morphe in YouTube's settings, the Morphe screen slides in with or without its icons.
 scen("look", "show_menu_icons", (box, on) => {
@@ -261,7 +261,8 @@ scen("look", "theme_color_change_foreground", (box, on) => {
 // said "Home screen" in grey on a plain box; the one drawn for Autoplay in background is used everywhere): wallpaper,
 // status bar, clock widget, app tiles with their glyphs, a search bar and a dock whose last tile is YouTube (o.app:
 // another tile there, class ic7, so a story can tap it; o.grid: other apps in place of the tiles).
-const hsTile = (n, c) => `<i style="width:12px;height:12px;border-radius:4px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 7)}</i>`;
+// (part7 with no key: a launcher's icon is no part of YouTube's, whatever it looks like)
+const hsTile = (n, c) => part7("", `<i style="width:12px;height:12px;border-radius:4px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 7)}</i>`);
 function homeScreen7(o = {}) {
   const grid = [["phone7", "#34a853"], ["chat", "#1a73e8"], ["image", "#ea4335"], ["music", "#f29900"], ["clock", "#5f6368"], ["gear", "#80868b"], ["search", "#9334e6"], ["bookmark", "#00897b"]].map(([n, c]) => hsTile(n, c)).join("");
   const dock = [["phone7", "#34a853"], ["chat", "#1a73e8"], ["image", "#ea4335"]].map(([n, c]) => hsTile(n, c)).join("") + `<span class="ic7" style="display:grid">${o.app || hsTile("play", "#ff0033")}</span>`;
@@ -425,7 +426,7 @@ scen("look", "custom_filter", (box, on) => {
   return on ? "Components matching your filter strings are removed" : "No custom filter (stock)";
 });
 // Morphe adds a Series page to History (series/HistoryUi, HistorySwitcher) with the series you follow
-hidePage("look", "series_tracker", "", top7("History", ["search", "more"]) + `<div style="display:flex;gap:3px">${chip7("All", true)}${tgt7(chip7("Series"), 1)}</div>` + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:3px;border-radius:3px;background:#1b1b1b"><div style="width:22px;height:13px;border-radius:2px;background:${ART[3]};flex:none"></div><div style="flex:1;min-width:0;font-size:6px">Cabin build · 3 of 12${bar7(25, "#ff0033", 2)}</div></div>`) + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats"), { invert: true });
+hidePage("look", "series_tracker", "", () => top7("History", ["search", "more"]) + `<div style="display:flex;gap:3px">${chip7("All", true)}${tgt7(chip7("Series"), 1)}</div>` + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:3px;border-radius:3px;background:#1b1b1b"><div style="width:22px;height:13px;border-radius:2px;background:${ART[3]};flex:none"></div><div style="flex:1;min-width:0;font-size:6px">Cabin build · 3 of 12${bar7(25, "#ff0033", 2)}</div></div>`) + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats"), { invert: true });
 // Picture-in-picture buttons (ChangePipActionsPatch, Morphe 2.6): YouTube's picture-in-picture window shows three buttons
 // when tapped, Previous video, Play/pause and Next video; each of Left, Center and Right can take another action (Default
 // keeps YouTube's). The window is tapped, the buttons come, the button this setting places is pressed and does its action.

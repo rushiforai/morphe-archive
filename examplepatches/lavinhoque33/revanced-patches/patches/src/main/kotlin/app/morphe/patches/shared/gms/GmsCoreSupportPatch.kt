@@ -115,7 +115,7 @@ private fun BytecodePatchContext.guardNativeCastInitialization() {
 
     // Guard the request, not its completion callback, so a Cast-capable GmsCore can publish a session.
     // The original executor load overwrites the scratch register before the request on the success path.
-    val target = "$EXTENSION_CLASS_DESCRIPTOR->hasCastControllerService(Landroid/content/Context;)Z"
+    val target = "$EXTENSION_CLASS_DESCRIPTOR->shouldFetchCastContext(Landroid/content/Context;)Z"
     initializer.method.addInstructionsWithLabels(
         executorLoad.index,
         """
@@ -126,6 +126,32 @@ private fun BytecodePatchContext.guardNativeCastInitialization() {
         """,
         ExternalLabel("initialize_cast", initializer.method.getInstruction(executorLoad.index)),
     )
+}
+
+/**
+ * The stock client retries a failed Cast context fetch after 5 seconds times a multiplier that it squares
+ * after every failure. The multiplier is a long that wraps to 0 on the seventh failure of a session, and then
+ * every retry is queued without any delay. Cap it, and stop new fetch requests once one has failed.
+ */
+private fun BytecodePatchContext.backOffCastContextRetries() {
+    val result = CastContextFetchResultFingerprint.matchOrNull() ?: run {
+        printWarn("GmsCore support: Cast SDK retry back-off was not found; leaving native Cast unchanged.")
+        return
+    }
+    val square = result.instructionMatches[1]
+    val registers = square.getInstruction<TwoRegisterInstruction>()
+    if (registers.registerA != registers.registerB) {
+        printWarn("GmsCore support: unexpected Cast SDK retry multiplier; leaving native Cast unchanged.")
+        return
+    }
+
+    val multiplier = registers.registerA
+    val target = "$EXTENSION_CLASS_DESCRIPTOR->backOffCastContextRetry(J)J"
+    result.method.replaceInstruction(
+        square.index,
+        "invoke-static/range { v$multiplier .. v${multiplier + 1} }, $target",
+    )
+    result.method.addInstruction(square.index + 1, "move-result-wide v$multiplier")
 }
 
 private fun BytecodePatchContext.skipPlayServicesRouteProviders() {
@@ -450,6 +476,7 @@ fun gmsCoreSupportPatch(
         }
 
         guardNativeCastInitialization()
+        backOffCastContextRetries()
 
         // Only exclude Play services when Cast is patched to use a different package.
         if (gmsCoreVendorGroupId != GMS_CORE_ORIGINAL_VENDOR_GROUP_ID) {

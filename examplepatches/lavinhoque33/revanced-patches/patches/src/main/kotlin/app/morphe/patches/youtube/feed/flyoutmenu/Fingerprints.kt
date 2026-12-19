@@ -6,6 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.feed.flyoutmenu
@@ -18,8 +19,36 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.mapping.resourceLiteral
+import app.morphe.patches.youtube.utils.indexOfSpannedCharSequenceInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+
+/**
+ * Renders a BottomSheetMenuItem directly from its command, without the legacy Optional item builder.
+ */
+internal object DirectBottomSheetMenuItemBuilderFingerprint : Fingerprint(
+    returnType = "L",
+    parameters = listOf("L"),
+    strings = listOf(
+        "Text missing for BottomSheetMenuItem.",
+        "Text missing for BottomSheetMenuItem with iconType: ",
+    ),
+    filters = listOf(
+        methodCall(opcode = Opcode.INVOKE_STATIC, parameters = listOf("L"), returnType = "L"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        methodCall(
+            opcode = Opcode.INVOKE_STATIC,
+            parameters = listOf("L"),
+            returnType = "Ljava/lang/CharSequence;",
+            location = MatchAfterImmediately(),
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
+    ),
+    // The legacy builder has the same title-and-icon sequence after it has resolved its command.
+    custom = { method, _ -> indexOfSpannedCharSequenceInstruction(method) == 2 },
+)
 
 internal object ContextualMenuItemBuilderFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.SYNTHETIC),

@@ -6,63 +6,43 @@ task that looks after it, and readable by a person.
 ## What this repository is
 
 A small, standalone Morphe patch bundle. It is **not** a fork of the official patches and must
-never contain code copied from them. It holds three patches:
+never contain code copied from them. It holds two patches, both for Reddit:
 
 | Patch | App | Package | What the patch does |
 |---|---|---|---|
-| `Duet reminders` | YouTube | `com.google.android.youtube` | merges the extension, adds a provider, a notification listener service and `<queries>` entries to the manifest |
-| `Duet reminders` | Reddit | `com.reddit.frontpage` | the same |
-| `Profile archive` | Reddit | `com.reddit.frontpage` | merges its own extension, adds a provider, adds one call to the app's network library, and one at the end of every constructor of the app's keeper of settings. Not selected by default. |
+| `Profile archive` | Reddit | `com.reddit.frontpage` | merges the extension, adds a provider, adds one call to the app's network library, and one at the end of every constructor of the app's keeper of settings. Not selected by default. |
+| `Thread archive` | Reddit | `com.reddit.frontpage` | the same extension and the same changes as `Profile archive`, each made once whichever of the two is chosen; switches on another part of the extension. Not selected by default. |
 
-The Duet reminders patches match **no code of the apps** (no fingerprints), so an app update cannot
-break them. What can break them is a change on the Morphe side. That is what the upstream check
-below is for.
+Both depend on the Reddit app itself, so an update of the app can break them, and so can a change
+on the Morphe side. What they depend on, what can break them and how that shows is written down
+under [Profile archive](#profile-archive) below. The upstream check is for the Morphe side.
 
-Profile archive is different: it depends on the Reddit app itself. What it depends on, what can
-break it and how that shows is written down under [Profile archive](#profile-archive) below.
+Until v2.1.1 the bundle also held `Duet reminders` for YouTube and Reddit. It was taken out because
+it did not work; its code is in the history of the repository.
 
 Layout:
 
 - `patches/` the patches (Kotlin) and their tests, which patch a stand-in app built in code
-- `extensions/nudge/` everything of Duet reminders that runs inside the apps (Java, Android framework only), with its tests
-- `extensions/archive/` everything of Profile archive that runs inside Reddit (Java, Android framework and the app's own OkHttp), with its tests
+- `extensions/archive/` everything that runs inside Reddit (Java, Android framework and the app's own OkHttp), with its tests
 - `scripts/compat-check.sh` the check against the official bundle
 - `docs/upstream-verified.json` the last official release this bundle was verified against
 
 ## Rules that must keep holding
 
-1. **Unique names.** The extension files are `extensions/duetnudge.mpe` and
-   `extensions/profilearchive.mpe`, the Java packages are `app.variablenine.nudge` and
+1. **Unique names.** The extension file is `extensions/profilearchive.mpe`, the Java package is
    `app.variablenine.archive`, the Kotlin package is `app.variablenine.patches`. When two bundles
    contain a class or a file of the same name, the first one loaded silently wins.
-2. **`Compatibility` names stay exactly `YouTube` and `Reddit`**, and no app versions are listed.
-   Morphe Manager matches those names against the changelog to decide which app to flag.
-3. **The provider authorities are `<package name>.duetnudge` and `<package name>.profilearchive`**,
-   read from the manifest when the patch runs. The official GmsCore support and Clone app patches rename packages and rewrite authorities
-   that start with the old name; this form follows along in either order. `SiblingSync.AUTHORITIES`
-   in the extension and `YOUTUBE_PACKAGES`/`REDDIT_PACKAGES` in `ReminderSpot.kt` list the names
-   the apps can end up with and must be changed together.
-   One thing does not follow along, and is left as it is so far: when patching ends, Clone app
-   rewrites every `<provider>` entry of the manifest, the ones inside `<queries>` too, and puts
-   the clone's name and an underscore in front of an authority that does not start with the
-   app's own package name. In a cloned Reddit the two entries Duet reminders writes for
-   YouTube's reminder provider then read
-   `com.reddit.frontpage.morphe_com.google.android.youtube.duetnudge` and
-   `com.reddit.frontpage.morphe_app.morphe.android.youtube.duetnudge` (seen in the manifest of
-   Reddit 2026.40.0 patched with every official patch of v2.5.0), and no provider has such a
-   name. The clone then no longer asks Android to let it see YouTube's reminder provider, and
-   `SiblingSync.siblings` finds YouTube only where Android lets the clone see it for another
-   reason. Android's documentation names one: an app sees the apps that have used a provider of
-   its own, and the entries the patch writes into YouTube name the clone's provider (GmsCore
-   support rewrites only authorities that start with YouTube's own package name). What this
-   does to reminders on a phone was not tried. `<package>` entries inside `<queries>` are not
-   rewritten by Clone app.
-4. **The extensions must avoid what the official patches rewrite in every class of an app:**
+2. **The `Compatibility` name stays exactly `Reddit`**, and no app versions are listed.
+   Morphe Manager matches that name against the changelog to decide which app to flag.
+3. **The provider authority is `<package name>.profilearchive`**, read from the manifest when the
+   patch runs. The official Clone app patch renames the package and rewrites authorities that
+   start with the old name; this form follows along in either order.
+4. **The extension must avoid what the official patches rewrite in every class of an app:**
    no class extending `Activity` or `Application`, no `attachBaseContext`, no `Vibrator`, no
    `PackageManager.getPackageInfo`, no `versionCode`, no installer-source getters, no
    `Resources.updateConfiguration`, no string built by appending `getPackageName()`, no literal
    `com.google` or `com.google.android.gms`. No dependencies and no XML resources either.
-5. **Nothing in the extensions may crash or slow the host app.** Every callback catches its own
+5. **Nothing in the extension may crash or slow the host app.** Every callback catches its own
    failures. Nothing touches the disk before the first screen is shown. For Profile archive that
    also means: whatever goes wrong, the app gets Reddit's own answer, unchanged.
 6. **No `morphe-signing.pub` in the repository unless the `MORPHE_SIGNING_KEY` secret holds the
@@ -70,9 +50,10 @@ Layout:
    every release ("Key changed"). That is what silently broke updates of the 1.x fork.
 7. Never force-push `main`, never rewrite or delete release commits or tags, never edit
    `patches-bundle.json`, `patches-list.json` or `CHANGELOG.md` by hand.
-8. **Profile archive stays off by default** (`default = false`), and its description keeps saying
-   where it sends what. It tells a third party which profiles a person looks at. That is for each
-   person to switch on, not for an update to switch on for them.
+8. **Profile archive and Thread archive stay off by default** (`default = false`), and their
+   descriptions keep saying where they send what. They tell a third party which profiles a person
+   looks at, and which posts a person reads. That is for each person to switch on, not for an
+   update to switch on for them.
 9. **Profile archive shows nobody what their app would not show them.** What it adds keeps to the
    app's own answer about mature content and to Reddit's own answer about each post. Where one of
    the two is missing it adds less, never more. The rule is written out under
@@ -99,8 +80,8 @@ a bullet that names the app. The bullets are the commit subjects. So:
 
 | Kind of change | Subject |
 |---|---|
-| for one app | `fix(YouTube - Duet reminders): Keep the tab above the mini player`, `fix(Reddit - Profile archive): Read the new form of a post's row` |
-| for both apps (shared code, which is most changes) | `fix: Tab overlaps the navigation bar in YouTube and Reddit` |
+| for one patch | `fix(Reddit - Profile archive): Read the new form of a post's row` |
+| for both patches, or for the bundle as a whole | `fix: Support official Morphe patches vX.Y.Z in Reddit` |
 | nothing a user would notice | `chore: ...`, `docs: ...`, `ci: ...`, `test: ...`, `refactor: ...` (no release) |
 
 `feat` gives a minor release, `fix`, `perf` and `bump` a patch release, a `!` after the type a
@@ -128,27 +109,26 @@ pre-releases). The scheduled task does this every day.
    `https://raw.githubusercontent.com/MorpheApp/morphe-patches/main/patches-bundle.json` with
    `official_patches_version` in `docs/upstream-verified.json`. If they are equal, stop: nothing to do.
 2. **Build and test what is on `main`:**
-   `./gradlew :extensions:nudge:testDebugUnitTest :extensions:archive:testDebugUnitTest :patches:test :patches:buildAndroid`
-   (needs `GITHUB_ACTOR` and `GITHUB_TOKEN` for GitHub Packages; where there is no token, CI on a
-   pull request is the build).
-3. **Run `scripts/compat-check.sh`**, with real apps if they can be had:
-   `scripts/compat-check.sh --youtube <apk> --reddit <apk or apkm>`.
-   Use the versions the new official release recommends: the first non-experimental target of
-   YouTube and Reddit in the official `patches-list.json` (same raw URL, other file name).
+   `./gradlew :extensions:archive:testDebugUnitTest :patches:test :patches:buildAndroid`
+   (the Morphe build tools come from the Gradle Plugin Portal and Maven Central; no token is
+   needed).
+3. **Run `scripts/compat-check.sh`**, with the real app if it can be had:
+   `scripts/compat-check.sh --reddit <apk or apkm>`.
+   Use the version the new official release recommends: the first non-experimental target of
+   Reddit in the official `patches-list.json` (same raw URL, other file name).
    Unmodified app files have been found at
-   `https://archive.org/download/jhc-apks/apks/com.google.android.youtube/com.google.android.youtube-<version>-all.apk`,
    `https://archive.org/download/sixstrings-apks/com.reddit.frontpage_<version>.apkm` and
    `https://d.apkpure.net/b/APK/<package>?versionCode=<code>`. Never commit an app file.
-   Without app files the script still compares patcher versions and file names; say in the report
-   that the combined run was skipped.
-   For Reddit the script switches Profile archive on, so a Reddit version it no longer fits shows
-   here as a failed patch, with the reason in `<work dir>/reddit.log`. With the Reddit app file at
-   hand also run `./gradlew :patches:test -Parchive.redditApk=<base.apk>` (an `.apkm` is a zip
+   Without an app file the script still compares patcher versions and file names; say in the
+   report that the combined run was skipped.
+   The script switches Profile archive and Thread archive on, so a Reddit version they no longer
+   fit shows here as a failed patch, with the reason in `<work dir>/reddit.log`. With the Reddit
+   app file at hand also run `./gradlew :patches:test -Parchive.redditApk=<base.apk>` (an `.apkm` is a zip
    archive with the `base.apk` inside). It checks more than patching itself does: see
    [Profile archive](#profile-archive).
 4. **Read the official changelog** between the two versions
    (`https://raw.githubusercontent.com/MorpheApp/morphe-patches/main/CHANGELOG.md`) for anything
-   that touches: the patcher or Gradle plugin version, manifest handling (GmsCore support, Clone
+   that touches: the patcher or Gradle plugin version, manifest handling (Clone
    app, package names, authorities, queries), changes described as applying to "all classes", the
    add-on support, or new requirements for third-party bundles.
 5. **If everything passes:** record it. Update `docs/upstream-verified.json` and commit it as
@@ -156,26 +136,27 @@ pre-releases). The scheduled task does this every day.
    request, CI green, merge.
 6. **If something fails:** fix it, then release.
    - *Patcher or plugin version changed:* set the same versions in `gradle/libs.versions.toml` and
-     `settings.gradle.kts` as the official repository uses, adapt the code to API changes
-     (`ReminderSpot.kt` is the only code that calls the patcher), rebuild, rerun everything.
+     `settings.gradle.kts` as the official repository uses (the plugin's id and the patcher's
+     Maven coordinates have changed before, so compare those lines too), adapt the code to API
+     changes (`patches/src/main/kotlin` is all the code that calls the patcher), rebuild, rerun
+     everything.
      A bundle built for a newer patcher than the user's Morphe Manager ships is unusable there, so
      do not move ahead of what the official stable release uses.
    - *A shared file or class name appeared:* rename ours.
-   - *Our components are missing or the authority did not follow a rename:* read what changed in
-     the official manifest handling and adapt `ReminderSpot.kt`. Update `DuetRemindersPatchTest`
-     so that the stand-in for the official behaviour matches the new behaviour.
+   - *Our provider is missing or the authority did not follow a rename:* read what changed in
+     the official manifest handling and adapt `ProfileArchivePatch.kt`.
    - *Other patches now rewrite more of our classes* (`scripts/dex-diff.py` prints what they
      did): read the official patch that does it and decide whether the rewritten call still
      behaves the same for us. If not, stop using the call they hook.
    - *Profile archive failed, or its test with the real app did:* see
      [Profile archive](#profile-archive). Use a subject that names it:
      `fix(Reddit - Profile archive): ...`.
-   - Commit with a subject that names the apps, for example
-     `fix: Support official Morphe patches vX.Y.Z in YouTube and Reddit`, plus the updated
+   - Commit with a subject that names the app, for example
+     `fix: Support official Morphe patches vX.Y.Z in Reddit`, plus the updated
      `docs/upstream-verified.json` in the same pull request. CI green, merge.
 7. **Confirm the release.** After merging a releasing change, wait for the Release workflow, then
    check that `patches-bundle.json` on `main` carries the new version, that the release has the
-   `.mpp` attached, and that the newest `CHANGELOG.md` entry has a bullet naming YouTube and Reddit.
+   `.mpp` attached, and that the newest `CHANGELOG.md` entry has a bullet naming Reddit.
 
 A run ends in exactly one of three ways: nothing to do; verified (or fixed and released), with the
 version named; or blocked, with a pull request left open and a comment on it saying exactly what
@@ -697,16 +678,92 @@ one by one, so they all stand.
 - What Android says about the app's process when the app is in a split screen or in a small
   floating window. On that depends whether a message is shown there.
 
-## Local building without a GitHub token
+## Thread archive
 
-GitHub Packages refuses anonymous downloads. Where no token is available, the Morphe build tools
-can be built from source and published to the local Maven repository instead: clone
-`MorpheApp/morphe-patcher` and `MorpheApp/morphe-patches-gradle-plugin` at the versions named in
-`gradle/libs.versions.toml` and `settings.gradle.kts`, run `./gradlew publishToMavenLocal` in each
-(signing tasks can be disabled), then build here with `-Pgpr.user=local -Pgpr.key=none`. The
-settings script already looks in the local Maven repository first. The extension tests download
-the simulated Android runtime from Maven Central; where that is rate limited, pass
-`-Pduet.robolectricRepo=<mirror URL>`.
+The second patch built on the extension of Profile archive. Everything under "Profile archive"
+about the interceptor, the keeper of settings, the archive client and the rules holds here too.
+What is its own:
+
+- **One extension, two switches.** `core/Features.java` has one method per patch that says whether
+  its part is on (`profilePatch()`, `threadPatch()`), built to say no. Each patch, as the last
+  thing it does, puts `const/4 v0, 1; return v0` in front of its method (`ProfileArchivePatch.kt`,
+  `archivePatch()`). The interceptor asks before it hands a request to a part, so a part nobody
+  chose does nothing and loads none of its classes. Each patch does all the shared changes itself
+  and leaves alone what is there already, so either can be chosen alone, both together, and an
+  app can be patched again. The extension is built without a shrinker, which is what keeps the
+  two methods apart from their callers. `ProfileArchivePatchTest` checks the switches on the
+  bundle as it is released, and the real-app test on the real app.
+- **The requests.** `PostComments` (the comments of a post, and each further part of them) and
+  `GetCommentByIdWithChildren` (one comment and what answers it). `net/PostPage.java` lets Reddit
+  answer first, reads the answer with `gql/Forest.java`, asks the archive by id
+  (`shift/Records.java`, at most 300 ids in one question) and waits up to 3 s for it. A question
+  that takes longer is not given up: its answer is remembered for the next load. Whatever goes
+  wrong, the app gets Reddit's answer as it was sent.
+- **Which comment a gap is.** Reddit sends a gone comment that has answers as a `DeletedComment`
+  without its id. The entry that answers it, the next one a step deeper, names what it answers
+  (`parentId`), and that is the gap's id. A gap without such an entry stays as it is, and so does
+  one whose id another entry already goes by.
+- **What is written.** A gap becomes a whole `Comment`. It is written as not removed
+  (`isRemoved: false`, no `removedByCategory`), because the app replaces the text of a comment that
+  is marked as removed, whatever text came with it (`afa.a` in 2026.40.0); what became of it
+  stands in front of the text instead. It is written with `isArchived: true`, which is how Reddit
+  marks a comment too old to vote on or answer: the app then offers neither (`nq9.e` and
+  `e0.java:343` in 2026.40.0). The app draws a comment from `content.richtext`, a JSON text
+  inside the JSON, so the archive's markdown is turned into that form (`gql/RichText.java`).
+  Everything else in Reddit's answer is handed on character for character (`gql/Splice.java`).
+- **The text of a post that is gone.** The page of a post asks `PostsByIds` with one id (with more
+  than one it is somebody else's question, and Profile archive's own questions go another way).
+  `gql/PostText.java` takes the answer only if it is one post of a kind with a `content`, without
+  text (none, or one of Reddit's placeholders), and either marked with `removedByCategory` or
+  carrying a placeholder. It then replaces the value of `content` and nothing else: `markdown`,
+  `richtext` (a JSON text inside the JSON, as for comments), `html`, `preview`, and
+  `richtextMedia` as Reddit sent it. The post keeps `removedByCategory`, so the app's own notice
+  that it was removed stays: in 2026.40.0 that notice is a section of its own (`td40`) and does
+  not replace the text, which the mapper takes from `content` whatever the category
+  (`GqlPostToLinkDomainModelMapper`). `PostsByIds` is not in the patch's list of requests the app
+  must still make: without it the comments still work.
+- **Not filled: `DeletedSubredditPost` and `DeletedProfilePost`.** The app asks for those only
+  where it sets `includeDeletedPosts`, they carry no author and no content, and the app builds
+  the post for them itself with its own "[Deleted]" (`mapDeletedPost`). Filling one means writing
+  a whole `SubredditPost` in its place, some 25 fields the app insists on, with the archive's word
+  for all of them. Not done until a report from a phone says that this is the form Reddit uses.
+- **Guards.** `RowCheck.kt` checks the `thread` lines of `gql/Written.java` against the app while
+  patching: the reading code of a comment, of its text, of its author (read in two goes) and of
+  the author's flair, and of a post's content. `ForestTest` and `PostTextTest` hold those lines
+  against what is really written.
+- **Trying the app's own code.** As under "Trying the app's own reading code": `run.sh
+  PostComments <file>` reads an answer with the app's parser. For this patch the app's mapper was
+  run as well (the class `GqlCommentToCommentDomainModelMapper`), which showed what the app makes
+  of each kind of entry: a filled gap arrives as a comment with its text, author and
+  `archived=true`; an author written with an empty id is taken (a JSON null there becomes the
+  word "null"). For a post, `PostPageTest` saves a filled answer (`thread-post-text.json`), which
+  the app's parser read on 2026-12-19; the app's mapper for posts was read, not run.
+
+Never seen, on top of the list above: what Reddit's servers send on the page of a removed or
+deleted post to somebody who is neither its author nor a moderator (a post with a placeholder or
+without text, which is filled, or a `Deleted...` note, which is not), and how the filled text
+looks under the app's notice; what Reddit's servers send for a removed comment to somebody
+who is neither its author nor a moderator (a gap, or a comment marked as removed with a
+placeholder for its text: both are handled); whether every further part of the comments comes
+without a word about the post (the mark for mature content is remembered per post for that
+case); how the row for the author's flair looks with the patch's words in it; and whether a
+comment written as archived looks different on screen from one that is not, beyond the missing
+buttons.
+
+Not built: comments that are gone and that nobody answered. Reddit sends nothing for those. It
+would take the archive's list of all comments of a post (`/api/comments/search?link_id=`, which
+was slow and often too busy when it was tried on 2026-12-13, or `/api/comments/tree`), a rule for
+which of them Reddit left out for good (only under a comment whose answers are all loaded, and not
+ones made in the last minutes, which Reddit's own list may not have yet), and a place to put them.
+
+## Local building
+
+No token is needed: the Morphe Gradle plugin comes from the Gradle Plugin Portal and the patcher
+from Maven Central (until patcher 2.8.2 both came from GitHub Packages, which refuses anonymous
+downloads). The settings script looks in the local Maven repository first, so a version of the
+build tools that is not published yet can be built from source and published there with
+`./gradlew publishToMavenLocal`. The extension tests download the simulated Android runtime from
+Maven Central; where that is rate limited, pass `-Parchive.robolectricRepo=<mirror URL>`.
 
 ## Things only the owner can do
 

@@ -16,6 +16,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 import app.classicbudget.patches.shared.PlusResources.retargetSettings
+import app.classicbudget.patches.shared.PlusResources.retargetProviders
 
 /** Application ID of the copy installed next to the original. */
 internal const val ALONGSIDE_PACKAGE = "com.youneedabudget.ynab.app.market.plus.test"
@@ -41,7 +42,7 @@ private val alongsideManifestPatch = resourcePatch {
             if (manifest.getAttribute("package") != "com.youneedabudget.ynab.app.market") {
                 throw IllegalStateException("Unexpected package ${manifest.getAttribute("package")}")
             }
-            if (doc.getElementsByTagName("provider").length != 0) throw IllegalStateException("Unexpected content provider")
+            retargetProviders(doc, ALONGSIDE_PACKAGE)
             manifest.setAttribute("package", ALONGSIDE_PACKAGE)
             val application = doc.getElementsByTagName("application").item(0) as Element
             application.setAttribute("android:label", ALONGSIDE_LABEL)

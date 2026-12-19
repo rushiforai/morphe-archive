@@ -161,12 +161,27 @@ internal class NativeSettingsCategory(
         customizedKeys = null
         refresh(reuseSearchMatches = true)
     }
-    private val update = Runnable { refresh() }
+    private val update = Runnable {
+        // Some numeric/button settings persist outside the primary Haiagaru
+        // preferences file. Recompute preset-difference markers after every
+        // scheduled refresh so those controls update their * immediately.
+        customizedKeys = null
+        refresh()
+    }
     private fun scheduleRefresh(delay: Long = 32L) {
         surface?.let {
             it.removeCallbacks(update)
             it.postDelayed(update, delay)
         }
+    }
+
+    private fun scheduleSettingRefresh(delay: Long = 32L) {
+        // Native Preference rows can commit their value before the form's
+        // SharedPreferences listener runs (notably on the 242 host). Drop the
+        // preset-difference snapshot on the row callback as well, so the * is
+        // recalculated in the same refresh that updates the displayed value.
+        customizedKeys = null
+        scheduleRefresh(delay)
     }
 
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
@@ -180,7 +195,7 @@ internal class NativeSettingsCategory(
     private var originalPadding: IntArray? = null
 
     private class Row(val view: View, val label: String, val native: Any, val toggle: Boolean,
-        val key: String?, val state: StockSettings242.Toggle?) {
+        var key: String?, val state: StockSettings242.Toggle?) {
         var initialized = false
         var renderedTitle: String? = null
         var renderedDescription: String? = null
@@ -331,7 +346,7 @@ internal class NativeSettingsCategory(
     private fun bindVisibleOptionLongPress(root: View) {
         fun visit(node: View) {
             if (node is TextView && node.id == android.R.id.title) {
-                val label = node.text?.toString()?.removePrefix(CUSTOM_MARKER)
+                val label = node.text?.toString()?.withoutChangedSettingMarker()
                 if (label != null && mounted.any { it.label == label && it.view !is SettingsSection }) {
                     var row: View = node
                     var parent = node.parent
@@ -412,11 +427,11 @@ internal class NativeSettingsCategory(
     /** Long-press a filtered option to clear the query, locate it in the full
      * category, and flash the exact ChMate preference row blue. */
     private fun bindOptionLongPress(itemView: View, root: View) {
-        val title = itemView.findViewById<TextView>(android.R.id.title)?.text?.toString()?.removePrefix(CUSTOM_MARKER) ?: return
+        val title = itemView.findViewById<TextView>(android.R.id.title)?.text?.toString()?.withoutChangedSettingMarker() ?: return
         val list = optionAttachList ?: NativeSettingsNavigation.recycler(root)
         if (mounted.none { it.label == title && it.view !is SettingsSection }) return
         itemView.setOnLongClickListener {
-            val currentTitle = itemView.findViewById<TextView>(android.R.id.title)?.text?.toString()?.removePrefix(CUSTOM_MARKER)
+            val currentTitle = itemView.findViewById<TextView>(android.R.id.title)?.text?.toString()?.withoutChangedSettingMarker()
             val currentPosition = try {
                 list?.javaClass?.getMethod("getChildAdapterPosition", View::class.java)
                     ?.invoke(list, itemView) as? Int
@@ -474,7 +489,7 @@ internal class NativeSettingsCategory(
         val key = stock242?.key(native, nextOrder)
         val state = if (control is CompoundButton && isToggle && key != null)
             checkNotNull(stock242).toggle(key, control) {
-                scheduleRefresh()
+                scheduleSettingRefresh()
             } else null
         val category = destinationsByControl[control]
         if (category != null) {
@@ -485,7 +500,7 @@ internal class NativeSettingsCategory(
             val button = control as CompoundButton
             if (button.isEnabled && button.isChecked != desired) button.performClick()
             // Let the native row commit its state first, then update dependent rows.
-            scheduleRefresh()
+            scheduleSettingRefresh()
             button.isChecked == desired
         }) else if (!isToggle && control !is SettingsSection) click.invoke(native, callback(clickType) {
             if (item.available() && control.isEnabled) {
@@ -543,7 +558,9 @@ internal class NativeSettingsCategory(
                 for (category in categories) {
                     categoryBodies[category]?.let { form ->
                         val matches = searchMatches.getOrPut(category) {
-                            flatten(settingsRows(form)).mapNotNull { item ->
+                            // Index collapsed subsections too. Search should find a setting
+                            // even when its parent section has not been expanded yet.
+                            flatten(settingsRows(form, includeHidden = true)).mapNotNull { item ->
                                 item.searchRank(terms, searchTexts)?.let { RankedSetting(item, it) }
                             }
                         }
@@ -562,7 +579,7 @@ internal class NativeSettingsCategory(
             }
             else -> {
                 val visibleItems = when {
-                    body != null -> flatten(settingsRows(body)) + copy
+                    body != null -> flatten(settingsRows(body, includeHidden = terms != null)) + copy
                     indexOnly -> {
                         detailDestinations = emptyMap()
                         categories.map { category ->
@@ -573,7 +590,7 @@ internal class NativeSettingsCategory(
                     else -> {
                         val destinations = mutableMapOf<View, String>()
                         val items = categories.flatMap { category ->
-                            val options = flatten(settingsRows(categoryBody(category)))
+                            val options = flatten(settingsRows(categoryBody(category), includeHidden = terms != null))
                             val details = detailRow(category)
                             if (query.isBlank()) {
                                 val heading = BoundSetting(categoryHeadings.getValue(category), category.title(english),
@@ -617,7 +634,7 @@ internal class NativeSettingsCategory(
             listOf(BoundSetting(if (loading) loadingNotice else searchNotice, message))
         } else displayed
         val visible = results.mapIndexed { index, item ->
-                val row = row(item)
+                var row = row(item)
                 val view = row.view
                 val desiredOrder = index + 10
                 if (row.order != desiredOrder) {
@@ -634,19 +651,27 @@ internal class NativeSettingsCategory(
                 }
                 val button = if (row.toggle) view as CompoundButton else null
                 val isChecked = button?.isChecked
-                val settingKey = view.getTag(SettingLinkEntry.KEY_TAG) as? String
+                val settingKey = SettingsProfiles.changedSettingKey(view)
                 val custom = settingKey != null && settingKey in customized
-                val status = if (custom) {
-                    if (english) "Custom value" else "個別設定"
-                } else ""
+                val renderedTitle = if (custom) "${item.label} *" else item.label
                 val categoryName = if (terms != null && rootPage)
                     detailDestinations[view]?.let { categoryNames[it] } else null
-                val context = listOfNotNull(categoryName, status.takeIf { it.isNotBlank() }).joinToString(" ・ ")
+                val context = categoryName.orEmpty()
                 val description = listOf(context, value, item.description)
                     .filter { it.isNotBlank() }.joinToString("\n\n").ifEmpty { null }
-                if (!row.initialized || row.renderedTitle != item.label) {
-                    title.invoke(row.native, item.label)
-                    row.renderedTitle = item.label
+                // The 242 Compose host snapshots a Preference's title when it
+                // creates the LazyColumn item. Mutating the same object and
+                // bumping the list revision leaves the visible row stale. Use
+                // a fresh Preference identity when the changed marker flips;
+                // the normal mounted-list diff below swaps it into the screen.
+                if (stock242 != null && row.initialized && row.renderedTitle != renderedTitle) {
+                    remove.invoke(screen, row.native)
+                    rows.remove(view)
+                    row = row(item)
+                }
+                if (!row.initialized || row.renderedTitle != renderedTitle) {
+                    title.invoke(row.native, renderedTitle)
+                    row.renderedTitle = renderedTitle
                     changed = true
                 }
                 if (!row.initialized || row.renderedDescription != description) {
@@ -705,7 +730,7 @@ internal class NativeSettingsCategory(
                     control.setSelection(choice)
                     control.onItemSelectedListener?.onItemSelected(control, null, choice, control.getItemIdAtPosition(choice))
                     dialog.dismiss()
-                    scheduleRefresh()
+                    scheduleSettingRefresh()
                 }.setNegativeButton(android.R.string.cancel, null).show()
             is EditText, is SeekBar, is ImageView -> HaiagaruDialog.Builder(host).setTitle(item.label)
                 .setView(SettingsTabUi.composeView(host) {
@@ -713,10 +738,10 @@ internal class NativeSettingsCategory(
                         val form = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(item) }
                         BoundSettingRow(form.value) { form.value = item.refreshed() }
                     }
-                }).setPositiveButton(android.R.string.ok, null).setOnDismissListener { scheduleRefresh() }.show()
+                }).setPositiveButton(android.R.string.ok, null).setOnDismissListener { scheduleSettingRefresh() }.show()
             in destinationsByControl -> { control.performClick() }
             is TextView -> {
-                if (control.performClick()) { scheduleRefresh(); return }
+                if (control.performClick()) { scheduleSettingRefresh(); return }
                 val text = control.text as? android.text.Spanned
                 val urls = text?.getSpans(0, text.length, android.text.style.URLSpan::class.java).orEmpty()
                 if (urls.size == 1) host.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(urls[0].url)))
@@ -727,7 +752,7 @@ internal class NativeSettingsCategory(
             }
             else -> control.performClick()
         }
-        scheduleRefresh()
+        scheduleSettingRefresh()
     }
 
     fun scrollEdge(view: View, bottom: Boolean) {
@@ -779,7 +804,7 @@ internal class NativeSettingsCategory(
     }
 
     private fun findTitle(root: View, label: String): TextView? {
-        if (root is TextView && root.id == android.R.id.title && root.text?.toString()?.removePrefix(CUSTOM_MARKER) == label) return root
+        if (root is TextView && root.id == android.R.id.title && root.text?.toString()?.withoutChangedSettingMarker() == label) return root
         if (root is ViewGroup) for (index in 0 until root.childCount)
             findTitle(root.getChildAt(index), label)?.let { return it }
         return null

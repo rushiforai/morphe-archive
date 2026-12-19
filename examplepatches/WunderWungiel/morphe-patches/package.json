@@ -1,0 +1,18 @@
+{
+  "devDependencies": {
+    "@MorpheApp/changelog": "https://codeload.github.com/MorpheApp/changelog/tar.gz/caa1e931730f097bb6c4dee636b01c2c24ccd72d",
+    "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/git": "^11.0.1",
+    "conventional-changelog-conventionalcommits": "^9.3.1",
+    "gradle-semantic-release-plugin": "^1.10.3",
+    "semantic-release": "^25.0.9"
+  },
+  "name": "morphe-patches",
+  "private": true,
+  "scripts": {
+    "release": "semantic-release"
+  },
+  "engines": {
+    "node": ">=24.10.0"
+  }
+}

@@ -74,8 +74,6 @@ class ExtensionBridgeVerificationTest {
     }
 
     private val expectedMpeModules = setOf(
-        "amazonmusic.mpe",
-        "filemanager.mpe",
         "booking.mpe",
         "duolingo.mpe",
         "facebook.mpe",

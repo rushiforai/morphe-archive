@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/duolingo/shared/DuolingoHookEngine.kt
 
@@ -34,9 +30,15 @@ internal fun BytecodePatchContext.ensureDuolingoAppCreateHook() {
     } ?: appCls.methods.firstOrNull {
         it.name == "attachBaseContext" && it.returnType == "V" && it.implementation != null
     } ?: return
-    if (onCreate.implementation!!.instructions.any { it.toString().contains("DuolingoHooks;->onApplicationCreate") }) return
+    val insns = onCreate.implementation!!.instructions.toList()
+    if (insns.any { it.toString().contains("DuolingoHooks;->onApplicationCreate") }) return
+    val superIdx = insns.indexOfFirst { insn ->
+        (insn.opcode == Opcode.INVOKE_SUPER || insn.opcode == Opcode.INVOKE_SUPER_RANGE) &&
+            ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.name == onCreate.name
+    }
+    val insertAt = if (superIdx >= 0) superIdx + 1 else 0
     onCreate.addInstructions(
-        0,
+        insertAt,
         """
             invoke-static/range {p0 .. p0}, $HOOKS_CLASS->onApplicationCreate(Landroid/app/Application;)V
         """.trimIndent(),
@@ -105,11 +107,13 @@ internal fun BytecodePatchContext.ensureDuolingoAdActivityHook() {
 }
 
 internal fun BytecodePatchContext.ensureDuolingoSdkTelemetryAndAdShieldHook() {
+    // Only suppress pure analytics/ad-event dispatch methods; never short-circuit SDK lifecycle
+    // init/start/onCreate calls (SentryAndroid.init, AppsFlyerLib.start, Adjust.onCreate) because
+    // Duolingo 6.109.5+ startup DI/coroutines can hang on the loading screen if init never completes (#296).
     val sdkTargets = listOf(
-        "Lio/sentry/android/core/SentryAndroid;" to setOf("init"),
         "Lcom/google/firebase/analytics/FirebaseAnalytics;" to setOf("logEvent", "setCurrentScreen"),
-        "Lcom/appsflyer/AppsFlyerLib;" to setOf("logEvent", "start"),
-        "Lcom/adjust/sdk/Adjust;" to setOf("trackEvent", "onCreate"),
+        "Lcom/appsflyer/AppsFlyerLib;" to setOf("logEvent"),
+        "Lcom/adjust/sdk/Adjust;" to setOf("trackEvent"),
         "Lcom/google/android/gms/ads/AdLoader;" to setOf("loadAd", "loadAds"),
         "Lcom/facebook/appevents/AppEventsLogger;" to setOf("logEvent"),
     )
@@ -718,7 +722,12 @@ internal fun BytecodePatchContext.ensureDuolingoLoginIntegrityHook() {
             }
             if (!hasLoginMarker) continue
             if (impl.instructions.any { it.toString().contains("DuolingoHooks;->shouldDisableLoginIntegrity") }) continue
-            val localRegs = impl.registerCount - m.parameters.size
+            val isStatic = (m.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.STATIC.value) != 0
+            val paramRegs = (if (isStatic) 0 else 1) + m.parameterTypes.sumOf { t ->
+                val s = t.toString()
+                if (s == "J" || s == "D") 2 else 1
+            }
+            val localRegs = impl.registerCount - paramRegs
             if (localRegs < 1) continue
             idx++
             m.addInstructions(
@@ -758,7 +767,12 @@ internal fun BytecodePatchContext.ensureDuolingoSuperMaxUnlockHook() {
     }
     if (powerUpCheck != null) {
         val impl = powerUpCheck.implementation!!
-        val localRegs = impl.registerCount - powerUpCheck.parameters.size
+        val isStatic = (powerUpCheck.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.STATIC.value) != 0
+        val paramRegs = (if (isStatic) 0 else 1) + powerUpCheck.parameterTypes.sumOf { t ->
+            val s = t.toString()
+            if (s == "J" || s == "D") 2 else 1
+        }
+        val localRegs = impl.registerCount - paramRegs
         if (impl.registerCount <= 16 &&
             localRegs >= 1 &&
             impl.instructions.none { it.toString().contains("DuolingoHooks;->resolvePowerUpUnlocked") }

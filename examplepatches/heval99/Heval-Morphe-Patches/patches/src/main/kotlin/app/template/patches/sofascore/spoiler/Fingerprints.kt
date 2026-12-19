@@ -56,9 +56,9 @@ internal object PeriodPointsGraphFingerprint : Fingerprint(
 // The match page's tab builder (26.11.09: g55.a(Object)Object, the EventHeadData observer of
 // EventActivity): it splits the kept EventHeadData model into the Event and its EventHeadFlags,
 // filters the tab enum by the flags and hands the tab list to the pager adapter. The AI tab's
-// preference keys make it unique.
+// preference keys make it unique. 26.12.07: a case of the R8-merged observer pl4.onChanged(Object)V,
+// so the return type is left open (Object until 26.11.30, void since).
 internal object MatchTabBuilderFingerprint : Fingerprint(
-    returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;"),
     strings = listOf("DEV_MODE_SHORTEN_AI_RELEVANCE", "PREF_AI_TAB_OPEN_COUNT"),
     filters = listOf(

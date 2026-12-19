@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/fblite/media/FbLiteWave2MediaAndFontPatches.kt
-// Kotlin / Morphe Patcher / 7 Clean-Room Facebook Lite Wave 2 Reels, Download, Profile Routing, System Font & Focus patches
+// Kotlin / Morphe Patcher / 7 Facebook Lite Wave 2 Reels, Download, Profile Routing, System Font & Focus patches
 
 package app.zaxor.patches.fblite.media
 

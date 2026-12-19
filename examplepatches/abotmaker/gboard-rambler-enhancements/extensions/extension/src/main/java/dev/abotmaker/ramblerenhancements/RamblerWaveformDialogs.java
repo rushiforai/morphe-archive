@@ -145,9 +145,9 @@ final class RamblerWaveformDialogs {
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setView(scroll)
-                .setPositiveButton("Save", (ignored, ignoredWhich) ->
+                .setPositiveButton(RamblerText.get(context, R.string.rambler_common_save), (ignored, ignoredWhich) ->
                         runSafely("save animation choice", () -> consumer.accept(selected[0])))
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .create();
         dialog.show();
         return dialog;
@@ -179,7 +179,7 @@ final class RamblerWaveformDialogs {
         root.addView(preview, previewParams);
 
         Palette pal = palette(context);
-        TextView subView = label(context, "Applies live to both Listening and Processing animations.");
+        TextView subView = label(context, RamblerText.get(context, R.string.rambler_waveform_tuning_subtitle));
         subView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         subView.setTextColor(pal.secondary);
         LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(
@@ -187,7 +187,7 @@ final class RamblerWaveformDialogs {
         subParams.bottomMargin = dp(context, 12);
         root.addView(subView, subParams);
 
-        TextView lookHeader = label(context, "Glow style");
+        TextView lookHeader = label(context, RamblerText.get(context, R.string.rambler_waveform_glow_style_header));
         lookHeader.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(lookHeader);
 
@@ -200,10 +200,14 @@ final class RamblerWaveformDialogs {
         root.addView(lookRow, lookRowParams);
 
         LinearLayout stripCard = glowLookCard(
-                context, "Strip trace", "Glow under lit dots (Hex desktop/strip).",
+                context,
+                RamblerText.get(context, R.string.rambler_waveform_glow_strip_title),
+                RamblerText.get(context, R.string.rambler_waveform_glow_strip_desc),
                 RamblerWaveformSettings.GLOW_LOOK_STRIP.equals(glowLook[0]));
         LinearLayout iosCard = glowLookCard(
-                context, "iOS halo", "Side edge lobes + dot halos (Hex iOS).",
+                context,
+                RamblerText.get(context, R.string.rambler_waveform_glow_ios_title),
+                RamblerText.get(context, R.string.rambler_waveform_glow_ios_desc),
                 RamblerWaveformSettings.GLOW_LOOK_IOS_HALO.equals(glowLook[0]));
 
         LinearLayout.LayoutParams leftParams = new LinearLayout.LayoutParams(
@@ -222,7 +226,10 @@ final class RamblerWaveformDialogs {
         final int responseSteps = Math.round(
                 (RamblerWaveformSettings.MAX_VOICE_RESPONSE - RamblerWaveformSettings.MIN_VOICE_RESPONSE) * 10.0f);
 
-        TextView spacingTitle = label(context, formatSpacing(dotSpacing[0]));
+        String glowLabel = RamblerText.get(context, R.string.rambler_waveform_glow_label);
+        String voiceResponseLabel = RamblerText.get(context, R.string.rambler_waveform_voice_response_label);
+
+        TextView spacingTitle = label(context, formatSpacing(context, dotSpacing[0]));
         root.addView(spacingTitle);
         SeekBar spacingBar = new SeekBar(context);
         spacingBar.setMax(spacingSteps);
@@ -231,7 +238,7 @@ final class RamblerWaveformDialogs {
         spacingBar.setMinimumHeight(dp(context, 42));
         root.addView(spacingBar);
 
-        TextView glowTitle = label(context, formatMultiplier("Glow", glowIntensity[0]));
+        TextView glowTitle = label(context, formatMultiplier(context, glowLabel, glowIntensity[0]));
         root.addView(glowTitle);
         SeekBar glowBar = new SeekBar(context);
         glowBar.setMax(glowSteps);
@@ -240,7 +247,7 @@ final class RamblerWaveformDialogs {
         glowBar.setMinimumHeight(dp(context, 42));
         root.addView(glowBar);
 
-        TextView responseTitle = label(context, formatMultiplier("Voice response", voiceResponse[0]));
+        TextView responseTitle = label(context, formatMultiplier(context, voiceResponseLabel, voiceResponse[0]));
         root.addView(responseTitle);
         SeekBar responseBar = new SeekBar(context);
         responseBar.setMax(responseSteps);
@@ -275,19 +282,19 @@ final class RamblerWaveformDialogs {
         spacingBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
             dotSpacing[0] = RamblerWaveformSettings.clampDotSpacingDp(
                     RamblerWaveformSettings.MIN_DOT_SPACING_DP + progress * 0.1f);
-            spacingTitle.setText(formatSpacing(dotSpacing[0]));
+            spacingTitle.setText(formatSpacing(context, dotSpacing[0]));
             refreshPreview.run();
         }));
         glowBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
             glowIntensity[0] = RamblerWaveformSettings.clampGlowIntensity(
                     RamblerWaveformSettings.MIN_GLOW_INTENSITY + progress * 0.1f);
-            glowTitle.setText(formatMultiplier("Glow", glowIntensity[0]));
+            glowTitle.setText(formatMultiplier(context, glowLabel, glowIntensity[0]));
             refreshPreview.run();
         }));
         responseBar.setOnSeekBarChangeListener(new SimpleSeekBarListener(progress -> {
             voiceResponse[0] = RamblerWaveformSettings.clampVoiceResponse(
                     RamblerWaveformSettings.MIN_VOICE_RESPONSE + progress * 0.1f);
-            responseTitle.setText(formatMultiplier("Voice response", voiceResponse[0]));
+            responseTitle.setText(formatMultiplier(context, voiceResponseLabel, voiceResponse[0]));
             refreshPreview.run();
         }));
 
@@ -295,12 +302,12 @@ final class RamblerWaveformDialogs {
         scroll.addView(root);
 
         AlertDialog dialog = new AlertDialog.Builder(context)
-                .setTitle("Hex waveform tuning")
+                .setTitle(RamblerText.get(context, R.string.rambler_waveform_tuning_title))
                 .setView(scroll)
-                .setPositiveButton("Save", (ignored, ignoredWhich) -> runSafely("save tuning", () ->
+                .setPositiveButton(RamblerText.get(context, R.string.rambler_common_save), (ignored, ignoredWhich) -> runSafely("save tuning", () ->
                         consumer.accept(glowLook[0], dotSpacing[0], glowIntensity[0], voiceResponse[0])))
-                .setNegativeButton("Cancel", null)
-                .setNeutralButton("Reset", null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
+                .setNeutralButton(RamblerText.get(context, R.string.rambler_common_reset), null)
                 .create();
         dialog.setOnShowListener(ignored -> runSafely("bind reset", () ->
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v ->
@@ -316,9 +323,9 @@ final class RamblerWaveformDialogs {
                                     (glowIntensity[0] - RamblerWaveformSettings.MIN_GLOW_INTENSITY) * 10.0f));
                             responseBar.setProgress(Math.round(
                                     (voiceResponse[0] - RamblerWaveformSettings.MIN_VOICE_RESPONSE) * 10.0f));
-                            spacingTitle.setText(formatSpacing(dotSpacing[0]));
-                            glowTitle.setText(formatMultiplier("Glow", glowIntensity[0]));
-                            responseTitle.setText(formatMultiplier("Voice response", voiceResponse[0]));
+                            spacingTitle.setText(formatSpacing(context, dotSpacing[0]));
+                            glowTitle.setText(formatMultiplier(context, glowLabel, glowIntensity[0]));
+                            responseTitle.setText(formatMultiplier(context, voiceResponseLabel, voiceResponse[0]));
                             refreshPreview.run();
                         }))));
         dialog.show();
@@ -386,7 +393,7 @@ final class RamblerWaveformDialogs {
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setView(scroll)
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .create();
         holder[0] = dialog;
         dialog.show();
@@ -424,7 +431,7 @@ final class RamblerWaveformDialogs {
         content.addView(picker, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 224)));
 
-        TextView opacityView = label(context, "Opacity");
+        TextView opacityView = label(context, RamblerText.get(context, R.string.rambler_waveform_opacity_label));
         LinearLayout.LayoutParams opacityParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         opacityParams.topMargin = dp(context, 12);
@@ -436,7 +443,7 @@ final class RamblerWaveformDialogs {
         alphaBar.setMinimumHeight(dp(context, 48));
         content.addView(alphaBar);
 
-        content.addView(label(context, "Hex color (#RRGGBB or #AARRGGBB)"));
+        content.addView(label(context, RamblerText.get(context, R.string.rambler_waveform_hex_color_label)));
 
         EditText input = new EditText(context);
         input.setSingleLine(true);
@@ -513,8 +520,8 @@ final class RamblerWaveformDialogs {
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setView(scroll)
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(RamblerText.get(context, R.string.rambler_common_save), null)
+                .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .create();
         dialog.setOnShowListener(ignored -> runSafely("init color save button", () ->
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view ->
@@ -522,7 +529,7 @@ final class RamblerWaveformDialogs {
                             String normalized = RamblerWaveformSettings
                                     .tryNormalizeColorHex(input.getText().toString());
                             if (normalized == null) {
-                                input.setError("Enter a 6- or 8-digit hex color (e.g. #DBD4C4)");
+                                input.setError(RamblerText.get(context, R.string.rambler_waveform_hex_color_error));
                                 return;
                             }
                             consumer.accept(normalized);
@@ -557,12 +564,19 @@ final class RamblerWaveformDialogs {
         return card;
     }
 
-    private static String formatSpacing(float dpValue) {
-        return String.format(Locale.US, "Dot spacing: %.1f dp", dpValue);
+    private static String formatSpacing(Context context, float dpValue) {
+        return RamblerText.format(
+                context,
+                R.string.rambler_waveform_dot_spacing_value,
+                String.format(Locale.US, "%.1f", dpValue));
     }
 
-    private static String formatMultiplier(String title, float value) {
-        return String.format(Locale.US, "%s: %.1fx", title, value);
+    private static String formatMultiplier(Context context, String title, float value) {
+        return RamblerText.format(
+                context,
+                R.string.rambler_waveform_multiplier_value,
+                title,
+                String.format(Locale.US, "%.1f", value));
     }
 
     private static RamblerWaveformSettings.SettingsSnapshot snapshotForAnimationChoice(

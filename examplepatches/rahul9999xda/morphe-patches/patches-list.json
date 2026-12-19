@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "patches": [
     {
       "name": "Anti-delete messages",
@@ -167,7 +167,7 @@
     },
     {
       "name": "Bypass channel restrictions",
-      "description": "Bypasses Telegram 13.4.6 sensitive-content and restricted-channel access gates.",
+      "description": "Bypasses restricted-channel access gates and re-sends protected forwards as new messages, preserving text entities, webpage previews, captions and media.",
       "default": true,
       "dependencies": [
         "Patch"

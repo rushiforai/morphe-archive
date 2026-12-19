@@ -1,3 +1,31 @@
+## [1.13.0](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.2...v1.13.0) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: clear the inbox envelope of unread messages past the inbox's first page ([6e17dd5](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/6e17dd5c0e399bb2e97c913ec1d3475123ca16c8))
+* BaconReader and BaconReader Premium: prevent a crash when a list thumbnail fails ([7eeeb91](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/7eeeb917ac275d4ab38450fc779f2283f09cd683))
+* BaconReader and BaconReader Premium: run an image load's failure callback after Glide's listener returns ([ec26e76](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/ec26e7681ea30661b06cd5ace40d59adfe4c4ea8))
+* BaconReader and BaconReader Premium: tell the inbox's first page by its list, not by loadReplace ([4001d0e](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/4001d0eeeeda36a74812768028ea658ccf21254f))
+
+## [1.13.0-dev.2](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: run an image load's failure callback after Glide's listener returns ([ec26e76](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/ec26e7681ea30661b06cd5ace40d59adfe4c4ea8))
+
+## [1.13.0-dev.1](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.3-dev.1...v1.13.0-dev.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: clear the inbox envelope of unread messages past the inbox's first page ([6e17dd5](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/6e17dd5c0e399bb2e97c913ec1d3475123ca16c8))
+* BaconReader and BaconReader Premium: tell the inbox's first page by its list, not by loadReplace ([4001d0e](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/4001d0eeeeda36a74812768028ea658ccf21254f))
+
+## [1.12.3-dev.1](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.2...v1.12.3-dev.1) (2026-12-18)
+
+### 🐛 Bug Fixes
+
+* BaconReader and BaconReader Premium: prevent a crash when a list thumbnail fails ([7eeeb91](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/7eeeb917ac275d4ab38450fc779f2283f09cd683))
+
 ## [1.12.2](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.1...v1.12.2) (2026-12-17)
 
 ### 🐛 Bug Fixes
@@ -14,7 +42,7 @@
 
 ### 🐛 Bug Fixes
 
-* BaconReader and BaconReader Premium: make "Long press to download" turn off the galleries' long press, and a slow pinch no long press ([1271dab](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/1271dab88f4fe82653297c5877eba0d05a48d1cf))
+* BaconReader and BaconReader Premium: "Long press to download" now also covers the long press in Reddit galleries and Imgur albums (still on by default), and a pinch to zoom no longer starts a download ([1271dab](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/1271dab88f4fe82653297c5877eba0d05a48d1cf))
 * BaconReader and BaconReader Premium: play Reddit's newer videos by their DASH playlist, in "Improve post media loading" ([041b0f3](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/041b0f3c5498393608721734811d29835f8661e1))
 * BaconReader and BaconReader Premium: send a Reddit video's DASH playlist to the player at once, as BaconReader does an HLS one ([2c0ab0b](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/2c0ab0b36af6d58ffcd83cfc20382602f7ef6328))
 
@@ -29,7 +57,7 @@
 
 ### 🐛 Bug Fixes
 
-* BaconReader and BaconReader Premium: make "Long press to download" turn off the galleries' long press, and a slow pinch no long press ([1271dab](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/1271dab88f4fe82653297c5877eba0d05a48d1cf))
+* BaconReader and BaconReader Premium: "Long press to download" now also covers the long press in Reddit galleries and Imgur albums (still on by default), and a pinch to zoom no longer starts a download ([1271dab](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/1271dab88f4fe82653297c5877eba0d05a48d1cf))
 
 ## [1.12.0](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-15)
 

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
  * Modified by lavinhoque33, 2026-11-10
@@ -168,13 +169,16 @@ public final class PillAvailability {
         }
     }
 
-    /** The playing ID (or the initial response before playback starts) with a committed copy, else null. */
+    /** The copy of the playing item, or of the initial player response before playback starts. */
     @Nullable
     private static String copyVideo() {
         if (!StreamSwap.supported()) return null;
 
         return PillAvailabilityLogic.videoWithCopy(VideoInformation.getVideoId(),
-                VideoInformation.getPlayerResponseVideoId(), VideoCopyStore::has);
+                VideoInformation.getPlayerResponseVideoId(), id -> {
+                    String copy = StreamSwapSources.selectedPairId(id);
+                    return copy != null ? copy : VideoCopyStore.has(id) ? id : null;
+                });
     }
 
     /** Logs a line unless the previous one of its kind said the same: states change rarely, calls come in bursts. */

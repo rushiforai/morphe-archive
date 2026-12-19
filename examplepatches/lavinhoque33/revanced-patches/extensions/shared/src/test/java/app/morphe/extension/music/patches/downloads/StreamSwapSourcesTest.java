@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-12.
  * Written by lavinhoque33, 2026-11-07.
@@ -122,6 +123,30 @@ public class StreamSwapSourcesTest {
         assertEquals(StreamSwapSources.KIND_VIDEO_AUDIO, audio.served.kind());
         assertEquals(copy.audio().file(), audio.served.file());
         assertEquals(400, audio.served.length());
+    }
+
+    @Test public void theSongOwnsTheTokensForTheSelectedCopyWithoutClaimingTheVideoQueueItem() throws Exception {
+        VideoCopyFiles.Entry copy = copy();
+        String song = copy.songId();
+        var video = StreamSwapSources.issueVideo(song, copy, null);
+        var audio = StreamSwapSources.issueVideoAudio(song, copy, null);
+
+        try {
+            StreamSwapSources.select(java.util.List.of(video, audio));
+
+            assertEquals(song, lookup(audio).videoId);
+            assertEquals(copy.audio().file(), lookup(audio).served.file());
+            assertEquals(copy.videoId(), StreamSwapSources.selectedPairId(song));
+            assertNull(StreamSwapSources.selectedPairId(copy.videoId()));
+
+            StreamSwapSources.invalidateVideoPair(song);
+
+            assertNull(StreamSwapSources.selectedPairId(song));
+            assertFalse(video.available);
+            assertFalse(audio.available);
+        } finally {
+            StreamSwapSources.invalidate(song);
+        }
     }
 
     @Test public void invalidatingAVideoDropsBothStreamsOfItsCopy() throws Exception {

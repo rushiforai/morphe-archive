@@ -74,7 +74,10 @@ floating glass navigation bar (extensions/shared/src/main/java/app/hxreborn/exte
 and its Viber bottom-space helper (extensions/viber/.../navigation/BottomSpace.java). It was modified
 for Heval's Morphe Patches on 2026-12-14 (package renamed, the slider settings replaced by fixed
 defaults and one switch, patch-time stubs replaced by ids resolved at run time, Truecaller and FotMob
-install and inset handling added). Each ported file keeps hxreborn's licence header unchanged,
+install and inset handling added). On 2026-12-17 its Navigation bar settings page was ported as well
+from commit 51cd782 (NavigationBarPage, GlassPreview, FloatingBarSetting, GlassSetting, LabelsSetting,
+SelectionSetting and their tests; built with plain views for the Patch settings screen, saved in the
+app's own preferences, GlassConfig values as defaults). Each ported file keeps hxreborn's licence header unchanged,
 followed by a note naming its upstream path and what was changed. The upstream code carries this
 additional term:
 

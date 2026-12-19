@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.messenger;
 
@@ -29,7 +25,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Clean-room on-device Phishing &amp; Punycode Link Guard for Messenger X0R.
+ * on-device Phishing &amp; Punycode Link Guard for Messenger X0R.
  *
  * <p>Evaluates clicked URLs (after unwrapping Meta's {@code l.facebook.com}/{@code l.messenger.com}
  * link shims) purely offline with zero telemetry: detects IDN Punycode ({@code xn--}), mixed-script

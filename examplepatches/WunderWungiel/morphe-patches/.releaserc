@@ -1,0 +1,29 @@
+{
+  "branches": ["main"],
+  "plugins": [
+    ["@semantic-release/commit-analyzer", {
+      "releaseRules": [{"type": "bump", "release": "patch"}]
+    }],
+    ["@semantic-release/release-notes-generator", {"preset": "conventionalcommits"}],
+    ["@MorpheApp/changelog", {
+      "releaseJson": {
+        "path": "patches-bundle.json",
+        "downloadUrlTemplate": "https://github.com/${owner}/${repo}/releases/download/v${version}/morphe-patches-${version}.mpp",
+        "signatureUrlTemplate": ""
+      }
+    }],
+    "gradle-semantic-release-plugin",
+    ["@semantic-release/exec", {
+      "prepareCmd": "./gradlew clean build generatePatchesList --no-daemon && python3 .github/scripts/generate_patches_readme.py"
+    }],
+    ["@semantic-release/git", {
+      "assets": ["CHANGELOG.md", "gradle.properties", "patches-bundle.json", "patches-list.json", "README.md", "PATCHES.md"],
+      "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
+    }],
+    ["@semantic-release/github", {
+      "assets": [{"path": "patches/build/libs/morphe-patches-*.mpp"}],
+      "successComment": false,
+      "failComment": false
+    }]
+  ]
+}

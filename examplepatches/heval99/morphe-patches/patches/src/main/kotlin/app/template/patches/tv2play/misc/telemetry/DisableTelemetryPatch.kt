@@ -1,9 +1,12 @@
 package app.template.patches.tv2play.misc.telemetry
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_TV2PLAY
+import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.misc.telemetry.forceAnalyticsDeactivated
 import org.w3c.dom.Element
 
@@ -55,6 +58,11 @@ private val disableTelemetryManifestPatch = resourcePatch {
  * session_start / screen_view and no advertising-ID read - and the manifest switches cover
  * Crashlytics, Sessions and Performance.
  *
+ * Adobe, Nielsen and NPAW are stopped in TV 2's own wrappers (see Fingerprints.kt): the Adobe
+ * page, action, lifecycle and media-heartbeat calls return at once (the SDK stays registered for
+ * push campaigns), the Nielsen wrapper never builds its AppSdk and forwards nothing, and the NPAW
+ * plugin is never initialised or registered.
+ *
  * Bugsnag crash reporting is deliberately left in place: unlike TV 2 Nyheder, this app does not
  * start it from BugsnagContentProvider (that provider only registers a foreground detector) - it
  * constructs the Client inline in PlayApplication.onCreate and stores it in Bugsnag.client. There
@@ -72,6 +80,42 @@ val disableTelemetryPatch = bytecodePatch(
     dependsOn(disableTelemetryManifestPatch)
 
     execute {
+        // 1. Google Analytics for Firebase never starts.
         forceAnalyticsDeactivated()
+
+        // 2. Adobe: page views, actions and lifecycle hits return at once.
+        returnEarlyAll(ADOBE_WRAPPER, ADOBE_TRACKING_METHODS)
+
+        // 3. Adobe Media: every tracker call (session, play/pause, playhead, QoE, events) returns at once.
+        val mediaTrackerCalls = mutableClassDefBy(ADOBE_MEDIA_TRACKER_WRAPPER).methods.filter {
+            it.name != "<init>" && it.returnType == "V" && it.implementation != null
+        }
+        if (mediaTrackerCalls.isEmpty()) throw PatchException("Disable telemetry: $ADOBE_MEDIA_TRACKER_WRAPPER has no tracker calls")
+        mediaTrackerCalls.forEach { it.returnEarly() }
+
+        // 4. Nielsen: the AppSdk is never built and no call is forwarded (each would throw without it).
+        returnEarlyAll(NIELSEN_SDK_WRAPPER, NIELSEN_TRACKING_METHODS)
+
+        // 5. NPAW: the plugin is not initialised, and the feature-flag plugin contributes no components.
+        NpawInitFingerprint.method.returnEarly()
+        // The method has no local registers; p0 (this) is dead once we return at index 0.
+        NpawPluginComponentsFingerprint.method.addInstructionsChecked(
+            0,
+            """
+                invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
+                move-result-object p0
+                return-object p0
+            """,
+        )
+    }
+}
+
+/** Every concrete void [names] method of [type] returns at once; each name must exist. */
+private fun BytecodePatchContext.returnEarlyAll(type: String, names: List<String>) {
+    val methods = mutableClassDefBy(type).methods
+    for (name in names) {
+        val targets = methods.filter { it.name == name && it.returnType == "V" && it.implementation != null }
+        if (targets.isEmpty()) throw PatchException("Disable telemetry: $type has no concrete void $name")
+        targets.forEach { it.returnEarly() }
     }
 }

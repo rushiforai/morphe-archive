@@ -21,6 +21,30 @@ import java.util.Set;
 
 /** Which quality is the highest, and what counts as a new stream. */
 public class HighestQualityTest {
+    public static final class Withheld {
+        private final String name;
+
+        Withheld(String name) {
+            this.name = name;
+        }
+
+        public String getName() {
+            return name;
+        }
+    }
+
+    public static final class WithholdingPlayer {
+        public Set<Withheld> getUnavailableQualities() {
+            return new LinkedHashSet<>(Collections.singletonList(new Withheld("1440p60")));
+        }
+    }
+
+    @Test
+    public void theWithheldQualitiesAreReadByName() {
+        assertEquals("[1440p60]", HighestQuality.unavailable(new WithholdingPlayer()));
+        assertTrue("a player without the call says so", HighestQuality.unavailable(new Object()).startsWith("?"));
+    }
+
     private static HighestQuality.Choice q(String name, int height, float fps, int bitrate) {
         return new HighestQuality.Choice(name, height, fps, bitrate);
     }

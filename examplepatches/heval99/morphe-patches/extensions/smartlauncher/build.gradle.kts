@@ -11,3 +11,8 @@ android {
 configurations.configureEach {
     exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
 }
+
+dependencies {
+    // JVM unit test of the title-hold gesture: .\gradlew :extensions:smartlauncher:testDebugUnitTest
+    testImplementation(libs.junit)
+}

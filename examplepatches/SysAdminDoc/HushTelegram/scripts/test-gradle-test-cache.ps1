@@ -16,11 +16,6 @@ $Java = Resolve-Java -Explicit $Java
 $env:JAVA_HOME = Split-Path -Parent (Split-Path -Parent $Java)
 $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 [System.Diagnostics.Process]::GetCurrentProcess().PriorityClass = 'BelowNormal'
-if (-not $env:GITHUB_ACTOR) { $env:GITHUB_ACTOR = 'SysAdminDoc' }
-if (-not $env:GITHUB_TOKEN) {
-    $env:GITHUB_TOKEN = (& gh auth token 2>$null)
-    if ($LASTEXITCODE -ne 0 -or -not $env:GITHUB_TOKEN) { throw 'GitHub package authentication is unavailable.' }
-}
 
 $taskTemp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $work = Join-Path $taskTemp ('hushtelegram-test-cache-' + [guid]::NewGuid().ToString('N'))

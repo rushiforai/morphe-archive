@@ -2,22 +2,22 @@
 #
 # Checks that this bundle still gets along with the official Morphe patches.
 #
-#   scripts/compat-check.sh [--youtube <apk>] [--reddit <apk|apkm>] [--work <dir>]
+#   scripts/compat-check.sh [--reddit <apk|apkm>] [--work <dir>]
 #
 # Always done (needs only curl, unzip, python3 and a built bundle):
 #   1. fetch the latest stable official bundle,
 #   2. compare the patcher version both bundles were built for,
 #   3. make sure the two bundles share no file names that could shadow each other.
 #
-# Done as well when an original app file is given (needs Java):
+# Done as well when an original Reddit app file is given (needs Java):
 #   4. apply the official default patches and ours TOGETHER with the official
-#      command line patcher, and check that nothing failed, that our components are
-#      in the resulting manifest, and that the provider authority followed any package
-#      rename. For Reddit the Profile archive patch is switched on as well: it is not
-#      selected by default, and it is the one patch here that depends on the app's code.
+#      command line patcher, and check that nothing failed and that our provider is in
+#      the resulting manifest under an authority that carries the app's package name.
+#      Profile archive and Thread archive are switched on for this: neither is selected
+#      by default, and both depend on the app's code.
 #      With ANDROID_HOME set, it also reports which of our classes other patches
-#      rewrote, and checks the two places where the Profile archive changes Reddit's own
-#      code: its network client still calls the extension, and the object that keeps the
+#      rewrote, and checks the two places where the patches change Reddit's own code:
+#      its network client still calls the extension, and the object that keeps the
 #      account's settings still reports to it.
 #
 # Exit code 0 means compatible. Anything else prints what was found.
@@ -26,12 +26,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WORK="${TMPDIR:-/tmp}/duet-compat"
-YOUTUBE=""
+WORK="${TMPDIR:-/tmp}/variablenine-compat"
 REDDIT=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --youtube) YOUTUBE="$2"; shift 2 ;;
     --reddit) REDDIT="$2"; shift 2 ;;
     --work) WORK="$2"; shift 2 ;;
     *) echo "Unknown argument: $1" >&2; exit 2 ;;
@@ -78,7 +76,7 @@ else
 fi
 
 # --- 4. patch real apps with both bundles ------------------------------------
-if [ -n "$YOUTUBE$REDDIT" ]; then
+if [ -n "$REDDIT" ]; then
   DESKTOP_VERSION="$(curl -fsSL --retry 3 "$DESKTOP_PROPS_URL" | sed -n 's/^version *= *//p' | tr -d '[:space:]')"
   CLI="$WORK/morphe-desktop-$DESKTOP_VERSION-all.jar"
   [ -s "$CLI" ] || curl -fsSL --retry 3 \
@@ -93,8 +91,7 @@ check_app() { # label, input file, package before patching
   local out="$WORK/$label-patched.apk" result="$WORK/$label-result.json" log="$WORK/$label.log"
   rm -f "$out" "$result"
   # Options that follow a bundle apply to that bundle.
-  local ours=(-p "$OURS")
-  [ "$label" != reddit ] || ours+=(-e "Profile archive")
+  local ours=(-p "$OURS" -e "Profile archive" -e "Thread archive")
   MORPHE_DATA_DIR="$WORK/morphe-data" java -Xmx6g -jar "$CLI" patch -p "$OFFICIAL" "${ours[@]}" \
     -o "$out" -r "$result" -t "$WORK/tmp-$label" "$input" > "$log" 2>&1 || true
   if [ ! -s "$result" ]; then
@@ -112,8 +109,7 @@ def problem(text):
 if not r.get("success"):
     problem(f"patching failed. Failed patches: {r.get('failedPatches')}. Steps: {r.get('stepResults')}")
 applied = r.get("appliedPatches") or []
-expected = ["Duet reminders"] + (["Profile archive"] if label == "reddit" else [])
-for name in expected:
+for name in ["Profile archive", "Thread archive"]:
     if name not in applied:
         problem(f"the {name} patch was not applied")
 if r.get("failedPatches"):
@@ -125,49 +121,39 @@ if ok:
     def has(text):
         # A compiled manifest keeps its strings as UTF-16 or UTF-8.
         return text.encode("utf-16-le") in data or text.encode("utf-8") in data
-    needed_names = ["app.variablenine.nudge.NudgeProvider", "app.variablenine.nudge.NudgeListenerService",
-                    "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"]
-    if label == "reddit":
-        needed_names += ["app.variablenine.archive.ArchiveProvider", package + ".profilearchive"]
-    for needed in needed_names:
-        if not has(needed):
-            problem(f"{needed} is missing from the patched manifest")
-    renamed = {"com.google.android.youtube": "app.morphe.android.youtube"}.get(package, package)
-    candidates = {package + ".duetnudge", renamed + ".duetnudge"}
-    found = sorted(c for c in candidates if has(c))
+    if not has("app.variablenine.archive.ArchiveProvider"):
+        problem("app.variablenine.archive.ArchiveProvider is missing from the patched manifest")
+    # The authority must carry the package name the app ends up with, which another
+    # patch may have changed (Clone app).
+    final = r.get("packageName") or package
+    found = sorted(c for c in {package + ".profilearchive", final + ".profilearchive"} if has(c))
     if not found:
-        problem(f"no provider authority ending in .duetnudge for {package} in the patched manifest")
+        problem(f"no provider authority ending in .profilearchive for {package} in the patched manifest")
     else:
         print(f"{label}: provider authority {', '.join(found)}")
-    # The authority must carry the package name the app ends up with.
-    if package != renamed and has('package') and has(renamed) and not has(renamed + ".duetnudge"):
-        problem(f"the app was renamed to {renamed} but the provider authority did not follow")
+    if final != package and not has(final + ".profilearchive"):
+        problem(f"the app was renamed to {final} but the provider authority did not follow")
 sys.exit(0 if ok else 1)
 PY
   if [ -n "${ANDROID_HOME:-}" ] && [ -s "$out" ]; then
     local dexdump
     dexdump="$(ls "$ANDROID_HOME"/build-tools/*/dexdump 2>/dev/null | sort | tail -1 || true)"
     if [ -n "$dexdump" ]; then
-      unzip -p "$OURS" extensions/duetnudge.mpe > "$WORK/ours.dex"
-      python3 "$ROOT/scripts/dex-diff.py" "$dexdump" "$WORK/ours.dex" "$out" "$label" || fail=1
-      if [ "$label" = reddit ]; then
-        unzip -p "$OURS" extensions/profilearchive.mpe > "$WORK/archive.dex"
-        python3 "$ROOT/scripts/dex-diff.py" "$dexdump" "$WORK/archive.dex" "$out" "$label, Profile archive" || fail=1
-        # The one line this bundle adds to the app's own code, after everyone else is done with it.
-        python3 "$ROOT/scripts/dex-diff.py" --calls "$dexdump" "$out" 'Lokhttp3/OkHttpClient$Builder;' \
-          'Lapp/variablenine/archive/net/ClientHook;.onClientBuild' "$label" || fail=1
-        # And the other one: the keeper of the account's settings reports where it is made.
-        python3 "$ROOT/scripts/dex-diff.py" --keeper "$dexdump" "$out" "$label" || fail=1
-      fi
+      unzip -p "$OURS" extensions/profilearchive.mpe > "$WORK/archive.dex"
+      python3 "$ROOT/scripts/dex-diff.py" "$dexdump" "$WORK/archive.dex" "$out" "$label" || fail=1
+      # The one line this bundle adds to the app's own code, after everyone else is done with it.
+      python3 "$ROOT/scripts/dex-diff.py" --calls "$dexdump" "$out" 'Lokhttp3/OkHttpClient$Builder;' \
+        'Lapp/variablenine/archive/net/ClientHook;.onClientBuild' "$label" || fail=1
+      # And the other one: the keeper of the account's settings reports where it is made.
+      python3 "$ROOT/scripts/dex-diff.py" --keeper "$dexdump" "$out" "$label" || fail=1
     fi
   fi
 }
 
-if [ -n "$YOUTUBE$REDDIT" ]; then
-  check_app youtube "$YOUTUBE" com.google.android.youtube
+if [ -n "$REDDIT" ]; then
   check_app reddit "$REDDIT" com.reddit.frontpage
 else
-  note "No app files given: the combined patching run was skipped."
+  note "No app file given: the combined patching run was skipped."
 fi
 
 if [ "$fail" -eq 0 ]; then note "RESULT: compatible with official Morphe patches v$OFFICIAL_VERSION"; else note "RESULT: problems found, see above"; fi

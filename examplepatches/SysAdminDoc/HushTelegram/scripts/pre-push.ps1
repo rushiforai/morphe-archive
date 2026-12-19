@@ -878,7 +878,7 @@ try {
     }
 
     # Gradle on a gate checkout: through the wrapper HUSHTELEGRAM_BUILD_WRAPPER names, which queues
-    # its builds itself, or gradlew.bat, which waits for a slot here. The exit code is left in
+    # its builds itself, or the Gradle wrapper, which waits for a slot here. The exit code is left in
     # $LASTEXITCODE.
     function Invoke-GateGradle {
         param([string]$Tree, [string[]]$Tasks)
@@ -889,7 +889,7 @@ try {
                 if ($wrapper) {
                     & $wrapper -ProjectDir $Tree -Tasks $Tasks
                 } else {
-                    $gradlew = Join-Path $Tree 'gradlew.bat'
+                    $gradlew = Get-GradleWrapperPath -Root $Tree
                     $global:LASTEXITCODE = Invoke-InHushTelegramQueue -Job 'gate' -ScriptBlock { & $gradlew -p $Tree @Tasks }
                 }
             } finally { Pop-Location }
@@ -997,21 +997,8 @@ try {
                     $env:HUSHTELEGRAM_FIXTURE_DIR = Assert-PatchFixtures -ProjectRoot $gateRoot
                     $env:HUSHTELEGRAM_REQUIRE_FIXTURES = '1'
                 }
-                # Require the pushed catalog's fixtures before authenticating or starting Gradle.
-                if (-not $env:GITHUB_ACTOR -or -not $env:GITHUB_TOKEN) {
-                    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
-                        throw ('Set GITHUB_ACTOR and GITHUB_TOKEN, or install the gh CLI: the patches ' +
-                            'plugin resolves from GitHub Packages and cannot be applied without them.')
-                    }
-                    $login = (& gh api user --jq .login 2>$null)
-                    $token = (& gh auth token 2>$null)
-                    if ([string]::IsNullOrWhiteSpace($login) -or [string]::IsNullOrWhiteSpace($token)) {
-                        throw 'gh is not signed in, so the patches plugin cannot be resolved. Run gh auth login.'
-                    }
-                    # The token sits in Gradle's environment: no Gradle task may print its environment.
-                    $env:GITHUB_ACTOR = $login
-                    $env:GITHUB_TOKEN = $token
-                }
+                # No credentials are needed: since settings plugin 2.3.0 the plugin comes from the
+                # Gradle Plugin Portal and the patcher from Maven Central.
                 # The quick pass: every task but the fixture tests, which a second run of the same
                 # tasks then adds while the rest come back up to date.
                 $quickPass = $touchesCode -and (Test-RegistersFixtureTest -Tree $gateRoot)

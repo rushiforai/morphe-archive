@@ -54,14 +54,20 @@ public class WrittenTest {
         archive.close();
     }
 
-    /** The lines of the list: kind, what its reader is recognised by, what is written. */
+    /**
+     * The lines of the list about the lists on a profile: kind, what its reader is
+     * recognised by, what is written. (The lines about the page of a post are held
+     * against what is written there by ForestTest.)
+     */
     private static String[][] lines() {
-        String[][] out = new String[Written.KINDS.length][];
-        for (int i = 0; i < out.length; i++) {
-            out[i] = Written.KINDS[i].split(" \\| ", -1);
-            assertEquals(Written.KINDS[i], 3, out[i].length);
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        for (String line : Written.KINDS) {
+            String[] parts = line.split(" \\| ", -1);
+            assertEquals(line, 4, parts.length);
+            assertTrue(line, parts[0].equals(Written.PROFILE) || parts[0].equals(Written.THREAD));
+            if (parts[0].equals(Written.PROFILE)) out.add(new String[]{parts[1], parts[2], parts[3]});
         }
-        return out;
+        return out.toArray(new String[0][]);
     }
 
     private static Set<String> words(String part) {

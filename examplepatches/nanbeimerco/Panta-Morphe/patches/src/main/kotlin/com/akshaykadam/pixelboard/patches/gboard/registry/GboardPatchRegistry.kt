@@ -16,6 +16,7 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonObject
 import com.akshaykadam.pixelboard.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFeatureMarkerPatch
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.applyGboardApplicationDisplayName
+import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.applyGboardApplicationDisplayNameResource
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.gboardLocalSigningCertificatePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.gboardPackageRenameResourcePatch
 import com.akshaykadam.pixelboard.patches.gboard.features.packagerename.isValidGboardAppDisplayName
@@ -155,6 +156,7 @@ val gboardPackageRenamePatch = gboardPublicResourcePatch(
                 displayName = checkNotNull(appDisplayName.value),
             )
         }
+        applyGboardApplicationDisplayNameResource(checkNotNull(appDisplayName.value))
     }
 }
 

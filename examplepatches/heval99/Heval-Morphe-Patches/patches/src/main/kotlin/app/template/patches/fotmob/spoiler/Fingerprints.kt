@@ -1,7 +1,10 @@
 package app.template.patches.fotmob.spoiler
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -19,6 +22,30 @@ internal object PushMessageReceivedFingerprint : Fingerprint(
     name = "onMessageReceived",
     returnType = "V",
     parameters = listOf("Lcom/google/firebase/messaging/RemoteMessage;"),
+)
+
+/** The intent extra that says the opening intent carries the score (a list row, the widget, a notification). */
+internal const val HAS_SCORE_EXTRA = "PARAM_HASSCORE"
+
+/** The intent extra with the match id (a String) that MatchActivity reads from the same Bundle. */
+internal const val MATCH_ID_EXTRA = "PARAM_MATCHID"
+
+/**
+ * MatchActivity.onCreate (the class and method keep their names): before any Match is loaded it reads
+ * the intent's "PARAM_HASSCORE" flag and, when it is true, writes the "PARAM_HOMESCORE" /
+ * "PARAM_AWAYSCORE" extras into the header (245: ag8.d(Context, II)V); otherwise it hides the header's
+ * score views. The anchor is that flag's Bundle.getBoolean(String, boolean) read and its result move.
+ */
+internal object MatchActivityExtrasFingerprint : Fingerprint(
+    definingClass = "Lcom/fotmob/android/feature/match/ui/MatchActivity;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+    filters = listOf(
+        string(HAS_SCORE_EXTRA),
+        methodCall(name = "getBoolean", parameters = listOf("Ljava/lang/String;", "Z"), returnType = "Z", location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    ),
 )
 
 /** The aggregate score text of the main match row ("( 2 - 3 )" with thin spaces and a direction mark). */

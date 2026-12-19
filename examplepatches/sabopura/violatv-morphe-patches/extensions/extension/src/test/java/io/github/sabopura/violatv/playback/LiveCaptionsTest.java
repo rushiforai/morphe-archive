@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.SharedPreferences;
 import android.media.AudioTrack;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +22,7 @@ import org.mockito.MockedStatic;
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.Locale;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -46,15 +48,19 @@ import static org.mockito.Mockito.when;
 public class LiveCaptionsTest {
     @Rule
     public TemporaryFolder temp = new TemporaryFolder();
+    private Locale savedLocale;
 
     @Before
     public void setUp() {
+        savedLocale = Locale.getDefault();
+        Locale.setDefault(Locale.ENGLISH);
         Switches.reset();
         LiveCaptions.shutdown();
         LiveCaptions.CACHE.clear();
         LiveCaptions.retryAfter = 0L;
         LiveCaptions.backoffMs = LiveCaptions.MIN_BACKOFF_MS;
-        LiveCaptions.pausedInMenu = false;
+        LiveCaptions.menuOff = false;
+        LiveCaptions.menuOffLoaded = false;
 
         LiveCaptions.main = Runnable::run;
         LiveCaptions.worker = Runnable::run;
@@ -74,6 +80,7 @@ public class LiveCaptionsTest {
         LiveCaptions.detector = Translators::detect;
         LiveCaptions.phoneLang = Translators::phoneLanguage;
         Switches.reset();
+        Locale.setDefault(savedLocale);
     }
 
     @Test
@@ -408,11 +415,12 @@ public class LiveCaptionsTest {
             LiveCaptions.requestRecapFromMenu(); // failed to start
 
             LiveCaptions.toggleFromMenu();
-            assertTrue(LiveCaptions.pausedInMenu);
+            assertTrue(LiveCaptions.menuOff);
             assertFalse(LiveCaptions.recapShown());
-            assertNotNull(LiveCaptions.menuToggleLabel());
+            assertEquals("Live captions: Off", LiveCaptions.menuToggleLabel());
             LiveCaptions.toggleFromMenu();
-            assertFalse(LiveCaptions.pausedInMenu);
+            assertFalse(LiveCaptions.menuOff);
+            assertEquals("Live captions: On", LiveCaptions.menuToggleLabel());
 
             // Empty recap branches
             LiveCaptions.handleRecap("", 0L, "NO_AUDIO");
@@ -497,5 +505,183 @@ public class LiveCaptionsTest {
         assertTrue(LiveCaptions.languagesMatch("ja", "ja-JP"));
         assertFalse(LiveCaptions.languagesMatch("en", "ja"));
         assertFalse(LiveCaptions.languagesMatch(null, "ja"));
+    }
+
+    private static Context contextWithCaptionsPrefs(boolean[] storedOff) {
+        SharedPreferences prefs = mock(SharedPreferences.class);
+        SharedPreferences.Editor editor = mock(SharedPreferences.Editor.class);
+        when(prefs.getBoolean(LiveCaptions.KEY_MENU_OFF, false)).thenAnswer(i -> storedOff[0]);
+        when(prefs.edit()).thenReturn(editor);
+        when(editor.putBoolean(org.mockito.ArgumentMatchers.eq(LiveCaptions.KEY_MENU_OFF), anyBoolean())).thenAnswer(inv -> {
+            storedOff[0] = inv.getArgument(1);
+            return editor;
+        });
+        Context ctx = mock(Context.class);
+        when(ctx.getApplicationContext()).thenReturn(ctx);
+        when(ctx.getSharedPreferences(LiveCaptions.PREFS, Context.MODE_PRIVATE)).thenReturn(prefs);
+        return ctx;
+    }
+
+    @Test
+    public void turningOffInPlayerMenuStaysOffAcrossStreamsAndRefreshesMenu() throws Exception {
+        Switches.set(Features.PLAYBACK_LIVE_CAPTIONS, true);
+        Switches.choose(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_ASR_SERVICE, "local");
+
+        boolean[] storedOff = {false};
+        Context ctx = contextWithCaptionsPrefs(storedOff);
+        View streamA = mock(View.class);
+        when(streamA.getContext()).thenReturn(ctx);
+        View streamB = mock(View.class);
+        when(streamB.getContext()).thenReturn(ctx);
+        ViewGroup theatre = mock(ViewGroup.class);
+
+        File model = temp.newFile("cohere-q4.gguf");
+        AsrClient localClient = mock(AsrClient.class);
+        when(localClient.isConnected()).thenReturn(true);
+        when(localClient.isSessionOpen()).thenReturn(false, false);
+        when(localClient.startLocalSession(any(), anyInt(), anyString(), anyBoolean(), anyBoolean())).thenReturn(true);
+        LiveCaptions.client = localClient;
+
+        try (MockedStatic<AsrModels> models = mockStatic(AsrModels.class);
+             MockedStatic<OnScreen> os = mockStatic(OnScreen.class);
+             MockedStatic<PlayerMenu> menu = mockStatic(PlayerMenu.class)) {
+            models.when(() -> AsrModels.resolveActive(any(), anyString())).thenReturn(model);
+            os.when(OnScreen::view).thenReturn(streamA);
+
+            // 1. Stream A starts active on local ASR.
+            LiveCaptions.attached(streamA, theatre);
+            assertTrue(LiveCaptions.active);
+            assertTrue(LiveCaptions.recapShown());
+            assertEquals("Live captions: On", LiveCaptions.menuToggleLabel());
+
+            // 2. User turns Live captions OFF in player menu: stops session, updates labels, hides recap via refresh.
+            LiveCaptions.toggleFromMenu();
+            assertTrue(LiveCaptions.menuOff);
+            assertTrue(storedOff[0]);
+            assertFalse(LiveCaptions.active);
+            assertFalse(LiveCaptions.recapShown());
+            assertEquals("Live captions: Off", LiveCaptions.menuToggleLabel());
+            Locale.setDefault(Locale.JAPANESE);
+            assertEquals("自動字幕：オフ", LiveCaptions.menuToggleLabel());
+            Locale.setDefault(Locale.ENGLISH);
+            verify(localClient).stopSession();
+            menu.verify(PlayerMenu::refresh);
+
+            // 3. Switching to Stream B keeps Live captions OFF on both attached() and tick(), and ignores late callbacks.
+            os.when(OnScreen::view).thenReturn(streamB);
+            LiveCaptions.attached(streamB, theatre);
+            assertTrue(LiveCaptions.menuOff);
+            assertFalse(LiveCaptions.active);
+            LiveCaptions.tick(new Object(), streamB);
+            assertFalse(LiveCaptions.active);
+            assertFalse(LiveCaptions.recapShown());
+            assertEquals("Live captions: Off", LiveCaptions.menuToggleLabel());
+            CaptionLayer offLayer = mock(CaptionLayer.class);
+            when(offLayer.appContext()).thenReturn(ctx);
+            LiveCaptions.layer = offLayer;
+            LiveCaptions.LISTENER.onConnected();
+            LiveCaptions.handleStateChanged(LocalAsrService.STATE_LOADING, "q4");
+            LiveCaptions.handleCaption("late caption", true, 100L);
+            verify(offLayer, never()).showHint(anyString());
+            verify(offLayer, never()).appContext();
+            verify(offLayer, never()).pushFinal(anyString(), anyString());
+            verify(localClient, org.mockito.Mockito.times(1))
+                    .startLocalSession(any(), anyInt(), anyString(), anyBoolean(), anyBoolean());
+
+            // 4. Explicitly turning Live captions back ON on Stream B restarts local session immediately.
+            LiveCaptions.toggleFromMenu();
+            assertFalse(LiveCaptions.menuOff);
+            assertFalse(storedOff[0]);
+            assertTrue(LiveCaptions.active);
+            assertTrue(LiveCaptions.recapShown());
+            assertEquals("Live captions: On", LiveCaptions.menuToggleLabel());
+            verify(localClient, org.mockito.Mockito.times(2))
+                    .startLocalSession(any(), anyInt(), anyString(), anyBoolean(), anyBoolean());
+            menu.verify(PlayerMenu::refresh, org.mockito.Mockito.times(2));
+
+            // 5. When the master switch is OFF (G6), attached/tick never touch SharedPreferences and callbacks are ignored.
+            Switches.set(Features.PLAYBACK_LIVE_CAPTIONS, false);
+            LiveCaptions.menuOffLoaded = false;
+            Context untouched = mock(Context.class);
+            View offStream = mock(View.class);
+            when(offStream.getContext()).thenReturn(untouched);
+            LiveCaptions.attached(offStream, theatre);
+            LiveCaptions.tick(new Object(), offStream);
+            CaptionLayer disabledLayer = mock(CaptionLayer.class);
+            when(disabledLayer.appContext()).thenReturn(untouched);
+            LiveCaptions.layer = disabledLayer;
+            LiveCaptions.LISTENER.onConnected();
+            LiveCaptions.handleStateChanged(LocalAsrService.STATE_LOADING, "q4");
+            LiveCaptions.handleCaption("while disabled", true, 101L);
+            verify(disabledLayer, never()).showHint(anyString());
+            verify(disabledLayer, never()).pushFinal(anyString(), anyString());
+            verify(untouched, never()).getSharedPreferences(anyString(), anyInt());
+
+            // 6. An error inside toggleFromMenu trips Guard cleanly without crashing Twitch.
+            Switches.set(Features.PLAYBACK_LIVE_CAPTIONS, true);
+            Context brokenCtx = mock(Context.class);
+            when(brokenCtx.getSharedPreferences(LiveCaptions.PREFS, Context.MODE_PRIVATE))
+                    .thenThrow(new IllegalStateException("prefs locked"));
+            View brokenView = mock(View.class);
+            when(brokenView.getContext()).thenReturn(brokenCtx);
+            os.when(OnScreen::view).thenReturn(brokenView);
+            LiveCaptions.toggleFromMenu();
+            assertTrue(Guard.failed(Features.PLAYBACK_LIVE_CAPTIONS));
+        }
+    }
+
+    @Test
+    public void turningOffInPlayerMenuPersistsAcrossAppRestart() {
+        Switches.set(Features.PLAYBACK_LIVE_CAPTIONS, true);
+        Switches.choose(Features.CHOICE_PLAYBACK_LIVE_CAPTIONS_ASR_SERVICE, "deepgram");
+        Switches.list(Features.LIST_PLAYBACK_LIVE_CAPTIONS_DEEPGRAM_KEY, "dg-key");
+
+        boolean[] storedOff = {false};
+        Context ctx = contextWithCaptionsPrefs(storedOff);
+        View stream = mock(View.class);
+        when(stream.getContext()).thenReturn(ctx);
+        ViewGroup theatre = mock(ViewGroup.class);
+
+        AsrClient cloudClient = mock(AsrClient.class);
+        when(cloudClient.startCloud("deepgram", "dg-key", "auto")).thenReturn(true);
+        LiveCaptions.client = cloudClient;
+
+        try (MockedStatic<OnScreen> os = mockStatic(OnScreen.class);
+             MockedStatic<PlayerMenu> menu = mockStatic(PlayerMenu.class)) {
+            os.when(OnScreen::view).thenReturn(stream);
+            LiveCaptions.toggleFromMenu();
+            assertTrue(storedOff[0]);
+
+            // Simulate cold app restart: clear in-memory flags while SharedPreferences keeps menu_off=true (loaded once).
+            LiveCaptions.menuOff = false;
+            LiveCaptions.menuOffLoaded = false;
+            assertEquals("Live captions: Off", LiveCaptions.menuToggleLabel());
+            assertFalse(LiveCaptions.recapShown());
+            verify(ctx, org.mockito.Mockito.times(3)).getSharedPreferences(LiveCaptions.PREFS, Context.MODE_PRIVATE);
+
+            LiveCaptions.menuOff = false;
+            LiveCaptions.menuOffLoaded = false;
+            LiveCaptions.attached(stream, theatre);
+            assertTrue(LiveCaptions.menuOff);
+            assertFalse(LiveCaptions.active);
+            verify(cloudClient, never()).startCloud(anyString(), anyString(), anyString());
+        }
+    }
+
+    @Test
+    public void turningLiveCaptionsOnInSettingsClearsMenuOff() {
+        Switches.set(Features.PLAYBACK_LIVE_CAPTIONS, true);
+        boolean[] storedOff = {false};
+        Context ctx = contextWithCaptionsPrefs(storedOff);
+        LiveCaptions.setMenuOff(ctx, true);
+        assertTrue(LiveCaptions.menuOff);
+        assertTrue(storedOff[0]);
+
+        LiveCaptions.resumeFromSettings(ctx);
+        assertFalse(LiveCaptions.menuOff);
+        assertFalse(storedOff[0]);
+
+        LiveCaptions.setMenuOff(null, false);
+        assertFalse(LiveCaptions.menuOff);
     }
 }

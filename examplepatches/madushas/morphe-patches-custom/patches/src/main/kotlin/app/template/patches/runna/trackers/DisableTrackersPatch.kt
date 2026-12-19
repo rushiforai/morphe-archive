@@ -1,170 +1,117 @@
 package app.template.patches.runna.trackers
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.util.returnEarly
+import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.template.patches.runna.RunnaKeys
+import app.template.patches.runna.settings.RUNNA_HOOKS
+import app.template.patches.runna.settings.markRunnaStatus
+import app.template.patches.runna.settings.runnaSettingsPatch
+import app.template.patches.runna.settings.wrapWithGate
 import app.template.patches.runna.shared.Constants.COMPATIBILITY_RUNNA
 
-
-
 /**
- * `Embrace.start(Context)` — the APM SDK's single startup entry.
+ * Stops the five startup SDKs from initialising, each behind its own runtime
+ * switch (hushgram-style: the wrappers are installed for all of them, the
+ * switches decide per SDK at runtime).
  *
- * Runna's `MainApplication.onCreate` starts Embrace before anything else, and the
- * Embrace Gradle plugin has bytecode-instrumented app classes with
- * `ApplicationInitTimeBytecodeEntrypoint` / `ActivityLifecycleV2BytecodeEntrypoint`
- * calls (verified in the 8.63.0 dex). Starting it kicks off session capture,
- * startup spans and config fetching on the critical path of every cold start —
- * a direct contributor to the reported slowness. The un-started SDK no-ops every
- * later `logX` call with a warning, so nothing downstream crashes.
- */
-internal object EmbraceStartFingerprint : Fingerprint(
-    definingClass = "Lio/embrace/android/embracesdk/Embrace;",
-    name = "start",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
-)
-
-/**
- * `IterableApi.initializeWithContext(Context)` — R8 renamed it to
- * `com.iterable.iterableapi.I.I0(Context)` in 8.63.0. `MainApplication.onCreate`
- * calls it with the app context; it configures Iterable's in-app marketing
- * messaging and its push handling. The R8 name `I0` is version-specific —
- * re-verify against a fresh disassembly on every app update.
- */
-internal object IterableInitializeFingerprint : Fingerprint(
-    definingClass = "Lcom/iterable/iterableapi/I;",
-    name = "I0",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
-)
-
-/**
- * `RNSentryModule.initNativeSdk(ReadableMap, Promise)` — the bridge method the
- * JS `Sentry.init()` calls into. Runna's `@sentry/react-native` config lives in
- * the Hermes bundle, so the only native entry is this method. It is rewritten to
- * resolve the promise with null and return, so the JS init completes without
- * ever starting the native SDK (its network transport, crash capture and
- * instrumentation). The manifest-side Sentry providers are disabled by
- * 'Disable analytics components'.
- */
-internal object SentryInitNativeSdkFingerprint : Fingerprint(
-    definingClass = "Lio/sentry/react/RNSentryModule;",
-    name = "initNativeSdk",
-    returnType = "V",
-    parameters = listOf(
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "Lcom/facebook/react/bridge/Promise;",
-    ),
-)
-
-/**
- * `RNAppsFlyerModule.initSdkWithCallBack(ReadableMap, Callback, Callback)` — the
- * bridge method the JS `appsFlyer.initSdk()` calls into. Runna's AppsFlyer dev
- * key lives in the Hermes bundle, so the only native start is this method. It is
- * rewritten to invoke the JS success callback with no arguments and return, so
- * the init completes without the SDK ever starting its session tracking,
- * install attribution or install-referrer work.
- */
-internal object AppsFlyerInitSdkFingerprint : Fingerprint(
-    definingClass = "Lcom/appsflyer/reactnative/RNAppsFlyerModule;",
-    name = "initSdkWithCallBack",
-    returnType = "V",
-    parameters = listOf(
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "Lcom/facebook/react/bridge/Callback;",
-        "Lcom/facebook/react/bridge/Callback;",
-    ),
-)
-
-/**
- * `MixpanelReactNativeModule.initialize(String, boolean, boolean, ReadableMap,
- * String, boolean, Promise)` — the bridge method the JS `Mixpanel.init()` calls
- * into. Resolves the promise with null and returns, so analytics never start.
- */
-internal object MixpanelInitializeFingerprint : Fingerprint(
-    definingClass = "Lcom/mixpanel/reactnative/MixpanelReactNativeModule;",
-    name = "initialize",
-    returnType = "V",
-    parameters = listOf(
-        "Ljava/lang/String;",
-        "Z",
-        "Z",
-        "Lcom/facebook/react/bridge/ReadableMap;",
-        "Ljava/lang/String;",
-        "Z",
-        "Lcom/facebook/react/bridge/Promise;",
-    ),
-)
-
-/**
- * Stops the native startup SDKs — Embrace (APM), Iterable (marketing
- * messaging), AppsFlyer (attribution), Mixpanel (product analytics) and the
- * Sentry bridge — from starting.
+ * - `Embrace.start(Context)` — the APM SDK's startup entry, called from
+ *   `MainApplication.onCreate` before anything else. The un-started SDK no-ops
+ *   every later `logX` call with a warning.
+ * - `IterableApi` init (`I.I0(Context)`, R8-renamed) — marketing messaging.
+ * - `RNSentryModule.initNativeSdk` — the JS `Sentry.init()` bridge; resolved
+ *   with null so the JS init completes without the native SDK.
+ * - `RNAppsFlyerModule.initSdkWithCallBack` — the JS success callback fires with
+ *   no arguments so the init resolves without the SDK starting.
+ * - `MixpanelReactNativeModule.initialize` — resolved with null.
  *
- * Embrace and Iterable are started from `MainApplication.onCreate` before React
- * initialises, so their work sits directly on the cold-start path the user
- * reports as slow. AppsFlyer, Mixpanel and Sentry are started from JavaScript
- * through the bridge methods above.
- *
- * Intercom is deliberately NOT disabled: it backs the Support tab. With its
- * `initialize` no-op'd, "Speak to Runna Support" fails with
- * `presentIntercomSpace error: Intercom has been initialized incorrectly`
- * (verified on-device, 8.63.0). It is a user-facing support feature, not
- * telemetry.
+ * Intercom is deliberately NOT disabled: it backs the Support tab (verified
+ * on-device). Intercom EVENT tracking has its own switch under Privacy.
  */
 @Suppress("unused")
-val disableTrackersPatch = patch(
+val disableTrackersPatch = bytecodePatch(
     name = "Disable startup trackers",
-    description = "Stops Embrace (APM), Iterable (marketing messaging), AppsFlyer " +
-        "(attribution), Mixpanel (analytics) and the Sentry native bridge from " +
-        "initialising. They all hook app startup; disabling them shortens cold start " +
-        "and stops their background collection. Marketing push through Iterable and " +
-        "Sentry crash reporting stop working. Intercom is left alone so the Support " +
-        "tab keeps working.",
+    description = "Installs runtime switches for the five startup SDKs: Embrace (APM), " +
+        "Iterable (marketing), AppsFlyer (attribution), Mixpanel (analytics) and the " +
+        "Sentry bridge. All off by default — configure them in Morphe settings > " +
+        "Startup trackers.",
     default = true,
 ) {
-    category("Privacy")
+    category("Trackers")
     compatibleWith(COMPATIBILITY_RUNNA)
+    dependsOn(runnaSettingsPatch)
 
     execute {
-        EmbraceStartFingerprint.method.returnEarly()
-        IterableInitializeFingerprint.method.returnEarly()
-
-        // Resolve the JS init promise with null instead of leaving it hanging.
-        val sentryInit = SentryInitNativeSdkFingerprint.method
-        sentryInit.addInstructions(
-            0,
-            """
-                const/4 p0, 0x0
-                invoke-interface {p2, p0}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
-                return-void
-            """,
+        val embraceClass = mutableClassDefBy("Lio/embrace/android/embracesdk/Embrace;")
+        embraceClass.wrapWithGate(
+            "start",
+            listOf("Landroid/content/Context;"),
+            "$RUNNA_HOOKS->disableEmbrace()Z",
+            "return-void",
         )
+        markRunnaStatus(RunnaKeys.EMBRACE)
 
-        // Mixpanel: same promise-with-null shape (p7 is the Promise).
-        val mixpanelInit = MixpanelInitializeFingerprint.method
-        mixpanelInit.addInstructions(
-            0,
-            """
-                const/4 p0, 0x0
-                invoke-interface {p7, p0}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
-                return-void
-            """,
+        val iterableClass = mutableClassDefBy("Lcom/iterable/iterableapi/I;")
+        iterableClass.wrapWithGate(
+            "I0",
+            listOf("Landroid/content/Context;"),
+            "$RUNNA_HOOKS->disableIterable()Z",
+            "return-void",
         )
+        markRunnaStatus(RunnaKeys.ITERABLE)
 
-        // AppsFlyer: invoke the JS success callback (p2) with no arguments so the
-        // init resolves, then return before the SDK starts.
-        val appsFlyerInit = AppsFlyerInitSdkFingerprint.method
-        appsFlyerInit.addInstructions(
-            0,
+        val sentryClass = mutableClassDefBy("Lio/sentry/react/RNSentryModule;")
+        sentryClass.wrapWithGate(
+            "initNativeSdk",
+            listOf(
+                "Lcom/facebook/react/bridge/ReadableMap;",
+                "Lcom/facebook/react/bridge/Promise;",
+            ),
+            "$RUNNA_HOOKS->disableSentry()Z",
             """
-                const/4 p0, 0x0
-                new-array p0, p0, [Ljava/lang/Object;
-                invoke-interface {p2, p0}, Lcom/facebook/react/bridge/Callback;->invoke([Ljava/lang/Object;)V
-                return-void
-            """,
+            const/4 v1, 0x0
+            invoke-interface {p2, v1}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
+            return-void
+            """.trimIndent(),
         )
+        markRunnaStatus(RunnaKeys.SENTRY)
+
+        val appsFlyerClass = mutableClassDefBy("Lcom/appsflyer/reactnative/RNAppsFlyerModule;")
+        appsFlyerClass.wrapWithGate(
+            "initSdkWithCallBack",
+            listOf(
+                "Lcom/facebook/react/bridge/ReadableMap;",
+                "Lcom/facebook/react/bridge/Callback;",
+                "Lcom/facebook/react/bridge/Callback;",
+            ),
+            "$RUNNA_HOOKS->disableAppsFlyer()Z",
+            """
+            const/4 v1, 0x0
+            new-array v1, v1, [Ljava/lang/Object;
+            invoke-interface {p2, v1}, Lcom/facebook/react/bridge/Callback;->invoke([Ljava/lang/Object;)V
+            return-void
+            """.trimIndent(),
+        )
+        markRunnaStatus(RunnaKeys.APPSFLYER)
+
+        val mixpanelClass = mutableClassDefBy("Lcom/mixpanel/reactnative/MixpanelReactNativeModule;")
+        mixpanelClass.wrapWithGate(
+            "initialize",
+            listOf(
+                "Ljava/lang/String;",
+                "Z",
+                "Z",
+                "Lcom/facebook/react/bridge/ReadableMap;",
+                "Ljava/lang/String;",
+                "Z",
+                "Lcom/facebook/react/bridge/Promise;",
+            ),
+            "$RUNNA_HOOKS->disableMixpanel()Z",
+            """
+            const/4 v1, 0x0
+            invoke-interface {p7, v1}, Lcom/facebook/react/bridge/Promise;->resolve(Ljava/lang/Object;)V
+            return-void
+            """.trimIndent(),
+        )
+        markRunnaStatus(RunnaKeys.MIXPANEL)
     }
 }

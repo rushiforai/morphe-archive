@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-07.
  * Modified by lavinhoque33, 2026-11-10
  */
@@ -298,11 +299,17 @@ public final class AudioFirst {
                 Logger.printDebug(() -> "AudioFirst: command kept v=" + tap.videoId + " (it has a video copy)");
                 return null;
             }
-            // The song of a video copy starts as its music video, which the copy answers: the app's own switch then
-            // flips Song and Video on the one stream. The car keeps the song ids.
-            String video = AudioFirstLogic.startItemFor(tap.videoId, VideoCopyStore.pairsIfLoaded());
-            if (video != null && !AudioFirstLogic.duringAndroidAutoStart(SystemClock.elapsedRealtime(),
-                    androidAutoAt)) {
+            String video = tap.videoId == null ? null : VideoCopyStore.videoIfLoaded(tap.videoId);
+            if (video != null) {
+                boolean online = PlaybackConnectivity.reachableForTarget(true);
+                boolean car = AudioFirstLogic.duringAndroidAutoStart(SystemClock.elapsedRealtime(), androidAutoAt);
+                if (online || car) {
+                    // The online queue identifies the row by its song ID. Only the media streams may change.
+                    Logger.printDebug(() -> "AudioFirst: keep song identity v=" + tap.videoId + " videoCopy="
+                            + video + " online=" + online + " car=" + car);
+                    return null;
+                }
+
                 return retargetAtVideoCopy(rebuildable, bytes, tap.videoId, video, AudioFirstLogic.hintsIn(mode));
             }
             if (!AudioFirstLogic.namesTheRow(arm.rule(), arm.videoId(), tap.videoId, registry::hasOwnCopy)) {

@@ -117,9 +117,29 @@ public final class CustomFontForTests {
                 //noinspection ResultOfMethodCallIgnored
                 new File(context.getFilesDir(), name).delete();
             }
+            for (File part : parts(context)) {
+                //noinspection ResultOfMethodCallIgnored
+                part.delete();
+            }
         }
         CustomFont.maxBytes = CustomFont.MAX_BYTES;
         CustomFont.forget();
+    }
+
+    /** Every copy in progress in Threads' files, a unique one or the old fixed name, sorted by name. */
+    static List<File> parts(Context context) {
+        List<File> parts = new ArrayList<>();
+        File[] files = context.getFilesDir().listFiles();
+        if (files == null) return parts;
+        for (File file : files) {
+            String name = file.getName();
+            if (name.equals(CustomFont.PART)
+                    || (name.startsWith(CustomFont.PART_PREFIX) && name.endsWith(CustomFont.PART_SUFFIX))) {
+                parts.add(file);
+            }
+        }
+        parts.sort((a, b) -> a.getName().compareTo(b.getName()));
+        return parts;
     }
 
     /** Whether the hook swaps Threads' own text font for a kept one. */

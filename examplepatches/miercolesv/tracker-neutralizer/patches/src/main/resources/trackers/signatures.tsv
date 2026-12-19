@@ -1,0 +1,567 @@
+# name	signature	remove
+# Exodus Privacy tracker signatures (via TrackerControl, GPLv3).
+# remove=yes: manifest components matching the signature are removed.
+360Dialog	com.threesixtydialog.sdk.	no
+Aarki	com.aarki	no
+ABTasty	com.abtasty	no
+AccountKit	com.facebook.accountkit	no
+ACRCloud	com.acrcloud	no
+Actv8me	me.actv8	no
+Acuant	com.acuant.acuantcamera	no
+Ad Generation	com.socdm.d.adgeneration.	no
+Ad4Screen	com.ad4screen.sdk	no
+AdAdapted	com.adadapted.android.sdk.	no
+Adbrix	com.igaworks.adbrix	no
+AdBuddiz	com.purplebrain.adbuddiz.sdk.	no
+Adcash	com.adcash.mobileads.	no
+Adcenix	com.adcenix.	no
+AdColony	com.adcolony.	yes
+AdColony	com.jirbo.adcolony.	yes
+Add Apt Tr	com.intentsoftware.addapptr.	no
+AdFalcon	com.noqoush.adfalcon.android.sdk	no
+AdFit (Daum)	com.kakao.adfit.	no
+Adform	com.adform.sdk.	yes
+Adfurikun	com.glossomads.sdk.	no
+Adfurikun	jp.tjkapp.adfurikunsdk.	no
+Adincube	com.adincube.sdk.	no
+Adjoe	io.adjoe.protection.	no
+Adjoe	io.adjoe.sdk.	no
+Adjust	com.adjust.sdk.	yes
+ADLIB	com.mocoplex.adlib.	no
+AdLocus	com.adlocus.	no
+Admitad	ru.tachos.admitadstatisticsdk	no
+Admixer	com.admixer	no
+Admixer	net.admixer.sdk	no
+Admost	admost.adserver.	no
+Admost	admost.sdk.	no
+AdMuing	com.admuing.danmaku.	no
+Adobe Experience Cloud	com.adobe.marketing.mobile	yes
+Adot	com.adotmob	no
+adPOPcorn	com.igaworks.adpopcorn	no
+adPOPcorn	com.igaworks.ssp.	no
+AdsWizz	.adswizz.	no
+AerServ	com.aerserv.sdk.	no
+Airpush	com.airpush.	no
+Akamai MAP	com.akamai.android.sdk.AkaMap	no
+Alimama (formerly AdsMogo)	com.adsmogo.	no
+Alimama (formerly AdsMogo)	com.alimama.	no
+Alohalytics	org.alohalytics.	no
+Alooma	com.github.aloomaio.androidsdk	no
+Alphonso	tv.alphonso.service	no
+Altamob	com.altamob.sdk	no
+AltBeacon	com.altbeacon.beacon.	no
+AltBeacon	org.altbeacon.beacon.	no
+AltBeacon	org.altbeacon.bluetooth.	no
+Amazon Advertisement	com.amazon.device.ads	yes
+Amazon Analytics (Amazon insights)	com.amazon.insights	yes
+Amazon Analytics (Amazon insights)	com.amazonaws.mobileconnectors.amazonmobileanalytics	yes
+Amazon Analytics (Amazon insights)	com.amazonaws.mobileconnectors.geo.tracker	yes
+Amazon Analytics (Amazon insights)	com.amazonaws.mobileconnectors.pinpoint.analytics.	yes
+Amazon Mobile Associates	com.amazon.device.associates	no
+AMoAd	com.amoad.	no
+Amobee	com.amobee.	no
+Amplitude	com.amplitude.	yes
+Anagog	com.anagog.jedai	no
+Analytics by NPAW (Youbora Suite)	com.npaw.youbora.	no
+Anvato (A Google Company)	com.anvato.androidsdk.	no
+AnySDK	com.anysdk.framework.AdsWrapper	no
+AnySDK	com.anysdk.framework.AnalyticsWrapper	no
+AppAnalytics	io.appanalytics.sdk	no
+AppBrain	com.appbrain.	no
+Appcelerator Analytics	com.appcelerator.aps.	no
+Appcelerator Analytics	org.appcelerator.titanium.analytics	no
+Appdynamics	com.appdynamics.	yes
+Applause	com.applause.android.	no
+AppLovin (MAX and SparkLabs)	com.applovin	yes
+AppMetrica	com.yandex.metrica.	yes
+AppMonet	com.monet.	no
+Appnext	com.appnext.	yes
+AppNexus	com.appnexus.opensdk.	yes
+Appodeal Stack	com.explorestack.	yes
+Appodeal	com.appodeal.ads.	yes
+Appodeal	com.appodealx.	yes
+AppSee	com.appsee.	yes
+AppsFlyer	com.appsflyer.	yes
+AppsGeyser	com.appsgeyser.multiTabApp.VideoPlayerActivity	no
+AppsGeyser	com.appsgeyser.sdk	no
+Apptentive	com.apptentive.	no
+Apptimize	com.apptimize.	yes
+AppVador	com.appvador.ads.	no
+Apsalar	com.apsalar.sdk.	yes
+Apteligent by VMWare (formerly Crittercism)	com.crittercism.app.Crittercism	yes
+Areametrics	com.areametrics.areametricssdk	no
+Areametrics	com.areametrics.nosdkandroid	no
+ATInternet	com.atinternet.	yes
+Audience Studio (Krux)	com.krux.androidsdk	no
+Auditude	com.auditude.ads	no
+AutoNavi / Amap	com.amap.api	no
+Axonix	com.axonix.android.sdk	no
+Axonix	com.mobclix.android.sdk	no
+Backelite	com.backelite.android.	no
+Backelite	com.backelite.bkdroid.	no
+Baidu APPX	com.baidu.appx	no
+Baidu Location	com.baidu.location	no
+Baidu Maps	com.baidu.BaiduMap	no
+Baidu Map	com.baidu.mapapi	no
+Baidu Mobile Ads	com.baidu.mobads	no
+Baidu Mobile Stat	com.baidu.mobstat	yes
+Baidu Navigation	com.baidu.navi	no
+Batch	com.batch.android.	no
+Bazaarvoice	com.bazaarvoice.bvandroidsdk	no
+BeaconsInSpace (Fysical)	com.beaconsinspace.android.beacon.detector.	no
+Beintoo	com.beintoo.nucleon	no
+BidMachine	io.bidmachine.	no
+Bitly	com.bitly.Bitly	no
+Blesh	com.blesh.sdk.	no
+Bluecats	com.bluecats.sdk	no
+BlueConic	com.blueconic	no
+BlueKai (acquired by Oracle)	com.bluekai.sdk.	no
+Bolts	com.parse.bolts	no
+Branch	io.branch.	yes
+Braze (formerly Appboy)	com.appboy	yes
+Brightcove	com.brightcove	no
+Bugfender	com.bugfender.sdk.	no
+Bugly	com.tencent.bugly.	yes
+Bugsee	com.bugsee.library.Bugsee	yes
+BugSense	com.bugsense.trace.	yes
+Bugsnag	com.bugsnag.	yes
+Button	com.usebutton.sdk.	no
+BuzzAd Benefit	com.buzzvil.	no
+CallDorado	com.calldorado.android	no
+Carnival	com.carnival.sdk	no
+Carnival	com.carnivalmobile	no
+Carto (formerly Nutiteq)	com.carto	no
+Carto (formerly Nutiteq)	com.nutiteq	no
+Cauly	com.cauly.android.ad.	no
+Cauly	com.fsn.cauly	no
+Cauly	com.trid.tridad	no
+Cedexis Radar	com.cedexis	no
+Chartbeat	com.chartbeat.androidsdk	yes
+ChartBoost	com.chartboost.sdk.	yes
+Cheetah Ads	com.cmcm.	no
+Cifrasoft	com.cifrasoft.	no
+CleverTap	com.clevertap.	yes
+Cloudmobi	com.cloudtech.	no
+Colocator	net.crowdconnected.androidcolocator	no
+ComScore	com.comscore.	yes
+Conversant	com.conversantmedia	no
+Conversant	com.greystripe.android.	no
+Conviva	com.conviva.	no
+CoolaData	com.cooladata.android.	no
+Countly	ly.count.android.	yes
+Criteo	com.criteo.	yes
+Cuebiq	com.cuebiq.cuebiqsdk.model.Collector	yes
+Cuebiq	com.cuebiq.cuebiqsdk.receiver.CoverageReceiver	yes
+deltaDNA	com.deltadna	yes
+Demdex	com.adobe.mobile.Analytics	yes
+Demdex	com.adobe.mobile.Config.	yes
+Didomi	io.didomi.sdk.	no
+Display	io.display.	no
+DOV-E	com.dv.DVSDK	no
+Duapps	com.duapps.	no
+Dynamic Yield	com.dynamicyield.	no
+Dynatrace	com.dynatrace.agent	yes
+Dynatrace	com.dynatrace.android.app	yes
+Dynatrace	com.dynatrace.tools	yes
+Emarsys Predict	com.emarsys.predict	no
+Enhance	co.enhance.Enhance	no
+Ensighten	com.ensighten.	no
+Esri ArcGIS	com.esri.arcgisruntime.	no
+Estimote	com.estimote.	no
+Eulerian	com.eulerian.android.sdk	no
+ExactTarget	com.exacttarget.	no
+Exponea	com.exponea.sdk	no
+Exponea	com.infinario.android.infinariosdk.	no
+Exponea	com.sygic.aura.	no
+Facebook Ads	com.facebook.ads	yes
+Facebook Analytics	com.facebook.appevents	yes
+Facebook Analytics	com.facebook.CampaignTrackingReceiver	yes
+Facebook Analytics	com.facebook.marketing.	yes
+Facebook Audience	com.facebook.audiencenetwork	yes
+Facebook Flipper	com.facebook.flipper	no
+Facebook Login	com.facebook.login	no
+Facebook Notifications	com.facebook.notifications	no
+Facebook Places	com.facebook.places	no
+Facebook Share	com.facebook.share	no
+Factual	com.factual.engine	no
+Factual	com.factual.Factual	no
+FidZup	com.fidzup.	no
+Fiksu	com.fiksu.asotracking	yes
+fineboost	com.fineboost.	no
+Flowsense	com.flowsense.flowsensesdk.	no
+Flurry	com.flurry.	yes
+FLUZO	com.fluzo.sdk.	no
+flymob	com.flymob.sdk.	no
+FollowAnalytics	com.followanalytics.	no
+Footmarks	com.footmarks.footmarkssdkm2	no
+Foresee	com.foresee.sdk.ForeSee	no
+FreeWheel	tv.freewheel.ad.	no
+fullstory	com.fullstory.FS	yes
+fullstory	com.fullstory.instrumentation.	yes
+fullstory	com.fullstory.jni.	yes
+fullstory	com.fullstory.rust.	yes
+fullstory	com.fullstory.util.	yes
+Fyber SponsorPay	com.sponsorpay	no
+Fyber	com.fyber.	yes
+GameAnalytics	com.gameanalytics.sdk	yes
+Gemius HeatMap	com.gemius.sdk	no
+Geniee	jp.co.geniee.gnadsdk.	no
+Gigya	com.gigya.	no
+Gimbal	com.gimbal.android	no
+GIPHY Analytics	com.giphy.sdk.analytics	no
+Glispa Connect (Formerly Avocarrot)	com.avocarrot.sdk	no
+Glympse	com.glympse.android.	no
+GOM Factory AdPie	com.gomfactory.adpie.	no
+Google AdMob	com.google.ads.	yes
+Google AdMob	com.google.android.ads.	yes
+Google AdMob	com.google.android.gms.admob	yes
+Google AdMob	com.google.android.gms.ads.	yes
+Google AdMob	com.google.firebase.firebase_ads.	yes
+Google AdMob	com.google.unity.ads.	yes
+Google Analytics Plugin (Cordova)	com.danielcwilson.plugins.analytics	no
+Google Analytics	com.google.analytics.	yes
+Google Analytics	com.google.android.apps.analytics.	yes
+Google Analytics	com.google.android.gms.analytics.	yes
+Google CrashLytics	com.crashlytics.	yes
+Google CrashLytics	com.google.firebase.crash	yes
+Google CrashLytics	io.fabric.	yes
+Google CrashLytics	io.invertase.firebase.crashlytics.	yes
+Google Firebase Analytics	com.google.android.gms.measurement.	yes
+Google Firebase Analytics	com.google.firebase.analytics.	yes
+Google Firebase Analytics	com.google.firebase.firebase_analytics	yes
+Google Tag Manager	com.google.android.gms.tagmanager	yes
+Google Tag Manager	com.google.tagmanager	yes
+GPShopper	com.gpshopper	no
+Heap	com.heapanalytics	yes
+HelpShift	com.helpshift	no
+Herow	com.connecthings.herow	no
+Heyzap (bought by Fyber)	com.heyzap.sdk.ads.	no
+HockeyApp	net.hockeyapp.	yes
+Houndify	com.hound	no
+Huawei Mobile Services (HMS) Core	com.huawei.agconnect.	no
+Huawei Mobile Services (HMS) Core	com.huawei.hms.analytics	no
+Huawei Mobile Services (HMS) Core	com.huawei.hms.location	no
+Huawei Mobile Services (HMS) Core	com.huawei.hms.plugin.ads	no
+Huawei Mobile Services (HMS) Core	com.huawei.hms.plugin.analytics	no
+Huawei Mobile Services (HMS) Core	com.huawei.hms.support.api.push.	no
+Huawei Mobile Services (HMS) Core	com.huawei.updatesdk.	no
+Huq Sourcekit	io.huq.sourcekit.	yes
+HyperTrack	com.hypertrack	no
+HyperTrack	io.hypertrack	no
+HyprMX	com.hyprmx.android.sdk.	no
+IAB Open Measurement	com.iab.omid.library	yes
+IAB Open Measurement	com.prime31.IAB.	yes
+IAB Open Measurement	com.prime31.util.IabHelperImpl	yes
+IBM Digital Analytics	com.digitalanalytics.	no
+IBM Mobile Marketing (Acoustic)	co.acoustic.mobile.push.sdk.	no
+IBM Mobile Marketing (Acoustic)	com.ibm.mce.sdk.	no
+IBM Mobile Marketing (Acoustic)	com.xtify.android.sdk.	no
+IBM Mobile Marketing (Acoustic)	com.xtify.mce.sdk.	no
+In Loco	com.inlocomedia.android	no
+IndoorAtlas	com.indooratlas.android.sdk	no
+INFOnline	de.infonline.	no
+InMarket	com.inmarket	no
+Inmobi	com.inmobi	yes
+Inmobi	in.inmobi.	yes
+Inneractive	com.inneractive.api.ads	no
+Inrix	com.inrix.sdk	no
+Insider	com.useinsider.insider	no
+Instabug	com.instabug.	yes
+Instreamatic (Adman)	com.instreamatic	no
+Integral Ad Science	com.integralads.avid.library	yes
+IPQualityScore	com.ipqualityscore.	no
+IQzone	com.iqzone	no
+ironSource	com.ironsource.	yes
+Janrain	com.janrain.android	no
+JiGuang Aurora Mobile JPush	cn.jpush.android	no
+Jumio	com.jumio.MobileSDK	no
+JumpTap	com.jumptap.adtag.	no
+JW Player	com.longtailvideo.jwplayer.	no
+Keen	io.keen.client.	yes
+KIDOZ	com.kidoz.sdk	no
+Kiip	me.kiip.sdk	no
+Kissmetrics	com.kissmetrics	yes
+Kochava	.kochavaccpa.	yes
+Kochava	com.kochava.android.tracker.	yes
+Kochava	com.kochava.base.	yes
+Kontakt	com.kontakt.sdk.android.	no
+LeanPlum	com.leanplum.	yes
+Lenddo	com.lenddo.mobile	no
+Ligatus	.LigatusManager	no
+Ligatus	.LigatusViewClient	no
+Ligatus	com.ligatus.android.adframework	no
+Lisnr	com.lisnr.	no
+Localytics	com.localytics.android	yes
+Localytics	com.localytics.react.	yes
+Locuslabs	com.locuslabs.sdk	no
+Loggly	com.github.tony19.loggly	no
+Loggly	com.github.tony19.timber.loggly	no
+Loggly	com.visiware.sync2ad.logger.loggly.	no
+LoopMe	com.loopme.	no
+Lotame	com.lotame.android	no
+MAdvertise	com.mngads.	no
+Mail.ru	ru.mail.mrgservice.advertising	no
+Mail.ru	ru.mail.mrgservice.analytics	no
+maio by i-mobile	jp.maio.sdk.	no
+Mapbox	com.mapbox.android.telemetry.	no
+Mapbox	com.mapbox.mapboxsdk.telemetry	no
+Matomo (Piwik)	org.matomo	yes
+Matomo (Piwik)	org.piwik	yes
+MDOTM	com.mdotm.android	no
+mediba	com.mediba.jp	no
+mediba	mediba.ad.sdk.android.openx	no
+Metaps	com.metaps	no
+Metrics	com.codahale.metrics	no
+Microsoft Visual Studio App Center Analytics	com.microsoft.appcenter.analytics	yes
+Microsoft Visual Studio App Center Analytics	com.microsoft.azure.mobile.analytics	yes
+Microsoft Visual Studio App Center Crashes	com.microsoft.appcenter.crashes	yes
+Millennial Media	com.millennialmedia.	no
+Mintegral	com.mintegral.	yes
+MixPanel	com.mixpanel.	yes
+Moat	com.moat.analytics.mobile.	yes
+MobFox	com.adsdk.sdk.	no
+MobFox	com.mobfox.	no
+Mobile Engagement	com.microsoft.azure.engagement.	no
+Mobile Engagement	com.ubikod.capptain.	no
+MobPower	com.mobpower.	no
+Mobvista	com.mobvista.	no
+MOCA	com.innoquant.moca	no
+MoEngage	com.moengage.	yes
+Moodmedia	com.moodmedia	no
+Mopinion	com.mopinion.mopinionsdk	no
+Mozilla Telemetry	mozilla.telemetry.glean.	no
+Mozilla Telemetry	org.mozilla.gecko.telemetry	no
+Mozilla Telemetry	org.mozilla.telemetry	no
+mParticle	com.mparticle	yes
+myTarget	com.my.target.	yes
+myTracker	com.my.tracker.	no
+NativeX	com.nativex	no
+nend	net.nend.android	no
+nend	net.nend.unity.	no
+New Relic	com.newrelic.agent.	yes
+New Relic	com.newrelic.mobile.	yes
+Nexage	com.nexage.android.	no
+Nexage	org.nexage.	no
+Nielsen	com.nielsen.app	yes
+OfferToro	com.offertoro.sdk.	no
+Ogury Presage	io.presage.	yes
+Omniture	com.adobe.adms.measurement.	yes
+Omniture	com.omniture.	yes
+OneAudience	com.oneaudience.sdk.	yes
+OneSignal	com.onesignal.	no
+Ooyala	com.ooyala	no
+OpenBack	com.openback	no
+OpenLocate	com.openlocate	no
+OpenLocate	com.safegraph.	no
+Opensignal	com.opensignal.datacollection.	no
+OpenTelemetry (OpenCensus, OpenTracing)	io.opencensus	no
+OpenTelemetry (OpenCensus, OpenTracing)	io.opentelemetry	no
+OpenX	com.openx.android_sdk_openx	no
+OpenX	com.openx.view.plugplay	no
+Optimizely	com.optimizely.	yes
+OtherLevels	com.otherlevels.	no
+OutBrain	com.outbrain.	yes
+OzTAM	au.com.oztam.	no
+Pangle	com.bytedance.applog.	yes
+Pangle	com.bytedance.embedapplog.	yes
+Pangle	com.bytedance.sdk.openadsdk	yes
+Pangle	com.bytedance.tea.crash.	yes
+Parse.ly	com.parsely.parselyandroid	no
+Pendo	sdk.insert.io.	no
+Pendo	sdk.pendo.io.	no
+Persona.ly	ly.persona.sdk	no
+Pilgrim by Foursquare	com.foursquare.pilgrim	no
+PingStart	com.pingstart.adsdk.	no
+Placed	com.placed.client	no
+Placer	com.placer.client.Placer	no
+Plexure	co.vmob.sdk	no
+Point Inside	com.pointinside	no
+POKKT	com.pokkt.sdk.	no
+Pollfish	com.pollfish	no
+Prebid Mobile	org.prebid.mobile	yes
+PredicIO	com.telescope.android	no
+PredicIO	io.predic.tracker	no
+Proximi.io	io.proximi.proximiiolibrary	no
+PubMatic	com.pubmatic.sdk	yes
+PubNative	net.pubnative	no
+Pusher	com.pusher.client.	no
+PushSpring	com.pushspring.sdk.PushSpring	no
+Pushwoosh	com.pushwoosh	no
+Pyze	com.pyze.	yes
+Qualtrics	com.qualtrics.digital.	no
+Quantcast	com.quantcast.measurement.service.	yes
+Radar	io.radar.sdk.Radar	no
+Radius Networks	com.radiusnetworks	no
+Raygun	com.mindscapehq.android.raygun4android	yes
+Receptiv (formerly Mediabrix)	com.mediabrix.android	no
+Repro	io.repro.android.	no
+Retency	com.retency.sdk.android	no
+Reveal Mobile	com.stepleaderdigital.reveal	no
+Revmob	com.revmob.ads.	no
+RjFun	com.rjfun.cordova.ad	no
+Roximity	com.roximity.sdk.	no
+Rubicon Project	com.rfm.sdk	no
+S4M	.S4MAnalytic	no
+S4M	com.sam4mobile.	no
+Salesforce Marketing Cloud	com.salesforce.marketingcloud	no
+Scandit	com.scandit.	no
+Schibsted	.schibsted.	no
+ScoreLoop	com.scoreloop.client.android	no
+Segment	com.segment.analytics.	yes
+Sense360	com.sense360.android.	no
+Sensoro	com.sensoro.beacon.kit.	no
+Sensoro	com.sensoro.cloud	no
+Sensors Analytics	com.sensorsdata.analytics.	yes
+Sentiance	com.sentiance.sdk.	no
+ShallWeAD	com.co.shallwead.sdk.	no
+ShallWeAD	com.jm.co.shallwead.sdk.	no
+Shopkick	com.shopkick.fetchers.	no
+Shopkick	com.shopkick.sdk.api.	no
+Signal360	com.rnsignal360	no
+Signal360	com.signal360.sdk.core.	no
+Signal360	com.sonicnotify.sdk.core.	no
+SignalFrame	com.wirelessregistry.observersdk.	no
+SilverPush	com.silverpush.	no
+Singlespot	com.sptproximitykit.	no
+Singular	com.singular.sdk	yes
+Sizmek	.sizmek.	no
+SK planet Tad	com.skplanet.tad	no
+Smaato	com.smaato.	yes
+SmartLook	com.smartlook.sdk.smartlook.	yes
+Smart	com.smartadserver.	yes
+Snapchat Login Kit	com.snapchat.kit.sdk.SnapLogin	no
+Snowplow	com.snowplowanalytics.	yes
+Solar2D (Corona)	com.ansca.corona	no
+Soomla	com.soomla.	no
+Split	io.split.android.	no
+Splunk MINT	com.splunk.mint	yes
+Square Metrics	com.beaconinside.proximitysdk.ProximityService	no
+Startapp	com.startapp.	yes
+SuperAwesome	tv.superawesome.lib.	no
+SuperAwesome	tv.superawesome.sdk	no
+Supersonic Ads	com.supersonic.adapters.supersonicads	no
+Supersonic Ads	com.supersonicads.sdk	no
+Swirl	com.swirl	no
+Swrve	com.swrve.sdk	yes
+Sync2Ad	com.visiware.sync2ad.dmp.	no
+Taboola	com.taboola.	yes
+TagCommander (Commanders Act.)	com.tagcommander.	no
+TalkingData	com.apptalkingdata.push.	yes
+TalkingData	com.gametalkingdata.push.	yes
+TalkingData	com.talkingdata.	yes
+TalkingData	com.tendcloud.appcpa.	yes
+TalkingData	com.tendcloud.tenddata.	yes
+Tamoco	com.tamoco.sdk	no
+Tapdaq	com.tapdaq.adapters.	no
+Tapdaq	com.tapdaq.sdk.	no
+Tapjoy	com.tapjoy.	yes
+Taplytics	com.taplytics.sdk	yes
+Tappx	com.tappx.sdk.	no
+TapResearch	com.tapr.helpers.	no
+TapResearch	com.tapr.internal.	no
+TapResearch	com.tapr.sdk.	no
+Tapstream	com.tapstream.sdk	yes
+Teads	teads.tv.	no
+Teads	tv.teads.	no
+Tealeaf	com.tl.uic.Tealeaf	no
+Tealium	.tealium.	yes
+Teemo	com.databerries.	yes
+Teemo	com.geolocstation.	yes
+TeleQuid	com.telequid.	no
+Tencent Map LBS	com.tencent.lbs	no
+Tencent MobWin	com.tencent.mobwin	no
+Tencent MTA	com.tencent.mta	yes
+Tencent Stats	com.tencent.stat	yes
+Tencent Stats	com.tencent.wxop.stat	yes
+Tencent Weiyun	com.tencent.weiyun	no
+Tenjin	com.tenjin.android.	yes
+ThinkingData Analytics	cn.thinkingdata.	no
+Tinder Analytics	com.tinder.ads	no
+Tinder Analytics	com.tinder.analytics	no
+TNK Factory	com.tnkfactory.ad	no
+Treasure Data	com.treasuredata	yes
+Tune	com.mobileapptracker	yes
+Tune	com.tune	yes
+Tutela	com.tutelatechnologies.sdk	no
+Twine Data	com.twine.sdk	no
+Twitter MoPub	com.mopub.	yes
+Uber Analytics	com.ubercab.analytics.	no
+Uber Analytics	com.ubercab.client.core.analytics.	no
+Uber Analytics	com.ubercab.library.metrics.analytics.	no
+Umeng Analytics	com.umeng.analytics	yes
+Umeng Feedback	com.umeng.fb	no
+Unacast Pure	com.pure.internal.	no
+Unacast Pure	com.pure.sdk.	no
+Unity3d Ads	com.unity3d.ads	yes
+Unity3d Ads	com.unity3d.services	yes
+Upsight	com.upsight.	yes
+Urbanairship	com.urbanairship	no
+UXCam	com.uxcam.	yes
+Vectaury	io.vectaury.	no
+Verizon Ads	com.oath.mobile.	yes
+Verizon Ads	com.verizon.ads	yes
+Verizon Ads	com.verizondigitalmedia.mobile.	yes
+Verve	com.vervewireless.advert.	no
+Virgo Mobile	com.virgo.ads.	no
+VKontakte SDK	com.vk.api.sdk.	no
+VKontakte SDK	com.vk.sdk.	no
+Vpon	com.vpon.ads	no
+Vungle	com.vungle.publisher.	yes
+Vungle	com.vungle.warren.	yes
+Weborama	com.weborama.	no
+Webtrekk	com.webtrekk.	yes
+Webtrends	com.webtrends.mobile.analytics.	no
+Webtrends	com.webtrends.mobile.android	no
+WeChat Location	com.tencent.map.geolocation	no
+WeChat Location	com.tencent.mm.plugin.location.	no
+WeChat Location	com.tencent.mm.plugin.location_google	no
+WeChat Location	com.tencent.mm.plugin.location_soso.	no
+Widespace	com.widespace.	no
+Wootric	com.wootric.androidsdk.	no
+X-Mode	io.mysdk.	yes
+X-Mode	io.xmode.BcnConfig	yes
+X-Mode	io.xmode.locationsdk	yes
+Yandex Ad	com.yandex.mobile.ads	yes
+Yinzcam Sobek	com.yinzcam.sobek	no
+YOC VIS.X	com.yoc.visx	no
+YouAppi	com.youappi.sdk.	no
+YuMe	com.yume.android	no
+Zapr	com.redbricklane.zapr	no
+Zendrive	com.zendrive.sdk.	no
+Zoho Analytics	com.zoho.zanalytics.	no
+Google Play Install Referrer	com.android.installreferrer	no
+Tracks	com.automattic.android.tracks	no
+Buglife	com.buglife.sdk	no
+Critic	io.inventiv.critic.	no
+DebugDrawer	io.palaima.debugdrawer.	no
+Game Sparks	com.gamesparks.sdk.	no
+PlayFab java	com.playfab.PlayFab	no
+Rollbar	com.rollbar.android.	yes
+Sentry	io.sentry	yes
+AppLink.io	io.applink.applinkio.AppLinkIO	no
+Askingpoint	com.askingpoint.	no
+AWS Amplify	com.amplifyframework.analytics.pinpoint	no
+AWS Amplify	com.amplifyframework.auth.cognito	no
+AWS Kinesis	com.amazonaws.metrics.	no
+AWS Kinesis	com.amazonaws.util.AWSRequestMetrics.	no
+Backendless	com.backendless.	no
+BugClipper	com.bugclipper.android.	no
+CleanInsights	io.cleaninsights.sdk.CleanInsights.	no
+CleanInsights	io.cleaninsights.sdk.piwik.	no
+Databox	com.databox.	no
+FlowUp	io.flowup	no
+froger_mcs	com.frogermcs.activityframemetrics	no
+Google Cloud Audit Logs	com.google.cloud.audit	no
+GravyAnalytics	com.timerazor.gravysdk.	no
+mTraction	com.mtraction.mtractioninapptracker.	no
+Parse	com.parse.Parse	no
+Pulsate	com.pulsatehq.	no
+SAS	com.sas.mkt.mobile.sdk.	no
+Skillz	com.skillz.Skillz	no
+Teliver	com.teliver.sdk	no
+Woopra	com.woopra.tracking.	yes
+Acrarium	com.faendir.acra.	no
+ACRA	org.acra.	no
+Custom Activity On Crash	cat.ereza.customactivityoncrash	no
+Google CrashLytics	com.google.firebase.crashlytics.	yes
+E-goi Tracker	com.egoi.egtracker.	yes

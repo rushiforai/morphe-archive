@@ -201,7 +201,7 @@ class MyFitnessPalSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.49.0",
+            version = "26.50.0",
             patchNames = MFP_PATCHES,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

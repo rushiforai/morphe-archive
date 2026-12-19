@@ -16,7 +16,7 @@ The [release workflow](../.github/workflows/release.yml) runs the locked [semant
 
 The following results describe the December 11 cycle only. Use the [live catalog](../PATCHES.md) for current support.
 
-> **Verification Cycle:** **Clean-Room 4-App Sovereign Release (`v1.99.x / dev`)** (`71` Curated Flagship Suites across **4 Apps / 4 Package Channels / 4 Extension Modules + `shared-ui` + `native/kxguard/`**, consolidated from `363` micro-patches with `0` feature loss)  
+> **Verification Cycle:** **4-App Release (`v1.99.x / dev`, historical snapshot)** (`71` Curated Flagship Suites across **4 Apps / 4 Package Channels / 4 Extension Modules + `shared-ui` + `native/kxguard/`**, consolidated from `363` micro-patches with `0` feature loss)  
 > **Verification Date:** `2026-12-11 (UTC+7)`  
 > **Retained Applications:** **Zalo** (`com.zing.zalo`, `20p` flagship / `141 -> 20` + 8 exclusive VN studios), **Google Photos** (`com.google.android.apps.photos`, `19p` flagship / `38` live controls), **Locket Widget** (`com.locket.Locket`, `18p` flagship / `132 -> 18`, `130` live controls), **Netflix** (`com.netflix.mediaclient`, `14p` flagship / `71 -> 14`, `70` live controls)  
 > **Machine-Readable Ledgers:** [`patches-list.json`](../patches-list.json) · [`docs/FEATURE_GAP_MATRIX.json`](FEATURE_GAP_MATRIX.json) · [`docs/compatibility/version-sources.json`](compatibility/version-sources.json) · [`engineering/VERIFICATION_LEDGER.json`](../engineering/VERIFICATION_LEDGER.json)
@@ -30,4 +30,4 @@ The following results describe the December 11 cycle only. Use the [live catalog
   - **Netflix (`9.95.0`):** Morphe CLI `--validate` **PASS** (`12/12` applied, `2` opt-in skipped, `0` failed, `14.0s`).
   - **Google Photos (`8.3.0.1035852144`):** Morphe CLI `--validate -e "Install beside stock Photos (Clone)"` **PASS** (`16/16` applied, `3` opt-in skipped, `0` failed, `12.8s`); live hardware walkthrough recorded in [`docs/photos/TEST_RESULTS.md`](photos/TEST_RESULTS.md).
   - Full verification ledger: [`engineering/2026-12-11-all4-71-flagship-aurora-v5-pro-weapons-checkpoint.md`](../engineering/2026-12-11-all4-71-flagship-aurora-v5-pro-weapons-checkpoint.md).
-- **Clean-Room Portfolio & Compiled `.mpp` Integrity:** Permanently removed 45 legacy/overlapping community apps (`v1.93.0`–`v1.96.0`), zero prebuilt third-party binaries (`libkxguard.so` built clean-room from `native/kxguard/`), `0` hardcoded R8 class pins across all 4 apps, and `0` removed-app entries present in the compiled `.mpp` artifact.
+- **Portfolio & Compiled `.mpp` Integrity:** Permanently removed 45 legacy/overlapping community apps (`v1.93.0`–`v1.96.0`), zero prebuilt third-party binaries (`libkxguard.so` built from `native/kxguard/`), `0` hardcoded R8 class pins across all 4 apps, and `0` removed-app entries present in the compiled `.mpp` artifact.

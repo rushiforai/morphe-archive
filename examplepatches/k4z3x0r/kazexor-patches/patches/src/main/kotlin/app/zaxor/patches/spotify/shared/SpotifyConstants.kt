@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/spotify/shared/SpotifyConstants.kt
 // Kotlin / Morphe Patcher / Spotify compatibility metadata & 1:1 synced feature IDs (own RE of 9.2.8.2987)
@@ -41,7 +37,7 @@ object SpotifyConstants {
     val COMPATIBILITY_SPOTIFY = Compatibility(
         name = "Spotify",
         packageName = PACKAGE_NAME,
-        description = "Listen to music and podcasts with KazeXor Aurora v6.0 Hub, clean-room declutter, hidden lab switches, audio ergonomics and privacy enhancements.",
+        description = "Listen to music and podcasts with KazeXor Aurora v6.0 Hub, declutter, hidden lab switches, audio ergonomics and privacy enhancements.",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x1DB954,
         formFactor = FormFactor.MOBILE,

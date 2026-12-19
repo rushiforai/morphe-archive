@@ -86,6 +86,10 @@ jobs:
       - name: Changelog check (each release its own entry in Manager)
         run: python editor/tools/check_changelog.py
 
+      # the watcher's report of what a new catalogue lost flags a misread and lets a real removal through
+      - name: Catalogue loss report (self-test)
+        run: python editor/tools/catalogue_losses.py --self-test
+
       # which glass level real phones start at (web/js/glassclass.js against a table of phones)
       - name: Glass device check
         working-directory: editor

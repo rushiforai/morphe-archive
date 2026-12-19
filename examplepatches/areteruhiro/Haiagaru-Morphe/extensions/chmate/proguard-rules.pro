@@ -11,6 +11,7 @@
 -keep class app.morphe.extension.chmate.NativeToolFragment { *; }
 -keep class app.morphe.extension.chmate.NativeToolTabs { *; }
 -keep class app.morphe.extension.chmate.NativeThemeColors { *; }
+-keep class app.morphe.extension.chmate.NativeSettingsStars { *; }
 -keep class app.morphe.extension.chmate.ThreadScopedNg { *; }
 -keep class app.morphe.extension.chmate.EdgeArchiveLocalSearch { *; }
 -keep class app.morphe.extension.chmate.BackgroundPostingUi { *; }

@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3891
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.youtube.patches;
@@ -304,6 +305,50 @@ public class AutoTranslateCaptionsPatchTest {
         assertSame(spokenAsr, AutoTranslateCaptionsPatch.findFallbackSource(List.of(dubbedKorean, spokenAsr), null));
         assertNull(AutoTranslateCaptionsPatch.findFallbackSource(List.of(dubbedKorean, gemini), null));
     }
+
+    @Test public void originalGeminiAsrCanBeTranslatedButAGeminiDubCannot() {
+        String base = "https://www.youtube.com/api/timedtext?v=D0IVZS7XQus&kind=asr&variant=gemini&lang=";
+        // This video's sole unnamed audio points to English ASR even when a translated caption is listed first.
+        CaptionAudioMetadata.remember("D0IVZS7XQus", List.of(new AudioGroup("", 1)),
+                List.of(new NativeCaption("de", base + "de"), new NativeCaption("en", base + "en")));
+        Track original = new Track("en", base + "en", "a.en", "English");
+        Track dub = new Track("de", base + "de", "a.de", "German");
+        Track unknownAudio = new Track("en", base.replace("D0IVZS7XQus", "abcdefghijl") + "en", "a.en", "English");
+        List<CaptionTrackInterface> direct = List.of(dub, original);
+
+        assertFalse(AutoTranslateCaptionsPatch.isMachineTranslatedTrack(original));
+        var independentlyBuilt = new Track("en", original.url, original.vss, "Native default");
+        assertSame(original, AutoTranslateCaptionsPatch.findFallbackSource(direct, independentlyBuilt));
+        assertNull(AutoTranslateCaptionsPatch.findFallbackSource(List.of(dub), dub));
+        var menu = AutoTranslateCaptionsPatch.restoreTranslationTracks(List.of(), direct, dub, Locale.ENGLISH);
+        assertEquals("ta.en.es", find(menu, "es").patch_getVssId());
+        assertNull(AutoTranslateCaptionsPatch.findFallbackSource(List.of(unknownAudio), unknownAudio));
+    }
+
+    @Test public void soleAsrIdentifiesUnnamedAudioWithoutADefaultCaption() {
+        String video = "ZZ5LpwO-An4";
+        String base = "https://www.youtube.com/api/timedtext?v=" + video + "&kind=asr&lang=";
+        var captions = List.<CaptionAudioMetadata.Caption>of(
+                new NativeCaption("de", base + "de&variant=timing-optimized"),
+                new NativeCaption("en", base + "en&variant=gemini"));
+        CaptionAudioMetadata.remember(video, List.of(new AudioGroup("", -1)), captions);
+        assertEquals("en", CaptionAudioMetadata.forVideo(video).language());
+        CaptionAudioMetadata.remember(video, List.of(new AudioGroup("de.10", 0)), captions);
+        assertNull(CaptionAudioMetadata.forVideo(video).language());
+        CaptionAudioMetadata.remember(video, List.of(new AudioGroup("", -1), new AudioGroup("de.10", 0)), captions);
+        assertNull(CaptionAudioMetadata.forVideo(video).language());
+        CaptionAudioMetadata.remember(video, List.of(new AudioGroup("en-US.4", 1), new AudioGroup("de.10", 0)), captions);
+        assertEquals("en-US", CaptionAudioMetadata.forVideo(video).language());
+        CaptionAudioMetadata.remember(video, List.of(new AudioGroup("", -1)), List.of(
+                new NativeCaption("de", base + "de"), new NativeCaption("en", base + "en")));
+        assertNull(CaptionAudioMetadata.forVideo(video).language());
+    }
+
+    private record AudioGroup(String patch_getAudioId, int patch_getDefaultCaptionIndex)
+            implements CaptionAudioMetadata.AudioGroup {}
+
+    private record NativeCaption(String patch_getCaptionLanguage, String patch_getCaptionUrl)
+            implements CaptionAudioMetadata.Caption {}
 
     @Test public void menuAndPreferredFallbackUseTheSameNativeDefaultSource() {
         Track english = new Track("en", "https://www.youtube.com/api/timedtext?v=abcdefghijk&lang=en", ".en", "English");

@@ -19,8 +19,9 @@ val hideFamilyButtonPatch = truecallerControls.featurePatch(
         description = "Turns off Family Protection and the Family plan and hides their button.",
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // "featureFamilyProtect" is read inline at several sites (home screen, family status,
     // notification worker), so it is overridden in the toggle resolver itself.
@@ -28,6 +29,6 @@ val hideFamilyButtonPatch = truecallerControls.featurePatch(
 
     // "featureFamilyPlan" (2026-12-14) gates the Family plan: its Premium tab and paywall entries,
     // its purchase eligibility and the FamilySharingNotificationWorker nag. Turning it off also
-    // hides the real paid plan, which is why it lives in this opt-in switch.
+    // hides the real paid plan, which is why it lives in this switch (off until the user turns it on).
     overrideReadFeatureToggles(listOf("featureFamilyPlan"), false, FEATURE)
 }

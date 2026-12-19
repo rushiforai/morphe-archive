@@ -253,7 +253,7 @@ public class HomeHeaderFontTest {
         assertTrue("the font alone makes a zip", ChoiceFiles.any(context, Settings.preferences, installed));
         String text = ChoiceCodec.encode(Settings.preferences, installed);
         ChoiceFiles.Backup backup = ChoiceFiles.unzip(new ByteArrayInputStream(
-            ChoiceFiles.zip(context, text, Settings.preferences, installed)));
+            ChoiceFilesTest.zipped(context, text, installed)));
         assertEquals(new HashSet<>(Arrays.asList(ChoiceFiles.HEADER_FONT, ChoiceFiles.HEADER_FONT_NAME)), backup.files.keySet());
         assertFalse("the name travels with the file, never in the text", text.contains("Rubik"));
 

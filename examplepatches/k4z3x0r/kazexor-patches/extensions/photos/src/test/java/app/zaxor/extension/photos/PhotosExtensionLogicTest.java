@@ -559,7 +559,7 @@ public class PhotosExtensionLogicTest {
         assertEquals(PhotosBottomNavController.TAB_SEARCH,
                 PhotosBottomNavController.classifyTabKey("tab_search", "Tìm kiếm", 7, null));
 
-        // 4. Adaptive launcher icon preset registry (6 clean-room presets)
+        // 4. Adaptive launcher icon preset registry (6 presets)
         assertEquals(6, PhotosIconManager.KEYS.length);
         assertEquals("prism", PhotosIconManager.normalizePresetKey("PRISM"));
         assertEquals("stock", PhotosIconManager.normalizePresetKey("unknown_xyz"));

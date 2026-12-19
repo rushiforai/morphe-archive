@@ -187,7 +187,8 @@ final class GalleryPicker {
             if (item != null && !items.contains(item)) items.add(item);
         }
         if (items.isEmpty()) return null;
-        for (Uri item : items) if (!"content".equals(item.getScheme()) && !"file".equals(item.getScheme())) return null;
+        // The chat opens these with Messenger's own access, so a file path or one of this app's own providers never goes back.
+        for (Uri item : items) if (!OutsideContent.fromAnotherApp(context, item)) return null;
         Uri first = items.get(0);
         String type = first.equals(picked.getData()) ? picked.getType() : null;
         if (type == null || "*/*".equals(type) || "application/octet-stream".equals(type)) type = typeOf(context, first);

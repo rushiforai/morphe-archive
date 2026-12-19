@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/netflix/shared/NetflixConstants.kt
 // Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Netflix compatibility metadata & feature IDs
@@ -139,7 +135,7 @@ internal object NetflixFeatureId {
     const val NF_THERMAL_PLAYBACK_GOVERNOR = "nf_thermal_playback_governor"
     const val EXPERIMENTS_FLAG_LAB = "experiments_flag_lab"
 
-    // 8 New Clean-Room Features (Consolidated 50-Patch Architecture)
+    // 8 New Features (Consolidated 50-Patch Architecture)
     const val CLONE_PACKAGE = "clone_package"
     const val TRAKT_SCROBBLER = "trakt_scrobbler"
     const val AI_SUB_TRANSLATOR = "ai_sub_translator"

@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramSignatureExclusiveEngine.java
 // Java / Android API 26+ / 5 Real Working KazeXor Signature Exclusive Features (Flip-to-Hide, CRM Notes, 9:16 Safe-Zone, Circadian+OLED Shift, Media Forensic)
@@ -49,7 +45,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Clean-room runtime engine implementing 5 genuine KazeXor-exclusive Instagram features
+ * runtime engine implementing 5 genuine KazeXor-exclusive Instagram features
  * using 100% public Android API 26+ primitives.
  */
 public final class InstagramSignatureExclusiveEngine {

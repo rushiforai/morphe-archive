@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/reddit/shared/RedditConstants.kt
 
@@ -34,7 +30,7 @@ internal object RedditConstants {
     val COMPATIBILITY = Compatibility(
         name = "Reddit",
         packageName = PACKAGE_NAME,
-        description = "Reddit with KazeXor 18-patch clean-room Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Promoted & Read Feed Declutter, Rainbow Comment Threads, Auto-Scroll & Volume Nav, Gallery/Redgifs Saver, Mature Gate Bypass, Translator, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
+        description = "Reddit with KazeXor 18-patch Aurora suite: External Browser Redirect, Tracking Link Sanitizer, Promoted & Read Feed Declutter, Rainbow Comment Threads, Auto-Scroll & Volume Nav, Gallery/Redgifs Saver, Mature Gate Bypass, Translator, OLED Pure Black, 120Hz, Biometric App Lock, and Aurora v6.0 Control Hub.",
         appIconColor = 0xFF4500,
         signatures = setOf(CERT_1, CERT_2),
         targets = listOf(

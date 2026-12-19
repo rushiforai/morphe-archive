@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.media;
 
@@ -35,7 +31,7 @@ import java.util.zip.ZipOutputStream;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 
 /**
- * Clean-room Media, Document Scan &amp; Voice Privacy engine bundling 5 high-value offline tools
+ * Media, Document Scan &amp; Voice Privacy engine bundling 5 high-value offline tools
  * inside existing Zalo Flagship Suites (keeps portfolio at exactly 50 patches):
  * <ol>
  *   <li>Multi-Preset Watermark Studio (CCCD / Shop + SĐT / Internal Doc)</li>

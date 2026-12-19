@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/instagram/power/InstagramWave5SignatureExclusivePatches.kt
-// Kotlin / Morphe Patcher / 5 Original KazeXor Signature Exclusive Instagram patches (100% Clean-Room)
+// Kotlin / Morphe Patcher / 5 Original KazeXor Signature Exclusive Instagram patches ()
 
 package app.zaxor.patches.instagram.power
 
@@ -34,21 +30,6 @@ val instagramFlipToHidePanicPatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.FLIP_TO_HIDE_PANIC)
-    }
-}
-
-@Suppress("unused")
-val instagramDmContactCrmNotesPatch = bytecodePatch(
-    name = "Instagram Offline DM Contact Notes & Tags",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_STUDIOS)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.DM_CONTACT_CRM_NOTES)
     }
 }
 

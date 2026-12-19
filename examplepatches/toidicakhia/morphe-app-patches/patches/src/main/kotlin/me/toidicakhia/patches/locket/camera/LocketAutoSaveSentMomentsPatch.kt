@@ -71,11 +71,14 @@ private fun saveAfterMove(mutable: MutableMethod, writerName: String) {
     } ?: throw PatchException("Could not locate the Files.move step in the $writerName.")
 
     val targetRegister = (body[moveIndex] as FiveRegisterInstruction).registerD
-    val resultIndex = (moveIndex + 1..minOf(body.lastIndex, moveIndex + 3))
-        .firstOrNull { candidate -> body[candidate].opcode == Opcode.MOVE_RESULT_OBJECT }
-        ?: throw PatchException("Could not locate the Files.move result in the $writerName.")
+    val next = moveIndex + 1
+    val insertIndex = if (next <= body.lastIndex && body[next].opcode == Opcode.MOVE_RESULT_OBJECT) {
+        next + 1
+    } else {
+        next
+    }
     mutable.addInstructions(
-        resultIndex + 1,
+        insertIndex,
         "invoke-static {v$targetRegister}, $SETTINGS->saveSentMomentPath(Ljava/nio/file/Path;)V"
     )
 }

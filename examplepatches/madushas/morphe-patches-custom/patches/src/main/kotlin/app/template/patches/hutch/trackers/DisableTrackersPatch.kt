@@ -1,11 +1,8 @@
 package app.template.patches.hutch.trackers
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.HUTCH_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 private const val MANIFEST = "AndroidManifest.xml"
 
@@ -57,7 +54,7 @@ private val AD_ID_PERMISSIONS = listOf(
  * advertising-ID permissions are dropped. Push (FCM/HMS) is left intact.
  */
 @Suppress("unused")
-val hutchDisableTrackersPatch = patch(
+val hutchDisableTrackersPatch = resourcePatch(
     name = "Disable trackers",
     description = "Disables Google Analytics for Firebase collection (the app's only " +
         "third-party analytics) and removes the advertising-ID permissions. Push " +
@@ -65,7 +62,6 @@ val hutchDisableTrackersPatch = patch(
     default = true,
 ) {
     compatibleWith(HUTCH_COMPATIBILITY)
-    category("Privacy")
 
     execute {
         document(MANIFEST).use { doc ->

@@ -1,0 +1,123 @@
+# GitLab CI/CD for Slyakot Patches
+#
+# - Push to any branch: semantic-release publishes releases from main/dev and
+#   verifies the Android bundle builds when no release is published.
+# - Scheduled pipeline (daily): checks Google Play, RuStore and APKPure and
+#   opens a GitLab issue when a newer app version is available.
+# - Push to main: fast-forwards or merges main into dev after the release job.
+#
+# Required CI/CD variable (Settings > CI/CD > Variables):
+#   GITLAB_TOKEN  personal access token with the `api` and `write_repository`
+#                 scopes (project access tokens require GitLab Premium).
+
+stages:
+  - check
+  - release
+  - sync
+
+variables:
+  GIT_DEPTH: "0"
+  GIT_STRATEGY: clone
+  NODE_VERSION: "24.24.0"
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_PIPELINE_SOURCE == "api"'
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+default:
+  image: eclipse-temurin:21-jdk-noble
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 unzip xz-utils > /dev/null
+    # Android SDK (required by the extensions/* module, built with the patches bundle)
+    - export ANDROID_HOME=/opt/android-sdk
+    - |
+      if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
+        mkdir -p "$ANDROID_HOME/cmdline-tools"
+        curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip" -o /tmp/cmdtools.zip
+        unzip -q /tmp/cmdtools.zip -d "$ANDROID_HOME/cmdline-tools"
+        mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+        "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+      fi
+    - curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz
+    - tar -xJf /tmp/node.tar.xz -C /opt
+    - export PATH="/opt/node-v${NODE_VERSION}-linux-x64/bin:${PATH}"
+    - node --version && npm --version && java -version
+
+check_app_update:
+  stage: check
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends ca-certificates python3 > /dev/null
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+  script:
+    - python3 scripts/check_app_update.py
+
+release:
+  stage: release
+  # Serialize releases when several branches are pushed at once.
+  resource_group: release
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web"'
+  cache:
+    key:
+      files:
+        - package-lock.json
+        - gradle/libs.versions.toml
+    paths:
+      - .gradle/caches
+      - .gradle/wrapper
+      - .npm
+  script:
+    - git config user.name "slyakot-dev"
+    - git config user.email "45674286-slyakot-dev@users.noreply.gitlab.com"
+    - git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    - npm ci --no-audit --no-fund
+    - |
+      set -eu
+      tags_before=$(git tag --list | sort)
+      npx semantic-release
+      tags_after=$(git tag --list | sort)
+      if [ "$tags_before" = "$tags_after" ]; then
+        echo "No release was published; verifying the Android bundle builds."
+        ./gradlew :patches:buildAndroid --no-daemon
+      fi
+  artifacts:
+    paths:
+      - patches/build/libs/patches-*.mpp
+    expire_in: 1 week
+
+backmerge_main_to_dev:
+  stage: sync
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends ca-certificates git > /dev/null
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+  when: always
+  script:
+    - git config user.name "slyakot-dev"
+    - git config user.email "45674286-slyakot-dev@users.noreply.gitlab.com"
+    - git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+    - git fetch origin main --tags
+    - git fetch origin dev --tags || true
+    - git checkout main
+    - git reset --hard origin/main
+    - |
+      if git push origin main:dev; then
+        exit 0
+      fi
+      echo "Cannot fast-forward dev. Merging main into dev."
+      git checkout -B dev origin/dev
+      if ! git merge main -m 'chore: Merge branch `main` to `dev` [skip ci]'; then
+        echo "Merge conflicts. Merge main into dev manually."
+        exit 1
+      fi
+      git push origin dev

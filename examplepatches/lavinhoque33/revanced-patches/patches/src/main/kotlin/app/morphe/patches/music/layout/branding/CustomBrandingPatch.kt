@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
@@ -80,6 +81,7 @@ import app.morphe.patches.music.utils.settings.ResourceUtils.addListPreference
 import app.morphe.patches.music.utils.settings.ResourceUtils.addSwitchPreference
 import app.morphe.patches.music.utils.settings.ResourceUtils.updatePatchStatus
 import app.morphe.patches.music.utils.settings.settingsPatch
+import app.morphe.patches.music.utils.toolbar.findToolbarLogoResourceSetters
 import app.morphe.patches.shared.layout.branding.CUSTOM_BRANDING_EXTENSION_CLASS_DESCRIPTOR
 import app.morphe.patches.shared.layout.branding.BrandingIcon
 import app.morphe.patches.shared.layout.branding.CustomBrandingConfig
@@ -93,6 +95,8 @@ import app.morphe.patches.shared.layout.branding.installDynamicRvxSettingsIcon
 import app.morphe.patches.shared.layout.branding.prepareMountedBranding
 import app.morphe.patches.shared.layout.branding.reseamBrandingIcon
 import app.morphe.patches.shared.mainactivity.injectOnCreateMethodCall
+import app.morphe.patches.shared.mapping.ResourceType.DRAWABLE
+import app.morphe.patches.shared.mapping.hasResourceId
 import app.morphe.patches.shared.misc.settings.SETTINGS_NAME_PREFERENCE_KEY
 import app.morphe.util.REGISTER_TEMPLATE_REPLACEMENT
 import app.morphe.util.Utils.printWarn
@@ -184,8 +188,28 @@ private val changeHeaderBytecodePatch = bytecodePatch(
             return@execute
         }
 
+        if (hasResourceId(DRAWABLE, "action_bar_logo_ringo3")) {
+            // The Ringo3 selector also serves square ImageViews outside the toolbar. Only replace
+            // its icon-only drawable when it is actually used as a toolbar or action bar logo.
+            val setters = findToolbarLogoResourceSetters()
+            if (setters != null) {
+                setters.forEach { setter ->
+                    setter.addInstructions(
+                        0,
+                        """
+                            invoke-static/range { p1 .. p1 }, $GENERAL_CLASS_DESCRIPTOR->getHeaderDrawableId(I)I
+                            move-result p1
+                        """,
+                    )
+                }
+                return@execute
+            }
+
+            printWarn("Custom Music header: Ringo3 toolbar logo setters not found. Keeping the stock Ringo3 header.")
+        }
+
         if (actionBarLogoRingo2 == -1L || ytmLogoRingo2 == -1L) {
-            printWarn("Target resource not found!")
+            printWarn("Custom Music header: Ringo2 wordmark resources not found. Keeping the stock header.")
             return@execute
         }
         if (is_7_27_or_greater) {

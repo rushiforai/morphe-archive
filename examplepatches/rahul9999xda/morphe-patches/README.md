@@ -47,7 +47,7 @@ Releases and test builds are produced through the repository's configured build 
 <!-- PATCHES_START -->
 ## 🩹 Patches list
 
-> [v1.22.0](https://github.com/rahul9999xda/morphe-patches/releases/tag/v1.22.0) · `main` · **19 patches total**
+> [v1.23.0](https://github.com/rahul9999xda/morphe-patches/releases/tag/v1.23.0) · `main` · **19 patches total**
 
 
 <details>
@@ -64,7 +64,7 @@ Releases and test builds are produced through the repository's configured build 
 | **Anti-delete messages** | Ignores incoming remote deletion updates while leaving the local delete action path intact. |
 | **Anti-disappearing media** | Keeps timed and view-once media locally after viewer close; pair with Anti-delete to retain the message after Telegram's server-side TTL deletion update. |
 | **Anti-screenshot notification** | Blocks screenshot notifications from being sent to the other user. |
-| **Bypass channel restrictions** | Bypasses Telegram 13.4.6 sensitive-content and restricted-channel access gates. |
+| **Bypass channel restrictions** | Bypasses restricted-channel access gates and re-sends protected forwards as new messages, preserving text entities, webpage previews, captions and media. |
 | **Bypass content restrictions** | Allows saving and forwarding content from restricted channels, chats, and users. |
 | **Bypass integrity check** | Spoofs certificate fingerprint and SafetyNet results so login works on patched APK. |
 | **Disable auto-update** | Disables Telegram 13.4.6 update requests, update availability and proxy sponsor-channel insertion. |
@@ -97,7 +97,7 @@ Releases and test builds are produced through the repository's configured build 
 | **Anti-delete messages** | Ignores incoming remote deletion updates while leaving the local delete action path intact. |
 | **Anti-disappearing media** | Keeps timed and view-once media locally after viewer close; pair with Anti-delete to retain the message after Telegram's server-side TTL deletion update. |
 | **Anti-screenshot notification** | Blocks screenshot notifications from being sent to the other user. |
-| **Bypass channel restrictions** | Bypasses Telegram 13.4.6 sensitive-content and restricted-channel access gates. |
+| **Bypass channel restrictions** | Bypasses restricted-channel access gates and re-sends protected forwards as new messages, preserving text entities, webpage previews, captions and media. |
 | **Bypass content restrictions** | Allows saving and forwarding content from restricted channels, chats, and users. |
 | **Bypass integrity check** | Spoofs certificate fingerprint and SafetyNet results so login works on patched APK. |
 | **Disable auto-update** | Disables Telegram 13.4.6 update requests, update availability and proxy sponsor-channel insertion. |

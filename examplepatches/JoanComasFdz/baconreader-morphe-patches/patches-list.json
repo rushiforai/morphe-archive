@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.2",
+  "version": "1.13.0",
   "patches": [
     {
       "name": "Account colors",
@@ -769,7 +769,7 @@
     },
     {
       "name": "Fix unread messages",
-      "description": "Turns the orange inbox envelope back to normal when the last unread message is marked as read, and removes \"Mark unread\", which Reddit no longer supports.",
+      "description": "Turns the orange inbox envelope back to normal when the last unread message is marked as read, marks as read the unread messages the inbox doesn't show, and removes \"Mark unread\", which Reddit no longer supports.",
       "default": true,
       "category": null,
       "compatiblePackages": [

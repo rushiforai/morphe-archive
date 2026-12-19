@@ -708,8 +708,7 @@ final class YouTubeNavIconShadowHelper {
 
     /**
      * Renders an outline/drop shadow bitmap from an already-rendered icon source bitmap.
-     * Both {@link OutlineShadowDrawable} and {@link YouTubeLibraryIconHelper}'s custom vector icon
-     * share this exact pipeline so all navigation icons have identical shadow styling.
+     * Used by {@link OutlineShadowDrawable} so navigation icons share a consistent shadow pipeline.
      */
     @Nullable
     static Bitmap buildShadowBitmapFromIcon(

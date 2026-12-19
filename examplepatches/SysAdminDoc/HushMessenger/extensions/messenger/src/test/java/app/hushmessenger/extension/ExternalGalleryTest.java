@@ -335,6 +335,36 @@ public class ExternalGalleryTest {
         assertNull(GalleryPicker.handBack(app, new Intent().setDataAndType(Uri.parse("content://example/file"), "text/plain")));
     }
 
+    @Test public void aPickNamingAFileOrOneOfThisAppsOwnIsRefused() {
+        String own = app.getPackageName();
+        // Android lists this app's own providers, which is how they're told apart from another app's.
+        assertNotNull(app.getPackageManager().resolveContentProvider(own + ".hush.settings", 0));
+        assertNotNull(app.getPackageManager().resolveContentProvider(own + CameraProvider.AUTHORITY_SUFFIX, 0));
+        String authority = "com.example.gallery.picked";
+        Robolectric.setupContentProvider(PickedProvider.class, authority);
+        Uri photo = Uri.parse("content://" + authority + "/image/7");
+        for (String named : new String[] {"file:///data/data/" + own + "/shared_prefs/hushmessenger.xml",
+                "content://" + own + ".hush.settings/hushmessenger", "content://" + own + CameraProvider.AUTHORITY_SUFFIX + "/IMG_1.jpg",
+                "content://0@" + own + CameraProvider.AUTHORITY_SUFFIX + "/IMG_1.jpg", "content:///image/7"}) {
+            Uri item = Uri.parse(named);
+            assertNull(named, GalleryPicker.handBack(app, new Intent().setDataAndType(item, "image/jpeg")));
+            // Nor among several, behind one that's fine.
+            assertNull(named, GalleryPicker.handBack(app, withClip(new Intent().setData(photo), photo, item)));
+        }
+        assertEquals(photo, GalleryPicker.handBack(app, new Intent().setDataAndType(photo, "image/jpeg")).getData());
+
+        // The pick screen then gives the chat nothing.
+        installGallery();
+        try (ActivityController<GalleryActivity> controller = Robolectric.buildActivity(GalleryActivity.class).setup()) {
+            ShadowActivity screen = shadowOf(controller.get());
+            Intent pick = screen.getNextStartedActivityForResult().intent;
+            screen.receiveResult(pick, Activity.RESULT_OK, new Intent().setData(Uri.parse("file:///data/data/" + own + "/files/a.jpg")));
+            assertTrue(controller.get().isFinishing());
+            assertEquals(Activity.RESULT_CANCELED, screen.getResultCode());
+            assertEquals(GalleryPicker.Outcome.RESULT_INVALID, GalleryPicker.lastOutcome);
+        }
+    }
+
     @Test public void missingPickerAndMissingHostScreenAreDifferentAndWildcardTypesAreResolvedOnce() {
         assertNull(GalleryPicker.screenIntent(app));
         assertEquals(GalleryPicker.Outcome.PICKER_MISSING, GalleryPicker.lastOutcome);

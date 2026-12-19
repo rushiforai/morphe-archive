@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-17T16:40:54",
+  "description": "v1.1.0: встроен PEM-корень Russian Trusted Root CA (Минцифры России / НУЦ); поддержка пакетов com.mattermost.rnbeta + com.mattermost.rn; совместимость — любая версия приложения (на версиях без якорей патч отклоняется явно).",
+  "download_url": "https://github.com/Sergeydigl3/mattermost-trust-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "signature_download_url": "",
+  "version": "1.1.0"
+}

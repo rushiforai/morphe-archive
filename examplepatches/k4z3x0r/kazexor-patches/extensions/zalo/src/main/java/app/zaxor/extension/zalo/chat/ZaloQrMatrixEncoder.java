@@ -1,20 +1,16 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ZaloQrMatrixEncoder.java
-// Java / Android API 26+ / 100% clean-room pure-Java ISO/IEC 18004 QR Code encoder (Byte mode, ECC Level M, V1–V10)
+// Java / Android API 26+ / pure-Java ISO/IEC 18004 QR Code encoder (Byte mode, ECC Level M, V1–V10)
 
 package app.zaxor.extension.zalo.chat;
 
 import java.nio.charset.StandardCharsets;
 
 /**
- * 100% clean-room pure-Java ISO/IEC 18004 QR Code matrix encoder (Byte Mode, Error Correction
+ * pure-Java ISO/IEC 18004 QR Code matrix encoder (Byte Mode, Error Correction
  * Level M = 15% recovery, Versions 1–10 supporting up to 213 UTF-8 bytes).
  *
  * <p>Designed specifically for offline EMVCo VietQR (NAPAS247) payment cards with zero third-party

@@ -1,7 +1,10 @@
 package app.template.extension.sofascore;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import app.template.extension.hevalcontrols.HevalSettings;
 
@@ -35,6 +38,24 @@ public final class DetailModules {
     static final String TV_QUICK_LINK = "TV_SCHEDULE";
     static final String PICKEM_QUICK_LINK = "PICKEM";
 
+    /** "Hide match cards": the switch id prefix; each switch is {@code CARD_PREFIX + CARDS[i][0]}. */
+    static final String CARD_PREFIX = "sofascore.hide_card_";
+
+    /**
+     * The "Hide match cards" switches: a key, then the Details module names it drops (the patch lists
+     * the same ones and registers a switch only when the app's enum still has one of its names).
+     * Matched by name, so a renamed module is simply kept.
+     */
+    static final String[][] CARDS = {
+        {"compare_teams", "COMPARE_TEAMS", "COMPARE_TROPHIES", "TENNIS_COMPARE", "MMA_COMPARISON_INFO"},
+        {"team_form", "TEAM_FORM", "MMA_PREMATCH_FORM"},
+        {"head_to_head", "PREMATCH_H2H"},
+        {"featured_players", "FEATURED_PLAYERS"},
+        {"community_corner", "EDITOR_COMMUNITY_CORNER"},
+        {"tennis_ranking", "TENNIS_RANKING"},
+        {"offer_banners", "NBA_BANNER", "PROMOTION_BANNER", "TORNEO_BANNER", "OFFERS_BANNER"},
+    };
+
     private static boolean in(String[] names, String name) {
         for (String candidate : names) {
             if (candidate.equals(name)) return true;
@@ -42,20 +63,40 @@ public final class DetailModules {
         return false;
     }
 
+    /** The module names of the cards whose switch is on (an empty set when none is). Pure apart from {@code on}. */
+    static Set<String> hiddenCards(MatchTab.Check on) {
+        Set<String> names = new HashSet<>();
+        for (String[] card : CARDS) {
+            if (!on.test(card[0])) continue;
+            for (int i = 1; i < card.length; i++) names.add(card[i]);
+        }
+        return names;
+    }
+
     /** Whether a module named {@code name} is dropped, given which reasons are on. Pure. */
     static boolean dropsModule(String name, boolean tv, boolean predictions, boolean spoiler) {
+        return dropsModule(name, tv, predictions, spoiler, Collections.<String>emptySet());
+    }
+
+    /** {@link #dropsModule(String, boolean, boolean, boolean)} plus the hidden cards' module names. Pure. */
+    static boolean dropsModule(String name, boolean tv, boolean predictions, boolean spoiler, Set<String> cards) {
         if (name == null) return false;
         return (tv && TV_MODULE.equals(name)) || (predictions && PREDICTIONS_MODULE.equals(name)) ||
-            (spoiler && in(SPOILER_MODULES, name));
+            (spoiler && in(SPOILER_MODULES, name)) || cards.contains(name);
     }
 
     /** The modules without the dropped ones; the input list itself when none is dropped (never changed). Pure. */
     static List<Object> withoutModules(List<Object> modules, boolean tv, boolean predictions, boolean spoiler) {
-        if (modules == null || !(tv || predictions || spoiler)) return modules;
+        return withoutModules(modules, tv, predictions, spoiler, Collections.<String>emptySet());
+    }
+
+    /** {@link #withoutModules(List, boolean, boolean, boolean)} plus the hidden cards. Pure. */
+    static List<Object> withoutModules(List<Object> modules, boolean tv, boolean predictions, boolean spoiler, Set<String> cards) {
+        if (modules == null || !(tv || predictions || spoiler || !cards.isEmpty())) return modules;
         List<Object> kept = null;
         for (int i = 0; i < modules.size(); i++) {
             Object module = modules.get(i);
-            boolean drop = module instanceof Enum && dropsModule(((Enum<?>) module).name(), tv, predictions, spoiler);
+            boolean drop = module instanceof Enum && dropsModule(((Enum<?>) module).name(), tv, predictions, spoiler, cards);
             if (drop && kept == null) kept = new ArrayList<>(modules.subList(0, i));
             if (!drop && kept != null) kept.add(module);
         }
@@ -100,17 +141,23 @@ public final class DetailModules {
      * Patched into EventDetailsFragment's module adder (it takes the module list): drops the TV
      * channels, the predictions and, for a marked match or competition (Spoiler-free mode, before kick-off
      * and while live; after full time only with final scores kept hidden), the modules that show how the
-     * match goes. Read when the page builds its modules:
+     * match goes, and the cards the user hid ("Hide match cards"). Read when the page builds its modules:
      * a page that was already open keeps its modules until it is reopened, so marking or un-marking a
      * match takes effect at the next page open. The match is the fragment's own, else the page subject.
      */
     public static List<Object> filterModules(Object fragment, List<Object> modules) {
-        boolean tv = false;
-        boolean predictions = false;
+        // The switch a failure is reported against: the first one that is on (TV channels when none is yet known).
+        String[] owner = {HIDE_TV};
         try {
             if (modules == null) return null;
-            tv = HevalSettings.isEnabled(HIDE_TV);
-            predictions = HevalSettings.isEnabled(HIDE_PREDICTIONS);
+            boolean tv = HevalSettings.isEnabled(HIDE_TV);
+            boolean predictions = HevalSettings.isEnabled(HIDE_PREDICTIONS);
+            if (!tv && predictions) owner[0] = HIDE_PREDICTIONS;
+            Set<String> cards = hiddenCards(card -> {
+                boolean on = HevalSettings.isEnabled(CARD_PREFIX + card);
+                if (on && !tv && !predictions && HIDE_TV.equals(owner[0])) owner[0] = CARD_PREFIX + card;
+                return on;
+            });
             boolean spoiler = false;
             for (Object module : modules) {
                 if (module instanceof Enum && in(SPOILER_MODULES, ((Enum<?>) module).name())) {
@@ -118,9 +165,9 @@ public final class DetailModules {
                     break;
                 }
             }
-            return withoutModules(modules, tv, predictions, spoiler);
+            return withoutModules(modules, tv, predictions, spoiler, cards);
         } catch (Throwable failure) {
-            HevalSettings.reportFailure(HIDE_TV, failure);
+            HevalSettings.reportFailure(owner[0], failure);
             return modules;
         }
     }

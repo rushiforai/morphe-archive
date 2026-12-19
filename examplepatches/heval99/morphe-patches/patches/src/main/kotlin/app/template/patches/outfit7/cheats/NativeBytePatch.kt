@@ -14,15 +14,15 @@ internal const val MASK_LDST_UIMM = 0xFFC003FFL
 /** ARM64 `bl`: keeps the opcode, drops the branch distance. */
 internal const val MASK_BL = 0xFC000000L
 
-/** Length of the only libil2cpp.so build (26.5.4.9664) these patches were written for. */
-internal const val LIBIL2CPP_LENGTH = 48_897_552
+/** ARM64 `tbz`/`tbnz`: keeps the opcode, the tested bit and the register, drops the branch distance. */
+internal const val MASK_TBNZ = 0xFFF8001FL
 
 /**
  * A search window for one patch site. [window]/[mask] hold the bytes to look for (a mask byte of 0xFF
  * compares that byte, 0x00 ignores it); the match is searched at 4-byte aligned file offsets, which
- * is where ARM64 code sits. The single match must start at the documented absolute file offset
- * [windowOffset] (this is what pins the build, since a masked window could also hit a sibling
- * function elsewhere); [replacement] is then written at [patchAt] inside the window.
+ * is where ARM64 code sits. The window must match exactly once in the whole library (no file offset
+ * or library length is pinned, so a new build is found by its code); [replacement] is then written
+ * at [patchAt] inside the window.
  */
 internal class NativeSite(
     val label: String,
@@ -30,7 +30,6 @@ internal class NativeSite(
     val mask: ByteArray,
     val patchAt: Int,
     val replacement: ByteArray,
-    val windowOffset: Int,
 ) {
     init {
         require(window.size == mask.size) { "$label: window and mask differ in size" }
@@ -55,7 +54,6 @@ internal fun arm64Site(
     insns: List<Insn>,
     patchInsn: Int,
     replacementHex: String,
-    windowOffset: Int,
 ): NativeSite {
     val window = ByteArray(insns.size * 4)
     val mask = ByteArray(insns.size * 4)
@@ -72,7 +70,7 @@ internal fun arm64Site(
     for (i in 0 until replacement.size / 4) {
         require(insns[patchInsn + i].mask == 0xFFFFFFFFL) { "$label: a patched instruction must be fully compared" }
     }
-    return NativeSite(label, window, mask, patchInsn * 4, replacement, windowOffset)
+    return NativeSite(label, window, mask, patchInsn * 4, replacement)
 }
 
 /** File offsets (4-byte aligned) at which [site]'s window matches. */
@@ -97,36 +95,21 @@ internal fun findSite(bytes: ByteArray, site: NativeSite): List<Int> {
 }
 
 /**
- * Pins the build and then patches: the library must have [expectedLength] bytes, every site's
- * window must hit exactly once, and that hit must sit at the site's documented file offset (no two
- * sites may touch the same bytes). Only then are the replacements written into a copy of [bytes];
- * nothing is changed when any check fails. Returns the patched copy and the rewritten file offsets.
+ * Finds and then patches: every site's window must hit exactly once in [bytes] (no two sites may
+ * touch the same bytes). Only then are the replacements written into a copy of [bytes]; nothing is
+ * changed when any check fails. Returns the patched copy and the rewritten file offsets.
  */
 internal fun applyNativeSites(
     bytes: ByteArray,
     sites: List<NativeSite>,
     libName: String = LIBIL2CPP_ARM64,
-    expectedLength: Int = LIBIL2CPP_LENGTH,
 ): Pair<ByteArray, List<Int>> {
-    if (bytes.size != expectedLength) {
-        throw PatchException(
-            "$libName has ${bytes.size} bytes, expected $expectedLength. " +
-                "This library is not the build the patch was written for.",
-        )
-    }
     val offsets = sites.map { site ->
         val hits = findSite(bytes, site)
         if (hits.size != 1) {
             throw PatchException(
                 "Expected exactly one '${site.label}' site in $libName, found ${hits.size}. " +
-                    "This library is not the build the patch was written for.",
-            )
-        }
-        if (hits.single() != site.windowOffset) {
-            throw PatchException(
-                "'${site.label}' in $libName matched at file offset 0x${hits.single().toString(16)}, " +
-                    "expected 0x${site.windowOffset.toString(16)}. " +
-                    "This library is not the build the patch was written for.",
+                    "This app version is not supported by the patch.",
             )
         }
         hits.single() + site.patchAt

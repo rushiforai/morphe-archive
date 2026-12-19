@@ -936,10 +936,10 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** The buttons for this playback state and song: which the app offers, and whether each is on. */
     private void showActions(PlaybackState s, MediaMetadata m) {
-        likeAction = customAction(s, new String[]{"like", "thumb", "heart", "favorite", "favourite", "save", "star"},
+        likeAction = CustomActions.find(s, new String[]{"like", "thumb", "heart", "favorite", "favourite", "save", "star"},
                 new String[]{"dislike", "thumbs down", "thumb down", "thumbs_down", "thumb_down", "unstar"});
-        shuffleAction = customAction(s, new String[]{"shuffle"}, null);
-        repeatAction = customAction(s, new String[]{"repeat", "loop"}, null);
+        shuffleAction = CustomActions.find(s, new String[]{"shuffle"}, null);
+        repeatAction = CustomActions.find(s, new String[]{"repeat", "loop"}, null);
         long actions = s == null ? 0 : s.getActions();
 
         String song = m == null ? null : m.getString(MediaMetadata.METADATA_KEY_MEDIA_ID);
@@ -952,13 +952,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (rating != null && rating.getRatingStyle() == android.media.Rating.RATING_THUMB_UP_DOWN && rating.isRated()) {
             liked = rating.isThumbUp();
         }
-        Boolean said = stateIn(likeAction, true);
+        Boolean said = CustomActions.stateIn(likeAction, true);
         if (said != null) liked = said;
-        said = stateIn(shuffleAction, false);
+        said = CustomActions.stateIn(shuffleAction, false);
         if (said != null) shuffleOn = said;
         if (repeatAction != null) {
-            String name = name(repeatAction);
-            Boolean on = stateIn(repeatAction, false);
+            String name = CustomActions.name(repeatAction);
+            Boolean on = CustomActions.stateIn(repeatAction, false);
             if (name.contains("one") || name.contains("1") || name.contains("single")) repeatMode = REPEAT_ONE;
             else if (on != null) repeatMode = on ? REPEAT_ALL : REPEAT_OFF;
         }
@@ -1019,49 +1019,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         }
         repeatMode = next;
         applyActionLooks(true);
-    }
-
-    /** The first custom action whose id or name has one of [words] and none of [not] (case ignored), or null. */
-    private static PlaybackState.CustomAction customAction(PlaybackState s, String[] words, String[] not) {
-        if (s == null || s.getCustomActions() == null) return null;
-        for (PlaybackState.CustomAction a : s.getCustomActions()) {
-            String text = name(a) + " " + (a.getAction() == null ? "" : a.getAction().toLowerCase(Locale.ROOT));
-            boolean excluded = false;
-            if (not != null) for (String w : not) if (text.contains(w)) excluded = true;
-            if (excluded) continue;
-            for (String w : words) if (text.contains(w)) return a;
-        }
-        return null;
-    }
-
-    private static String name(PlaybackState.CustomAction a) {
-        CharSequence n = a == null ? null : a.getName();
-        return n == null ? "" : n.toString().toLowerCase(Locale.ROOT);
-    }
-
-    /**
-     * Whether the action's name says it is on now, or null if it doesn't say. "Shuffle on" / "Turn shuffle off" /
-     * "Disable repeat": on; "Shuffle off" / "Turn on shuffle" / "Enable": off. For like ([like]), a name that offers to
-     * take it back ("Remove from Liked Songs", "Unlike", "Liked") means it is liked; "Add to ..." means not.
-     */
-    private static Boolean stateIn(PlaybackState.CustomAction a, boolean like) {
-        if (a == null) return null;
-        String n = name(a);
-        if (like) {
-            if (n.contains("remove") || n.contains("unlike") || n.contains("undo") || n.contains("unsave")) return true;
-            if (n.contains("add") || n.startsWith("like") || n.startsWith("save")) return false;
-            if (n.contains("liked") || n.contains("saved")) return true;
-            return null;
-        }
-        boolean turn = n.contains("turn") || n.contains("enable") || n.contains("disable") || n.contains("switch");
-        if (turn) {
-            if (n.contains("disable") || n.contains(" off")) return true;   // it offers to turn it off: on now
-            if (n.contains("enable") || n.contains(" on")) return false;
-            return null;
-        }
-        if (n.endsWith(" on") || n.contains(" on ") || n.endsWith(": on")) return true;
-        if (n.endsWith(" off") || n.contains(" off ") || n.endsWith(": off")) return false;
-        return null;
     }
 
     // Picture and colours.
@@ -1376,34 +1333,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (!closed && (!shownCompact || carOn())) updateDots(false);
     }
 
-    /** Lays out its one child as a square in its middle at the top: as big as its width and height allow. */
-    private static final class CoverBox extends FrameLayout {
-        CoverBox(Context context) {
-            super(context);
-        }
-
-        @Override
-        protected void onMeasure(int widthSpec, int heightSpec) {
-            int w = MeasureSpec.getSize(widthSpec);
-            int h = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED ? 0 : MeasureSpec.getSize(heightSpec);
-            setMeasuredDimension(w, h);
-            int side = Math.max(0, Math.min(w, h));
-            for (int i = 0; i < getChildCount(); i++) {
-                getChildAt(i).measure(MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY));
-            }
-        }
-
-        @Override
-        protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            for (int i = 0; i < getChildCount(); i++) {
-                View c = getChildAt(i);
-                int left = Math.max(0, (r - l - c.getMeasuredWidth()) / 2);
-                c.layout(left, 0, left + c.getMeasuredWidth(), c.getMeasuredHeight());
-            }
-        }
-    }
-
     // Lyrics: the lyrics YouTube Music's Morphe "Third-party lyrics" has for the song, sent in the session's extras;
     // when it has none (or isn't there), the lyrics YouTube Music itself shows ({@link YouTubeLyrics}). Settings →
     // Lyrics can use only one of the two. With none, the song's picture shows instead.
@@ -1426,7 +1355,9 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         boolean synced = false;
         String id = null;
         int index = -1;
-        if (!NowPlayingSettings.Lyrics.YOUTUBE.equals(source)) {
+        // Lyrics the music app sends (YouTube Music: Morphe's Third-party lyrics; Spotify: its own lyrics). The source
+        // choice is YouTube Music's.
+        if (!NowPlayingSettings.Lyrics.YOUTUBE.equals(source) || !isYouTubeMusic()) {
             String state = extra(YouTubeMusicSupport.KEY_STATE);
             synced = YouTubeMusicSupport.SYNCED.equals(state);
             if (synced || YouTubeMusicSupport.UNSYNCED.equals(state)) {
@@ -3226,8 +3157,8 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         return t;
     }
 
-    static final int REGULAR = 400, MEDIUM = 500;
-    private static final int BOLD = 700;
+    static final int REGULAR = MapsFont.REGULAR, MEDIUM = MapsFont.MEDIUM;
+    private static final int BOLD = MapsFont.BOLD;
 
     /** Song titles: bold. */
     private void boldText(TextView t) {
@@ -3241,7 +3172,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
     /** The card's texts and the weight of each (regular, medium, or bold for the titles). */
     private final java.util.Map<TextView, Integer> texts = new java.util.HashMap<>();
     private Typeface mapsFont;
-    private static Typeface foundFont;
     private long fontLookedAt;
     private int fontTries;
 
@@ -3251,24 +3181,7 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
 
     /** Maps' font (or Android's sans-serif) at [weight]: 400 regular, 500 medium, 700 bold. */
     private Typeface fontWeight(int weight) {
-        return weighted(mapsFont, weight);
-    }
-
-    /** Maps' font for a settings page over [host]: from a text on its screen, or the one the card found, or null. */
-    static Typeface mapsFont(android.app.Activity host) {
-        TextView sample = mapsText(host.getWindow().getDecorView(), 0);
-        return sample != null ? sample.getTypeface() : foundFont;
-    }
-
-    static Typeface weighted(Typeface mapsFont, int weight) {
-        if (mapsFont == null) {
-            if (weight >= BOLD) return Typeface.create("sans-serif", Typeface.BOLD);
-            return Typeface.create(weight >= MEDIUM ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL);
-        }
-        // Maps may load only one weight of Google Sans: bold then asks Android for a synthetic bold.
-        if (weight >= BOLD) return Typeface.create(mapsFont, Typeface.BOLD);
-        if (android.os.Build.VERSION.SDK_INT >= 28) return Typeface.create(mapsFont, weight, false);
-        return Typeface.create(mapsFont, weight >= BOLD ? Typeface.BOLD : Typeface.NORMAL);
+        return MapsFont.weighted(mapsFont, weight);
     }
 
     /** Looks for Maps' font (at most once a second until found) and gives it to the card's texts. */
@@ -3278,12 +3191,13 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
         if (now - fontLookedAt < 1000) return;
         fontLookedAt = now;
         try {
-            TextView sample = mapsText(getRootView(), 0);
+            TextView sample = MapsFont.mapsText(getRootView(), 0);
             if (sample == null) {
                 if (++fontTries == 120) Log.i("MapsNowPlaying", "font: no Google Sans on Maps' screen, Android's font");
                 return;
             }
-            mapsFont = foundFont = sample.getTypeface();
+            mapsFont = sample.getTypeface();
+            MapsFont.found(mapsFont);
             Log.i("MapsNowPlaying", "font: Maps' own (from " + MapCentre.name(sample) + " \"" + sample.getText() + "\")");
             for (java.util.Map.Entry<TextView, Integer> t : texts.entrySet()) {
                 t.getKey().setTypeface(fontWeight(t.getValue()));
@@ -3297,70 +3211,6 @@ final class NowPlayingCard extends FrameLayout implements Player.Listener {
             minBigW = -1;
         } catch (Throwable ignored) {
         }
-    }
-
-    /**
-     * Words, not an icon font's name: several words, or one capitalised word ("Search"; icon fonts use lower-case
-     * names like "search" or "arrow_back").
-     */
-    private static boolean isWords(String text) {
-        if (text.isEmpty() || text.indexOf('_') >= 0) return false;
-        if (text.indexOf(' ') > 0) return true;
-        return text.length() >= 3 && Character.isUpperCase(text.charAt(0)) && Character.isLetter(text.charAt(1));
-    }
-
-    /**
-     * Whether [tf] is a font of Maps' own (Google Sans) and not Android's: Maps' texts show in Android's font until Google
-     * Sans has arrived, and some always use it. Told apart letter by letter: whole words of two fonts can be about as
-     * wide, single letters aren't.
-     */
-    private static boolean ownFont(Typeface tf) {
-        if (tf == null) return false;
-        Typeface system = android.os.Build.VERSION.SDK_INT >= 28
-                ? Typeface.create(Typeface.DEFAULT, tf.getWeight(), tf.isItalic())
-                : Typeface.create(Typeface.DEFAULT, tf.getStyle());
-        return letterDifference(tf, system) > 0.04f
-                && letterDifference(tf, Typeface.create("sans-serif-medium", Typeface.NORMAL)) > 0.04f;
-    }
-
-    /** How different two fonts' letter widths are: 0 = the same font. */
-    static float letterDifference(Typeface a, Typeface b) {
-        android.graphics.Paint pa = new android.graphics.Paint(), pb = new android.graphics.Paint();
-        pa.setTextSize(100);
-        pb.setTextSize(100);
-        pa.setTypeface(a);
-        pb.setTypeface(b);
-        String letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-        float diff = 0, total = 0;
-        for (int i = 0; i < letters.length(); i++) {
-            String c = letters.substring(i, i + 1);
-            float wa = pa.measureText(c), wb = pb.measureText(c);
-            diff += Math.abs(wa - wb);
-            total += wb;
-        }
-        return total == 0 ? 0 : diff / total;
-    }
-
-    /**
-     * A text of Maps' on the screen: words (see {@link #isWords}), shown, in Maps' own font (see {@link #ownFont}).
-     */
-    private static TextView mapsText(View v, int depth) {
-        if (v == null || depth > 60 || v.getVisibility() != VISIBLE) return null;
-        if (v.getClass().getName().startsWith("app.mapsvoice.")) return null;
-        if (v instanceof TextView && !(v instanceof android.widget.EditText) && v.getWidth() > 0) {
-            CharSequence text = ((TextView) v).getText();
-            if (text != null && isWords(text.toString().trim()) && ownFont(((TextView) v).getTypeface())) {
-                return (TextView) v;
-            }
-        }
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) {
-                TextView found = mapsText(g.getChildAt(i), depth + 1);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private ImageView closeButton(Context context) {

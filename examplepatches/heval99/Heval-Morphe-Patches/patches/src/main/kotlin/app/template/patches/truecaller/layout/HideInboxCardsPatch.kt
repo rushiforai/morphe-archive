@@ -26,8 +26,8 @@ private const val CAROUSEL_KEY = 1111111
 private const val EXPECTED_ITEM_CALLS = 1
 
 // A Heval Controls feature: the Messages inbox builder jumps past the card carousel only while it
-// is on (opt-in: off until the user turns it on in Patch settings). The builder runs whenever the
-// list updates, so no restart is needed.
+// is on (off until the user turns it on in Patch settings; the patch itself is selected by default).
+// The builder runs whenever the list updates, so no restart is needed.
 @Suppress("unused")
 val hideInboxCardsPatch = truecallerControls.featurePatch(
     HevalFeature(
@@ -37,7 +37,7 @@ val hideInboxCardsPatch = truecallerControls.featurePatch(
         category = TruecallerControlsCategory.PROMOTIONS,
         default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The inbox builder adds the card carousel (spacer, item keyed 1111111, spacer) behind
     // `if (banners filtered by the current filter and isCleared().isEmpty()) skip`: the last filter

@@ -15,7 +15,8 @@ for step in \
   2-install-ffmpeg.sh \
   3-install-playwright-chromium.sh \
   4-install-zsh-config.sh \
-  5-install-tmux.sh; do
+  5-install-tmux.sh \
+  7-install-gh-login-check.sh; do
   echo "▶ postCreate: $step"
   bash "$SCRIPT_DIR/$step"
 done

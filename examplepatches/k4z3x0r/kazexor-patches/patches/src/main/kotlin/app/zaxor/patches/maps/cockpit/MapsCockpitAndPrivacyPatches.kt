@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/maps/cockpit/MapsCockpitAndPrivacyPatches.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / 31 Modular Clean-Room KazeXor Patches for Google Maps Cockpit, Display, Navigation & Privacy (37 total with Hub + 5 System)
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / 31 Modular KazeXor Patches for Google Maps Cockpit, Display, Navigation & Privacy (37 total with Hub + 5 System)
 
 package app.zaxor.patches.maps.cockpit
 
@@ -649,7 +645,7 @@ val mapsCleanShareLinksExpanderPatch = patch(
 @Suppress("unused")
 val mapsVirtualGpsShieldSuitePatch = patch(
     name = "Virtual GPS Mask & Location Privacy Jitter Shield",
-    description = "Live configurable virtual GPS coordinates and privacy jitter radius (50m–5km) via clean-room LocationManager.getLastKnownLocation bridge.",
+    description = "Live configurable virtual GPS coordinates and privacy jitter radius (50m–5km) via LocationManager.getLastKnownLocation bridge.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -742,13 +738,13 @@ val mapsUpdateSpoofTelemetryHygieneSuitePatch = patch(
 }
 
 // =========================================================================
-// 5. CLEAN-ROOM UI DECLUTTER, THEME, COMMUNITY ALERTS, CAR HOST & DEEP PRIVACY (11)
+// 5. UI DECLUTTER, THEME, COMMUNITY ALERTS, CAR HOST & DEEP PRIVACY (11)
 // =========================================================================
 
 @Suppress("unused")
 val mapsNavZoomControlsPatch = patch(
     name = "Multi-Touch Navigation Zoom Controls (+/-)",
-    description = "Adds a clean-room floating +/- zoom cluster synthesizing smooth two-finger pinch gestures across all Google Maps versions.",
+    description = "Adds a floating +/- zoom cluster synthesizing smooth two-finger pinch gestures across all Google Maps versions.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)
@@ -902,7 +898,7 @@ val mapsAnyCarHostAndEvTelemetryPatch = patch(
 @Suppress("unused")
 val mapsThirdPartyAlertBroadcastPatch = patch(
     name = "Third-Party Speed & Camera Alert Receiver",
-    description = "Registers a clean-room broadcast receiver so external speed-camera and navigation apps can display live alerts inside Maps.",
+    description = "Registers a broadcast receiver so external speed-camera and navigation apps can display live alerts inside Maps.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)

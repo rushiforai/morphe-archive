@@ -1,3 +1,5 @@
+import app.template.patches.shared.isGoto
+import app.template.patches.shared.isIf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -54,7 +56,7 @@ private fun assertBoxesFalse(insns: List<com.android.tools.smali.dexlib2.iface.i
     val boxOffset = insns.take(boxIndex).sumOf { it.codeUnits }
     var offset = 0
     insns.forEach { insn ->
-        if (insn is OffsetInstruction && (insn.opcode.name.startsWith("IF") || insn.opcode.name.startsWith("GOTO"))) {
+        if (insn is OffsetInstruction && (insn.opcode.isIf || insn.opcode.isGoto)) {
             check(offset + insn.codeOffset != boxOffset) { "$label: a branch skips the forced false" }
         }
         offset += insn.codeUnits

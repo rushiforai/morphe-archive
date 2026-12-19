@@ -2,16 +2,12 @@ rootProject.name = "hushmessenger"
 
 pluginManagement {
     repositories {
+        // The 2.3.x plugin comes from the Plugin Portal, so no build needs GitHub Packages credentials. The plugin
+        // still adds MorpheApp's GitHub Packages registry to the projects when GITHUB_ACTOR and GITHUB_TOKEN are
+        // both set, but nothing pinned here resolves from it: the patcher is on Maven Central, smali and ARSCLib
+        // on JitPack.
         gradlePluginPortal()
         google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
-                password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
-            }
-        }
         maven { url = uri("https://jitpack.io") }
     }
 }

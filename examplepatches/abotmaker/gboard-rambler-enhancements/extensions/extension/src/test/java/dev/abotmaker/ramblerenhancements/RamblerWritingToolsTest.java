@@ -919,4 +919,63 @@ public final class RamblerWritingToolsTest {
                 ovv.b);
         grpcClient.e.shutdownNow();
     }
+
+    @Test
+    public void promptPanelAttachesChipsBarInsideMeasuredHeaderContainer() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerDynamicConfig.FEATURE_WRITING_TOOLS = true;
+        RamblerEnhancementsSettings.writeWritingToolsSavedPromptsBarEnabled(context, true);
+        RamblerWritingToolsPrompts.writePrompts(
+                context,
+                java.util.Collections.singletonList(
+                        new RamblerWritingToolsPrompts.SavedPrompt(
+                                "p1", "Emailify", "Make it an email", true)));
+
+        // Mirror Gboard 18.8.3 res/lgH.xml:
+        // panelColumn (VERTICAL) -> [headerContainer (VERTICAL, WRAP_CONTENT), resultsView (0dp, weight=1), inputRow (HORIZONTAL, 60dp)]
+        LinearLayout panelColumn = new LinearLayout(context);
+        panelColumn.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout headerContainer = new LinearLayout(context);
+        headerContainer.setOrientation(LinearLayout.VERTICAL);
+        headerContainer.addView(new TextView(context));
+        panelColumn.addView(
+                headerContainer,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        FrameLayout resultsArea = new FrameLayout(context);
+        panelColumn.addView(
+                resultsArea,
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 0, 1.0f));
+
+        LinearLayout inputRow = new LinearLayout(context);
+        inputRow.setOrientation(LinearLayout.HORIZONTAL);
+        EditText promptEdit = new EditText(context);
+        Button sendBtn = new Button(context);
+        sendBtn.setClickable(true);
+        inputRow.addView(promptEdit);
+        inputRow.addView(sendBtn);
+        panelColumn.addView(
+                inputRow,
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 180));
+
+        FakePromptController ctrl = new FakePromptController();
+        RamblerWritingToolsRuntime.onPromptPanelActivated(ctrl, promptEdit);
+
+        // Chips bar must live inside headerContainer (measured by Gboard's OnGlobalLayoutListener),
+        // leaving panelColumn with only its 3 native children.
+        assertEquals(3, panelColumn.getChildCount());
+        View chipsBar = headerContainer.findViewWithTag(RamblerWritingToolsRuntime.TAG_CHIPS_BAR);
+        assertNotNull(chipsBar);
+        assertEquals(headerContainer, chipsBar.getParent());
+
+        // Turning the bar off cleanly detaches it from headerContainer.
+        RamblerEnhancementsSettings.writeWritingToolsSavedPromptsBarEnabled(context, false);
+        RamblerWritingToolsRuntime.onPromptPanelActivated(ctrl, promptEdit);
+        assertNull(headerContainer.findViewWithTag(RamblerWritingToolsRuntime.TAG_CHIPS_BAR));
+        assertNull(panelColumn.findViewWithTag(RamblerWritingToolsRuntime.TAG_CHIPS_BAR));
+    }
 }

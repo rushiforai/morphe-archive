@@ -68,6 +68,14 @@ public final class ScheduledActivity extends Activity {
         // Plus end dates: one occurrence left -> Once, after the end -> removed (ScheduleEnd).
         List<String> ended=store.applyEndDates();
         if(!ended.isEmpty())new PlusTheme.Alert(this).setTitle(tr("Schedule end dates","Daty końca zleceń")).setMessage(TextUtils.join("\n",ended)).setPositiveButton("OK",null).show();
+        List<String> clashes=ScheduleConflict.notices(store.db);
+        if(!clashes.isEmpty()){
+            String hint=tr("Open the schedule on one phone, check it and save it: that version then goes to all devices.",
+                "Otwórz zlecenie na jednym telefonie, sprawdź je i zapisz: ta wersja trafi na wszystkie urządzenia.");
+            new PlusTheme.Alert(this).setTitle(tr("Changed on two devices","Zmienione na dwóch urządzeniach"))
+                .setMessage(TextUtils.join("\n\n",clashes)+"\n\n"+hint)
+                .setPositiveButton("OK",(dialog,which)->ScheduleConflict.noticesRead(store.db)).show();
+        }
         chip(actions,tr("+ Schedule","+ Zlecenie"),"schedule-add",new View.OnClickListener(){public void onClick(View v){edit(null,false);}});
         chip(actions,tr("+ Transfer","+ Przelew"),"schedule-add-transfer",new View.OnClickListener(){public void onClick(View v){edit(null,true);}});
         search=new EditText(this);search.setSingleLine(true);search.setHint(tr("Search payee, account, memo","Szukaj płatnika, konta, notatki"));search.setContentDescription("schedule-search");search.setTextSize(15);l.addView(search);

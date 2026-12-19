@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloPolicyKernel.kt
-// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / Clean-room KazeXor DEX policy kernel for Zalo
+// Kotlin / Morphe Patcher 2.7 (JVM 11, Android API 26) / KazeXor DEX policy kernel for Zalo
 
 package app.zaxor.patches.zalo
 
@@ -57,7 +53,7 @@ internal val ZALO_COMPATIBILITY = Compatibility(
 )
 
 /**
- * Clean-room KazeXor DEX policy kernel for Zalo.
+ * KazeXor DEX policy kernel for Zalo.
  *
  * Centralizes high-register-safe Smali emission (`invoke-static/range`, `const/16`), AndroidManifest
  * privacy policy rewriting, structural feed/ad-row discovery, and Room analytics DAO neutralization.

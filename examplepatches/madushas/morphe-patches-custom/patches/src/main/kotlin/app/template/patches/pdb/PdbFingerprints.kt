@@ -3,7 +3,6 @@ package app.template.patches.pdb
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.string
 
-
 // ════════════════════════════════════════════════════════════════════════════════
 // Pdb (pdb.app) 2.134.6 — fingerprint anchors
 //

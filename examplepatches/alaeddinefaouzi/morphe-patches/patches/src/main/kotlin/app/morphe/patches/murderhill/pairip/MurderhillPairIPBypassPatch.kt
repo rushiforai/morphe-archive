@@ -19,6 +19,27 @@ private val licenseContentProviderFingerprint = Fingerprint(
     returnType = "Z",
 )
 
+// PairIP VM entry points — prevent native VM from running
+private val startupLauncherFingerprint = Fingerprint(
+    definingClass = "Lcom/pairip/StartupLauncher;",
+    name = "launch",
+    returnType = "V",
+)
+
+private val vmRunnerFingerprint = Fingerprint(
+    definingClass = "Lcom/pairip/VMRunner;",
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/String;", "[Ljava/lang/Object;"),
+)
+
+private val signatureCheckFingerprint = Fingerprint(
+    definingClass = "Lcom/pairip/SignatureCheck;",
+    name = "verifyIntegrity",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;"),
+)
+
 // Play Integrity API bypass
 private val integrityManagerFingerprint = Fingerprint(
     definingClass = "Lcom/google/android/play/integrity/IntegrityManager;",
@@ -48,7 +69,7 @@ private val packageManagerFingerprint = Fingerprint(
 @Suppress("unused")
 val murderhillPairIPBypassPatch = bytecodePatch(
     name = "Murderhill PairIP Anti-Tamper Bypass",
-    description = "Disables Google Play Automatic Integrity Protection (PairIP) installer and licensing verification that blocks modified or sideloaded APKs. Neutralizes the 'Get this app from Play' dialog, Play Integrity API checks, and background termination.",
+    description = "Disables Google Play Automatic Integrity Protection (PairIP) installer and licensing verification that blocks modified or sideloaded APKs. Neutralizes the 'Get this app from Play' dialog, Play Integrity API checks, native VM execution, signature verification, and background termination.",
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_MURDERHILL)
@@ -89,7 +110,28 @@ val murderhillPairIPBypassPatch = bytecodePatch(
         // 3. PairIP LicenseContentProvider bypass
         licenseContentProviderFingerprint.method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
 
-        // 4. Play Integrity API bypass — return fake valid token
+        // 4. PairIP StartupLauncher.launch() bypass — prevent native VM from starting
+        try {
+            startupLauncherFingerprint.method.addInstructions(0, "return-void")
+        } catch (e: Exception) {
+            // StartupLauncher not present, skip
+        }
+
+        // 5. PairIP VMRunner.invoke() bypass — prevent any VM bytecode execution
+        try {
+            vmRunnerFingerprint.method.addInstructions(0, "const/4 v0, 0x0\nreturn-object v0")
+        } catch (e: Exception) {
+            // VMRunner not present, skip
+        }
+
+        // 6. PairIP SignatureCheck.verifyIntegrity() bypass — skip signature verification
+        try {
+            signatureCheckFingerprint.method.addInstructions(0, "return-void")
+        } catch (e: Exception) {
+            // SignatureCheck not present, skip
+        }
+
+        // 7. Play Integrity API bypass — return fake valid token
         try {
             val integrityManagerClass = integrityManagerFingerprint.classDef
             for (m in integrityManagerClass.methods) {
@@ -113,14 +155,14 @@ val murderhillPairIPBypassPatch = bytecodePatch(
             // IntegrityManager not present, skip
         }
 
-        // 5. IntegrityTokenResponse.token() getter bypass
+        // 8. IntegrityTokenResponse.token() getter bypass
         try {
             integrityTokenResponseFingerprint.method.addInstructions(0, "const-string v0, \"fake_integrity_token\"\nreturn-object v0")
         } catch (e: Exception) {
             // Not present, skip
         }
 
-        // 6. PackageManager.getInstallerPackageName() bypass — return "com.android.vending"
+        // 9. PackageManager.getInstallerPackageName() bypass — return "com.android.vending"
         try {
             packageManagerFingerprint.method.addInstructions(0, "const-string v0, \"com.android.vending\"\nreturn-object v0")
         } catch (e: Exception) {

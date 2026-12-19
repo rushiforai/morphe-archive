@@ -87,6 +87,9 @@ public final class ModernFooter {
         final Field binding;
         /** {@code V6}: Zalo's footer text paint, for its typeface (Custom font changes it). */
         final Field stockPaint;
+        /** {@code w5}, {@code x5}: the reaction chip is enabled, and its view state. */
+        final Field chipOn;
+        final Field chip;
         final Field messageId;
         final Field messageTime;
         final Field messageType;
@@ -114,6 +117,8 @@ public final class ModernFooter {
             top = base.getField("J2");
             box = base.getField("K2");
             binding = base.getField("j");
+            chipOn = base.getField("w5");
+            chip = base.getField("x5");
             Field paint = null;
             try {
                 paint = base.getField("V6");
@@ -150,6 +155,36 @@ public final class ModernFooter {
             if (rows == null) rows = new Rows(row.getClass());
             return rows;
         }
+    }
+
+    /** The reaction control's chip list ({@code ff4.g}), found separately from {@link Rows} so a missing one only turns the chip spacing off. */
+    private static final class Reactions {
+        /** {@code ff4.g}: the chips (emoji) shown. */
+        final Field chips;
+
+        Reactions(Rows r) throws ReflectiveOperationException {
+            chips = r.chip.getType().getField("g");
+        }
+    }
+
+    private static volatile Reactions reactions;
+
+    private static Reactions reactions(Rows r) throws ReflectiveOperationException {
+        Reactions known = reactions;
+        if (known != null) return known;
+        synchronized (ModernFooter.class) {
+            if (reactions == null) reactions = new Reactions(r);
+            return reactions;
+        }
+    }
+
+    /** The row can be reacted to and its reaction control has at least one chip (emoji summary) to show. */
+    private static boolean hasChips(Rows r, Reactions x, View row) throws ReflectiveOperationException {
+        if (!r.chipOn.getBoolean(row)) return false;
+        Object bar = r.chip.get(row);
+        if (bar == null) return false;
+        List<?> chips = (List<?>) x.chips.get(bar);
+        return chips != null && !chips.isEmpty();
     }
 
     private static boolean flag(Method method, Object target) throws ReflectiveOperationException {
@@ -413,6 +448,102 @@ public final class ModernFooter {
             return footerLook(row, rows(row)) == null && stock;
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "footer placement failed", failure);
+            return stock;
+        }
+    }
+
+    /**
+     * {@code ChatRow.l1} stores the reaction control's left edge ({@code ff4.a}) as the bubble's right edge less
+     * its width, so on a short received bubble it overflows left over the avatar. For a received row it is
+     * anchored to the bubble's left edge instead ({@code Q}), so it overflows right; a sent row keeps
+     * {@code stock}. Zalo's touch handling reads the same {@code ff4.a}, so it follows.
+     */
+    public static int chipLeft(View row, int stock) {
+        try {
+            Rows r = rows(row);
+            if (footerLook(row, r) == null) return stock;
+            Object message = r.getMessage.invoke(row);
+            if (message == null || flag(r.sent, message)) return stock;
+            return r.left.getInt(row);
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "chip position failed", failure);
+            return stock;
+        }
+    }
+
+    /**
+     * Right after each {@code H2} read that decides whether the reaction chip's lower half is reserved
+     * ({@code C1} and {@code l1}): stock Zalo reserves it only when {@code H2} (the footer is below the
+     * bubble) is false. The answer is false (reserve) only for a row that has reactions; without any, nothing is
+     * reserved, whatever {@code H2} says:
+     * <pre>
+     * stock H2  chips   answer (H2 seen by Zalo)   reserves 14dp
+     * true      no      true                       no
+     * true      yes     false if the footer is drawn by the modern look, else true
+     * false     no      true                       no  (stock reserves; the modern look does not)
+     * false     yes     false                      yes (as stock)
+     * </pre>
+     * A modern row sets {@code H2}, so with a reaction chip the footer would start under the bubble and be covered
+     * by the chip; answering false there pushes the footer below the chip, as stock does. Outside Modern UI the
+     * stock value is returned.
+     */
+    public static boolean chipH2(View row, boolean stock) {
+        try {
+            if (!ModernChat.look(row.getContext()).enabled) return stock;
+            Rows r = rows(row);
+            boolean chips = hasChips(r, reactions(r), row);
+            if (!stock) return !chips;
+            return !(chips && isDrawn(row));
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "chip spacing failed", failure);
+            return stock;
+        }
+    }
+
+    /**
+     * Right after the {@code w5} read in {@code ChatRow.C1} (the row can be reacted to, so the control's height is
+     * reserved under the bubble): a modern row without reactions reserves nothing, because the heart is hidden
+     * and there is no chip. {@code l1} follows, since it only places the chip when the reserved height is set.
+     */
+    public static boolean chipSlot(View row, boolean stock) {
+        if (!stock) return false;
+        try {
+            if (!ModernChat.look(row.getContext()).enabled) return true;
+            Rows r = rows(row);
+            return hasChips(r, reactions(r), row);
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "chip slot failed", failure);
+            return true;
+        }
+    }
+
+    // ==================== quick-react heart ====================
+
+    /**
+     * The value stored in {@code ff4.n}, the quick-react heart's visibility, by the control's constructor
+     * ({@code stock} is the default, true): a modern chat has no heart. The chip stays.
+     */
+    public static boolean quickReact(Context context, boolean stock) {
+        if (!stock) return false;
+        try {
+            return !ModernChat.look(context).enabled;
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "quick react failed", failure);
+            return stock;
+        }
+    }
+
+    private static volatile Field barContext;
+
+    /** The same for the store at the end of {@code ff4.j}, which runs on every bind; {@code bar} is the control. */
+    public static boolean quickReactOf(Object bar, boolean stock) {
+        if (!stock) return false;
+        try {
+            Field field = barContext;
+            if (field == null) barContext = field = bar.getClass().getField("m");
+            return quickReact((Context) field.get(bar), true);
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "quick react failed", failure);
             return stock;
         }
     }

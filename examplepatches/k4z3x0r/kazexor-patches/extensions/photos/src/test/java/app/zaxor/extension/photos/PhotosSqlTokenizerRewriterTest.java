@@ -1,5 +1,5 @@
 // extensions/photos/src/test/java/app/zaxor/extension/photos/PhotosSqlTokenizerRewriterTest.java
-// Java / JUnit 4 / Dedicated clean-room SQLite lexical tokenizer & parenthesis-depth timeline rewriter tests
+// Java / JUnit 4 / Dedicated SQLite lexical tokenizer & parenthesis-depth timeline rewriter tests
 
 package app.zaxor.extension.photos;
 

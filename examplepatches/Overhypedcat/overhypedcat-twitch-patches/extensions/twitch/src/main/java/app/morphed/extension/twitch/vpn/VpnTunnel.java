@@ -15,7 +15,7 @@ public final class VpnTunnel {
         this.config = config;
         this.wireGuard = wireGuard;
         this.stack = stack;
-        this.web = new TunnelWeb(stack);
+        this.web = new TunnelWeb(stack, config.name);
     }
 
     /** Connects to the server; IOException saying why when it can't. */

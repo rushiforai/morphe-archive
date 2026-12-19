@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/duolingo/src/main/java/app/zaxor/extension/duolingo/DuolingoSettingsDialog.java
 
@@ -43,13 +39,13 @@ public final class DuolingoSettingsDialog {
         String[] changelog = vi
                 ? new String[]{
                         "Giao diện Aurora v6.0 Glassmorphism với công tắc trực tiếp & lọc isApplied tuyệt đối",
-                        "Bộ 16 bản vá Clean-Room cho Duolingo 6.108.3",
+                        "Bộ 16 bản vá cho Duolingo 6.108.3",
                         "Nền đen thuần OLED, 120Hz, Khóa sinh trắc học & Úp máy che màn hình",
                         "100% không cần Root, hỗ trợ cài song song Duolingo X0R"
                 }
                 : new String[]{
                         "Aurora v6.0 Glassmorphism Control Hub with live toggles & strict isApplied gating",
-                        "16 Clean-Room modular patches for Duolingo 6.108.3",
+                        "16 modular patches for Duolingo 6.108.3",
                         "OLED Pure Black, Bedtime Dimmer, 120Hz, Biometric App Lock & Flip-to-Hide Panic Shield",
                         "100% non-root architecture with Side-by-Side Clone coexistence"
                 };

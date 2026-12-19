@@ -38,6 +38,56 @@ class LivescoreSmokeTest {
     @TempDir
     lateinit var workDir: File
 
+    /**
+     * Exact times: both relative-time formatters first call ExactTimes.exact with the item time
+     * (the shared formatter with its Context), return a non-null result, and otherwise jump to their
+     * stock code, which is unchanged.
+     */
+    @Test
+    fun `Exact times returns the exact time from both formatters`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/livescore/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk)
+        val patched = applyPatches(
+            apk = apk, workDir = workDir, pkg = PKG, version = "10.6",
+            patchNames = setOf("Exact times"),
+            allPatches = loadAllPatches(newestPatchBundle(root)),
+        )
+        val exact = "Lapp/template/extension/exacttimes/ExactTimes;"
+        check(patched.any { it.type == exact }) { "$exact not merged" }
+        fun assertHook(type: String, name: String, params: List<String>, isStatic: Boolean, expectedParams: List<String>) {
+            val before = stock.single { it.type == type }.method(name, params)
+            val method = patched.single { it.type == type }.method(name, params)
+            val insns = method.instructions()
+            fun width(type: String) = if (type == "J" || type == "D") 2 else 1
+            // Parameter registers: [this] then the parameters; the time is the J right after the
+            // Context (static) or after this (instance), so at firstParam + 1 either way.
+            val firstParam = method.implementation!!.registerCount - (if (isStatic) 0 else 1) - params.sumOf(::width)
+            val start = if (isStatic) firstParam else firstParam + 1
+            val hook = insns[0] as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+            val ref = (insns[0] as ReferenceInstruction).reference as MethodReference
+            check(
+                insns[0].opcode == Opcode.INVOKE_STATIC_RANGE && ref.definingClass == exact && ref.name == "exact" &&
+                    ref.parameterTypes.map(CharSequence::toString) == expectedParams &&
+                    hook.startRegister == start && hook.registerCount == expectedParams.sumOf(::width)
+            ) { "$type.$name: does not call exact$expectedParams with the item time first" }
+            val result = (insns[1] as OneRegisterInstruction).registerA
+            check(insns[1].opcode == Opcode.MOVE_RESULT_OBJECT && result < firstParam) {
+                "$type.$name: result register v$result is not a local"
+            }
+            check(insns[2].opcode == Opcode.IF_EQZ && (insns[2] as OneRegisterInstruction).registerA == result) { "$type.$name: null check" }
+            check(insns[3].opcode == Opcode.RETURN_OBJECT && (insns[3] as OneRegisterInstruction).registerA == result) { "$type.$name: return" }
+            val code = method.implementation!!.instructions.toList()
+            assertEquals(code.take(4).sumOf { it.codeUnits }, code.take(2).sumOf { it.codeUnits } + (insns[2] as OffsetInstruction).codeOffset, "$type.$name: the null check jumps to the stock code")
+            assertEquals(before.instructions().map { it.opcode }, insns.drop(4).map { it.opcode }, "$type.$name: stock code after the hook")
+        }
+        assertHook("Lcom/livescore/utils/text/TimeUtilsKt;", "getElapsedTimeString", listOf("Landroid/content/Context;", "J"), isStatic = true,
+            expectedParams = listOf("Landroid/content/Context;", "J"))
+        assertHook("Lcom/livescore/feature/watch/adapter/section/ViewHolderWatchVideo;", "getPublicationTimeFromSeconds", listOf("J"), isStatic = false,
+            expectedParams = listOf("J"))
+    }
+
     @Test
     fun `Hide betting content, Disable telemetry and Disable ads change the targets`() {
         val root = repoRoot()

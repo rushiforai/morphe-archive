@@ -4,6 +4,184 @@ For the full feature list and the menu paths, see the [user guide](docs/USER_GUI
 
 Releases before v1.0.0 are in the [early history](docs/EARLY_HISTORY.md).
 
+## [1.0.7](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7) (2026-12-18)
+
+Stable release of everything in the v1.0.7 pre-releases (dev.1 to dev.12), plus one fix found in final testing. **Update recommended** if you use **To review** with **That's it**: a notification linked to an entry could be added a second time, and if you use two phones with schedules: a changed or ended schedule could lose the change.
+
+### Features
+
+- **Bank notifications Android hides.** Android 15 and later hide from Plus a notification they take for a one-time code; **To review** now shows such a payment with **Allow via Shizuku**, and **Notification profiles** has an **Android** card. **Notification fields** and **Notification diagnostics** (a checklist for each bank) show what Plus reads and why a payment was not added.
+- **Notifications**: the amount is looked for in every field, **Not recognized** notifications are read again after a profile update, **Always ignored titles** can be undone, and a changed payee can be remembered as in the bank import.
+- **Payees and accounts**: one place for payee rules, bank names (a name → payee or a transfer to one of your accounts, for every account or one), transfer rules and bank accounts, with cards in the Plus look.
+- **Enable Banking review** (EU only, preview): several bank accounts in one YNAB account, **Compare from** a date, one YNAB entry for 2 or 3 bank transactions, category search, **Save and open in the form…**, your memo in the Bank/YNAB table, the purchase date for new transactions, and **From bank** opening at once with the last download. Downloads count against the bank's daily limit less (fixes HTTP 429 at many banks); the background download is once a day by default.
+- **Sync conflicts**: choosing the version to keep now works in your own budget for plain transactions; the same schedule entered on two phones settles by itself.
+- **Counts in app shortcuts**: **To review (2)**, **From bank (1)**.
+
+### Bug Fixes
+
+- **That's it leaves a trace in the budget** (new in this release): linking a notification to an entry with **That's it** puts the notification's marker in the entry's memo, so another phone does not offer it again. A card already linked, by you or by a bank import, no longer opens **Add Transaction** when tapped in **History**; it says which entry it is, with **Unlink**. **History** marks a transaction added from a notification **In YNAB** (was **Reviewed**) and hides **Add expense** on cards already in YNAB.
+- **Schedule changes are no longer lost between two devices**: an end date, a new amount or a deletion made while another phone entered the due payment is merged; what cannot be merged is shown in **Changed on two devices**.
+- **Balance check without false differences**: a schedule the bank has not shown yet (on its day, or up to 4 days over a weekend) and card holds not yet in YNAB are left out and named on the card; **Adjust to the bank** is not offered for a hold; a balance without a date counts from the day of the download.
+- **Notification profiles**: updating a profile from the catalog no longer turns it off; a transfer rule to the paying account itself keeps the notification's name.
+- **Enable Banking**: opening **From bank** during a download keeps the list; **Add again** for a deleted transaction works, also for transfers; **Always a transfer?** suggests the bank's name.
+
+### Notes
+
+Checked with all patches on: on Android 14 and 16 emulators, the full set of checks of the pre-releases (notifications, To review, bank review and balance card, sync conflicts, schedules changed on two devices, random UI input) and **That's it** with **Unlink**; an update in place from 1.0.6 on a copy of a real budget; on an Android 6.0 emulator, a fresh install opening the Plus screens. The pre-releases were also used daily on real phones with a real budget. The full list per pre-release is below.
+
+## [1.0.7-dev.12](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.12) (2026-12-16)
+
+A pre-release that stops false balance differences in **Bank transactions** when a schedule or a hold is still on its way.
+
+### Bug Fixes
+
+- **No false difference when a schedule and a hold meet**: on the day a schedule was due, a card payment still held by the bank and not yet in YNAB showed as a balance difference, with **Adjust to the bank** offered. Plus now leaves the schedule out first and then compares, so the account matches, and the card says how much of the holds is not in YNAB yet. The same applies next to a pending transaction imported from the bank.
+- **Schedules due on a weekend or a holiday**: a scheduled entry the bank has not shown yet is now left out of the comparison for 4 days, not only on its own day, and the card names it with its date. After that it is listed under **In YNAB but not at the bank**, like any other entry.
+- **An older download no longer raises an alarm**: when the bank gives no date for its balance, Plus now uses the day of the download. A purchase you enter today is not held against yesterday's balance.
+- **Adjust to the bank is not offered for a hold**: when YNAB only lacks a payment the bank still holds, the difference stays visible, but the button is gone. The payment arrives from the bank once booked, and with an adjustment it would count twice.
+
+## [1.0.7-dev.11](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.11) (2026-12-15)
+
+A pre-release that keeps schedule changes when another device enters the due payment at the same time.
+
+### Bug Fixes
+
+- **Schedule changes are no longer lost between two devices**: if you set an end date, changed the amount or deleted a schedule while another phone, not yet synced, entered its due payment, each phone silently kept its own version, and the next payment could bring the old schedule back. Plus now combines the two: your change stays and the schedule moves to its next date; a deleted schedule stays deleted. If both devices changed the same thing differently, for example two different amounts, Plus does not guess: **Scheduled transactions** shows both versions, and the one you save on one phone goes to all devices. Splits and linked transfers work as before. It is enough for one of the phones to have this version, but update both so that either can show the notice.
+
+## [1.0.7-dev.10](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.10) (2026-12-14)
+
+A pre-release that keeps the purchase date of bank transactions and stops a false balance difference on the day a schedule is due.
+
+### Bug Fixes
+
+- **No false difference on a schedule's day**: YNAB 4 enters a due schedule in the morning, while the bank charges it later in the day and the bank data shows it later still. Until then the bank review showed a difference and offered **Adjust to the bank**, which would have counted the payment twice. A scheduled entry of the balance's day that the bank has not shown yet (not cleared, not matched) is now left out of the comparison and named on the card, for example “without the scheduled Spotify of 14.12, not shown by the bank yet”. For banks that give no date with their balance, the download day is used. Other entries of that day still count, and a schedule from an earlier day the bank still lacks is a real difference.
+- **Purchase date for bank transactions**: a new transaction from the bank is entered with the day of the purchase when the bank gives it, not the later booking day. A pending transaction keeps its date when the bank books it. Entries you made yourself or from a notification keep their date as before. The transaction details show both dates when they differ.
+
+## [1.0.7-dev.9](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.9) (2026-12-14)
+
+A pre-release that lets you resolve sync conflicts in your budget and stops warning about a schedule entered on two devices.
+
+### Features
+
+- **Choose the version in Sync conflicts in every budget**: choosing a version, the values or the note to keep was limited to test budgets. It now works in your own budget for supported plain transactions (not cleared, not split or a transfer). Plus checks both versions again before it saves one new version, which syncs to your other devices and YNAB 4 desktop like any edit.
+
+### Bug Fixes
+
+- **Same scheduled transaction on two devices**: when two phones enter the same due schedule before they sync, YNAB 4 gives both the same transaction and the identical versions raised a conflict warning. Such a conflict now settles by itself and is listed under “Settled: the same scheduled transaction”. Only identical, uncleared and unapproved entries of the same schedule date count; any other difference still asks you.
+
+## [1.0.7-dev.8](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.8) (2026-12-14)
+
+A pre-release that reads waiting notifications again after a profile update and lets you undo “Always ignore”.
+
+### Features
+
+- **Not recognized read again**: notifications waiting in **To review** as “Not recognized” are read again with the current profiles each time you open **To review**. After you import or update a profile from the catalog, a notification it now recognizes becomes a normal card to enter, without **Create a rule**; a short message says how many.
+- **Always ignored titles** in **To review → Tools**: the titles you chose to ignore always, with their app. Tap one to stop ignoring it; its new notifications show again (ones ignored before are not brought back).
+
+## [1.0.7-dev.7](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.7) (2026-12-14)
+
+A pre-release that opens a bank transaction in the YNAB form, shows your own memo in the bank review, and explains a balance that is a day behind.
+
+### Features
+
+- **Save and open in the form…** in a bank transaction's details (new and matched ones): saves that one transaction, then opens its entry in the original YNAB form for a memo, a split, another payee or category, or the form's payee rule. It is saved first, so the bank link is in place and nothing is entered twice; closing the form without changes keeps the entry as saved.
+- **Memo** in the Bank/YNAB table: the memo you typed on the YNAB entry (or on its schedule), without Plus markers or the bank's own text. The row is shown only when there is one.
+
+### Bug Fixes
+
+- **Balance a day behind the bank**: when the bank's balance is dated earlier than YNAB entries (Revolut's balance of yesterday, a subscription entered today by its schedule and not charged yet), those entries are left out of the comparison and the card says so (“without 1 entry dated after the bank balance of 13.12”) instead of showing a difference. They are left out only when that brings YNAB nearer to the bank.
+- **Payee rule dialog** (**Plus settings → Account suggestions → Payee rules**) has the Plus look: account and category are rows with search instead of Android drop-downs, and the title and buttons are no longer in the old style.
+
+## [1.0.7-dev.6](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.6) (2026-12-13)
+
+A pre-release for banks that refuse downloads with HTTP 429.
+
+### Bug Fixes
+
+- **Enable Banking: HTTP 429 after a few downloads a day.** Many banks allow only about four downloads a day without the customer present, and every download from Plus counted as one. **Download** and **Refresh from the bank** now tell the bank that you started them (the headers Enable Banking asks for: the app and the phone's network address, plus any the bank requires), so your own downloads are not limited that way. Background downloads stay without them, as Enable Banking requires. If a bank rejects the headers, Plus remembers it and asks that bank as before.
+- **Background download is once a day by default** instead of on every open (at most every 15 minutes), leaving the bank's daily limit for your own downloads. A setting you chose stays. The HTTP 429 message now says to try again in a few hours.
+
+## [1.0.7-dev.5](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.5) (2026-12-13)
+
+A pre-release for several bank accounts in one YNAB account, a start date for the bank comparison, one entry typed for several bank transactions, and category search in the bank review.
+
+### Features
+
+- **Several bank accounts in one YNAB account** (for example a main account and a card account both kept as “Checking”): the account card compares YNAB with the **sum** of the bank balances (“Bank · booked · sum of 2 accounts”) instead of showing no balance. A move between those bank accounts (−500 on one, +500 on the other within 2 days) is skipped with “a move between your bank accounts … nothing to enter” instead of two lines to do.
+- **Compare from**: when you assign a bank account, Plus asks from when to compare it with YNAB: **From today** (earlier transactions are already in YNAB), **From a date…**, or **The last 90 days**. Bank transactions and YNAB entries before that date stay out of the review and of **In YNAB but not at the bank**; the balance is still compared in full. Change it later in **⋯ → Compare from**.
+- **One entry for several bank transactions**: when a YNAB entry was typed as the sum of 2 or 3 bank transactions (two 4.40 tickets as 8.80), they go to **To decide** as “One entry for 2 transactions?”. **Match together** links them all to that entry (amount, payee and category stay, the entry is marked cleared); **Separate transactions** keeps them apart. Plus never guesses when two different sets fit.
+- **+ category** on a bank review card opens the category window with **Search categories**, with the payee's previous category starred at the top.
+
+## [1.0.7-dev.4](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.4) (2026-12-12)
+
+A pre-release for clearer payee rules and bank accounts, and bank names limited to one account.
+
+### Features
+
+- **Payee rules** use the same cards as **Payees and accounts**: what the payee is or contains → category · account. Tap a rule to edit it; **Remove** is in that window, and **Removed “…” · Undo** stays at the top of the list (the ✕ that removed a rule at once is gone). Removing a bank name in **Payees and accounts** can be undone the same way.
+- **Bank accounts: one card per bank.** Each row is a bank account number → YNAB account, for example “…2506 → Checking · Notifications and Enable Banking”; the same number from a notification and from Enable Banking is one row. Then **No number in the alert** and **Add account number…**. The banks come from the profiles that are on and the Enable Banking connections.
+- **Applies to** in **Bank name → payee**: payments from every account (the default) or from one account only. For example “Revolut” from your main account is a top-up of Revolut, while the Revolut plan fee paid from Revolut keeps its own payee.
+
+### Bug Fixes
+
+- **Notifications**: a transfer rule to the paying account itself (for example a Revolut fee paid from Revolut) made the payee the text “Transfer : Revolut”; the name from the notification is kept now, as in Enable Banking.
+
+## [1.0.7-dev.3](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.3) (2026-12-12)
+
+A pre-release for payees from notifications, one place for payees and accounts, a fix for catalog updates turning a profile off, and a consistent look.
+
+### Features
+
+- **Remember the payee from a notification.** When you change the payee in Add Transaction opened from **To review** and save, Plus asks **Remember the payee?**, as the Enable Banking import does. The rule matches every name containing a text, suggested without the store number (“Biedronka11” → “Biedronka”), so later shops of the chain get your payee at once.
+- **Account and payee…** on a **To review** card has the same “containing” text instead of the exact name from the notification.
+- **Notification diagnostics** starts with a checklist for each bank: access, notifications Android hides, the profile, the bank app, the last payment read and the account link, each with where to tap. Two or more unread notifications since the last payment warn that the bank may have changed its notifications.
+- Receipt notes (**no rule for this title · kept in To review** and others) are shown in Polish with Polish screens.
+- **Payees and accounts** (was **Accounts and payees**) is one place for everything that turns a bank name into a YNAB entry: **Payee rules**, **Bank names** (a name from the bank or a notification → payee or transfer), **Transfer rules** (tap to remove) and **Bank accounts** (notification and Enable Banking). Open it from **Notification profiles**, **Plus settings → Account suggestions → Payees and accounts…** or one button in the Enable Banking settings. Payee rules still work on their own.
+- **See what happens next.** The **Bank name → payee** window (was **Payee in YNAB for this name?**) shows what the payee rule then fills in, for example “Then the payee rule fills in: category Groceries · account Checking”, or that the entry becomes a transfer.
+- The remaining plain Android buttons (sync choice, WebDAV, Folder, payee rules, dialogs) use the Plus look; **Payees and accounts** explains an empty notification section.
+
+### Bug Fixes
+
+- **Notification profiles**: updating a profile from the catalog turned it off, so bank notifications stopped being caught until it was turned on again. A profile that was on now stays on (only the first transaction asks to confirm it); a new profile still starts off.
+- **Account and payee…** on a **To review** card offers **Transfer to an account…** again.
+- **Always a transfer?** suggests the bank's name, never a generic description such as “Card purchase”, “Transfer” or “Top-up”.
+
+
+## [1.0.7-dev.2](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.2) (2026-12-11)
+
+A pre-release for bank notifications Android hides from Plus, top-ups of your own accounts and a faster **From bank**.
+
+### Features
+
+- **Allow via Shizuku.** Android 15 and later hide from apps like Plus a notification they take for a one-time code; a card payment with a shop number can look like one. When that happens, **To review** shows the payment Android hid with **Allow via Shizuku**: one tap with [Shizuku](https://shizuku.rikka.app/) (or Shizuku Next) running, instead of the adb command. **Copy the command** stays for a computer or Termux.
+- **Android card** in **Notification profiles**: notification access and notifications Android hides, each with its state and a way to undo it, through Shizuku or the Android settings.
+- **Transfer to an account.** A payee rule can point to one of your accounts: **Transfer to an account…** in **Payee in YNAB for this name?** and in **Accounts and payees**. A notification or a bank line with that name (for example a top-up of another account) then becomes a transfer, with no category to choose.
+- **Accounts and payees** uses the same cards and rows as the other Plus menus.
+- **From bank opens at once.** The last download is kept on the phone (outside Android backup) and opens without waiting for the bank, with **Downloaded …**, **Refresh from the bank** and, after a newer background download, **Show newer data**. **Background download → Only on demand** (was **Off**) downloads only when you ask.
+- **Counts in app shortcuts**: **To review (2)**, **From bank (1)**.
+- **Keep deleted can be undone**: **⋯ → Already imported** shows it as **Kept deleted · tap to add again**.
+
+### Bug Fixes
+
+- **Notifications**: the amount is looked for in every field of an unknown notification, not only the first one.
+- **Enable Banking**: opening **From bank** again during a download no longer throws away the downloaded list; the screen shows the progress instead of buttons.
+- **Enable Banking**: **Add again** for a transaction deleted in YNAB was refused as "already in the register"; a deleted transfer comes back as a transfer.
+- **Always a transfer?** no longer suggests a bare reference number, and does not ask when a payee rule already makes the transfer.
+
+## [1.0.7-dev.1](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.7-dev.1) (2026-12-10)
+
+A pre-release for a bank notification that was shown in full in the status bar, yet Plus saw only the app's name as its title and no amount, so the payment was not added.
+
+### Features
+
+- **Notification fields.** **To review → Tools → Notification fields** lists every field of the notifications now in the status bar from apps with a profile switched on, and what Plus reads from them. **Copy (digits hidden)** copies it with every digit turned into 0, so it can be shared to fix a profile without sharing amounts or account numbers.
+- **More of a notification is read**: the messages and senders of chat-style notifications, and the text of a notification drawn with the app's own layout when its standard fields carry no amount.
+- **Notifications hidden by Android.** Android 15 and later give notification-reading apps a placeholder instead of a notification it takes for a one-time code: the app's name as the title and "Sensitive notification content hidden" as the text. Plus now says so in **Recently skipped** instead of "no amount in the text", and the status at the top of **To review** shows the command that lets Plus read such notifications: `adb shell cmd appops set --user 0 <Plus package> RECEIVE_SENSITIVE_NOTIFICATIONS allow` (from a computer, or from the phone itself with wireless debugging).
+
+### Bug Fixes
+
+- **Enable Banking balance check**: when YNAB already has most of the bank's holds but not all, the account card compares with the available balance and shows what is really missing (for example one payment whose notification was not caught), instead of a large difference against the booked balance.
+
 ## [1.0.6](https://github.com/ysosrsss/classic-budget-plus-patches/releases/tag/v1.0.6) (2026-12-10)
 
 Stable release of everything in the v1.0.6 pre-releases (dev.1 to dev.9), plus one fix found in final testing. **Update recommended** if you use the optional **Sync: Koofr, WebDAV and Syncthing folder** patch: it removes deleted transactions that came back on another phone and fixes old sync conflicts that kept the yellow warning on.

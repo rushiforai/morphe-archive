@@ -275,6 +275,14 @@ internal fun prepareNativeSurfaces(root: ViewGroup) {
         }
         return
     }
+    // Settings opened from the native ChMate preference screen embed a small
+    // Compose form in HaiagaruDialog. AbstractComposeView is also a ViewGroup,
+    // but its content lives in its own composition rather than child Views;
+    // traversing it with ModelChildren silently produced an empty dialog.
+    if (view is androidx.compose.ui.platform.AbstractComposeView) {
+        AndroidView(factory = { view }, modifier = modifier.fillMaxWidth().heightIn(min = 1.dp))
+        return
+    }
     when (view) {
         is NativeSurfaceSlot -> AndroidView(factory = { view.surface },
             modifier = if (view.layoutParams?.width == 1 && view.layoutParams?.height == 1) Modifier.size(1.dp)

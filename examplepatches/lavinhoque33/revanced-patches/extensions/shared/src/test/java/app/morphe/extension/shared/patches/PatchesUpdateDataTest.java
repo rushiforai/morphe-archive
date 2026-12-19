@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-12
  */
 
@@ -58,6 +59,20 @@ public class PatchesUpdateDataTest {
         assertEquals("DEV", PatchesUpdateData.defaultChannel("1.34.2-dev.2"));
         assertEquals("STABLE", PatchesUpdateData.defaultChannel("1.34.2"));
         assertEquals("STABLE", PatchesUpdateData.defaultChannel("Unknown"));
+    }
+
+    @Test
+    public void automaticCheckUsesOnlyCompletedChecksForSelectedChannel() {
+        long now = 200_000_000L;
+        long oneDay = 24 * 60 * 60 * 1000L;
+        String lastStableCheck = PatchesUpdateData.completedAutomaticCheck("STABLE", now);
+
+        assertFalse(PatchesUpdateData.shouldCheckAutomatically("OFF", "", now));
+        assertTrue(PatchesUpdateData.shouldCheckAutomatically("STABLE", "", now));
+        assertTrue(PatchesUpdateData.shouldCheckAutomatically("DEV", lastStableCheck, now));
+        assertFalse(PatchesUpdateData.shouldCheckAutomatically("STABLE", lastStableCheck, now + oneDay - 1));
+        assertTrue(PatchesUpdateData.shouldCheckAutomatically("STABLE", lastStableCheck, now + oneDay));
+        assertTrue(PatchesUpdateData.shouldCheckAutomatically("STABLE", lastStableCheck, now - oneDay));
     }
 
     @Test

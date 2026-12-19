@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.photos;
 
@@ -17,7 +13,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 /**
- * Unit tests for the 4 distilled Clean-Room Google Photos gems:
+ * Unit tests for the 4 distilled Google Photos gems:
  * - Headphone Disconnect Auto-Pause
  * - Video Playback Loudness Normalizer (+0..+800 mB)
  * - Viewer Orientation Lock (Auto / Portrait / Landscape / Sensor Landscape)

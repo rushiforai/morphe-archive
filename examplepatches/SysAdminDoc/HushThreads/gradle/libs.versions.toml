@@ -73,6 +73,18 @@ guava = "33.8.0-jre"
 # 1.86). The patcher's own 1.77 is inside all seven; the 1.80.2 that AGP 9.5.3's build tools
 # ask for is inside CVE-2026-8763, CVE-2026-13506 and CVE-2026-97873.
 bouncycastle = "1.87"
+# Test-only libraries. JUnit 4.13.2 is the last 4.x release; Robolectric runs the extension's tests.
+junit = "4.13.2"
+robolectric = "4.18.1"
+# The patcher asks for apksig 9.1.1 at run time; the patch tests read fixture certificates with the
+# build tools' own release, which Gradle picks over the patcher's older request on that classpath.
+apksig = "9.5.3"
+# The ARSCLib commit the patcher above brings (2.9.0, 2.8.2 and 2.7.0 pin e016e76dcc; 2.6.0 pinned
+# 6435903152, 2.5.0 and 2.4.0 50418a07a8). Gradle keeps whichever of two commits sorts higher, so
+# this moves with the patcher. REAndroid's own arsclib is a different module sharing most of its
+# com.reandroid classes: beside the patcher's copy it won, and the resource coder then failed on
+# ApkModule.setTableReadProgress.
+arsclib = "e016e76dcc"
 
 [libraries]
 morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
@@ -81,6 +93,10 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 maven-artifact = { module = "org.apache.maven:maven-artifact", version.ref = "maven-artifact" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin-stdlib" }
+junit = { module = "junit:junit", version.ref = "junit" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
+arsclib = { module = "com.github.MorpheApp:ARSCLib", version.ref = "arsclib" }
 
 [plugins]
 android-library = { id = "com.android.library" }

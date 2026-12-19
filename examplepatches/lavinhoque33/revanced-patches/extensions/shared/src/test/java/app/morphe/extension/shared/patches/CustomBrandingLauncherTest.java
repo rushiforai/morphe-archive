@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavin33, 2026-12-04
  * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-29.
  * Written by lavinhoque33, 2026-11-20.
@@ -62,6 +63,9 @@ public class CustomBrandingLauncherTest {
     private static final int NAMES_ID = 0x7f010002;
     private static final int SPLASH_VALUES_ID = 0x7f010003;
     private static final int SPLASHLESS_ID = 0x7f010004;
+    private static final int MUSIC_STOCK_WORDMARK = 0x7f010005;
+    private static final int MUSIC_STOCK_ICON_ONLY = 0x7f010006;
+    private static final int MUSIC_PACK_WORDMARK = 0x7f010007;
 
     private Context context;
     private PackageManager manager;
@@ -92,7 +96,18 @@ public class CustomBrandingLauncherTest {
                             ? android.R.drawable.ic_media_pause
                             : super.getIdentifier(name, type, packageName);
                     case "morphe_custom_branding_system_splash_preset" -> android.R.style.Theme_Material;
+                    case "action_bar_logo_ringo2" -> MUSIC_STOCK_WORDMARK;
+                    case "morphe_custom_branding_header_preset_action_bar_logo" -> MUSIC_PACK_WORDMARK;
                     default -> super.getIdentifier(name, type, packageName);
+                };
+            }
+
+            @Override
+            public String getResourceEntryName(int id) {
+                return switch (id) {
+                    case MUSIC_STOCK_WORDMARK -> "action_bar_logo_ringo2";
+                    case MUSIC_STOCK_ICON_ONLY -> "action_bar_logo_ringo3";
+                    default -> super.getResourceEntryName(id);
                 };
             }
 
@@ -274,6 +289,22 @@ public class CustomBrandingLauncherTest {
         startBranding();
         assertSwitch(PRESET_ALIAS, STOCK_ALIAS);
         assertEquals("preset", CustomBrandingPatch.getSplashIconKey(context));
+    }
+
+    @Test
+    public void musicToolbarUsesTheSelectedWordmarkInBothHeaderLayouts() {
+        SharedYouTubeSettings.CUSTOM_BRANDING_ICON.save("preset");
+        assertEquals(MUSIC_PACK_WORDMARK, CustomBrandingPatch.getMusicHeaderDrawableId(MUSIC_STOCK_ICON_ONLY));
+        assertEquals(MUSIC_PACK_WORDMARK, CustomBrandingPatch.getMusicHeaderDrawableId(MUSIC_STOCK_WORDMARK));
+
+        int unrelatedLogo = android.R.drawable.ic_dialog_info;
+        assertEquals(unrelatedLogo, CustomBrandingPatch.getMusicHeaderDrawableId(unrelatedLogo));
+    }
+
+    @Test
+    public void musicToolbarKeepsTheStockWordmarkWhenTheSelectedPackHasNoHeaderArtwork() {
+        SharedYouTubeSettings.CUSTOM_BRANDING_ICON.save("custom");
+        assertEquals(MUSIC_STOCK_WORDMARK, CustomBrandingPatch.getMusicHeaderDrawableId(MUSIC_STOCK_ICON_ONLY));
     }
 
     @Test

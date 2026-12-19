@@ -24,6 +24,7 @@
 package me.toidicakhia.extension.locket.camera;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -44,6 +45,7 @@ import java.util.Arrays;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
+import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
 public final class LocketNoCropPhoto {
@@ -150,6 +152,54 @@ public final class LocketNoCropPhoto {
         return bundle.getParcelable("CROP_IMAGE_EXTRA_SOURCE");
     }
 
+    /**
+     * Replaces the square-cropped source of a Moment upload with a square
+     * blur-fit composition while the photo stays uncropped.
+     */
+    public static File prepareMomentSource(File source) {
+        try {
+            if (source == null || !source.isFile() || !LocketSettings.PHOTO_NO_CROP.isActive()) {
+                return source;
+            }
+            Context context = LocketPreferences.getAppContext();
+            if (context == null) {
+                return source;
+            }
+            int orientation = ExifInterface.ORIENTATION_NORMAL;
+            try {
+                orientation = new ExifInterface(source.getAbsolutePath()).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+            } catch (Throwable ignored) {
+                // Stock crop is the fallback when EXIF cannot be read.
+            }
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(source.getAbsolutePath(), bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0
+                    || bounds.outWidth == bounds.outHeight) {
+                return source;
+            }
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = 1;
+            int longest = Math.max(bounds.outWidth, bounds.outHeight);
+            while (longest / options.inSampleSize > MAX_EDGE_PX * 2) {
+                options.inSampleSize *= 2;
+            }
+            Bitmap decoded = BitmapFactory.decodeFile(source.getAbsolutePath(), options);
+            if (decoded == null) {
+                return source;
+            }
+            File composed = composeBlurFitFile(context, decoded, orientation);
+            if (composed != null) {
+                LocketLogger.d(TAG, "Replaced Moment square crop with uncropped blur fit");
+                return composed;
+            }
+        } catch (Throwable t) {
+            LocketLogger.d(TAG, "No-crop Moment fallback to stock crop: " + t.getMessage());
+        }
+        return source;
+    }
+
     private static Uri composeBlurFit(Activity activity, Uri sourceUri) throws Exception {
         int orientation = ExifInterface.ORIENTATION_NORMAL;
         try (InputStream in = activity.getContentResolver().openInputStream(sourceUri)) {
@@ -195,6 +245,12 @@ public final class LocketNoCropPhoto {
         if (decoded == null) {
             return null;
         }
+        File file = composeBlurFitFile(activity, decoded, orientation);
+        return file != null ? Uri.fromFile(file) : null;
+    }
+
+    private static File composeBlurFitFile(Context context, Bitmap decoded, int orientation)
+            throws Exception {
         Bitmap src = null;
         Bitmap out = null;
         Bitmap blur = null;
@@ -218,7 +274,7 @@ public final class LocketNoCropPhoto {
             Paint fgPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             canvas.drawBitmap(src, null, new RectF(fg[0], fg[1], fg[2], fg[3]), fgPaint);
 
-            File dir = new File(activity.getCacheDir(), "locket_nocrop");
+            File dir = new File(context.getCacheDir(), "locket_nocrop");
             if (!dir.exists()) {
                 dir.mkdirs();
             }
@@ -227,7 +283,7 @@ public final class LocketNoCropPhoto {
             try (OutputStream os = new FileOutputStream(file)) {
                 out.compress(Bitmap.CompressFormat.JPEG, 90, os);
             }
-            return Uri.fromFile(file);
+            return file;
         } finally {
             if (blur != null && blur != src && blur != decoded && !blur.isRecycled()) {
                 blur.recycle();

@@ -2,9 +2,15 @@ package app.morphe.patches.chmate
 
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val POSTER_HIGHLIGHT = "Lapp/morphe/extension/chmate/PosterHighlight;"
 
@@ -64,6 +70,29 @@ internal fun BytecodePatchContext.patchPosterHighlight(version: String) {
         val builder = dialog.methods.single {
             it.name == "g" && it.parameterTypes.isEmpty() && it.returnType == "Lo/TTPlayableLandingPageActivity10;"
         }
+        val menuInstructions = builder.implementation!!.instructions.toList()
+        val malformedTitleCalls = menuInstructions.withIndex().filter { (_, instruction) ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                reference?.definingClass == "Lo/TTPlayableLandingPageActivity10;" &&
+                reference.name == "add" && reference.parameterTypes == listOf("I", "I", "I", "I")
+        }
+        check(malformedTitleCalls.size == 1) { "242 response menu native add binding changed" }
+        val menuAdd = malformedTitleCalls.single()
+        val addRegisters = menuAdd.value as FiveRegisterInstruction
+        check(addRegisters.registerCount == 5) {
+            "242 response menu add argument count changed: ${addRegisters.registerCount}"
+        }
+        val skipTarget = menuInstructions.withIndex().firstOrNull { (index, instruction) ->
+            index > menuAdd.index && instruction.opcode == Opcode.GOTO
+        }?.value ?: error("242 response menu loop continuation changed")
+        // Native menu entries sometimes carry neither a title resource nor a fallback
+        // title. Context.getString(0) throws; omit only that malformed entry.
+        builder.addInstructionsWithLabels(
+            menuAdd.index,
+            "if-eqz v${addRegisters.registerG}, :haiagaru_skip_empty_native_menu_title",
+            ExternalLabel("haiagaru_skip_empty_native_menu_title", skipTarget)
+        )
         val delegate = MutableMethod(ImmutableMethod(dialog.type, "haiagaruPosterMenu", builder.parameters,
             builder.returnType, builder.accessFlags, builder.annotations, builder.hiddenApiRestrictions, builder.implementation))
         val entry = MutableMethod(ImmutableMethod(dialog.type, builder.name, builder.parameters, builder.returnType,

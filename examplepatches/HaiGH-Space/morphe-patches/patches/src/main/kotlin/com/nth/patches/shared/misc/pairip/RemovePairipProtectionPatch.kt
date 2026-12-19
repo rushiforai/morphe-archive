@@ -14,6 +14,7 @@ import com.nth.patches.snaptranslate.shared.SnapTranslateConstants.COMPATIBILITY
 import com.nth.patches.playlingo.shared.PlayLingoConstants.COMPATIBILITY_PLAYLINGO
 import com.nth.patches.chesspatterns.shared.ChessPatternsConstants.COMPATIBILITY_CHESS_PATTERNS
 import com.nth.patches.chillwallpaper.shared.ChillWallpaperConstants.COMPATIBILITY_CHILL_WALLPAPER
+import com.nth.patches.expressiveisland.shared.ExpressiveIslandConstants.COMPATIBILITY_EXPRESSIVE_ISLAND
 
 @Suppress("unused")
 val removePairipProtectionPatch: Patch = patch(
@@ -26,7 +27,8 @@ val removePairipProtectionPatch: Patch = patch(
         COMPATIBILITY_SNAP_TRANSLATE,
         COMPATIBILITY_PLAYLINGO,
         COMPATIBILITY_CHILL_WALLPAPER,
-        COMPATIBILITY_CHESS_PATTERNS
+        COMPATIBILITY_CHESS_PATTERNS,
+        COMPATIBILITY_EXPRESSIVE_ISLAND
     )
 
     execute {

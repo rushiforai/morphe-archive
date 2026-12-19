@@ -43,7 +43,7 @@ public final class YouTubeMusicSupport {
 
     private static final String MORPHE_LYRICS = "app.morphe.extension.music.patches.lyrics.";
     private static final String MORPHE_SETTINGS = "app.morphe.extension.music.settings.Settings";
-    private static final long FAST_MS = 200, SLOW_MS = 1000;
+    private static final long MIN_MS = 50, SLOW_MS = 1000;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static volatile boolean running;
@@ -58,6 +58,8 @@ public final class YouTubeMusicSupport {
     private static String[] lines;
     private static long[] times;
     private static int lyricsCount, lastIndex = -1;
+    /** Morphe's lyrics position at the last look (-1 = unknown). */
+    private static long positionMs = -1;
 
     private YouTubeMusicSupport() {
     }
@@ -104,6 +106,7 @@ public final class YouTubeMusicSupport {
         String state, line = null, title = null, artist = null;
         boolean playing = false;
         int index = -1;
+        positionMs = -1;
         if (manager == null) {
             state = MISSING;
         } else if (enabledSetting != null && Boolean.FALSE.equals(settingGet.invoke(enabledSetting))) {
@@ -135,7 +138,7 @@ public final class YouTubeMusicSupport {
         if (!SYNCED.equals(state) && !UNSYNCED.equals(state)) clearLyrics();
         if (ours && state.equals(lastState) && Objects.equals(line, lastLine) && index == lastIndex
                 && Objects.equals(current.getString(KEY_LYRICS_ID), lyricsId())) {
-            return playing ? FAST_MS : SLOW_MS;
+            return playing && SYNCED.equals(state) ? whenNext(index, positionMs) : SLOW_MS;
         }
         Bundle extras = current == null ? new Bundle() : new Bundle(current);
         extras.putString(KEY_STATE, state);
@@ -150,8 +153,22 @@ public final class YouTubeMusicSupport {
         lastState = state;
         lastLine = line;
         lastIndex = index;
-        return playing ? FAST_MS : SLOW_MS;
+        return playing && SYNCED.equals(state) ? whenNext(index, positionMs) : SLOW_MS;
     }
+
+    /**
+     * When to look again while timed lyrics play: just as the next line starts, so it changes on time, and at most a
+     * second away (a jump in the song is noticed within a second). Was five times a second.
+     */
+    private static long whenNext(int index, long pos) {
+        if (times == null || pos < 0) return SLOW_MS;
+        for (int i = index + 1; i < times.length; i++) {
+            if (times[i] < 0 || times[i] <= pos) continue;
+            return Math.max(MIN_MS, Math.min(SLOW_MS, times[i] - pos + 15));
+        }
+        return SLOW_MS;
+    }
+
 
     /** Copies the lines of Morphe's current lyrics, when they are new. */
     private static void readLyrics() throws Exception {
@@ -191,6 +208,7 @@ public final class YouTubeMusicSupport {
     private static int indexAt() throws Exception {
         if (times == null || position == null) return -1;
         long pos = (Long) position.invoke(manager);
+        positionMs = pos;
         int found = -1;
         for (int i = 0; i < times.length; i++) {
             if (times[i] < 0) continue;

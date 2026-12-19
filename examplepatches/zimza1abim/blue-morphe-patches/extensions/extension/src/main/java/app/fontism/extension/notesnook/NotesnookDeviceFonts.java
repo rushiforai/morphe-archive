@@ -7,16 +7,19 @@ import android.graphics.Typeface;
 import android.os.Build;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -48,7 +51,7 @@ public final class NotesnookDeviceFonts {
         Entry(String label, String detail, NotesnookFontInfo info, boolean fromPackage, String path, String zipEntry, int index) {
             this.label = label;
             this.weight = weightName(info.weight) + (info.italic ? " Italic" : "");
-            this.detail = detail + " · " + weight;
+            this.detail = detail.endsWith(weight) ? detail : detail + " · " + weight;
             this.hangul = info.hangul;
             this.fromPackage = fromPackage;
             this.path = path; this.zipEntry = zipEntry; this.index = index;
@@ -79,8 +82,17 @@ public final class NotesnookDeviceFonts {
         /** Preview only; null when Android cannot load it. */
         public Typeface preview(Context context) {
             try {
-                if (zipEntry == null && Build.VERSION.SDK_INT >= 26)
-                    return new Typeface.Builder(new File(path)).setTtcIndex(index).build();
+                if (zipEntry == null) {
+                    File file = new File(path);
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        try {
+                            Typeface face = new Typeface.Builder(file).setTtcIndex(index).build();
+                            if (face != null) return face;
+                        } catch (RuntimeException ignored) {}
+                    }
+                    // Fallback: the collection's default face or the plain file, still the font's own glyphs.
+                    return Typeface.createFromFile(file);
+                }
                 File temp = File.createTempFile("font-preview-", ".ttf", context.getCacheDir());
                 try {
                     try (FileOutputStream out = new FileOutputStream(temp)) { out.write(readFace()); }
@@ -96,35 +108,108 @@ public final class NotesnookDeviceFonts {
 
     /** Slow (file I/O); call off the main thread. Hangul-capable fonts first. */
     public static List<Entry> scan(Context context) {
+        return scan(context, null);
+    }
+
+    /**
+     * Same as {@link #scan(Context)}; when [diagnostics] is not null, appends one line per source
+     * with the faces it added or the failure it hit. Every source is isolated so one failing source
+     * (a blocked directory, a package-manager error) never discards fonts the others found.
+     */
+    public static List<Entry> scan(Context context, List<String> diagnostics) {
         List<Entry> out = new ArrayList<>();
         Set<String> seen = new HashSet<>();
+        int before = 0;
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 for (android.graphics.fonts.Font font : android.graphics.fonts.SystemFonts.getAvailableFonts()) {
                     File file = font.getFile();
                     if (file != null) addSystem(out, seen, file, font.getTtcIndex());
                 }
-            } catch (RuntimeException ignored) {}
+                note(diagnostics, "systemfonts=" + (out.size() - before));
+            } catch (Throwable error) {
+                note(diagnostics, "systemfonts failed: " + error);
+            }
         }
+        before = out.size();
         for (String dir : FONT_DIRS) {
-            File[] files = new File(dir).listFiles();
-            if (files == null) continue;
-            for (File file : files) {
-                String name = file.getName().toLowerCase(Locale.ROOT);
-                if (!name.endsWith(".ttf") && !name.endsWith(".otf") && !name.endsWith(".ttc")) continue;
+            try {
+                File[] files = new File(dir).listFiles();
+                if (files == null) continue;
+                for (File file : files) {
+                    String name = file.getName().toLowerCase(Locale.ROOT);
+                    if (!name.endsWith(".ttf") && !name.endsWith(".otf") && !name.endsWith(".ttc")) continue;
+                    int faces = 1;
+                    try (RandomAccessFile in = new RandomAccessFile(file, "r")) { faces = NotesnookFontInfo.faceCount(NotesnookFontInfo.of(in)); }
+                    catch (IOException | RuntimeException ignored) {}
+                    for (int i = 0; i < faces; i++) addSystem(out, seen, file, i);
+                }
+            } catch (Throwable error) {
+                note(diagnostics, "dir " + dir + " failed: " + error);
+            }
+        }
+        note(diagnostics, "dirs=" + (out.size() - before));
+        before = out.size();
+        try {
+            scanFontConfig(out, seen);
+        } catch (Throwable error) {
+            note(diagnostics, "fontconfig failed: " + error);
+        }
+        note(diagnostics, "fontconfig=" + (out.size() - before));
+        before = out.size();
+        try {
+            scanPackages(context, out, seen);
+        } catch (Throwable error) {
+            note(diagnostics, "packages failed: " + error);
+        }
+        note(diagnostics, "packages=" + (out.size() - before));
+        try {
+            Collections.sort(out, (a, b) -> {
+                if (a.hangul != b.hangul) return a.hangul ? -1 : 1;
+                if (a.fromPackage != b.fromPackage) return a.fromPackage ? -1 : 1;
+                return a.label.compareToIgnoreCase(b.label);
+            });
+        } catch (RuntimeException error) {
+            note(diagnostics, "sort failed: " + error);
+        }
+        return out;
+    }
+
+    private static void note(List<String> diagnostics, String line) {
+        if (diagnostics != null) diagnostics.add(line);
+    }
+
+    /** Platform font configs, tried in addition to the directories above. */
+    private static final String[] FONT_CONFIGS = {
+            "/system/etc/fonts.xml", "/product/etc/fonts.xml",
+            "/system_ext/etc/fonts.xml", "/vendor/etc/fonts.xml"};
+    private static final Pattern FONT_CONFIG_ENTRY =
+            Pattern.compile(">\\s*([^<>\"\\s]+\\.(?:ttf|otf|ttc))\\s*<", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Fallback source: the file names listed in the platform font config, resolved against the
+     * fonts directory next to that config (…/etc/fonts.xml -> …/fonts). Covers devices where
+     * SystemFonts returns nothing usable or the fonts directory cannot be listed.
+     */
+    private static void scanFontConfig(List<Entry> out, Set<String> seen) throws IOException {
+        for (String config : FONT_CONFIGS) {
+            File xml = new File(config);
+            if (!xml.isFile()) continue;
+            String text;
+            try (InputStream in = new FileInputStream(xml)) { text = new String(readBounded(in), StandardCharsets.UTF_8); }
+            catch (IOException unreadable) { continue; }
+            File parent = xml.getParentFile();
+            File dir = new File(parent == null ? new File("/system/fonts") : parent.getParentFile(), "fonts");
+            Matcher entries = FONT_CONFIG_ENTRY.matcher(text);
+            while (entries.find()) {
+                File file = new File(dir, entries.group(1));
+                if (!file.isFile()) continue;
                 int faces = 1;
                 try (RandomAccessFile in = new RandomAccessFile(file, "r")) { faces = NotesnookFontInfo.faceCount(NotesnookFontInfo.of(in)); }
                 catch (IOException | RuntimeException ignored) {}
                 for (int i = 0; i < faces; i++) addSystem(out, seen, file, i);
             }
         }
-        scanPackages(context, out, seen);
-        Collections.sort(out, (a, b) -> {
-            if (a.hangul != b.hangul) return a.hangul ? -1 : 1;
-            if (a.fromPackage != b.fromPackage) return a.fromPackage ? -1 : 1;
-            return a.label.compareToIgnoreCase(b.label);
-        });
-        return out;
     }
 
     private static void addSystem(List<Entry> out, Set<String> seen, File file, int index) {

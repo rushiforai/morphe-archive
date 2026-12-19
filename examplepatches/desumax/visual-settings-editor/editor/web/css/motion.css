@@ -119,6 +119,12 @@
 .tgt7.gone7 { height: 0 !important; opacity: 0; margin-top: 0 !important; margin-bottom: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
 .tgt7.w7.gone7 { width: 0 !important; height: auto !important; }
 .tgt7.instant7 { transition: none !important; }
+/* A part of a story's phone that follows the user's other settings (part7, stories/kit.js): one that a setting hides
+   keeps its place unseen where the story's steps look it up, and one the story acts on stays, dimmed */
+[data-part-now="gone"] { visibility: hidden !important; }
+[data-part-now="lent"] { opacity: .6; outline: 1px dashed var(--yt-red); outline-offset: -1px; } /* as a lent part of the live previews (.c.ghost, preview.css) */
+/* a Short's own parts sit at the bottom when the navigation bar under them is hidden (shortsNav7) */
+.dev:has([data-part~="morphe_hide_shorts_navigation_bar"][data-part-now="gone"]) { --sb: 3px; }
 .tgt7.mark7.in7, .tgt7.mark7.in7 > :only-child { outline-offset: -2px; } /* fills the phone: outline inside (atEdges7) */
 .tgt7.fade7.gone7 { height: auto !important; } /* a scrim or gradient fades away instead of folding (its size comes from top/bottom) */
 .pg7 > .tgt7.gone7 { margin-bottom: -5px !important; }

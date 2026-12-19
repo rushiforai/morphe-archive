@@ -1,0 +1,70 @@
+name: Widgetify RC validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify public scope
+        run: python3 tools/verify_public_scope.py
+      - name: Run JVM regression suites
+        run: |
+          set -e
+          for suite in appearance scroll_collections secure_webview dialog_icons legacy_action_labels; do
+            bash "tools/test_${suite}.sh"
+          done
+      - name: Install pinned Gradle
+        run: |
+          set -euo pipefail
+          version=9.9.4
+          archive="$RUNNER_TEMP/gradle-$version-bin.zip"
+          curl -fL --retry 2 "https://services.gradle.org/distributions/gradle-$version-bin.zip" -o "$archive"
+          printf '%s  %s\n' b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b "$archive" | sha256sum -c -
+          unzip -q "$archive" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-$version/bin" >> "$GITHUB_PATH"
+      - name: Build signed MPP
+        env:
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$MORPHE_SIGNING_KEY" || { echo "::error::Signing secret is missing"; exit 1; }
+          gradle :patches:buildAndroid --no-daemon --stacktrace
+      - name: Inspect bundle and checksum
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          mpp="patches/build/libs/Widgetify-Patches-$version.mpp"
+          test -s "$mpp"
+          unzip -t "$mpp"
+          ls -la patches/build/libs
+          python3 - "$mpp" <<'PY'
+          import base64, pathlib, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              parts = z.comment.decode('ascii').split()
+          expected = pathlib.Path('morphe-signing.pub').read_text().strip()
+          assert len(parts) == 3 and parts[0] == 'MorpheSig1', 'Missing embedded Morphe signature'
+          assert parts[1] == expected, 'Unexpected public key'
+          assert len(base64.b64decode(parts[2], validate=True)) == 64, 'Malformed signature'
+          print('PASS: embedded MorpheSig1 and expected public key (structural check)')
+          PY
+          (cd patches/build/libs && sha256sum "Widgetify-Patches-$version.mpp" > SHA256SUMS)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Widgetify-Patches-validation
+          path: patches/build/libs/
+          if-no-files-found: error
+          retention-days: 14

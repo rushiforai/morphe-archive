@@ -19,6 +19,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import app.template.patches.strava.shared.*
 
 class StravaTargetsTest {
     @Test

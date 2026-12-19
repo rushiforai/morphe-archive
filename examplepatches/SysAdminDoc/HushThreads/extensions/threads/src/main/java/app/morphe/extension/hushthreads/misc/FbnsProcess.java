@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -41,8 +42,9 @@ import app.morphe.extension.shared.Logger;
  *
  * <p>The report in #6 also showed about 8,000 threads in this process after 46 seconds, almost all
  * of them gateway event loop and DNS threads, and a phone whose system server the load restarted.
- * The push process needs about 60. From the first start on, a daemon thread counts them every few
- * seconds and ends the process past {@link #RUNAWAY_THREADS}, whatever builds them. Android then
+ * The push process needs about 60. From the first start on, a daemon thread counts them, every ten
+ * seconds while there are fewer than {@link #CALM_THREADS} and every two above that, and ends the
+ * process past {@link #RUNAWAY_THREADS}, whatever builds them. Android then
  * restarts the service later, with its own backoff for a process that died.
  */
 public final class FbnsProcess {
@@ -55,7 +57,21 @@ public final class FbnsProcess {
     /** Ten times what the process runs with; a leak of a few sets a day stays far below it. */
     static final int RUNAWAY_THREADS = 600;
 
-    private static final long CHECK_MILLIS = 2_000;
+    /**
+     * Under this many threads the process is as it should be, about 60, or a few leaked sets
+     * above it, and the count waits {@link #CALM_MILLIS}. From here on it counts every
+     * {@link #CHECK_MILLIS}, so a runaway still ends within seconds of passing the limit.
+     */
+    static final int CALM_THREADS = 150;
+
+    /** The wait between counts once the process has grown, and before the first one. */
+    static final long CHECK_MILLIS = 2_000;
+
+    /**
+     * The wait while the process is calm, which is nearly always. A count every 2 seconds woke the
+     * push process 1,800 times an hour to find the same 60 threads.
+     */
+    static final long CALM_MILLIS = 10_000;
 
     /** Whether the service is created and not destroyed since. */
     private static volatile boolean alive;
@@ -68,7 +84,7 @@ public final class FbnsProcess {
     static volatile Consumer<Runnable> post = task -> new Handler(Looper.getMainLooper()).post(task);
     static volatile Runnable exit = () -> Process.killProcess(Process.myPid());
     static volatile IntSupplier threadCount = FbnsProcess::liveThreads;
-    static volatile Consumer<Runnable> repeat = FbnsProcess::everyFewSeconds;
+    static volatile Consumer<LongSupplier> repeat = FbnsProcess::untilStopped;
 
     /**
      * The service's onCreate: an exit still waiting from the last stop is called off, and the
@@ -107,11 +123,13 @@ public final class FbnsProcess {
         exit.run();
     }
 
-    static void exitIfRunaway() {
+    /** Counts the threads, ends a runaway, and answers how long to wait before the next count. */
+    static long exitIfRunaway() {
         int count = threadCount.getAsInt();
-        if (count <= RUNAWAY_THREADS) return;
+        if (count <= RUNAWAY_THREADS) return count < CALM_THREADS ? CALM_MILLIS : CHECK_MILLIS;
         Logger.printException(() -> "Push process has " + count + " threads (" + busiestNames() + "), ending it");
         exit.run();
+        return CHECK_MILLIS;
     }
 
     /** The threads of this process, from the kernel's list, or 0 when it can't be read. */
@@ -149,12 +167,14 @@ public final class FbnsProcess {
         }
     }
 
-    private static void everyFewSeconds(Runnable task) {
+    /** Runs [task] on a daemon thread after {@link #CHECK_MILLIS}, then again after each wait it answers. */
+    private static void untilStopped(LongSupplier task) {
         Thread watcher = new Thread(() -> {
+            long wait = CHECK_MILLIS;
             while (true) {
                 try {
-                    Thread.sleep(CHECK_MILLIS);
-                    task.run();
+                    Thread.sleep(wait);
+                    wait = Math.max(CHECK_MILLIS, task.getAsLong());
                 } catch (InterruptedException stop) {
                     return;
                 } catch (Throwable failure) {

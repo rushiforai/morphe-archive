@@ -795,6 +795,34 @@ public class ReleaseCheckTest {
         assertNull(ReleaseCheck.targetIn("Checked on a Galaxy S22 with Android 16."));
     }
 
+    /**
+     * Since v0.0.20 the notes say "40 patches for Threads 458..." and "now patches Threads 458...",
+     * with no "targets" anywhere, and they also name the version the last release was for.
+     */
+    @Test
+    public void targetsAreReadFromNotesSince0020() {
+        String notes = "HushThreads v0.0.20 has 40 patches for Threads 458.0.0.54.164 (`com.instagram.barcelona`), "
+                + "and it patches that version only, on all ten APKMirror variants. It's built on Morphe patcher "
+                + "2.9.0, so you need Morphe Manager 2.11.0 or newer. Update Threads to 458 before you patch.\n\n"
+                + "## Threads\n\n"
+                + "- HushThreads now patches Threads 458.0.0.54.164 only, on all ten APKMirror variants. Update "
+                + "Threads to 458 before you patch. v0.0.19 is the last release for 457.0.0.57.74.";
+        assertEquals("458.0.0.54.164", ReleaseCheck.targetIn(notes));
+        assertEquals("459.0.0.50.69", ReleaseCheck.targetIn("- HushThreads now patches Threads 459.0.0.50.69 only, "
+                + "on all nine APKMirror variants."));
+        assertEquals("459.0.0.50.69", ReleaseCheck.targetIn("HushThreads v0.0.21 has 41 patches for Threads "
+                + "459.0.0.50.69 (`com.instagram.barcelona`)."));
+        // The release before it, named in passing, is never the target, however it's worded.
+        assertNull(ReleaseCheck.targetIn("v0.0.20 is the last release for 458.0.0.54.164."));
+        assertNull(ReleaseCheck.targetIn("v0.0.20 is the last release for Threads 458.0.0.54.164."));
+        assertNull(ReleaseCheck.targetIn("v0.0.20 is the last version for Threads 458.0.0.54.164."));
+        assertEquals("the target comes before the old release's line", "459.0.0.50.69",
+                ReleaseCheck.targetIn("v0.0.20 is the last release for Threads 458.0.0.54.164. This one is for "
+                        + "Threads 459.0.0.50.69."));
+        // A noun "patches" with no version after Threads isn't a target either.
+        assertNull(ReleaseCheck.targetIn("The patches for Threads users who post videos got faster."));
+    }
+
     @Test
     public void versionsCompareByTheirNumbers() {
         assertTrue(ReleaseCheck.compare("0.1.10", "0.1.9") > 0);

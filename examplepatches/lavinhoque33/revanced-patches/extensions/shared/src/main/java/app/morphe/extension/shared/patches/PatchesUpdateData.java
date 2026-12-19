@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-12
  */
 
@@ -9,8 +10,9 @@ package app.morphe.extension.shared.patches;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Pure version/channel policy, independent of Android and network state. */
+/** Pure update notice policy, independent of Android and network state. */
 public final class PatchesUpdateData {
+    private static final long CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L;
     private static final Pattern VERSION = Pattern.compile(
             "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)"
                     + "(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?"
@@ -21,6 +23,24 @@ public final class PatchesUpdateData {
 
     public static String defaultChannel(String installed) {
         return installed.contains("-dev.") ? "DEV" : "STABLE";
+    }
+
+    static boolean shouldCheckAutomatically(String channel, String completedCheck, long now) {
+        if (!"STABLE".equals(channel) && !"DEV".equals(channel)) return false;
+
+        String prefix = channel + ":";
+        if (!completedCheck.startsWith(prefix)) return true;
+
+        try {
+            long lastCheck = Long.parseLong(completedCheck.substring(prefix.length()));
+            return lastCheck <= 0 || now < lastCheck || now - lastCheck >= CHECK_INTERVAL_MS;
+        } catch (NumberFormatException ignored) {
+            return true;
+        }
+    }
+
+    static String completedAutomaticCheck(String channel, long now) {
+        return channel + ":" + now;
     }
 
     private static String[] parse(String version) {

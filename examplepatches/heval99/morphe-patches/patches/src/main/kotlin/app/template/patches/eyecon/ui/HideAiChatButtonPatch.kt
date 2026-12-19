@@ -44,7 +44,19 @@ val hideAiChatButtonPatch = bytecodePatch(
         val register = (result as OneRegisterInstruction).registerA
         // The check must feed a branch on the same register, or a later build with another static ()Z
         // call first would have the wrong flag forced while the patch still reports Applied.
-        val branch = insns.getOrNull(callAt + 2)
+        // 4.2026.12.14.1611 hoists one const of another register (the hidden-state value) between the
+        // move-result and the branch; skip it only when it leaves the result register alone.
+        var branchAt = callAt + 2
+        val between = insns.getOrNull(branchAt)
+        if ((between?.opcode == Opcode.CONST_4 || between?.opcode == Opcode.CONST_16) &&
+            (between as OneRegisterInstruction).registerA != register
+        ) {
+            if (insns.getOrNull(branchAt + 1)?.location?.labels?.isNotEmpty() == true) {
+                throw PatchException("Hide AI chat button: branch target next to the check")
+            }
+            branchAt++
+        }
+        val branch = insns.getOrNull(branchAt)
         if ((branch?.opcode != Opcode.IF_EQZ && branch?.opcode != Opcode.IF_NEZ) ||
             (branch as OneRegisterInstruction).registerA != register
         ) {

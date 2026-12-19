@@ -21,8 +21,12 @@
 package me.toidicakhia.extension.locket.privacy;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
 import android.os.Build;
+import java.util.List;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 public final class LocketHideFromRecents {
@@ -34,8 +38,35 @@ public final class LocketHideFromRecents {
             LocketPreferences.init(activity);
         }
         // 🐉 hide-from-recents-f3f4c1
-        if (activity != null && Build.VERSION.SDK_INT >= 34) {
-            activity.setRecentsScreenshotEnabled(!LocketSettings.HIDE_FROM_RECENTS.isActive());
+        if (activity == null) {
+            return;
+        }
+        boolean hidden = LocketSettings.HIDE_FROM_RECENTS.isActive();
+        if (Build.VERSION.SDK_INT >= 34) {
+            activity.setRecentsScreenshotEnabled(!hidden);
+        }
+        if (Build.VERSION.SDK_INT >= 21) {
+            try {
+                ActivityManager am = (ActivityManager) activity.getSystemService(
+                        Context.ACTIVITY_SERVICE);
+                if (am != null) {
+                    int taskId = activity.getTaskId();
+                    List<ActivityManager.AppTask> tasks = am.getAppTasks();
+                    if (tasks != null) {
+                        for (ActivityManager.AppTask task : tasks) {
+                            ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                            if (info != null && info.id == taskId) {
+                                task.setExcludeFromRecents(hidden);
+                                LocketLogger.d("LocketHideFromRecents",
+                                        "Exclude task " + taskId + " from recents=" + hidden);
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable error) {
+                LocketLogger.w("LocketHideFromRecents",
+                        "Could not update recents exclusion", error);
+            }
         }
     }
 }

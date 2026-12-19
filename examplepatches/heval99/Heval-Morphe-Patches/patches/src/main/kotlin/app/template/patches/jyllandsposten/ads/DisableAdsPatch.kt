@@ -40,8 +40,10 @@ val disableAdsPatch = bytecodePatch(
         classDefForEach { classDef -> if (classDef.superclass == WEBVIEW) webViewTypes += classDef.type }
         val candidates = mutableListOf<Pair<ClassDef, Method>>()
         classDefForEach { classDef ->
+            // 2026.11.20 bundles the next-gen Google Mobile Ads SDK (ads_mobile_sdk), whose own ad WebView
+            // setup has the same shape; it is not the article WebView.
             if (classDef.type.startsWith("Lcom/") || classDef.type.startsWith("Landroid") ||
-                classDef.type.startsWith("Lkotlin")
+                classDef.type.startsWith("Lkotlin") || classDef.type.startsWith("Lads_mobile_sdk/")
             ) {
                 return@classDefForEach
             }

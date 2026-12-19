@@ -1,7 +1,34 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
+    {
+      "name": "Estimated date field",
+      "description": "Adds an estimated delivery date field to the delivery form, below the category.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Fix Amazon sign in",
       "description": "Fixes the sign in of Amazon accounts, which Amazon changed to a two step sign in.",
@@ -113,6 +140,87 @@
     {
       "name": "Fix settings lost on restart",
       "description": "Saves settings to disk before the app restarts itself. Without this, a setting that restarts the app (such as developer logging) is lost when the restart confirmation dialog was dismissed with \"Do not show again\".",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show past estimated dates",
+      "description": "Shows the estimated date in the delivery list also when it is past, as a negative value.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort by last status",
+      "description": "With the \"By last status\" sort, also sorts the deliveries without status after the others: by estimated date (nearest first in descending order), then by creation.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.orrs.deliveries",
+          "name": "Deliveries",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#B48C5C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort categories alphabetically",
+      "description": "Sorts the category list in alphabetical order, with accented letters next to their letter.",
       "default": true,
       "category": null,
       "compatiblePackages": [

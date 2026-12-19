@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerWave10Helpers.java
-// Java / Android API 26+ / Clean-Room Wave D 9-Feature Flagship Engine (Liquid Glass)
+// Java / Android API 26+ / Wave D 9-Feature Flagship Engine (Liquid Glass)
 package app.zaxor.extension.messenger;
 
 import android.annotation.TargetApi;
@@ -66,7 +62,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Clean-room runtime engine for KazeXor Messenger Wave D (Final 9 Flagship Features):
+ * runtime engine for KazeXor Messenger Wave D (Final 9 Flagship Features):
  * <ol>
  *   <li>Send Any File Attachment Bridge (ACTION_OPEN_DOCUMENT / universal file share)</li>
  *   <li>Quick Macros &amp; Slash Commands (/stk, /dc, /calc 250000*4 + Liquid Glass sheet)</li>

@@ -25,6 +25,20 @@ and post them on a PR ([docs/hosting.md](../../docs/hosting.md), "E2E videos on 
   run), 1 the branch isn't pushed / is behind, no open PR, or the `e2e-gifs/…` branch already exists, 2 a bad argument,
   no PR number without a working `gh`, or no `scenarios.json`.
 
+- `fork-pr.sh`: takes the owner's commits and an "E2E on the phone" run's recording to a pull request from a fork, which
+  the workflows can't post on ([CONTRIBUTING.md](../../CONTRIBUTING.md), "A pull request from a fork"). Run as the owner,
+  with `gh` signed in (not with a Codespace's `GITHUB_TOKEN`), from a Codespace or any clone:
+
+  ```bash
+  tools/e2e/fork-pr.sh push <PR number> <branch>
+  tools/e2e/fork-pr.sh post <PR number> <run id> [--message <what changed>] [--dry-run]
+  ```
+
+  `push` fast-forwards the PR's branch, in the fork, to `<branch>` of this repository, which must start at the PR's head.
+  `post` makes the run's GIFs and MP4s (`record.sh --gifs-only`) in a throwaway worktree at the commit it played, which
+  must be in the PR's history, and posts them with the e2e tool's `post`, as the workflow's post job does. Exit codes: 0
+  done, 1 a check failed, 2 a bad argument.
+
 ## The e2e tool
 
 `BaconReader.E2ETools` (.NET) posts a PR's recorded scenarios and cleans `prs-resources` when the PR closes; it also does

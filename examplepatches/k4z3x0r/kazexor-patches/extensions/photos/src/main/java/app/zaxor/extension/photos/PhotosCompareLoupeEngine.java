@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosCompareLoupeEngine.java
 // Java / Android API 26+ / Offline A/B Split-Screen & Synchronized 8x Zoom Loupe Comparator for Burst / GCam
@@ -39,7 +35,7 @@ import java.util.Collections;
 import java.util.Locale;
 
 /**
- * Clean-room A/B Photo Comparator with synchronized 1x–8x zoom &amp; pan:
+ * A/B Photo Comparator with synchronized 1x–8x zoom &amp; pan:
  * <ul>
  *   <li>Supports both <b>Side-by-Side Split</b> and <b>Before/After Swipe Curtain Divider</b>.</li>
  *   <li>Displays real-time Laplacian Sharpness Score, resolution, file size, and EXIF optics for both

@@ -608,7 +608,9 @@ module.exports = [
         // and a sub-screen no editor screen names follows its Morphe screen's root settings
         const rootOf = scr => SECTIONS.find(s => s.scopes && s.scopes.some(([a, b]) => a === scr && b === null))?.id;
         const named = new Set(SECTIONS.flatMap(s => (s.scopes || []).map(([a, b]) => a + "/" + b)));
-        const off = CAT.preferences.filter(q => inVersion(q.key) && q.type !== "screen" && q.subScreen && !named.has(q.screen + "/" + q.subScreen) && rootOf(q.screen) && !A[q.key] && sectionOf(q.key) !== rootOf(q.screen)).map(q => q.key);
+        const off = CAT.preferences.filter(q => inVersion(q.key) && q.type !== "screen" && q.subScreen && !named.has(q.screen + "/" + q.subScreen) && rootOf(q.screen) && !A[q.key] && sectionOf(q.key) !== rootOf(q.screen)
+          // (or beside the setting that unlocks it on that sub-screen, members.js: Launcher actions, new in Morphe 2.7, follows Hold gesture)
+          && !(q.parents || []).some(x => PREF[x.key] && PREF[x.key].screen === q.screen && PREF[x.key].subScreen === q.subScreen && sectionOf(x.key) === sectionOf(q.key))).map(q => q.key);
         return { bad, off };
       });
       ok(!r.bad.length, `settings Morphe keeps on another screen sit in Miscellaneous: ${r.bad.slice(0, 12).join(", ")}${r.bad.length > 12 ? ` (+${r.bad.length - 12})` : ""}`);

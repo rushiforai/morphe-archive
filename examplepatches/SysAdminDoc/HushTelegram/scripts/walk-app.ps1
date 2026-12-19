@@ -3,7 +3,7 @@
     Walk the whole patched Telegram on a leased phone or an emulator and leave a walk receipt.
 
 .DESCRIPTION
-    release/publish-release.ps1 refuses to publish a bundle without a receipt that a whole-app walk
+    release/release.ps1 -Stage publish refuses to publish a bundle without a receipt that a whole-app walk
     of that exact bundle left (walk-receipt.ps1). This runs the walk: it patches Telegram from the
     repo's release bundle with patch-for-device.ps1, installs it with the lease-checked installer
     (device-install.ps1), opens Telegram's own screens and every Hush settings page, watches the

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-14T20:24:24",
-  "description": "## [1.1.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.1.0...v1.1.1) (2026-12-14)\n\n### 🐛 Bug Fixes\n\n* Fragenfilter im Hochformat – Kacheln untereinander ([1277e3e](https://github.com/Bensonheimer992/Morphe-Patches/commit/1277e3e41ef4d26dd55c597c0ea2f44b8e5bfb14))",
-  "download_url": "https://github.com/Bensonheimer992/Morphe-Patches/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "created_at": "2026-12-18T22:14:02",
+  "description": "## [1.3.1](https://github.com/Bensonheimer992/Morphe-Patches/compare/v1.3.0...v1.3.1) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* School Planner 9.1.0 – Weiterleitung zum Play Store beim Start verhindern ([29f80cf](https://github.com/Bensonheimer992/Morphe-Patches/commit/29f80cf1ee2e3eac4f9681d3cce28870e418f036))",
+  "download_url": "https://github.com/Bensonheimer992/Morphe-Patches/releases/download/v1.3.1/patches-1.3.1.mpp",
   "signature_download_url": "",
-  "version": "1.1.1"
+  "version": "1.3.1"
 }

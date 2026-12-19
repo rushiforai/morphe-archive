@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosTagsAndNotesEngine.java
-// Java / Android API 26+ / Clean-room Offline Photo #Tags & Notes Vault (#20) with Lossless JPEG COM Segment Writer & JSON Backup Sync
+// Java / Android API 26+ / Offline Photo #Tags & Notes Vault (#20) with Lossless JPEG COM Segment Writer & JSON Backup Sync
 
 package app.zaxor.extension.photos;
 
@@ -35,7 +31,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Clean-room Offline Photo {@code #Tags} &amp; Notes Vault (#20):
+ * Offline Photo {@code #Tags} &amp; Notes Vault (#20):
  * <ul>
  *   <li>Attach custom {@code #tags} ({@code #hoadon}, {@code #baohanh}, {@code #cccd}…) and notes
  *       to any photo completely offline (persisted inside {@link PhotosSettings#KEY_PHOTO_TAGS_JSON}

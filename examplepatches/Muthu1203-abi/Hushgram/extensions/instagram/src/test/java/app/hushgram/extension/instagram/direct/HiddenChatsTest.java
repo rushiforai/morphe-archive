@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import com.instagram.model.direct.DirectMessageSearchMessage;
 import com.instagram.model.direct.DirectMessageSearchThread;
@@ -53,9 +54,16 @@ public class HiddenChatsTest {
     /** A thread summary standing in for Instagram's: the id is all the extension reads from it. */
     private static final class Summary {
         final String id;
+        /** Instagram's summaries keep their times in long fields; 0 is none. */
+        final long time;
 
         Summary(String id) {
+            this(id, 0);
+        }
+
+        Summary(String id, long time) {
             this.id = id;
+            this.time = time;
         }
     }
 
@@ -863,6 +871,58 @@ public class HiddenChatsTest {
 
         Settings.HIDDEN_CHATS_DOT.save(false);
         assertFalse("the switch off hides the dot", HiddenChatsDot.showing());
+    }
+
+    /** A minute in microseconds, the unit Instagram keeps a chat's last activity in. */
+    private static final long MINUTE_US = 60_000_000L;
+    /** The fixed time the tests' phone clock reads, in milliseconds (December 2026). */
+    private static final long NOW_MS = 1_797_000_000_000L;
+
+    @Test
+    public void aHiddenChatAtTheTopMarksTheRedDotWhenItsTimeMovesOnOnAnyScreen() {
+        Settings.DOUBLE_TAP_HIDDEN_CHATS.save(true);
+        HiddenChatsDot.clock = () -> NOW_MS;
+        HiddenChats.add(ALICE, "Alice");
+        long at = (NOW_MS - 3_600_000L) * 1000;
+        HiddenChats.inbox(null, timed(ALICE, at, BOB, at - MINUTE_US));
+        HiddenChats.inbox(null, timed(ALICE, at, BOB, at - MINUTE_US));
+        assertFalse("nothing moved on", HiddenChatsDot.showing());
+
+        HiddenChats.filter(timed(ALICE, at + MINUTE_US, BOB, at - MINUTE_US));
+        assertTrue("Alice was already first, and her time moved on in the unread badge's list",
+                HiddenChatsDot.showing());
+
+        HiddenChats.reveal();
+        assertFalse(HiddenChatsDot.showing());
+        HiddenChats.inbox(null, timed(ALICE, at + 2 * MINUTE_US, BOB, at - MINUTE_US));
+        HiddenChats.conceal();
+        HiddenChats.filter(timed(ALICE, at + 3 * MINUTE_US, BOB, at - MINUTE_US));
+        assertFalse("a message you sent, reaching the list just after you left, marks nothing",
+                HiddenChatsDot.showing());
+
+        shadowOf(Looper.getMainLooper()).idleFor(HiddenChatsDot.QUIET_MS + 1, TimeUnit.MILLISECONDS);
+        HiddenChats.filter(timed(ALICE, at + 3 * MINUTE_US, BOB, at));
+        assertFalse("Bob's time moving on marks nothing", HiddenChatsDot.showing());
+        HiddenChats.filter(timed(ALICE, at + 4 * MINUTE_US, BOB, at));
+        assertTrue("a new message later marks it", HiddenChatsDot.showing());
+    }
+
+    @Test
+    public void timesAreReadInSecondsMillisecondsAndMicroseconds() {
+        long latest = NOW_MS + HiddenChatsDot.AHEAD_MS;
+        assertEquals(NOW_MS - 5000, HiddenChatsDot.asTime(NOW_MS - 5000, latest));
+        assertEquals(NOW_MS - 5000, HiddenChatsDot.asTime((NOW_MS - 5000) * 1000, latest));
+        assertEquals(NOW_MS - 5000, HiddenChatsDot.asTime((NOW_MS - 5000) / 1000, latest));
+        assertEquals("a count", 0, HiddenChatsDot.asTime(27, latest));
+        assertEquals("a day from now", 0, HiddenChatsDot.asTime(NOW_MS + 86_400_000L, latest));
+        assertNull("no time in it", HiddenChatsDot.times(new Summary(ALICE)));
+    }
+
+    /** Summaries from pairs of an id and a time. */
+    private static ArrayList<Object> timed(Object... pairs) {
+        ArrayList<Object> list = new ArrayList<>();
+        for (int i = 0; i < pairs.length; i += 2) list.add(new Summary((String) pairs[i], (Long) pairs[i + 1]));
+        return list;
     }
 
     private static ArrayList<Object> list(String... ids) {

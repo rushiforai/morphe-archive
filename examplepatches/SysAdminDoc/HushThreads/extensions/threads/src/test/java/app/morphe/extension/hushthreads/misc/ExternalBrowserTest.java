@@ -162,6 +162,32 @@ public class ExternalBrowserTest {
         }
     }
 
+    /**
+     * A host written with DNS's trailing root dot is the same site. Read as another host, a Meta
+     * page left for the browser and a tracker kept its wrapper, which LinkCleaner already read right.
+     */
+    @Test
+    public void aTrailingDotIsTheSameHost() {
+        for (String url : new String[]{
+                "https://www.threads.com./@zuck",
+                "https://accountscenter.meta.com./",
+                "https://THREADS.NET./",
+                "https://l.threads.com./?u=https%3A%2F%2Fwww.instagram.com.%2Fchallenge%2F",
+        }) {
+            assertFalse(url, ExternalBrowser.open(feed, url));
+            assertNull(url, opened());
+        }
+        assertEquals("https://example.org/a?b=1",
+                unwrap("https://l.threads.com./?u=https%3A%2F%2Fexample.org%2Fa%3Fb%3D1&e=AT0x"));
+        assertEquals("https://example.org/x", unwrap("https://www.facebook.com./l.php?u=https%3A%2F%2Fexample.org%2Fx"));
+        assertEquals("https://example.org/y", unwrap("https://threads.com./linkshim/?u=https%3A%2F%2Fexample.org%2Fy"));
+        assertEquals("threads.com", ExternalBrowser.bareHost("Threads.COM."));
+        assertEquals("threads.com", ExternalBrowser.bareHost("threads.com"));
+        assertNull(ExternalBrowser.bareHost(null));
+        // The dot still keeps a lookalike out.
+        assertTrue(ExternalBrowser.open(feed, "https://notthreads.com./"));
+    }
+
     /** The dot keeps a lookalike from passing as a Meta host, so its link goes out. */
     @Test
     public void aLookalikeHostIsNoMetaHost() {

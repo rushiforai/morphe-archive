@@ -118,6 +118,16 @@ public sealed class PostBuilder
     }
 
     /// <summary>
+    /// A thumbnail of Reddit's on b.thumbs.redditmedia.com, as Reddit sends one for a link post to a video it made a
+    /// still of: a JPEG.
+    /// </summary>
+    public PostBuilder WithAThumbnail()
+    {
+        Post.Thumbnail = world.AddMedia($"b.thumbs.redditmedia.com/{world.NewId()}e2ethumbnail.jpg", MediaAsset.Jpeg.ContentType, MediaAsset.Jpeg.Bytes);
+        return this;
+    }
+
+    /// <summary>
     /// Its thumbnail a signed preview of its image, as Reddit sends one without <c>raw_json</c>:
     /// <c>preview.redd.it/&lt;id&gt;.jpg?width=140&amp;amp;height=105&amp;amp;…&amp;amp;s=…</c>, its "&amp;" HTML-escaped. The
     /// preview is refused unless they are unescaped (<see cref="Endpoints.Media"/>). Returns the preview's path.

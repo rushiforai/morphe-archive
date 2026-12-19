@@ -4,16 +4,16 @@ Makes sure every commit that causes a release says which app it is for.
 
     check-commit-subjects.py <git revision range>      e.g.  origin/main..HEAD
 
-Morphe Manager decides whether to flag YouTube or Reddit as "has new patches" by
-reading this repository's CHANGELOG.md, which is generated from commit subjects. An
-entry only counts for an app if it names it: either as the scope,
+Morphe Manager decides whether to flag Reddit as "has new patches" by reading this
+repository's CHANGELOG.md, which is generated from commit subjects. An entry only
+counts for the app if it names it: either as the scope,
 
-    fix(YouTube - Duet reminders): Keep the tab above the mini player
-    feat(Reddit): Add a quiet hours setting
+    fix(Reddit - Profile archive): Read the new form of a post's row
+    feat(Reddit - Thread archive): Show the text of a removed post
 
-or, for a change to code both apps share, in a subject that names both:
+or in the subject itself:
 
-    fix: Tab overlaps the navigation bar in YouTube and Reddit
+    fix: Support official Morphe patches v2.6.0 in Reddit
 
 A releasing commit that names neither produces a release nobody is told about.
 Commits that do not release anything (chore, docs, ci, test, refactor, style, build)
@@ -24,7 +24,7 @@ import subprocess
 import sys
 
 RELEASING = {"feat", "fix", "perf", "bump"}
-APPS = ("YouTube", "Reddit")
+APPS = ("Reddit",)
 
 
 def names_an_app(scope, subject):
@@ -55,8 +55,8 @@ def main():
     if problems:
         print("These commits would be released without telling Morphe Manager which app changed:")
         print("\n".join(problems))
-        print("\nName the app as the scope, e.g. fix(YouTube - Duet reminders): ..., or name both apps")
-        print("in the subject, e.g. fix: ... in YouTube and Reddit. See docs/MAINTENANCE.md.")
+        print("\nName the app as the scope, e.g. fix(Reddit - Profile archive): ..., or name it in")
+        print("the subject, e.g. fix: ... in Reddit. See docs/MAINTENANCE.md.")
         return 1
     print("Commit subjects are fine.")
     return 0

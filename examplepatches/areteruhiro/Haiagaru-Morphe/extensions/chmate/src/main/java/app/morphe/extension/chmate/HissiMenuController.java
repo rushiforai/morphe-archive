@@ -100,8 +100,7 @@ public final class HissiMenuController extends ToolScreenController {
         initialWacchoiQuery = getIntent() == null ? null
                 : getIntent().getStringExtra("haiagaru.wacchoi.query");
         eddiArchiveMode = isEddiArchiveUri(incoming);
-        if (eddiArchiveMode && Haiagaru.dedicatedViewerEnabled()
-                && !ArchiveSearchLayout.originalSite(host)
+        if (eddiArchiveMode && !ArchiveSearchLayout.originalSite(host)
                 && !getIntent().getBooleanExtra("haiagaru.eddi.web", false)) {
             try {
                 archiveSearchUi = EddiArchiveSearchUi.embed(host, incoming, this::openNukoResult, state, this::finish);
@@ -737,8 +736,8 @@ public final class HissiMenuController extends ToolScreenController {
         });
         toolbar.addView(paletteButton, buttonParams());
 
-        boolean archive = getIntent().getBooleanExtra("haiagaru.eddi.web", false);
-        Button displaySettings = toolbarButton("調整");
+        boolean archive = isArchiveViewer();
+        Button displaySettings = toolbarButton(archive ? "表示" : "調整");
         viewerAdjustButton = displaySettings;
         displaySettings.setVisibility(archive || Haiagaru.hissiViewerShowAdjust() ? View.VISIBLE : View.GONE);
         displaySettings.setContentDescription(archive ? "過去ログ検索の表示調整" : "Hissi／Kyodemoの表示設定");
@@ -753,11 +752,21 @@ public final class HissiMenuController extends ToolScreenController {
         int pad = Math.round(16 * getResources().getDisplayMetrics().density);
         content.setPadding(pad, pad / 2, pad, 0);
 
-        boolean archive = getIntent().getBooleanExtra("haiagaru.eddi.web", false);
+        boolean archive = isArchiveViewer();
         if (archive) {
             Button viewerMode = new Button(this);
-            viewerMode.setText("専用ビューア1／2を選ぶ\n" + ArchiveSearchLayout.currentViewer(this));
-            viewerMode.setOnClickListener(view -> ArchiveSearchLayout.choose(this));
+            viewerMode.setText(ArchiveSearchLayout.viewerChoiceLabel(this));
+            viewerMode.setOnClickListener(view -> ArchiveSearchLayout.choose(this,
+                    () -> {
+                        viewerMode.setText(ArchiveSearchLayout.viewerChoiceLabel(this));
+                        // The active tool tab/activity selected its viewer when its
+                        // content tree was created. Recreate the host after saving
+                        // the current URL so choosing viewer 1 does not leave the
+                        // user stranded in the already-open viewer 2 WebView.
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                            if (!isDestroyed() && !host.isFinishing()) host.recreate();
+                        });
+                    }));
             content.addView(viewerMode);
         }
 
@@ -1850,7 +1859,11 @@ public final class HissiMenuController extends ToolScreenController {
     }
     @Override void resume(){
         if(viewerWebView!=null)viewerWebView.onResume();
-        if(viewerAdjustButton!=null)viewerAdjustButton.setVisibility((getIntent().getBooleanExtra("haiagaru.eddi.web", false) || Haiagaru.hissiViewerShowAdjust())?View.VISIBLE:View.GONE);
+        if(viewerAdjustButton!=null)viewerAdjustButton.setVisibility((isArchiveViewer() || Haiagaru.hissiViewerShowAdjust())?View.VISIBLE:View.GONE);
+    }
+
+    private boolean isArchiveViewer(){
+        return eddiArchiveMode || (getIntent()!=null&&getIntent().getBooleanExtra("haiagaru.eddi.web",false));
     }
 
     @Override void save(Bundle state) {

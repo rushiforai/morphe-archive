@@ -159,6 +159,23 @@ public class VideoActionBarButtonsTest {
     }
 
     @Test
+    public void retainsLeadingSlotOnlyWhileThereIsAnActionToRender() throws Exception {
+        VideoActionBarItem slot = VideoActionBarItem.getDefaultInstance();
+        VideoActionBarItem share = item(icon("yt_outline_share"));
+        VideoActionBarItem download = item(contentTypes().get(DOWNLOAD));
+        Element before = element(false, false, slot, share, download);
+        byte[] filtered = VideoActionBarButtons.hide(before.toByteArray(), EnumSet.of(SHARE));
+        var after = Element.parseFrom(filtered).getType().getComponentType().getModel().getLockupModel()
+                .getViewModel().getVideoActionBarViewModel();
+        assertEquals(List.of(slot, download), after.getActionsList());
+
+        filtered = VideoActionBarButtons.hide(filtered, EnumSet.of(DOWNLOAD));
+        var empty = Element.parseFrom(filtered).getType().getComponentType().getModel().getLockupModel()
+                .getViewModel().getVideoActionBarViewModel();
+        assertTrue(empty.getActionsList().isEmpty());
+    }
+
+    @Test
     public void removesOverflowWhenTheLastRenderableRowIsHidden() throws Exception {
         VideoActionBarItemContent report = icon("yt_outline_flag");
         VideoActionBarItemContent channel = contentTypes().get(CHANNEL_PROFILE);

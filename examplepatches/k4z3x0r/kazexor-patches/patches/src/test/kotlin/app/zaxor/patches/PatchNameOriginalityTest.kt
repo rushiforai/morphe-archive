@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/test/kotlin/app/zaxor/patches/PatchNameOriginalityTest.kt
 // Kotlin / kotlin.test + JUnit 5 (JVM 11) / Permanent zero-collision & AuroraReflectCache regression guard
@@ -105,7 +101,7 @@ class PatchNameOriginalityTest {
         val crossAppDups = globalNames.filterValues { it.size > 1 }
         assertEquals(emptyMap(), crossAppDups, "Duplicate cross-app patch names across KazeXor portfolio: $crossAppDups")
         val totalPatches = perAppNames.values.sumOf { it.size }
-        assertEquals(1001, totalPatches, "Expected 1001 unique modular patches across the KazeXor portfolio")
+        assertEquals(794, totalPatches, "Expected 794 unique active patches across the 18-app KazeXor portfolio")
     }
 
     @Test

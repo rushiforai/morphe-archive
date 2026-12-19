@@ -1,3 +1,6 @@
+import app.morphe.hushthreads.buildlogic.BouncyCastleGuard
+import app.morphe.hushthreads.buildlogic.VerifyBouncyCastleGraph
+
 /**
  * Writes NOTICE into a Java constant, so the Licenses row shows exactly the file the repository
  * ships. Morphe's section 7b notice has to reach the person using the app, and a hand-kept copy
@@ -46,7 +49,7 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
     variant.sources.java?.addGeneratedSourceDirectory(generateLicenseNotice, GenerateLicenseNotice::outputDir)
 }
 
-// Robolectric 4.17 asks for Bouncy Castle 1.85 twice: by name, through the bc-jdk18on-bom it
+// Robolectric 4.18.1 asks for Bouncy Castle 1.86.2 twice: by name, through the bc-jdk18on-bom it
 // imports, and with no version of its own for the bcprov module that BOM governs. Every request
 // in this module is rewritten to the reviewed release so related test libraries cannot resolve
 // at mixed versions. No production configuration contains this group, so none of it reaches
@@ -57,104 +60,33 @@ extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsE
 // is worth failing on, is the request underneath it. When Robolectric moves to a version nobody
 // has looked at, this build stops instead of quietly rewriting it away.
 val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
-// 1.85 was checked on 2026-09-15 against the six advisories the catalog names: CVE-2025-8916
-// ends at 1.78, CVE-2026-5588 at 1.83, CVE-2025-14813 and CVE-2026-0636 at 1.84, and
-// CVE-2026-8763 and CVE-2026-13506 at 1.85. It is rewritten
-// all the same, because one reviewed release in the graph is easier to hold than two.
-val reviewedBouncyCastleRequests = setOf("1.85", safeBouncyCastleVersion)
-// Modules Robolectric declares with no version of its own, because the BOM it imports carries
-// the version for them. Reviewing that BOM is what covers these, so they are named here rather
-// than by a version: the BOM's own request is reviewed above, and a module that turns up here
-// without one is a request nothing in this file chose the version for.
+// 1.86.2 was checked on 2026-12-18 against the advisories the catalog names: it is past every
+// one of the seven earlier ones (the last, CVE-2026-97873, ends before 1.86), and it is older than
+// 1.87, whose release notes list the twelve CVEs it fixes. So it is rewritten to 1.87, as any
+// request would be, because one reviewed release in the graph is easier to hold than two.
 //
-// Reading the constraint behind such a request instead was tried on 2026-09-15 and is worthless:
-// the rewrite has already moved the BOM to the reviewed release by then, so every constraint it
-// contributes names that release and the check can never fail. Same trap as the resolved-version
-// check described above.
-val reviewedVersionlessBouncyCastleModules = setOf("bcprov-jdk18on")
-// Guarded by hand rather than by a synchronized wrapper: in a Kotlin build script `java` is the
-// Java extension, so the java.util package cannot be named here.
-val requestedBouncyCastleVersions = sortedSetOf<String>()
-// Module names, kept apart from the versions above so a name can never end up in the reviewed
-// version set by someone pasting it in.
-val unversionedBouncyCastleRequests = sortedSetOf<String>()
+// The rule covers every graph in this module, lint's own tool classpath included, and AGP 9.5.3's
+// lint asks for 1.80.2 there through sdk-common. The catalog's note on that request covers it: it is
+// inside CVE-2026-8763, CVE-2026-13506 and CVE-2026-97873, and it is rewritten to 1.87 with the rest.
+//
+// bcprov-jdk18on arrives with no version of its own, because the BOM Robolectric imports carries
+// the version for it. Reviewing that BOM is what covers it, so it is named here rather than by a
+// version: the BOM's own request is reviewed above, and a module that turns up without one is a
+// request nothing in this file chose the version for. Reading the constraint behind such a request
+// instead was tried on 2026-09-15 and is worthless: the rewrite has already moved the BOM to the
+// reviewed release by then, so every constraint it contributes names that release.
+BouncyCastleGuard.rewrite(configurations, safeBouncyCastleVersion, setOf("1.80.2", "1.86.2", safeBouncyCastleVersion),
+    setOf("bcprov-jdk18on"), "Every graph in this module must use the reviewed security release.")
 
-configurations.configureEach {
-    resolutionStrategy.eachDependency {
-        if (requested.group == "org.bouncycastle") {
-            // Recorded whatever it is, including a request that carries no version of its own.
-            // A ?.let dropped those: one arriving through a platform or a BOM was rewritten to
-            // the reviewed release like any other and then counted nowhere, so the unreviewed
-            // set stayed empty for it and the gate below had nothing to fail on. A request with
-            // no version is the one most worth reading, because nothing in this file chose
-            // what it would otherwise have resolved to.
-            // Blank as well as null. A declaration with no version at all reports "" rather
-            // than null, so a plain null check counted it as a version and the failure read
-            // "asks for Bouncy Castle , which nobody has reviewed": it stopped the build, which
-            // is the point, but said nothing a reader could act on.
-            val asked = requested.version?.takeIf { it.isNotBlank() }
-            if (asked != null) {
-                synchronized(requestedBouncyCastleVersions) { requestedBouncyCastleVersions.add(asked) }
-            } else {
-                synchronized(unversionedBouncyCastleRequests) { unversionedBouncyCastleRequests.add(requested.name) }
-            }
-            useVersion(safeBouncyCastleVersion)
-            because("The Robolectric test graph must use the reviewed security release.")
-        }
-    }
-}
-
-val verifyBouncyCastleTestGraph = tasks.register("verifyBouncyCastleTestGraph") {
+// Every unit-test runtime classpath, each handed over as its resolution result while the build is
+// configured, so the check reads no project state while it runs.
+val verifyBouncyCastleTestGraph = tasks.register<VerifyBouncyCastleGraph>("verifyBouncyCastleTestGraph") {
     group = "verification"
     description = "Checks the unit-test graphs for unreviewed Bouncy Castle requests."
-
-    doLast {
-        // Resolving is what runs the rewrite above, so the requests are collected here rather
-        // than being read from a set that nothing has filled yet.
-        val classpaths = configurations
-            .filter { it.name.endsWith("UnitTestRuntimeClasspath") && it.isCanBeResolved }
-            .sortedBy { it.name }
-        if (classpaths.isEmpty()) {
-            throw GradleException("This module has no unit-test runtime classpath to inspect.")
-        }
-
-        for (classpath in classpaths) {
-            val modules = classpath.incoming.resolutionResult.allComponents
-                .mapNotNull { component ->
-                    component.moduleVersion?.takeIf { it.group == "org.bouncycastle" }
-                }
-                .distinctBy { "${it.group}:${it.name}:${it.version}" }
-                .sortedBy { it.name }
-
-            if (modules.isEmpty()) {
-                throw GradleException("${classpath.name} contains no Bouncy Castle module.")
-            }
-            logger.lifecycle(
-                "Bouncy Castle in ${classpath.name}: " +
-                    modules.joinToString(", ") { "${it.name}:${it.version}" }
-            )
-        }
-
-        val requested = synchronized(requestedBouncyCastleVersions) {
-            requestedBouncyCastleVersions.toSet()
-        }
-        val unversioned = synchronized(unversionedBouncyCastleRequests) {
-            unversionedBouncyCastleRequests.toSet()
-        }
-        val unreviewed = (requested - reviewedBouncyCastleRequests).sorted() +
-            (unversioned - reviewedVersionlessBouncyCastleModules).sorted()
-                .map { "$it with no version of its own" }
-        if (unreviewed.isNotEmpty()) {
-            throw GradleException(
-                "The test graph now asks for Bouncy Castle " + unreviewed.joinToString(", ") +
-                    ", which nobody has reviewed. It is being rewritten to $safeBouncyCastleVersion. " +
-                    "Check the advisory for the requested release, then add a version to " +
-                    "reviewedBouncyCastleRequests, or a module asking for no version of its own " +
-                    "to reviewedVersionlessBouncyCastleModules once you have read what carries " +
-                    "its version, or move the pin."
-            )
-        }
-    }
+    val classpaths = configurations.filter { it.name.endsWith("UnitTestRuntimeClasspath") && it.isCanBeResolved }
+    if (classpaths.isEmpty()) throw GradleException("This module has no unit-test runtime classpath to inspect.")
+    for (classpath in classpaths) graphs.put(classpath.name, classpath.incoming.resolutionResult.rootComponent)
+    safeVersion.set(safeBouncyCastleVersion)
 }
 
 // By type rather than by the one name. This module builds unit tests for debug only today, so
@@ -174,8 +106,8 @@ dependencies {
     compileOnly(project(":extensions:shared:library"))
     compileOnly(libs.annotation)
     testImplementation(project(":extensions:shared:library"))
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
 
 extension {
@@ -190,9 +122,11 @@ android {
         minSdk = 28
     }
 
+    // Java 17, the level the Morphe extension plugin sets and the shared library compiles at, so the
+    // two halves of the payload build alike. D8 desugars it for Threads' floor.
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     // The payload runs inside Threads. javac and Robolectric run on a modern JDK, so a call above

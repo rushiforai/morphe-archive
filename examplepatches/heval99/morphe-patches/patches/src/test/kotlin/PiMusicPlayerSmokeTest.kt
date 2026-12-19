@@ -8,6 +8,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -229,4 +230,79 @@ class PiMusicPlayerSmokeTest {
             "LoadAdError has no <init>$errorInit"
         )
     }
+
+    @Test
+    fun `Disable telemetry sets the Firebase switches and keeps the stock readers intact`() {
+        val classes = loadClasses(setOf("Disable telemetry"))
+
+        // Analytics (deactivated TRUE, ad ID FALSE), Crashlytics getter false, Sessions override and
+        // Performance reader Boolean.FALSE, each found by the library key strings like the patch.
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
+
+        // Stock-register checks: every analytics read only gains its Boolean overwrite of the
+        // move-result register, and the Crashlytics getter, the Sessions override and the
+        // Performance reader keep their stock body behind the injected early return.
+        assertAnalyticsReadsKeepStock(classes, "firebase_analytics_collection_deactivated", "TRUE")
+        assertAnalyticsReadsKeepStock(classes, "google_analytics_adid_collection_enabled", "FALSE")
+        val arbiter = "Lcom/google/firebase/crashlytics/internal/common/DataCollectionArbiter;"
+        assertStockApartFrom(
+            classes.single { it.type == arbiter }.method("isAutomaticDataCollectionEnabled", emptyList()),
+            setOf(0, 1),
+            "DataCollectionArbiter.isAutomaticDataCollectionEnabled()",
+        )
+        val falseReturns = changedBooleanFalseReturns(classes)
+        assertTrue(
+            falseReturns.map { it.definingClass }.toSet() == setOf(
+                "Lcom/google/firebase/sessions/settings/LocalOverrideSettings;",
+                "Lcom/google/firebase/perf/config/ConfigResolver;",
+            ) && falseReturns.size == 2,
+            "methods changed to return Boolean.FALSE: ${falseReturns.map { "${it.definingClass}->${it.name}" }}",
+        )
+        falseReturns.forEach { assertStockApartFrom(it, setOf(0, 1), "${it.definingClass}->${it.name}") }
+    }
 }
+
+private fun Instruction.shape() = buildString {
+    append(opcode)
+    if (this@shape is OneRegisterInstruction) append(" a=").append(registerA)
+    (this@shape as? ReferenceInstruction)?.let { append(" r=").append(it.reference) }
+}
+
+/** [method] is its stock body plus exactly the instructions at [injected] (patched-body indices). */
+private fun assertStockApartFrom(method: Method, injected: Set<Int>, label: String) {
+    val stock = StockMethods.find(method) ?: error("$label is not in the stock APK")
+    assertEquals(
+        stock.instructions().map { it.shape() },
+        method.instructions().filterIndexed { index, _ -> index !in injected }.map { it.shape() },
+        "$label: the stock body is not intact around the hook",
+    )
+}
+
+/** Each method reading [key] gains one sget-object Boolean.[value] per read, right after its move-result-object. */
+private fun assertAnalyticsReadsKeepStock(classes: List<ClassDef>, key: String, value: String) {
+    val readers = classes.flatMap { it.methods }.filter { method ->
+        method.instructions().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == key }
+    }
+    assertTrue(readers.isNotEmpty(), "no \"$key\" reader in the emitted dexes")
+    for (reader in readers) {
+        val insns = reader.instructions()
+        val reads = insns.count { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == key }
+        val injected = insns.indices.filter { index ->
+            val field = (insns[index] as? ReferenceInstruction)?.reference as? FieldReference
+            insns[index].opcode == Opcode.SGET_OBJECT && field?.definingClass == "Ljava/lang/Boolean;" &&
+                field.name == value && insns.getOrNull(index - 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+        }.toSet()
+        assertEquals(reads, injected.size, "${reader.definingClass}->${reader.name}: overwrites per \"$key\" read")
+        assertStockApartFrom(reader, injected, "${reader.definingClass}->${reader.name}")
+    }
+}
+
+/** Methods whose patched body starts with sget-object Boolean.FALSE; return-object and whose stock body did not. */
+private fun changedBooleanFalseReturns(classes: List<ClassDef>): List<Method> =
+    classes.flatMap { it.methods }.filter { method ->
+        val insns = method.instructions()
+        val field = (insns.getOrNull(0) as? ReferenceInstruction)?.reference as? FieldReference
+        insns.getOrNull(0)?.opcode == Opcode.SGET_OBJECT && field?.definingClass == "Ljava/lang/Boolean;" &&
+            field.name == "FALSE" && insns.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT &&
+            StockMethods.find(method)?.instructions()?.take(2)?.map { it.shape() } != insns.take(2).map { it.shape() }
+    }

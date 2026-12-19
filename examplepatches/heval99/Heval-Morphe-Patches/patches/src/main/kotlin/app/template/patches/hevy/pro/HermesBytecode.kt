@@ -3,9 +3,14 @@ package app.template.patches.hevy.pro
 import app.morphe.patcher.patch.PatchException
 
 /**
- * Minimal read-only view of a Hermes bytecode (HBC) file, version 96 only: the function headers
- * and the string table, which is all the Hevy patch needs. Field order, bitfields and alignment
- * follow BytecodeFileFormat.h of the matching Hermes release; every value is little-endian.
+ * Minimal read-only view of a Hermes bytecode (HBC) file, versions 96 and 99 only: the function
+ * headers and the string table, which is all the Hevy patch needs. Field order, bitfields and
+ * alignment follow BytecodeFileFormat.h of the matching Hermes release; every value is
+ * little-endian and every bitfield is LSB-first.
+ *
+ * - v96: legacy Hermes, tag hermes-2025-09-01-RNv0.82.0-265ef62ff3eb7289d17e366664ac0da82303e101.
+ * - v99: Hermes V1, tag hermes-v260318099.0.0 (a20043445be03cb9e0e79709c66ce257e3e090bf; the
+ *   format files are identical up to hermes-v260318099.0.9).
  */
 internal class HermesBytecode(val bytes: ByteArray) {
 
@@ -21,10 +26,19 @@ internal class HermesBytecode(val bytes: ByteArray) {
         val frameSize: Int,
     )
 
+    /** The parts of the file layout that differ between the supported versions. */
+    private class Layout(
+        /** u32 fields of BytecodeFileHeader between sourceHash and BytecodeOptions. */
+        val headerU32Fields: Int,
+        val smallFunctionHeaderSize: Int,
+        val largeFunctionHeaderSize: Int,
+    )
+
     val version: Int
     val fileLength: Long
     val functions: List<Function>
 
+    private val layout: Layout
     private val stringCount: Int
     private val smallStringTableStart: Int
     private val overflowStringTableStart: Int
@@ -33,16 +47,16 @@ internal class HermesBytecode(val bytes: ByteArray) {
     private val stringStorageSize: Int
 
     init {
-        if (bytes.size < HEADER_FIELDS_END || u64(0) != MAGIC) {
+        if (bytes.size < HEADER_SIZE || u64(0) != MAGIC) {
             throw PatchException("Not a Hermes bytecode file (bad magic)")
         }
         version = u32(8).toInt()
-        if (version != SUPPORTED_VERSION) {
-            throw PatchException("Unsupported Hermes bytecode version $version (only $SUPPORTED_VERSION is supported)")
-        }
+        layout = LAYOUTS[version] ?: throw PatchException(
+            "Unsupported Hermes bytecode version $version (only ${LAYOUTS.keys.joinToString()} are supported)",
+        )
 
         // BytecodeFileHeader: magic u64, version u32, sourceHash[20], then u32 fields in this
-        // order. Only the ones used below are kept.
+        // order. The first eight are the same in v96 and v99; only those are kept.
         var cursor = 8 + 4 + 20
         fun next(): Long = u32(cursor).also { cursor += 4 }
         fileLength = next()
@@ -53,28 +67,34 @@ internal class HermesBytecode(val bytes: ByteArray) {
         stringCount = next().toCount("stringCount")
         overflowStringCount = next().toCount("overflowStringCount")
         stringStorageSize = next().toCount("stringStorageSize")
-        // bigIntCount, bigIntStorageSize, regExpCount, regExpStorageSize, arrayBufferSize,
+        // v96: bigIntCount, bigIntStorageSize, regExpCount, regExpStorageSize, arrayBufferSize,
         // objKeyBufferSize, objValueBufferSize, segmentID, cjsModuleCount, functionSourceCount,
-        // debugInfoOffset.
-        repeat(11) { next() }
+        // debugInfoOffset (11).
+        // v99: arrayBufferSize is literalValueBufferSize and objValueBufferSize is replaced by
+        // objShapeTableCount + numStringSwitchImms (12).
+        repeat(layout.headerU32Fields - 8) { next() }
         cursor += 1 // BytecodeOptions
-        check(cursor == HEADER_FIELDS_END)
 
         if (fileLength != bytes.size.toLong()) {
             throw PatchException("Hermes header says $fileLength bytes, but the file has ${bytes.size}")
         }
 
-        // The header is padded to a 32-byte boundary (0x80); the function headers follow.
+        // The header is padded to a 32-byte boundary (0x80 in both versions); the function
+        // headers follow.
         cursor = alignUp(cursor, 32)
-        if (cursor.toLong() + functionCount.toLong() * SMALL_FUNCTION_HEADER_SIZE > bytes.size) {
+        check(cursor == HEADER_SIZE)
+        val headerSize = layout.smallFunctionHeaderSize
+        if (cursor.toLong() + functionCount.toLong() * headerSize > bytes.size) {
             throw PatchException("Hermes function headers run past the end of the file")
         }
-        functions =(0 until functionCount).map { id ->
-            readFunction(id, cursor + id * SMALL_FUNCTION_HEADER_SIZE)
+        functions = (0 until functionCount).map { id ->
+            val at = cursor + id * headerSize
+            if (version == 96) readFunction96(id, at) else readFunction99(id, at)
         }
-        cursor += functionCount * SMALL_FUNCTION_HEADER_SIZE
+        cursor += functionCount * headerSize
 
         // Every following segment is aligned to 4 bytes (BYTECODE_ALIGNMENT = alignof(uint32_t)).
+        // Up to the string storage the segments and their entries are the same in v96 and v99.
         cursor = alignUp(cursor, 4) + stringKindCount * 4 // StringKind::Entry, RLE count:31 kind:1
         cursor = alignUp(cursor, 4) + identifierCount * 4 // identifier hashes
         smallStringTableStart = alignUp(cursor, 4)
@@ -87,12 +107,12 @@ internal class HermesBytecode(val bytes: ByteArray) {
         }
     }
 
-    // SmallFuncHeader, four u32 words with LSB-first bitfields:
+    // v96 SmallFuncHeader, four u32 words:
     //   offset:25 paramCount:7 | bytecodeSizeInBytes:15 functionName:17 |
     //   infoOffset:25 frameSize:7 | environmentSize, highestReadCacheIndex,
     //   highestWriteCacheIndex, flags (u8 each).
     // flags: prohibitInvoke:2 strictMode:1 hasExceptionHandler:1 hasDebugInfo:1 overflowed:1 kind:2.
-    private fun readFunction(id: Int, at: Int): Function {
+    private fun readFunction96(id: Int, at: Int): Function {
         val w0 = u32(at)
         val w1 = u32(at + 4)
         val w2 = u32(at + 8)
@@ -115,10 +135,7 @@ internal class HermesBytecode(val bytes: ByteArray) {
         // functionName, infoOffset, frameSize, environmentSize, then three u8) lives at
         // (infoOffset << 16) | offset.
         val large = (infoOffset shl 16) or offset
-        if (large < 0 || large + LARGE_FUNCTION_HEADER_SIZE > bytes.size) {
-            throw PatchException("Hermes function #$id has its large header outside the file")
-        }
-        val at2 = large.toInt()
+        val at2 = largeHeader(id, large)
         return function(
             id,
             offset = u32(at2),
@@ -127,6 +144,57 @@ internal class HermesBytecode(val bytes: ByteArray) {
             nameId = u32(at2 + 12),
             frameSize = u32(at2 + 20),
         )
+    }
+
+    // v99 SmallFuncHeader, 12 bytes:
+    //   offset:25 paramCount:5 loopDepth:2 |
+    //   bytecodeSizeInBytes:14 functionName:8 numberRegCount:5 nonPtrRegCount:5 |
+    //   frameSize, readCacheSize, writeCacheSize:7 privateNameCacheSize:1, flags (u8 each).
+    // flags: same bits as v96 (overflowed is bit 5).
+    private fun readFunction99(id: Int, at: Int): Function {
+        val w0 = u32(at)
+        val w1 = u32(at + 4)
+        val flags = bytes[at + 11].toInt() and 0xFF
+        val nameField = (w1 ushr 14) and 0xFFL
+
+        if (((flags shr 5) and 1) == 0) {
+            return function(
+                id,
+                offset = w0 and 0x1FFFFFFL,
+                paramCount = (w0 ushr 25) and 0x1FL,
+                bytecodeSize = w1 and 0x3FFFL,
+                nameId = nameField,
+                frameSize = (bytes[at + 8].toInt() and 0xFF).toLong(),
+            )
+        }
+
+        // Overflowed: the 24 low bits of offset and the 8 bits of functionName hold the file
+        // offset of the large FunctionHeader, (functionName << 24) | offset. That header is packed:
+        // u32 offset, paramCount, loopDepth, bytecodeSizeInBytes, functionName, numberRegCount,
+        // nonPtrRegCount, frameSize, then u8 readCacheSize, writeCacheSize, privateNameCacheSize,
+        // flags.
+        if ((w0 and 0x1000000L) != 0L) {
+            throw PatchException("Hermes function #$id has a malformed large-header offset")
+        }
+        val at2 = largeHeader(id, (nameField shl 24) or (w0 and 0xFFFFFFL))
+        if (((bytes[at2 + 35].toInt() shr 5) and 1) != 0) {
+            throw PatchException("Hermes function #$id large header is itself marked overflowed")
+        }
+        return function(
+            id,
+            offset = u32(at2),
+            paramCount = u32(at2 + 4),
+            bytecodeSize = u32(at2 + 12),
+            nameId = u32(at2 + 16),
+            frameSize = u32(at2 + 28),
+        )
+    }
+
+    private fun largeHeader(id: Int, large: Long): Int {
+        if (large < 0 || large + layout.largeFunctionHeaderSize > bytes.size) {
+            throw PatchException("Hermes function #$id has its large header outside the file")
+        }
+        return large.toInt()
     }
 
     private fun function(id: Int, offset: Long, paramCount: Long, bytecodeSize: Long, nameId: Long, frameSize: Long): Function {
@@ -180,10 +248,14 @@ internal class HermesBytecode(val bytes: ByteArray) {
     private fun alignUp(value: Int, alignment: Int): Int = (value + alignment - 1) / alignment * alignment
 
     companion object {
-        const val SUPPORTED_VERSION = 96
         private const val MAGIC = 0x1F1903C103BC1FC6L
-        private const val HEADER_FIELDS_END = 8 + 4 + 20 + 19 * 4 + 1
-        private const val SMALL_FUNCTION_HEADER_SIZE = 16
-        private const val LARGE_FUNCTION_HEADER_SIZE = 7 * 4 + 3
+
+        /** sizeof(BytecodeFileHeader) in both versions (fields + padding to 32 bytes). */
+        private const val HEADER_SIZE = 128
+
+        private val LAYOUTS = mapOf(
+            96 to Layout(headerU32Fields = 19, smallFunctionHeaderSize = 16, largeFunctionHeaderSize = 7 * 4 + 3),
+            99 to Layout(headerU32Fields = 20, smallFunctionHeaderSize = 12, largeFunctionHeaderSize = 8 * 4 + 4),
+        )
     }
 }

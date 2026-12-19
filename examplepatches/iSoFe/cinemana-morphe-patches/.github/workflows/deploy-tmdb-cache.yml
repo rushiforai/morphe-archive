@@ -1,0 +1,58 @@
+name: Deploy free TMDb cache
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'services/tmdb-cache/**'
+      - '!services/tmdb-cache/**.md'
+      - '.github/workflows/deploy-tmdb-cache.yml'
+  workflow_dispatch:
+    inputs:
+      confirm_free:
+        description: "I verified this is a Workers Free account and accept TMDb API terms"
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: cinemana-tmdb-cache
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.confirm_free == true)) }}
+    runs-on: ubuntu-latest
+    environment: tmdb-cache
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/tmdb-cache
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Test worker
+        run: node --test worker.test.mjs
+      - name: Configure existing free D1 database
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$CLOUDFLARE_API_TOKEN" ]]
+          [[ "$D1_DATABASE_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]
+          sed "s/REPLACE_WITH_FREE_D1_ID/$D1_DATABASE_ID/" wrangler.toml.example > wrangler.toml
+      - name: Initialize D1 and deploy Worker
+        run: |
+          npx --yes wrangler@4 d1 execute DB --remote --file=schema.sql --yes
+          npx --yes wrangler@4 deploy
+      - name: Bind server-only TMDb token
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          test -n "$TMDB_TOKEN"
+          printf '%s' "$TMDB_TOKEN" | npx --yes wrangler@4 secret put TMDB_TOKEN

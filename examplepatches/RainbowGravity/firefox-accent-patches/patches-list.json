@@ -1,0 +1,86 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.2.0",
+  "patches": [
+    {
+      "name": "Custom accent color",
+      "description": "Replaces the purple accent color of Firefox with a color of your choice, in the light, dark and private themes.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF7139",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "162.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "systemColors",
+          "title": "Use Material You colors",
+          "description": "On Android 12 and newer, take the colors from the system palette, like the system settings do: they follow the wallpaper or the colors picked in the system settings, without patching again (Settings > Customize > Update colors restarts Firefox with them). Settings > Customize > Colors picks another palette or color strength for Firefox. Can be turned off in Firefox: Settings > Customize > Material You colors. The accent color below is used on older Android versions and when turned off.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "accentColor",
+          "title": "Accent color",
+          "description": "The color as #RRGGBB. Its hue and saturation are used; the lightness of every tone of the Firefox palette is kept, so text stays readable in light and dark themes. The default keeps the original colors of Firefox.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#764EDD",
+          "values": {
+            "Firefox (original purple)": "#764EDD",
+            "Blue": "#2F6FE4",
+            "Teal": "#00897B",
+            "Green": "#2E8B3E",
+            "Orange": "#E8590C",
+            "Red": "#D32F2F",
+            "Pink": "#D81B60",
+            "Gray": "#6B6B76"
+          }
+        },
+        {
+          "key": "tintSurfaces",
+          "title": "Tint surfaces",
+          "description": "Also recolor the violet-tinted grays of backgrounds and text, including the dark violet background of private browsing and the homepage gradient. With system colors, backgrounds, surfaces and the page loading background follow the neutral system palette, like the system settings.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "keepPurpleTabGroup",
+          "title": "Keep tab group colors",
+          "description": "Keep the colors of tab groups as they are: the 'purple' group stays purple. If disabled, the purple and gray groups follow the theme colors.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

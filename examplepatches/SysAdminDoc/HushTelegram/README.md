@@ -22,7 +22,7 @@
 
 HushTelegram is a set of [Morphe](https://morphe.software) patches for Telegram on Android. It takes the sponsored messages and search ads out of Telegram and keeps the app's usage reports on your phone. Everything else is a switch in its own settings screen, so you can hide Stories and the Premium upsells, keep messages other people delete, translate a whole chat, get notifications through UnifiedPush, go AMOLED black and plenty more. It doesn't give away paid Premium features. The switches that save, screenshot or keep what a chat doesn't allow (view-once media and secret chats included) all start off.
 
-The latest release is [v0.0.29](https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.29), with 81 patches for Telegram 13.4.6 from Google Play and telegram.org. It needs Morphe Manager 2.10.2 or newer. What changed in each version is in the [changelog](CHANGELOG.md).
+The latest release is [v0.0.29](https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.29), with 81 patches for Telegram 13.4.6 from Google Play and telegram.org. It needs Morphe Manager 2.11.0 or newer. What changed in each version is in the [changelog](CHANGELOG.md).
 
 **[Add HushTelegram to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushTelegram)** | [Download a release](https://github.com/SysAdminDoc/HushTelegram/releases/latest) | [Browse the patches](#patches)
 
@@ -197,11 +197,14 @@ The About and Licenses screens link to `github.com`, `gitlab.com` and `www.gnu.o
 
 The current release patches two Telegram builds, and the patched app needs Android 9 or newer. telegram.org's build is Telegram 13.4.6, `org.telegram.messenger.web` with version code 74219, and its APK carries every phone architecture. The Google Play build is Telegram 13.4.6, `org.telegram.messenger` with version code 74211. Morphe Manager warns about any other build, the public beta included. HushTelegram leaves Telegram's native libraries alone, so fixes for those come only with Telegram's own updates.
 
-SHA-256 of the stock APKs the release was checked against:
+Plus Messenger 13.4.3.0 can be patched too. That's `org.telegram.plus` with version code 22790, the `.apkm` bundle APKMirror carries with all four architectures. Manager offers it 78 of the 81 patches, each one checked against Plus's own code, and it installs beside a patched Telegram because it keeps its own package.
+
+SHA-256 of the stock downloads the release was checked against:
 
 ```text
 web    aea96bd8cbd9149009215cace1f98665e52b7d46967ca2e1a29e57967a241520
 play   e0d056103afd58f0566de15037e0c085226fe787b6266d3bc248b20fdc16f382
+plus   87337f2b610e781f25d725c5d1f29d1cd43c74123d026b9d541c2a6606c495d7  (the .apkm)
 ```
 
 On Windows, check yours with `Get-FileHash -Algorithm SHA256 .\Telegram.apk`. Each [release](https://github.com/SysAdminDoc/HushTelegram/releases) also ships `SHA256SUMS.txt` for its `.mpp` bundle, which is a patch bundle and not a Telegram APK.

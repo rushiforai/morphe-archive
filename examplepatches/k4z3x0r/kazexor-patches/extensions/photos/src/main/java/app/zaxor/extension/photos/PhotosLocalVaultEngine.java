@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosLocalVaultEngine.java
 // Java / Android API 26+ / Portable AES-256-GCM + PBKDF2-HMAC-SHA256 (100k) Local Encrypted Vault (.kxv)
@@ -42,7 +38,7 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Clean-room portable AES-256-GCM encrypted media vault ({@code .kxv} format) independent of
+ * portable AES-256-GCM encrypted media vault ({@code .kxv} format) independent of
  * Google Locked Folder and MicroG account state.
  *
  * <p><b>KXV1 Authenticated Container Specification:</b></p>

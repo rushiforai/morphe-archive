@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-28.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-09.
@@ -14,6 +15,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 public class VideoPairingLogicTest {
@@ -54,12 +57,65 @@ public class VideoPairingLogicTest {
         assertEquals(List.of(new VideoPairingLogic.Pair(video.videoId(), video.videoId())), result.pairs());
     }
 
-    @Test public void aTypedSongWithTheSameIdDoesNotDownloadVideo() {
-        VideoPairingLogic.Result result = pair(
-                List.of(song("aaaaaaaaaaa", 200, "Homesick")),
-                List.of(item(0, "aaaaaaaaaaa", "ATV", "3:20", "Homesick")));
+    @Test public void anUnpairedSongGetsItsOfficialVideoWithoutLookingUpVideoOrPodcastRows() throws Exception {
+        var beatIt = song("kOn-HdEg6AQ", 258, "Beat It");
+        var video = song("vvvvvvvvvvv", 200, "Music video");
+        var podcast = song("ppppppppppp", 120, "Podcast");
+        var queued = pair(List.of(beatIt, video, podcast), List.of(
+                item(0, beatIt.videoId(), "ATV", "4:18", beatIt.title()),
+                item(1, video.videoId(), "OMV", "3:20", video.title()),
+                item(2, podcast.videoId(), "PODCAST_EPISODE", "2:00", podcast.title())));
 
+        var result = VideoPairingLogic.complete(queued, List.of(beatIt, video, podcast), song -> {
+            assertEquals(beatIt, song);
+            return new VideoPairingLogic.Lookup("oRdxUFDoQe0", 299, "search");
+        }, () -> false);
+
+        assertEquals(List.of(new VideoPairingLogic.Pair(beatIt.videoId(), "oRdxUFDoQe0"),
+                new VideoPairingLogic.Pair(video.videoId(), video.videoId())), result.pairs());
+        assertEquals("lookup-search", result.decisions().get(0).by());
+    }
+
+    @Test public void lookupCannotTakeAnotherRowsVideoOrAssignAVideoTwice() throws Exception {
+        var first = song("aaaaaaaaaaa", 200, "First");
+        var second = song("bbbbbbbbbbb", 200, "Second");
+        var third = song("ccccccccccc", 200, "Third");
+        var video = song("vvvvvvvvvvv", 200, "Music video");
+        var songs = List.of(first, second, third, video);
+        var queued = pair(songs, List.of(
+                item(0, first.videoId(), "ATV", "3:20", first.title()),
+                item(1, second.videoId(), "ATV", "3:20", second.title()),
+                item(2, third.videoId(), "ATV", "3:20", third.title()),
+                item(3, video.videoId(), "OMV", "3:20", video.title())));
+
+        var result = VideoPairingLogic.complete(queued, songs, song -> new VideoPairingLogic.Lookup(
+                song.equals(first) ? video.videoId() : "ooooooooooo", 200, "linked"), () -> false);
+
+        assertEquals(List.of(new VideoPairingLogic.Pair(second.videoId(), "ooooooooooo"),
+                new VideoPairingLogic.Pair(video.videoId(), video.videoId())), result.pairs());
+    }
+
+    @Test public void failedAndAmbiguousLookupsLeaveSongsAudioOnlyAndStopPreventsFurtherRequests() throws Exception {
+        var first = song("aaaaaaaaaaa", 200, "First");
+        var second = song("bbbbbbbbbbb", 200, "Second");
+        var third = song("ccccccccccc", 200, "Third");
+        var songs = List.of(first, second, third);
+        var queued = pair(songs, List.of(
+                item(0, first.videoId(), "ATV", "3:20", first.title()),
+                item(1, second.videoId(), "ATV", "3:20", second.title()),
+                item(2, third.videoId(), "ATV", "3:20", third.title())));
+        var requested = new ArrayList<VideoPairingLogic.Song>();
+
+        var result = VideoPairingLogic.complete(queued, songs, song -> {
+            requested.add(song);
+            if (song.equals(first)) throw new IOException("offline");
+            return new VideoPairingLogic.Lookup(null, 0, "several possible videos");
+        }, () -> requested.size() == 2);
+
+        assertEquals(List.of(first, second), requested);
         assertTrue(result.pairs().isEmpty());
+        assertTrue(result.decisions().get(0).reason().contains("lookup failed"));
+        assertTrue(result.decisions().get(1).reason().contains("several possible videos"));
     }
 
     @Test public void aVideoAddedDirectlyToAPlaylistIsAnExactIdCandidateEvenWhenItIsNotAnOfficialVideo() {

@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/instagram/power/InstagramPowerWave2Patches.kt
-// Kotlin / Morphe Patcher / 5 Clean-Room Instagram Wave 2 Patches
+// Kotlin / Morphe Patcher / 5 Instagram Wave 2 Patches
 
 package app.zaxor.patches.instagram.power
 
@@ -34,19 +30,6 @@ val instagramReelsAutoMutePatch = bytecodePatch(
     dependsOn(instagramSettingsHubPatch)
     extendWith(EXTENSION_FILE)
     execute { markInstagramFeatureApplied(InstagramFeatureId.REELS_AUTO_MUTE) }
-}
-
-@Suppress("unused")
-val instagramHighResUploadBoostPatch = bytecodePatch(
-    name = "Instagram High-Res Media Upload Enabler",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_STUDIOS)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute { markInstagramFeatureApplied(InstagramFeatureId.HIGH_RES_UPLOAD_BOOST) }
 }
 
 @Suppress("unused")
@@ -78,15 +61,3 @@ val instagramExploreSearchPurgePatch = bytecodePatch(
     }
 }
 
-@Suppress("unused")
-val instagramHardwareAv1DecodePatch = bytecodePatch(
-    name = "Instagram Hardware AV1 & HEVC Reels Decode",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_PLAYBACK)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute { markInstagramFeatureApplied(InstagramFeatureId.HARDWARE_AV1_DECODE) }
-}

@@ -19,9 +19,14 @@ internal val IS_PRO_GETTER_STRINGS = listOf(
     "isWithinProOfflineGracePeriod",
 )
 
-//   78 00  LoadConstTrue r0
-//   5C 00  Ret r0
-internal val RETURN_TRUE = byteArrayOf(0x78, 0x00, 0x5C, 0x00)
+// LoadConstTrue r0; Ret r0, by bytecode version (opcode numbers from BytecodeList.def; both
+// instructions take one Reg8 operand in both versions).
+//   v96: 78 00  LoadConstTrue r0   5C 00  Ret r0
+//   v99: 95 00  LoadConstTrue r0   76 00  Ret r0
+internal val RETURN_TRUE = mapOf(
+    96 to byteArrayOf(0x78, 0x00, 0x5C, 0x00),
+    99 to byteArrayOf(0x95.toByte(), 0x00, 0x76, 0x00),
+)
 private const val SHA1_FOOTER_SIZE = 20
 
 /**
@@ -48,7 +53,7 @@ internal fun HermesBytecode.findIsProGetter(): HermesBytecode.Function {
         "Expected exactly one Hermes function reading ${IS_PRO_GETTER_STRINGS.joinToString()}, " +
             "found ${matches.size}: ${matches.joinToString { "#${it.id}" }}",
     )
-    if (getter.frameSize < 1 || getter.bytecodeSize < RETURN_TRUE.size) {
+    if (getter.frameSize < 1 || getter.bytecodeSize < returnTrue().size) {
         throw PatchException("isPro getter #${getter.id} is too small to rewrite")
     }
     // Hermes can share one body between functions; rewriting it would change the others too.
@@ -57,6 +62,10 @@ internal fun HermesBytecode.findIsProGetter(): HermesBytecode.Function {
     }
     return getter
 }
+
+/** The [RETURN_TRUE] bytes for this file's bytecode version. */
+internal fun HermesBytecode.returnTrue(): ByteArray =
+    RETURN_TRUE[version] ?: throw PatchException("No LoadConstTrue/Ret encoding for Hermes bytecode version $version")
 
 private fun ByteArray.indexOf(pattern: ByteArray, start: Int, end: Int): Int {
     outer@ for (i in start..end - pattern.size) {
@@ -86,13 +95,14 @@ val unlockProPatch = rawResourcePatch(
         }
 
         val bytes = bundle.readBytes()
-        val getter = HermesBytecode(bytes).findIsProGetter()
+        val hbc = HermesBytecode(bytes)
+        val getter = hbc.findIsProGetter()
 
         // isPro returns true before it checks the override, subscription.is_pro or the grace
         // period. Length-preserving. The last 20 bytes are a SHA-1 of everything before them;
         // Hermes does not seem to check it at load, but it is recomputed so the bundle stays
         // self-consistent for anything that does.
-        RETURN_TRUE.copyInto(bytes, destinationOffset = getter.offset)
+        hbc.returnTrue().copyInto(bytes, destinationOffset = getter.offset)
         val footer = bytes.size - SHA1_FOOTER_SIZE
         MessageDigest.getInstance("SHA-1").digest(bytes.copyOfRange(0, footer))
             .copyInto(bytes, destinationOffset = footer)

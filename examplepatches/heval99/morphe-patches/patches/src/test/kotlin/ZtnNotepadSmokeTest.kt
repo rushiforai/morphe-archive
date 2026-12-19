@@ -1,4 +1,11 @@
+import app.template.patches.ztnnotepad.telemetry.APPVESTOR_BILLING_NO_OPS
+import app.template.patches.ztnnotepad.telemetry.APPVESTOR_BILLING_STATS
+import app.template.patches.ztnnotepad.telemetry.APPVESTOR_STATS
+import app.template.patches.ztnnotepad.telemetry.APPVESTOR_STATS_NO_OPS
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -32,7 +39,7 @@ class ZtnNotepadSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `premium getters are forced and every ad SDK load is neutered`() {
+    fun `premium getters are forced, every ad SDK load is neutered and telemetry is off`() {
         val root = repoRoot()
         val apk = File(root, "apks/ztnnotepad/base.apk")
 
@@ -42,7 +49,7 @@ class ZtnNotepadSmokeTest {
 
         val classes = applyPatches(
             apk = apk, workDir = workDir, pkg = PKG, version = "5.4.4.19080",
-            patchNames = setOf("Enable Premium", "Disable ads"),
+            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         fun klass(type: String) = classes.firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
@@ -75,5 +82,44 @@ class ZtnNotepadSmokeTest {
             }
         }
         assertMaxAdViewHidden(classes)
+
+        // Disable telemetry 1: Firebase Analytics, Crashlytics and Sessions switches (no Performance).
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = false)
+
+        // Disable telemetry 2: the Meta logging setup and event sender, found by their log lines and
+        // shape as the patch does, return at once; the stock body stays behind the return.
+        fun Method.holds(prefix: String) = implementation?.instructions?.any {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith(prefix) == true
+        } == true
+        fun holder(prefix: String, parameters: List<String>): Method = classes.flatMap { it.methods }.single {
+            it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == parameters && it.holds(prefix)
+        }
+        val setup = holder("Initialised (isLoggingEnabled=", listOf("Landroid/app/Application;"))
+        assertReturnsEarlyVoid(setup, "Meta logging setup ${setup.definingClass}->${setup.name}", diagnostics)
+        assertTrue(
+            setup.implementation!!.instructions.any {
+                (it as? ReferenceInstruction)?.reference?.toString()?.startsWith("Lcom/facebook/appevents/AppEventsLogger\$Companion;") == true
+            },
+            "Meta logging setup no longer holds its stock AppEventsLogger activation",
+        )
+        val sender = holder(
+            "Logging Meta event: ",
+            listOf("Lcom/facebook/appevents/AppEventsLogger;", "Ljava/lang/String;", "Ljava/lang/String;", "D"),
+        )
+        assertReturnsEarlyVoid(sender, "Meta event sender ${sender.definingClass}->${sender.name}", diagnostics)
+
+        // Disable telemetry 3: every Appvestor stats setup / dispatch void returns at once.
+        for ((owner, names) in listOf(APPVESTOR_STATS to APPVESTOR_STATS_NO_OPS, APPVESTOR_BILLING_STATS to APPVESTOR_BILLING_NO_OPS)) {
+            val cls = klass(owner)
+            for (name in names) {
+                val methods = cls.methods.filter {
+                    it.name == name && it.returnType == "V" && it.implementation != null
+                }
+                assertTrue(methods.isNotEmpty(), "$owner has no concrete void $name")
+                methods.forEach {
+                    assertReturnsEarlyVoid(it, "$owner->$name(${it.parameterTypes.joinToString()})", diagnostics)
+                }
+            }
+        }
     }
 }

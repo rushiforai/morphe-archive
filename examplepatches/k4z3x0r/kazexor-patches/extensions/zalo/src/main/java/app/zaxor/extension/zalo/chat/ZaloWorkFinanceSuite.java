@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.chat;
 
@@ -31,7 +27,7 @@ import java.util.regex.Pattern;
 import app.zaxor.extension.zalo.settings.ZaxorPrefs;
 
 /**
- * Clean-room Work, Finance &amp; CRM engine bundling 5 high-value offline workflows inside
+ * Work, Finance &amp; CRM engine bundling 5 high-value offline workflows inside
  * existing Zalo Flagship Suites (keeps portfolio at exactly 50 patches):
  * <ol>
  *   <li>Offline Bank Slip OCR Ledger + UTF-8 BOM CSV Export ({@code BANK_SLIP_LEDGER})</li>

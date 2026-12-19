@@ -668,11 +668,17 @@ public final class RamblerLearnedFixesTracker {
             return null;
         }
         RamblerLearnedFixes.FixRecord first = newlyLearned.get(0);
+        Context ctx = RamblerFlagRuntime.resolveContext();
         if (newlyLearned.size() == 1) {
-            return "Rambler learned: \"" + first.heard + "\" \u2192 \"" + first.meant + "\"";
+            return RamblerText.format(
+                    ctx, R.string.rambler_autolearn_toast_single, first.heard, first.meant);
         }
-        return "Rambler learned: \"" + first.heard + "\" \u2192 \"" + first.meant
-                + "\" (+" + (newlyLearned.size() - 1) + " more)";
+        return RamblerText.format(
+                ctx,
+                R.string.rambler_autolearn_toast_multi,
+                first.heard,
+                first.meant,
+                Integer.valueOf(newlyLearned.size() - 1));
     }
 
     // ---- Internal runtime wiring ----

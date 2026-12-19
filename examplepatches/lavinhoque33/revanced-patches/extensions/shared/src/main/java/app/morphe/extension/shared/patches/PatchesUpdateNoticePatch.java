@@ -3,8 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4178
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavin33, 2026-12-04.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-12
  */
 
@@ -13,9 +13,11 @@ package app.morphe.extension.shared.patches;
 import static app.morphe.extension.shared.utils.StringRef.str;
 
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.LinearLayout;
 
@@ -28,7 +30,6 @@ import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.runtime.RuntimeClient;
@@ -45,52 +46,95 @@ public final class PatchesUpdateNoticePatch {
     private static final String RELEASE_ROOT = "https://github.com/lavinhoque33/revanced-patches/releases/tag/v";
     // Release and debug application IDs from Morphe Manager's app/build.gradle.kts.
     private static final String[] MANAGER_PACKAGES = {"app.morphe.manager", "app.morphe.manager.debug"};
-    private static final long CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000L;
     private static final int MAX_FEED_BYTES = 256 * 1024;
-    private static final AtomicBoolean CHECKING = new AtomicBoolean();
+
+    // Owned by the main thread. A fetched update can outlive a paused or recreated activity.
+    private static boolean installed;
+    private static boolean checking;
+    private static Activity resumedActivity;
+    private static Update pendingUpdate;
+
+    private record Update(String channel, String installedVersion, String latestVersion, String notes) {}
 
     private PatchesUpdateNoticePatch() {
     }
 
-    /** Main activity onCreate injection point. */
-    public static void showNoticeIfNeeded(Activity activity) {
-        check(activity, false);
+    /** Main activity onCreate injection point. Settings and UI are accessed only after resume. */
+    public static void installStartupCheck(Activity activity) {
+        if (installed) return;
+
+        activity.getApplication().registerActivityLifecycleCallbacks(new MainActivityLifecycle(activity.getClass()));
+        installed = true;
+    }
+
+    private static final class MainActivityLifecycle implements Application.ActivityLifecycleCallbacks {
+        private final Class<? extends Activity> mainActivityClass;
+
+        private MainActivityLifecycle(Class<? extends Activity> mainActivityClass) {
+            this.mainActivityClass = mainActivityClass;
+        }
+
+        @Override
+        public void onActivityResumed(Activity activity) {
+            if (!mainActivityClass.isInstance(activity)) return;
+
+            resumedActivity = activity;
+            Utils.runOnMainThread(() -> {
+                if (resumedActivity == activity) checkAutomatically();
+            });
+        }
+
+        @Override
+        public void onActivityPaused(Activity activity) {
+            if (resumedActivity == activity) resumedActivity = null;
+        }
+
+        @Override public void onActivityCreated(Activity activity, Bundle state) {}
+        @Override public void onActivityStarted(Activity activity) {}
+        @Override public void onActivityStopped(Activity activity) {}
+        @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
+        @Override public void onActivityDestroyed(Activity activity) { onActivityPaused(activity); }
     }
 
     public static void checkNow(Activity activity) {
-        check(activity, true);
+        if (checking) {
+            Utils.showToastShort(str("revanced_patches_update_checking"));
+            return;
+        }
+
+        String channel = SharedYouTubeSettings.PATCHES_UPDATE_NOTICE.get();
+        if ("OFF".equals(channel)) {
+            channel = PatchesUpdateData.defaultChannel(PatchStatus.PatchVersion());
+        }
+        startCheck(channel, new WeakReference<>(activity));
     }
 
-    private static synchronized void check(Activity activity, boolean manual) {
-        try {
-            String channel = SharedYouTubeSettings.PATCHES_UPDATE_NOTICE.get();
-            if ("OFF".equals(channel)) {
-                if (!manual) return;
-                channel = PatchesUpdateData.defaultChannel(PatchStatus.PatchVersion());
-            }
-
-            long now = System.currentTimeMillis();
-            long lastCheck = SharedYouTubeSettings.PATCHES_UPDATE_LAST_CHECK.get();
-            if (!manual && now >= lastCheck && now - lastCheck < CHECK_INTERVAL_MS) return;
-            if (!CHECKING.compareAndSet(false, true)) {
-                if (manual) Utils.showToastShort(str("revanced_patches_update_checking"));
-                return;
-            }
-
-            SharedYouTubeSettings.PATCHES_UPDATE_LAST_CHECK.save(now);
-            WeakReference<Activity> owner = new WeakReference<>(activity);
-            String selectedChannel = channel;
-            Utils.runOnBackgroundThread(() -> fetchAndShow(owner, selectedChannel, manual));
-        } catch (Exception exception) {
-            CHECKING.set(false);
-            reportFailure(manual, exception);
+    private static void checkAutomatically() {
+        String channel = SharedYouTubeSettings.PATCHES_UPDATE_NOTICE.get();
+        if (pendingUpdate != null && !channel.equals(pendingUpdate.channel)) {
+            pendingUpdate = null;
+        }
+        if (pendingUpdate != null) {
+            showPendingUpdate();
+        } else if (!checking && PatchesUpdateData.shouldCheckAutomatically(channel,
+                SharedYouTubeSettings.PATCHES_UPDATE_LAST_AUTOMATIC_CHECK.get(), System.currentTimeMillis())) {
+            startCheck(channel, null);
         }
     }
 
-    private static void fetchAndShow(WeakReference<Activity> owner, String channel, boolean manual) {
+    private static void startCheck(String channel, WeakReference<Activity> manualOwner) {
+        checking = true;
         try {
-            String installed = PatchStatus.PatchVersion();
-            if (PatchesUpdateData.compareVersions(installed, installed) == null) {
+            Utils.runOnBackgroundThread(() -> fetchUpdate(channel, manualOwner));
+        } catch (Exception exception) {
+            finishFailedCheck(manualOwner != null, exception);
+        }
+    }
+
+    private static void fetchUpdate(String channel, WeakReference<Activity> manualOwner) {
+        try {
+            String installedVersion = PatchStatus.PatchVersion();
+            if (PatchesUpdateData.compareVersions(installedVersion, installedVersion) == null) {
                 throw new IOException("Unknown installed patches version");
             }
 
@@ -98,31 +142,81 @@ public final class PatchesUpdateNoticePatch {
             JSONObject development = "DEV".equals(channel) ? fetchFeed("rvx-dev") : null;
             String stableVersion = stable.optString("version", "");
             String developmentVersion = development == null ? "" : development.optString("version", "");
-            String latest = PatchesUpdateData.selectVersion(installed, channel, stableVersion, developmentVersion);
-            if (latest == null) {
-                if (manual) Utils.showToastShort(str("revanced_patches_update_current"));
-                return;
+            String latestVersion = PatchesUpdateData.selectVersion(
+                    installedVersion, channel, stableVersion, developmentVersion);
+            Update update = null;
+            if (latestVersion != null) {
+                JSONObject selected = latestVersion.equals(stableVersion) ? stable : development;
+                String notes = PatchesUpdateData.releaseNotes(selected.optString("description", ""));
+                update = new Update(channel, installedVersion, latestVersion, notes);
             }
 
-            JSONObject selected = latest.equals(stableVersion) ? stable : development;
-            String notes = PatchesUpdateData.releaseNotes(selected.optString("description", ""));
-            Utils.runOnMainThread(() -> {
-                Activity activity = owner.get();
-                if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-                if (!manual && !channel.equals(SharedYouTubeSettings.PATCHES_UPDATE_NOTICE.get())) return;
-                if (!manual && isSkipped(latest)) return;
+            Update result = update;
+            Utils.runOnMainThread(() -> finishCheck(channel, manualOwner, result));
+        } catch (Exception exception) {
+            Utils.runOnMainThread(() -> finishFailedCheck(manualOwner != null, exception));
+        }
+    }
 
-                try {
-                    showDialog(activity, installed, latest, notes);
-                } catch (Exception exception) {
-                    reportFailure(manual, exception);
-                }
-            });
+    private static void finishCheck(String channel, WeakReference<Activity> manualOwner, Update update) {
+        checking = false;
+
+        if (manualOwner != null) {
+            if (update == null) {
+                Utils.showToastShort(str("revanced_patches_update_current"));
+            } else {
+                Activity activity = manualOwner.get();
+                if (canShowDialog(activity)) showUpdate(activity, update, true);
+            }
+            return;
+        }
+
+        if (!channel.equals(SharedYouTubeSettings.PATCHES_UPDATE_NOTICE.get())) {
+            if (resumedActivity != null) checkAutomatically();
+            return;
+        }
+
+        if (update == null || isSkipped(update.latestVersion)) {
+            recordAutomaticCheck(channel);
+        } else {
+            pendingUpdate = update;
+            showPendingUpdate();
+        }
+    }
+
+    private static void finishFailedCheck(boolean manual, Exception exception) {
+        checking = false;
+        reportFailure(manual, exception);
+    }
+
+    private static boolean canShowDialog(Activity activity) {
+        return activity != null && !activity.isFinishing() && !activity.isDestroyed();
+    }
+
+    private static void showPendingUpdate() {
+        Activity activity = resumedActivity;
+        if (!canShowDialog(activity)) return;
+
+        Update update = pendingUpdate;
+        if (isSkipped(update.latestVersion) || showUpdate(activity, update, false)) {
+            pendingUpdate = null;
+            recordAutomaticCheck(update.channel);
+        }
+    }
+
+    private static boolean showUpdate(Activity activity, Update update, boolean manual) {
+        try {
+            showDialog(activity, update.installedVersion, update.latestVersion, update.notes);
+            return true;
         } catch (Exception exception) {
             reportFailure(manual, exception);
-        } finally {
-            CHECKING.set(false);
+            return false;
         }
+    }
+
+    private static void recordAutomaticCheck(String channel) {
+        SharedYouTubeSettings.PATCHES_UPDATE_LAST_AUTOMATIC_CHECK.save(
+                PatchesUpdateData.completedAutomaticCheck(channel, System.currentTimeMillis()));
     }
 
     private static JSONObject fetchFeed(String branch) throws Exception {
@@ -187,8 +281,6 @@ public final class PatchesUpdateNoticePatch {
                 () -> openManager(activity, latest), true);
         addButton(buttons, dialog, str("revanced_patches_update_later"), null, false);
         addButton(buttons, dialog, str("revanced_patches_update_skip"), () -> skipVersion(latest), false);
-        dialog.setOnDismissListener(ignored ->
-                SharedYouTubeSettings.PATCHES_UPDATE_LAST_CHECK.save(System.currentTimeMillis()));
         dialog.show();
     }
 

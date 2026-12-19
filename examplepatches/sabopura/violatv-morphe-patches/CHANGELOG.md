@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.2 (2026-12-18)
+
+### Bug Fixes
+
+- **Live captions:** Turning live captions off from the player menu now stays off when switching to another stream or restarting the app, until you turn it back on from the player menu or ViolaTV Settings. The menu row now reads "Live captions: Off" and hides "Transcribe last 30s" immediately while off.
+
+## 1.5.1 (2026-12-18)
+
+### New Features
+
+- **Custom ad-free proxy compatibility:** Accept `$channel`, `${channel}`, `[channel]`, `%s`, and bare hostnames (without `https://`) in custom proxy URLs, support multiple URLs (one per line, tried in order), show live URL validation in settings, and try custom URLs before direct fallbacks during ad breaks.
+- **Additional ad-avoidance profiles and VOD ad blocking:** Add iOS, PS5, and PiP backup stream profiles with multi-session warming, and block `amazon-adsystem.com` ad requests alongside Twitch's ad server.
+
+### Bug Fixes
+
+- **Stream ads and playback controls:** Prevent empty or ended backup playlists from showing "The broadcast has ended" during ad-break switches, keep player controls unlocked after mid-pod rescues across multi-ad pods, preserve ad cover cues if a backup drops mid-break, and isolate per-channel ad state across players.
+
 ## 1.5.0 (2026-12-17)
 
 ### New Features

@@ -1,0 +1,29 @@
+version: 2
+# `target-branch` is the branch the update PRs open against, and it has to be a
+# branch that exists. This repository works directly on `main` (the parent repo's
+# develop-prerelease flow is not used), so all three ecosystems target `main`.
+updates:
+  - package-ecosystem: github-actions
+    labels: []
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: npm
+    labels: []
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly
+    ignore:
+      # version 10.x and later may not generate release notes correctly
+      # https://github.com/conventional-changelog/conventional-changelog/issues/1495
+      - dependency-name: "conventional-changelog-conventionalcommits"
+
+  - package-ecosystem: gradle
+    labels: []
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly

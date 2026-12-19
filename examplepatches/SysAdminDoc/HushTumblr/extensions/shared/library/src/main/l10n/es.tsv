@@ -304,6 +304,9 @@ Hide suggested communities	Ocultar comunidades sugeridas
 Takes the communities Tumblr suggests you join, and their headings, out of your dashboard and other feeds.	Quita las comunidades a las que Tumblr te sugiere unirte, y sus encabezados, de tu panel y otros feeds.
 Hide suggested tags	Ocultar etiquetas sugeridas
 Takes the tags Tumblr suggests you follow, and their headings, out of your dashboard and other feeds.	Quita las etiquetas que Tumblr te sugiere seguir, y sus encabezados, de tu panel y otros feeds.
+# context: the Hide the followed tags row switch on the Feed page. The row is the tag cards (Changes on Tumblr, Staff Picks, Trending) Tumblr's server puts near the top of the dashboard, under a heading it words several ways (Have you seen these lately?, Need more? Try these, Find something new and others); German users see Hast du die schon gesehen?. Keep Staff Picks and Trending as Tumblr names them, and quote a heading only in the words Tumblr shows in your language.
+Hide the followed tags row	Ocultar la fila de etiquetas seguidas
+Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately?	Quita de tu panel la fila de tarjetas de etiquetas como Staff Picks y Trending, con su encabezado. Tumblr le pone a esa fila encabezados distintos.
 Hide Watch it rows	Ocultar filas de Watch it
 Takes Tumblr TV's Watch it rows and video hub cards, and their headings, out of your dashboard and other feeds.	Quita las filas de Watch it y las tarjetas de video de Tumblr TV, y sus encabezados, de tu panel y otros feeds.
 # context: the Hide More posts like this switch on the Interface page. More posts like this is the heading Tumblr shows over related posts under a post you open; use the words Tumblr shows in your language.
@@ -639,6 +642,9 @@ Open replies without the keyboard	Abrir las respuestas sin el teclado
 Opens a post's replies with the keyboard down. Tap the reply box when you want to type.	Abre las respuestas de una publicación sin mostrar el teclado. Toca el cuadro de respuesta cuando quieras escribir.
 Hide the For you tab	Ocultar la pestaña A tu medida
 Takes For you out of the tabs at the top of your dashboard.	Quita A tu medida de las pestañas de la parte superior del Panel.
+# context: the Hide the dashboard tab row switch on the Interface page. The row is the tabs at the top of the dashboard (Following, For you and the rest); use the word for tab the For you rows above use.
+Hide the dashboard tab row	Ocultar la fila de pestañas del Panel
+Takes the row of tabs off the top of your dashboard. You can still swipe sideways from tab to tab.	Quita la fila de pestañas de la parte superior del Panel. Puedes seguir deslizando de lado para cambiar de pestaña.
 Hide the HushTumblr shortcut	Ocultar el acceso directo de HushTumblr
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Quita la configuración de HushTumblr del menú que se abre al mantener pulsado el icono de Tumblr. El logotipo de Tumblr, la pestaña Inicio y la configuración de Tumblr siguen abriendo esta pantalla.
 Hide people shortcuts	Ocultar los accesos directos de personas

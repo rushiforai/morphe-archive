@@ -1,9 +1,14 @@
 package app.template.extension.extension;
 
+import android.content.ComponentName;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.widget.Toast;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -18,7 +23,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 /**
- * Morphe "Extra Settings" screen for Strava — programmatic UI only (pdb
+ * Morphe "Morphe Settings" screen for Strava — programmatic UI only (pdb
  * pattern), themed with the app's own StravaPreferenceTheme at runtime so
  * status bar, background and typography match the native Settings screen.
  *
@@ -38,6 +43,14 @@ public final class StravaExtraSettingsActivity extends Activity {
     private int textColorSecondary = Color.LTGRAY;
     private int backgroundColor = Color.BLACK;
     private int accent = Color.parseColor("#FC5200");
+
+    /**
+     * The user-facing switch for Strava's hidden debug panels. The patch mirrors
+     * this into the feature switch Strava itself reads
+     * ({@code StravaFeature.feature-switch-menu-android-prerelease} → the
+     * Morphe namespace) at every process start, so it takes effect on relaunch.
+     */
+    static final String INTERNAL_PANELS_KEY = "morphe.strava.internal_panels";
 
     private SharedPreferences prefs;
 
@@ -204,7 +217,7 @@ public final class StravaExtraSettingsActivity extends Activity {
         appBar.addView(back);
 
         TextView title = new TextView(this);
-        title.setText("Extra Settings");
+        title.setText("Morphe Settings");
         title.setTextSize(19);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setTextColor(textColorPrimary);
@@ -221,6 +234,12 @@ public final class StravaExtraSettingsActivity extends Activity {
         buildUpsellSection(root);
         buildRecordingSection(root);
         buildAccentSection(root);
+        if (internalToolsInstalled()) {
+            buildInternalToolsSection(root);
+        }
+        if (featureSwitchPanelInstalled()) {
+            buildFeatureSwitchSection(root);
+        }
         buildAboutSection(root);
 
         page.addView(appBar, new ViewGroup.LayoutParams(
@@ -417,9 +436,130 @@ public final class StravaExtraSettingsActivity extends Activity {
         root.addView(divider());
     }
 
+    // ── Strava's own internal tools (gated by a feature switch in its dex) ────
+
+    /**
+     * Whether the feature-switch panel patch declared its screen.
+     *
+     * Asking the package manager is the honest test: the patch adds the activity
+     * to the manifest, so it is absent exactly when the patch is not applied.
+     * (A meta-data value would work too, but there is nothing else to hide.)
+     */
+    private boolean featureSwitchPanelInstalled() {
+        try {
+            ComponentName name = new ComponentName(
+                    getPackageName(), "app.template.extension.extension.StravaFeatureSwitchActivity");
+            getPackageManager().getActivityInfo(name, 0);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void buildFeatureSwitchSection(LinearLayout root) {
+        root.addView(header("Feature switches"));
+        toolRow(root, "Strava's own feature switches",
+                "app.template.extension.extension.StravaFeatureSwitchActivity");
+    }
+
+    /**
+     * Whether the "Show Strava's internal tools" patch is in this build.
+     *
+     * The patch writes a manifest marker because the patched dex cannot call an
+     * extension class to register itself (SESSION-LOG P3). Reading
+     * PackageManager metadata is the same trick the accent helper uses for
+     * resources, and it works for a default-off patch: nothing is shown unless
+     * the patch really is applied.
+     */
+    private boolean internalToolsInstalled() {
+        try {
+            android.content.pm.ApplicationInfo info = getPackageManager()
+                    .getApplicationInfo(getPackageName(), android.content.pm.PackageManager.GET_META_DATA);
+            if (info.metaData == null) {
+                return false;
+            }
+            return info.metaData.getBoolean("morphe.strava.internal_tools", false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * Strava ships a complete debug suite and hides it behind one feature
+     * switch. The patch exports the screens in the manifest and mirrors
+     * {@link #INTERNAL_PANELS_KEY} into that switch at every process start, so
+     * these rows just launch the app's own activities.
+     *
+     * Rows are the ones that are useful without any other setup; everything
+     * else is still reachable with `adb shell am start -n com.strava/<name>`.
+     */
+    private void buildInternalToolsSection(LinearLayout root) {
+        root.addView(header("Strava internal tools"));
+
+        switchRow(root, "Unlock Strava's hidden panels",
+                INTERNAL_PANELS_KEY, true);
+
+        // Rows whose screens need no login, no extras and no account state.
+        toolRow(root, "Network log (HTTP history + export)",
+                "com.strava.nettools.NetworkLogActivity");
+        toolRow(root, "Network settings (endpoint + canary routing)",
+                "com.strava.nettools.NetworkSettingsActivity");
+        toolRow(root, "Map settings (clear tile cache, FPS overlay)",
+                "com.strava.map.tools.MapSettingsActivity");
+        toolRow(root, "Change in-app language (24 languages)",
+                "com.strava.superuser.ChangeLanguageActivity");
+        toolRow(root, "Analytics cache (browse + export events)",
+                "com.strava.superuser.AnalyticsCacheActivity");
+        toolRow(root, "SuperUser tools console",
+                "com.strava.view.superuser.SuperUserToolsActivity");
+    }
+
+    /**
+     * A row that launches one of Strava's own activities.
+     *
+     * An explicit component intent is used on purpose: the screens are exported
+     * by the patch, but they carry no intent filter, so nothing in the system
+     * would ever resolve them by action.
+     */
+    private void toolRow(LinearLayout root, String title, String activity) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setPadding(dp(4), dp(16), dp(4), dp(16));
+        row.setOnClickListener(v -> {
+            try {
+                Intent intent = new Intent();
+                intent.setComponent(new ComponentName(getPackageName(), activity));
+                startActivity(intent);
+            } catch (Throwable t) {
+                Toast.makeText(this, "Could not open " + activity, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        TextView tv = new TextView(this);
+        tv.setText(title);
+        tv.setTextSize(16);
+        tv.setTextColor(textColorPrimary);
+        tv.setLayoutParams(new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tv.setPadding(dp(8), 0, dp(16), 0);
+        row.addView(tv);
+
+        TextView arrow = new TextView(this);
+        arrow.setText("›");
+        arrow.setTextSize(22);
+        arrow.setTextColor(textColorSecondary);
+        row.addView(arrow);
+
+        root.addView(row);
+        root.addView(divider());
+    }
+
     private void buildAboutSection(LinearLayout root) {
         root.addView(header("About"));
-        String text = "Morphe Extra Settings\n"
+        String text = "Morphe Settings\n"
                 + "Patch set 1.23.0-strava.2\n"
                 + "Active: Unlock Premium, OTP password login, upsell removal,\n"
                 + "telemetry removal, signature spoof.\n"

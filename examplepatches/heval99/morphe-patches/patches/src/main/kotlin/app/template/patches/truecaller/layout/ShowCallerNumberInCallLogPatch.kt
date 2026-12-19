@@ -71,8 +71,9 @@ val showCallerNumberInCallLogPatch = truecallerControls.featurePatch(
         name = "Show caller number in call log",
         description = "Shows the caller's number in the new call log for callers who aren't in your contacts.",
         category = TruecallerControlsCategory.CALL_LOG,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. CallLogHistoryEntryData, mapped by its toString labels. The spam and block labels are not
     // read by the helper, but the mapper's text labels come from them, so a reshaped model fails here.

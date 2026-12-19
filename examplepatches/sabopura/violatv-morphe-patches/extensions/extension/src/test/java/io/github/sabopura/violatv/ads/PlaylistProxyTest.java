@@ -197,15 +197,94 @@ public class PlaylistProxyTest {
         assertEquals("https://proxy.example/{url}", PlaylistProxy.address());
         address("ftp://nothing.example/");
         assertNull(PlaylistProxy.address());
+        // Bare host/path (Xtra / PurpleTV style) is normalized to https:// (with lowercase host), while invalid / unsafe inputs are rejected.
+        address("EU2.luminous.dev/live/$channel?allow_source=true&allow_audio_only=true&fast_bread=true",
+                "HTTPS://eu2.luminous.dev/live/$channel?allow_source=true&allow_audio_only=true&fast_bread=true",
+                "backup.example:8443/live/$channel");
+        assertEquals("https://eu2.luminous.dev/live/$channel?allow_source=true&allow_audio_only=true&fast_bread=true",
+                PlaylistProxy.address());
+        assertEquals(java.util.List.of(
+                "https://eu2.luminous.dev/live/$channel?allow_source=true&allow_audio_only=true&fast_bread=true",
+                "https://backup.example:8443/live/$channel"),
+                PlaylistProxy.addresses());
+        assertEquals("https://eu2.luminous.dev", PlaylistProxy.hostOf("HTTPS://EU2.Luminous.DEV/live/ch"));
+        assertTrue("status deduplicates identical normalized URLs", PlaylistProxy.customStatus(false).contains("2 custom URL(s) ready"));
+        assertNull(PlaylistProxy.normalizeCustom(null));
+        assertNull(PlaylistProxy.normalizeCustom("   "));
+        assertNull(PlaylistProxy.normalizeCustom("https://proxy.example/has space/$channel"));
+        assertNull(PlaylistProxy.normalizeCustom("https://proxy.example/live/\u200B$channel"));
+        assertNull(PlaylistProxy.normalizeCustom("javascript:alert(1)"));
+        assertNull(PlaylistProxy.normalizeCustom("localhost/live/$channel"));
+        assertNull(PlaylistProxy.normalizeCustom("https://user@proxy.example/live/$channel"));
+        assertNull(PlaylistProxy.normalizeCustom("https://[::1/live/$channel"));
+        assertNull(PlaylistProxy.normalizeCustom("https:///live/$channel"));
+        assertNull(PlaylistProxy.normalizeCustom("https://proxy.example/live?allow_source=true"));
+        assertNull(PlaylistProxy.normalizeCustom("https://proxy.example/live#frag"));
+        assertNull(PlaylistProxy.normalizeCustom("https://proxy.example:99999/live/$channel"));
+        assertEquals("https://proxy.example", PlaylistProxy.normalizeCustom("proxy.example"));
+        assertEquals("https://eu2.luminous.dev/live/$channel", PlaylistProxy.normalizeCustom("\u3000eu2.luminous.dev/live/$channel\u3000"));
     }
 
     @Test
     public void theProxyGetsTheChannelTheWholeAddressOrTwitchsPath() throws IOException {
         assertEquals("https://p.example/live/some_channel.m3u8", PlaylistProxy.proxied(USHER, "https://p.example/live/{channel}.m3u8"));
+        assertEquals("https://eu2.luminous.dev/live/some_channel?allow_source=true&allow_audio_only=true&fast_bread=true",
+                PlaylistProxy.proxied(USHER, "https://eu2.luminous.dev/live/$channel?allow_source=true&allow_audio_only=true&fast_bread=true"));
+        assertEquals("https://p.example/live/some_channel?q=1", PlaylistProxy.proxied(USHER, "https://p.example/live/${channel}?q=1"));
+        assertEquals("https://p.example/live/some_channel", PlaylistProxy.proxied(USHER, "https://p.example/live/[channel]"));
+        assertEquals("https://p.example/live/some_channel", PlaylistProxy.proxied(USHER, "https://p.example/live/%s"));
         assertEquals("https://p.example/?u=https%3A%2F%2Fusher.ttvnw.net%2Fapi%2Fchannel%2Fhls%2Fsome_channel.m3u8%3Ftoken%3Dt%26sig%3Ds",
                 PlaylistProxy.proxied(USHER, "https://p.example/?u={url}"));
+        assertEquals("https://p.example/?u=https%3A%2F%2Fusher.ttvnw.net%2Fapi%2Fchannel%2Fhls%2Fsome_channel.m3u8%3Ftoken%3Dt%26sig%3Ds",
+                PlaylistProxy.proxied(USHER, "https://p.example/?u=$url"));
+        assertEquals("https://p.example/?u=https%3A%2F%2Fusher.ttvnw.net%2Fapi%2Fchannel%2Fhls%2Fsome_channel.m3u8%3Ftoken%3Dt%26sig%3Ds",
+                PlaylistProxy.proxied(USHER, "https://p.example/?u=${url}"));
+        String mixedTemplate = "https://p.example/live/$channel?orig={url}";
+        assertEquals(mixedTemplate, PlaylistProxy.normalizeCustom(mixedTemplate));
+        assertEquals("https://p.example/live/some_channel?orig=https%3A%2F%2Fusher.ttvnw.net%2Fapi%2Fchannel%2Fhls%2Fsome_channel.m3u8%3Ftoken%3Dt%26sig%3Ds",
+                PlaylistProxy.proxied(USHER, mixedTemplate));
         assertEquals("https://p.example/api/channel/hls/some_channel.m3u8?token=t&sig=s", PlaylistProxy.proxied(USHER, "https://p.example/"));
         assertEquals("https://p.example/base/api/v2/channel/hls/other.m3u8", PlaylistProxy.proxied(USHER_V2, "https://p.example/base"));
+        assertNull("query without placeholder is rejected instead of gluing usher path onto query",
+                PlaylistProxy.proxied(USHER, "https://p.example/live?allow_source=true"));
+        assertNull("fragment without placeholder is rejected",
+                PlaylistProxy.proxied(USHER, "https://p.example/live#frag"));
+    }
+
+    @Test
+    public void multipleCustomUrlsFailOverInOrderAndStatusReportsValidationInBothLanguages() {
+        address("eu2.luminous.dev/live/$channel?allow_source=true", "backup.example/live/$channel");
+        proxy.when(() -> PlaylistProxy.answers(anyString())).thenAnswer(c -> ((String) c.getArgument(0)).contains("backup.example"));
+        assertEquals("https://backup.example/live/some_channel", PlaylistProxy.url(request));
+
+        // In "always" mode with multiple custom URLs, failover during an ad break offers only the remaining custom URL(s), never presets.
+        io.github.sabopura.violatv.Fields.proxyUnchecked();
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_WHEN, PlaylistProxy.WHEN_ALWAYS);
+        assertEquals(java.util.List.of("https://backup.example/live/some_channel"),
+                PlaylistProxy.forBreakCandidates(USHER, "https://eu2.luminous.dev/live/some_channel?allow_source=true"));
+
+        android.widget.TextView out = org.mockito.Mockito.mock(android.widget.TextView.class);
+        Switches.choose(Features.CHOICE_ADS_PLAYLIST_PROXY_SERVER, "luminous_asia");
+        PlaylistProxy.status(false, out);
+        org.mockito.Mockito.verify(out).setVisibility(android.view.View.GONE);
+
+        address();
+        PlaylistProxy.status(false, out);
+        PlaylistProxy.status(true, out);
+        assertTrue(PlaylistProxy.customStatus(false).contains("$channel"));
+        assertTrue(PlaylistProxy.customStatus(true).contains("$channel"));
+
+        address("http://plain.example/$channel");
+        assertTrue(PlaylistProxy.customStatus(false).contains("No valid URL"));
+        assertTrue(PlaylistProxy.customStatus(true).contains("有効な URL がありません"));
+
+        address("http://plain.example/$channel", "eu2.luminous.dev/live/$channel");
+        assertTrue(PlaylistProxy.customStatus(false).contains("1 custom URL(s) ready (1 invalid"));
+        assertTrue(PlaylistProxy.customStatus(true).contains("無効な 1 行"));
+
+        address("eu2.luminous.dev/live/$channel", "backup.example/live/{channel}");
+        assertTrue(PlaylistProxy.customStatus(false).contains("2 custom URL(s) ready (tried in order)"));
+        assertTrue(PlaylistProxy.customStatus(true).contains("上から順に試します"));
     }
 
     @Test

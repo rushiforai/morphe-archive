@@ -14,8 +14,8 @@ group = "app.frostedglass"
 
 patches {
     about {
-        name = "Universal Frosted Glass & Ad Blocker Patches"
-        description = "Universal Morphe patches: real-time frosted glass UI with live in-app controls, and multi-layer universal ad blocker."
+        name = "Universal iOS Liquid Glass & Utility Patches"
+        description = "Universal Morphe patches: authentic iOS 26 Liquid Glass across all surfaces with AGSL optical refraction & live controls, plus ad blocker, speed booster, startup guard, and network inspector."
         source = "https://github.com/abdulrahhmann/morphe-frosted-glass"
         author = "abdulrahhmann"
         contact = "https://github.com/abdulrahhmann/morphe-frosted-glass/issues"

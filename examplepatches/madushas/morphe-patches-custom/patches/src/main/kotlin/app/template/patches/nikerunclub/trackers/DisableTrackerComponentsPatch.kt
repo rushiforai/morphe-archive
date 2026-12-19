@@ -1,11 +1,8 @@
 package app.template.patches.nikerunclub.trackers
 
-import app.morphe.patcher.patch.document
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.NIKE_RUN_CLUB_COMPATIBILITY
 import org.w3c.dom.Element
-
-
 
 /** Adobe Experience Platform components disabled in the manifest. */
 private val TRACKER_COMPONENTS = listOf(
@@ -37,14 +34,13 @@ private val OPT_OUTS = mapOf(
  * code path itself is neutralised by [nikeDisableTrackersPatch].
  */
 @Suppress("unused")
-val nikeDisableTrackerComponentsPatch = patch(
+val nikeDisableTrackerComponentsPatch = resourcePatch(
     name = "Disable tracker components",
     description = "Disables Adobe's extension-discovery service and messaging activities " +
         "and sets the Firebase Analytics collection opt-outs.",
     default = true,
 ) {
     compatibleWith(NIKE_RUN_CLUB_COMPATIBILITY)
-    category("Privacy")
 
     execute {
         document("AndroidManifest.xml").use { doc ->

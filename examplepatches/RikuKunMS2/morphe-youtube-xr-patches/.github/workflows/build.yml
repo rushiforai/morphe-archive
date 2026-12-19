@@ -1,0 +1,142 @@
+name: Build
+
+# One build per push to `main`, and none at all for pushes that cannot affect the bundle: the paths
+# filter below means a docs or notes commit burns no run. Superseded runs are cancelled, so pushing
+# twice in a minute costs one build rather than two.
+#
+# Deliberately not triggered by pushes to `main` -- nothing builds there unless we ask. Main is covered
+# by release.yml, which builds the bundle when a release is dispatched. A pull request into main needs
+# no separate build: its head commit is the one this workflow already built on develop, and that check
+# shows up on the pull request.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'patches/**'
+      - 'extensions/**'
+      # The audit runs as a step of this workflow (and its lint proves itself with -SelfTest), so a
+      # change to the script or the dex reader behind it has to re-run the build: otherwise the one job
+      # that verifies them never fires. Measured 2026-10-13: a DexAudit change pushed to develop
+      # produced no Build run at all, because `tools/**` was not in this list.
+      - 'scripts/**'
+      - 'tools/**'
+      - 'buildSrc/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/build.yml'
+  # Pull requests *into* main -- in practice the Dependabot update PRs -- are built before they
+  # are merged. Without this they carried no checks at all: their head branch is a `dependabot/*`
+  # branch, so the push trigger above never sees it, and the first build of a dependency bump was
+  # the one that ran on the target branch *after* the merge (measured: the four bumps opened on
+  # 2026-10-13 all showed `checks=0`).
+  #
+  # No `paths` filter here on purpose: the point is that nothing merges into main uncompiled,
+  # and duplicating the list above would give it a second place to drift.
+  pull_request:
+    branches:
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the bundle
+    runs-on: ubuntu-latest
+    # Reading the Morphe registry also needs the automatic GITHUB_TOKEN to be granted the package
+    # scope; without it the token is present but still not allowed to read packages.
+    permissions:
+      contents: read
+      packages: read
+    # The Morphe registry (app.morphe.patches) lives on GitHub Packages, which refuses anonymous reads
+    # even for public packages. Without these the build dies in settings.gradle.kts with "Plugin
+    # [id: 'app.morphe.patches'] was not found". release.yml passes the same token, which is why
+    # releases build while a workflow without it cannot.
+    env:
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # A blob whose stored line endings disagree with `.gitattributes` reads as permanently modified in
+      # every working tree: `gradlew.bat` did exactly that from the Dependabot wrapper bump until it was
+      # renormalised on 2026-10-13, and a `git rebase --autostash` around it swallowed a pair of edits.
+      # Detection rather than auto-commit on purpose -- a workflow that rewrote line endings on `develop`
+      # would hide the same class of drift instead of surfacing it.
+      - name: Check for line-ending drift
+        run: |
+          git add --renormalize .
+          if ! git diff --cached --quiet; then
+            echo "::error::committed line endings disagree with .gitattributes; run: git add --renormalize . && git commit"
+            git diff --cached --stat
+            exit 1
+          fi
+
+      - name: Setup Java
+        uses: actions/setup-java@v6.1.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      # The same two jars the release needs: android.jar for javac, R8 for d8. Neither exists on the
+      # runner, and without them the extension cannot be compiled into the bundle
+      # (see patches/build.gradle.kts).
+      - name: Provide the Android platform jar and R8
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/tools"
+          mkdir -p "$tools"
+          curl -fsSL -o "$tools/platform.zip" \
+            https://dl.google.com/android/repository/platform-34-ext7_r03.zip
+          unzip -q -o "$tools/platform.zip" -d "$tools"
+          echo "ANDROID_JAR=$(find "$tools" -name android.jar | head -n1)" >> "$GITHUB_ENV"
+          curl -fsSL -o "$tools/r8.jar" \
+            https://maven.google.com/com/android/tools/r8/9.5.23/r8-9.5.23.jar
+          echo "R8_JAR=$tools/r8.jar" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: ./gradlew buildAndroid --no-daemon
+
+      # The JUnit suite rides on buildAndroid (it depends on :patches:test). These are the other
+      # headless checks: the upstream-version decision table (against the saved storefront page),
+      # and the Constants.kt reader/renderer that writes the "Supported app versions" section
+      # into every release's notes.
+      - name: Test the upstream version checker and the release-notes section
+        run: |
+          node scripts/tests/UpstreamCheckTest.mjs
+          node scripts/tests/SupportedVersionsNotesTest.mjs
+
+      # The half of the audit that needs no stock APK: every extension member a patch template names
+      # must exist in the bundle's extension dex. The rest of scripts/audit-patched-apk.ps1 needs the
+      # app's APK, which cannot live on a runner, so those checks stay local.
+      - name: Audit the bundle
+        shell: pwsh
+        run: |
+          $mpp = Get-ChildItem patches/build/libs/*.mpp |
+            Where-Object { $_.Name -notmatch 'sources|javadoc' } |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          pwsh -NoProfile -File scripts/audit-patched-apk.ps1 -Bundle $mpp.FullName -SelfTest
+
+      - name: Upload the bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: patches-bundle
+          # @actions/glob supports a leading ! negation, not !(a|b) extglobs, so list the sources/javadoc
+          # jars as explicit exclusions.
+          path: |
+            patches/build/libs/*.mpp
+            !patches/build/libs/*-sources.mpp
+            !patches/build/libs/*-javadoc.mpp
+          retention-days: 7
+          if-no-files-found: error

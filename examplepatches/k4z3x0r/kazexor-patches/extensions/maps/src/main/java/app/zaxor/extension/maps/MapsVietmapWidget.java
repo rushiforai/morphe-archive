@@ -1,13 +1,10 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/ShindouAris/morphe-patches @c1c222e (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/maps/src/main/java/app/zaxor/extension/maps/MapsVietmapWidget.java
-// Java / Android API 26+ / 100% Clean-Room KazeXor Non-Root AppWidgetHost Companion Bridge
+// Java / Android API 26+ / GPL-3.0-compatible KazeXor Non-Root AppWidgetHost Companion Bridge
 
 package app.zaxor.extension.maps;
 
@@ -33,7 +30,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * 100% clean-room KazeXor non-root {@link AppWidgetHost} bridge for VIETMAP LIVE's public
+ * 100% KazeXor non-root {@link AppWidgetHost} bridge for VIETMAP LIVE's public
  * home-screen widget ({@code VMAlertWidgetProvider}).
  *
  * <p>Relies exclusively on Android's documented {@link AppWidgetManager#ACTION_APPWIDGET_BIND}

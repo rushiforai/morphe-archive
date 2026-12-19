@@ -1,5 +1,5 @@
 [versions]
-morphe-patcher = "2.8.2"
+morphe-patcher = "2.9.0"
 #noinspection GradleDependency
 smali = "a68ae1212f"
 gson = "2.15.0"
@@ -15,7 +15,7 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 # The Morphe Gradle plugin adds this dependency during the build. The declaration is here so
 # the plugin can read the version, and so dependabot offers updates.
 #noinspection UnusedVersionCatalogEntry
-morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
+morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
 
 # Tests only. Nothing below ends up in the patch bundle.
 junit = { module = "junit:junit", version.ref = "junit" }

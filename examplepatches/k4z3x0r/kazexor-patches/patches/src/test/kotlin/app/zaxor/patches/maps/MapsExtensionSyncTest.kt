@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/test/kotlin/app/zaxor/patches/maps/MapsExtensionSyncTest.kt
-// Kotlin / kotlin.test + JUnit 5 (JVM 11) / 100% Clean-Room contract, bridge & zero-upstream guard for Maps X0R
+// Kotlin / kotlin.test + JUnit 5 (JVM 11) / contract, bridge & zero-upstream guard for Maps X0R
 
 package app.zaxor.patches.maps
 
@@ -23,7 +19,7 @@ import kotlin.test.assertTrue
 class MapsExtensionSyncTest {
 
     @Test
-    fun `Maps X0R is 100 percent clean-room, non-root, and free of upstream packages or hardcoded obfuscation`() {
+    fun `Maps X0R is 100 percent, non-root, and free of upstream packages or hardcoded obfuscation`() {
         val repoRoot = checkNotNull(locateRepoRoot()) {
             "Could not locate repository root from user.dir=${System.getProperty("user.dir")}"
         }
@@ -46,8 +42,8 @@ class MapsExtensionSyncTest {
 
         val javaFiles = extRoot.walkTopDown().filter { it.isFile && it.extension == "java" }.toList()
         val ktFiles = patchesRoot.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-        assertTrue(javaFiles.size >= 40, "Expected >= 40 clean-room Maps Java files, found ${javaFiles.size}")
-        assertTrue(ktFiles.size >= 5, "Expected >= 5 clean-room Maps Kotlin files, found ${ktFiles.size}")
+        assertTrue(javaFiles.size >= 40, "Expected >= 40 Maps Java files, found ${javaFiles.size}")
+        assertTrue(ktFiles.size >= 5, "Expected >= 5 Maps Kotlin files, found ${ktFiles.size}")
 
         for (file in javaFiles + ktFiles) {
             val content = file.readText()
@@ -62,7 +58,7 @@ class MapsExtensionSyncTest {
     }
 
     @Test
-    fun `every clean-room bridge and markMapsPatched marker exists in Maps Java extension`() {
+    fun `every bridge and markMapsPatched marker exists in Maps Java extension`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val extRoot = File(repoRoot, "extensions/maps/src/main/java/app/zaxor/extension/maps")
 
@@ -201,7 +197,7 @@ class MapsExtensionSyncTest {
         )
         for ((rel, sigs) in expectedBridges) {
             val f = File(extRoot, rel)
-            assertTrue(f.isFile, "Missing clean-room Maps extension file: $rel")
+            assertTrue(f.isFile, "Missing Maps extension file: $rel")
             val text = f.readText()
             for (s in sigs) {
                 assertTrue(text.contains(s), "Missing '$s' in $rel")
@@ -240,7 +236,7 @@ class MapsExtensionSyncTest {
     }
 
     @Test
-    fun `Maps X0R exports exactly 49 clean-room modular Studio and Feature patches`() {
+    fun `Maps X0R exports exactly 49 modular Studio and Feature patches`() {
         val repoRoot = checkNotNull(locateRepoRoot())
         val mapsDir = File(repoRoot, "patches/src/main/kotlin/app/zaxor/patches/maps")
         val namedRe = Regex("""val\s+[a-zA-Z0-9_]+\s*=\s*patch\s*\(\s*name\s*=\s*"([^"]+)"""", RegexOption.DOT_MATCHES_ALL)
@@ -248,7 +244,7 @@ class MapsExtensionSyncTest {
             .filter { it.isFile && it.extension == "kt" }
             .flatMap { namedRe.findAll(it.readText()).map { m -> m.groupValues[1].trim() } }
             .toList()
-        assertEquals(49, names.size, "Expected 49 clean-room Google Maps Studio & Feature patches, found ${names.size}: $names")
+        assertEquals(49, names.size, "Expected 49 Google Maps Studio & Feature patches, found ${names.size}: $names")
     }
 
     @Test

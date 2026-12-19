@@ -1,4 +1,6 @@
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -27,7 +29,7 @@ class BoldSmokeTest {
         firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
 
     @Test
-    fun `Disable ads neuters every Google Mobile Ads load`() {
+    fun `Disable ads neuters every Google Mobile Ads load and Disable telemetry turns Firebase off`() {
         val root = repoRoot()
         val apk = File(root, "apks/bold/base.apk")
 
@@ -40,7 +42,7 @@ class BoldSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "6.5.2",
-            patchNames = setOf("Disable ads"),
+            patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
@@ -57,5 +59,28 @@ class BoldSmokeTest {
                 }
             }
         }
+
+        // Disable telemetry: measurement logEvent returns, the Crashlytics collection arbiter and
+        // Firebase Performance answer false.
+        classes.type("Lcom/google/android/gms/measurement/api/AppMeasurementSdk;").methods
+            .filter { it.name == "logEvent" && it.implementation != null }
+            .also { assertTrue(it.isNotEmpty(), "AppMeasurementSdk has no concrete logEvent") }
+            .forEach { assertReturnsEarlyVoid(it, "AppMeasurementSdk.logEvent", diagnostics) }
+        val holders = classes.filter { c ->
+            c.methods.any { m ->
+                m.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "firebase_crashlytics_collection_enabled"
+                } == true
+            }
+        }
+        assertTrue(holders.isNotEmpty(), "no Crashlytics collection holder found\n$diagnostics")
+        holders.forEach { h ->
+            h.methods.filter { it.implementation != null && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+                .forEach { assertForcedBoolean(it, expected = false, label = "${h.type}->${it.name}", diagnostics) }
+        }
+        assertForcedBoolean(
+            classes.type("Lcom/google/firebase/perf/config/ConfigResolver;").method("isPerformanceMonitoringEnabled", emptyList()),
+            expected = false, label = "ConfigResolver.isPerformanceMonitoringEnabled", diagnostics,
+        )
     }
 }

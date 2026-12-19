@@ -1,0 +1,62 @@
+
+--- tools/test_appearance.sh ---
+PASS runtime opt-in disabled
+PASS native default round trip
+PASS all fields survive round trip
+PASS unknown version rejected
+PASS truncated record rejected
+PASS extra data rejected
+PASS invalid content enum rejected
+PASS invalid radius rejected
+PASS label with original clock
+PASS label extracts clock from native numeric date
+PASS native updating preserved
+PASS non-clock message preserved
+PASS short preserves AM/PM
+PASS hidden also hides updating by explicit choice
+PASS no synthetic timestamp for null native value
+PASS native format unchanged
+PASS disabled sends only custom-view reset, never hides native text
+PASS reset disables additional clipping
+PASS reset hides custom overlay and border
+PASS additional clip set using native radius
+PASS existing border resource published
+PASS formatted subtitle published
+PASS font uses sp
+PASS center alignment full width
+PASS translucent glass color
+PASS native subtitle hidden only after custom is configured
+PASS right-aligned compact chip
+PASS transparent background
+PASS missing resource skips border
+PASS native clipping remains in control when additional radius not selected
+PASS hidden mode suppresses both subtitles
+PASS null native content remains hidden
+PASS native radius border uses documented 12dp approximation
+TOTAL 33
+PASS portable appearance: 14276 checks (all valid combinations, malformed inputs)
+PASS appearance collections: 93 checks
+LIMIT: RemoteViews is a test double; Android launcher rendering and editor integration require device tests.
+
+--- tools/test_dialog_icons.sh ---
+PASS native absolute call sizes at 20dp at density 2
+PASS clone avoids mutation of shared drawable
+PASS mock reproduces absolute vs relative getter mismatch
+PASS absolute restyle preserves size and tints
+PASS 6dp gap
+PASS relative end and aspect ratio preserved
+PASS vertical drawable preserved
+PASS no icon means no drawable reassignment
+PASS density 3 uses 60px for 20dp
+PASS no constant state supported
+PASS 10 dialog icons mock checks
+
+--- tools/test_legacy_action_labels.sh ---
+PASS legacy action labels: 19 cases, idempotence checked
+
+--- tools/test_scroll_collections.sh ---
+PASS 33 ScrollCollections checks (JVM API doubles, no Android runtime)
+
+--- tools/test_secure_webview.sh ---
+PASS 76 Secure WebView JVM checks
+PASS independent of diagnostics

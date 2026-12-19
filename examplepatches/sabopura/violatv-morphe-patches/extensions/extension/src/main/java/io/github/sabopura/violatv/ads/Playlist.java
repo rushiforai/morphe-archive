@@ -48,6 +48,8 @@ final class Playlist {
     final List<Segment> segments = new ArrayList<>();
     /** The discontinuities Twitch's own playlist says have left it. */
     long discontinuities;
+    /** Whether Twitch marked the stream as ended (#EXT-X-ENDLIST). */
+    boolean ended;
 
     private Playlist() {
     }
@@ -74,6 +76,7 @@ final class Playlist {
         boolean inSegments = false;
         for (String line : text.split("\r?\n")) {
             if (line.isEmpty()) continue;
+            if (line.equals("#EXT-X-ENDLIST")) playlist.ended = true;
             Matcher found = MEDIA_SEQUENCE.matcher(line);
             if (found.find()) media = Long.parseLong(found.group(1));
             found = LIVE_SEQUENCE.matcher(line);
@@ -86,7 +89,7 @@ final class Playlist {
                 playlist.discontinuities = Long.parseLong(found.group(1));
                 continue;
             }
-            if (!inSegments && (line.startsWith("#EXT-X-PROGRAM-DATE-TIME") || line.startsWith("#EXTINF") || line.equals("#EXT-X-DISCONTINUITY"))) {
+            if (!inSegments && (line.startsWith("#EXT-X-PROGRAM-DATE-TIME") || line.startsWith("#EXTINF") || line.equals("#EXT-X-DISCONTINUITY") || line.startsWith("#EXT-X-MAP:"))) {
                 inSegments = true;
             }
             if (!inSegments) {
@@ -130,11 +133,13 @@ final class Playlist {
     }
 
     /**
-     * Whether this playlist carries live segments ready to serve past [served]: either no ads at all, or its ad break
-     * has already ended and numbered live segments follow its last ad (while old ad segments leave the 30s HLS window).
+     * Whether this playlist carries live segments ready to serve from [first] and past [served]: either no ads at all
+     * (with at least one segment at or past [first]), or its ad break has already ended and numbered live segments
+     * follow its last ad (while old ad segments leave the 30s HLS window).
      */
-    boolean cleanAfter(long served) {
-        if (!hasAd()) return true;
+    boolean cleanAfter(long first, long served) {
+        if (segments.isEmpty() || ended) return false;
+        if (!hasAd()) return hasSegmentsFrom(Math.max(first, 0));
         long lastAd = lastAd();
         for (Segment segment : segments) {
             if (!segment.numbered) return false;
@@ -156,6 +161,30 @@ final class Playlist {
         return segments.isEmpty() ? -1 : segments.get(segments.size() - 1).sequence;
     }
 
+    /** Whether this playlist has at least one segment at or past [from]. */
+    boolean hasSegmentsFrom(long from) {
+        for (Segment segment : segments) {
+            if (segment.sequence >= from) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether this main playlist can safely resume playback after a backup served up to [served] from [first]:
+     * no ads past [served], and at least one numbered live segment at or past [Math.max(first, lastAd() + 1)]
+     * (and while old ads remain in the window, its live edge has reached [served] so playback doesn't jump backwards).
+     */
+    boolean canResume(long first, long served) {
+        if (adAfter(served)) return false;
+        long from = Math.max(Math.max(first, 0), lastAd() + 1);
+        long lastLive = -1;
+        for (Segment segment : segments) {
+            if (segment.numbered && !segment.ad() && segment.sequence >= from) lastLive = segment.sequence;
+        }
+        if (lastLive < 0) return false;
+        return !hasAd() || lastLive >= served;
+    }
+
     /**
      * The playlist as served: from segment [first] on, numbered by the stream, with a discontinuity before
      * each segment in [breaks] (where the picture changed size or rescued mid-break), without ad cues once no ad is
@@ -164,8 +193,19 @@ final class Playlist {
      */
     String serve(long first, Set<Long> breaks, Set<Long> liveCues, boolean withoutAds, boolean foreign) {
         List<Segment> kept = new ArrayList<>();
+        String carriedMap = null;
+        String carriedAdCue = null;
         for (Segment segment : segments) {
-            if (segment.sequence >= first) kept.add(segment);
+            if (segment.sequence >= first) {
+                kept.add(segment);
+            } else {
+                for (String line : segment.lines) {
+                    if (line.equals("#EXT-X-DISCONTINUITY")) carriedMap = null;
+                    else if (line.startsWith("#EXT-X-MAP:") && !(withoutAds && segment.ad())) carriedMap = line;
+                    else if (!withoutAds && segment.ad() && isStitchedAdCue(line)) carriedAdCue = line;
+                }
+                if (!segment.ad()) carriedAdCue = null;
+            }
         }
         long start = kept.isEmpty() ? Math.max(first, last() + 1) : kept.get(0).sequence;
         // A discontinuity that left the window still counts, so the player keeps its place.
@@ -186,7 +226,13 @@ final class Playlist {
             if (line.startsWith("#EXT-X-TWITCH-LIVE-SEQUENCE:")) continue;
             if (!dropped(line, withoutAds, foreign)) out.append(line).append('\n');
         }
+        boolean emitMap = carriedMap != null;
+        boolean emitAdCue = carriedAdCue != null;
         for (Segment segment : kept) {
+            if (emitAdCue) {
+                if (segment.ad() && !hasStitchedAdCue(segment)) out.append(carriedAdCue).append('\n');
+                emitAdCue = false;
+            }
             if (liveCues.contains(segment.sequence) && !hasLiveSourceCue(segment)) {
                 String dateTime = programDateTime(segment);
                 if (dateTime != null) {
@@ -196,6 +242,10 @@ final class Playlist {
                 }
             }
             if (breaks.contains(segment.sequence)) out.append("#EXT-X-DISCONTINUITY\n");
+            if (emitMap) {
+                if (mapLine(segment) == null && !hasDiscontinuity(segment)) out.append(carriedMap).append('\n');
+                emitMap = false;
+            }
             for (String line : segment.lines) {
                 if (withoutAds && line.equals("#EXT-X-DISCONTINUITY")) continue;
                 if (!dropped(line, withoutAds, foreign)) out.append(line).append('\n');
@@ -207,6 +257,21 @@ final class Playlist {
         return out.toString();
     }
 
+    static String mapLine(Segment segment) {
+        String last = null;
+        for (String line : segment.lines) {
+            if (line.startsWith("#EXT-X-MAP:")) last = line;
+        }
+        return last;
+    }
+
+    static boolean hasDiscontinuity(Segment segment) {
+        for (String line : segment.lines) {
+            if (line.equals("#EXT-X-DISCONTINUITY")) return true;
+        }
+        return false;
+    }
+
     static String programDateTime(Segment segment) {
         for (String line : segment.lines) {
             if (line.startsWith("#EXT-X-PROGRAM-DATE-TIME:")) {
@@ -214,6 +279,17 @@ final class Playlist {
             }
         }
         return null;
+    }
+
+    static boolean isStitchedAdCue(String line) {
+        return line.startsWith("#EXT-X-DATERANGE") && line.contains("CLASS=\"twitch-stitched-ad\"");
+    }
+
+    static boolean hasStitchedAdCue(Segment segment) {
+        for (String line : segment.lines) {
+            if (isStitchedAdCue(line)) return true;
+        }
+        return false;
     }
 
     static boolean hasLiveSourceCue(Segment segment) {

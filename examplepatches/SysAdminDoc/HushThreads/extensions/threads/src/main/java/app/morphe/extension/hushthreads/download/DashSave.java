@@ -364,13 +364,15 @@ final class DashSave {
             // priming frames at negative times, and MediaMuxer refuses a negative presentation
             // time. A loop that ended a track at its first negative time copied no sound at all.
             // So a track ends only on an empty read, and both tracks shift by the one lead-in, so
-            // the gap between the picture and the sound survives the shift.
-            long videoTime = videoIn.getSampleTime();
-            long audioTime = audioIn == null ? Long.MAX_VALUE : audioIn.getSampleTime();
-            long leadIn = Math.min(0L, Math.min(videoTime, audioIn == null ? 0L : audioTime));
-
-            boolean videoDone = false;
-            boolean audioDone = audioIn == null;
+            // the gap between the picture and the sound survives the shift. A track with no
+            // samples at all has no first time: getSampleTime answers -1 for it, which read as a
+            // sample a microsecond before zero and moved every sample of the other track that late.
+            long videoTime = firstSampleTime(videoIn);
+            long audioTime = audioIn == null ? Long.MAX_VALUE : firstSampleTime(audioIn);
+            boolean videoDone = videoTime == Long.MAX_VALUE;
+            boolean audioDone = audioTime == Long.MAX_VALUE;
+            long leadIn = Math.min(0L, Math.min(videoDone ? 0L : videoTime, audioDone ? 0L : audioTime));
+            int clamped = 0;
 
             while (!videoDone || !audioDone) {
                 if (progress.cancelled()) return false;
@@ -387,7 +389,12 @@ final class DashSave {
 
                 info.offset = 0;
                 info.size = size;
-                info.presentationTimeUs = (takeVideo ? videoTime : audioTime) - leadIn;
+                // The lead-in is read from each track's first sample in decode order. A B-frame
+                // later on can still be shown before it, and MediaMuxer refuses its negative time
+                // and ends the whole join, so it goes in at zero instead.
+                long shifted = (takeVideo ? videoTime : audioTime) - leadIn;
+                if (shifted < 0) clamped++;
+                info.presentationTimeUs = Math.max(0L, shifted);
                 info.flags = (from.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0
                     ? MediaCodec.BUFFER_FLAG_KEY_FRAME
                     : 0;
@@ -403,6 +410,10 @@ final class DashSave {
                     audioTime = next;
                     if (!more) audioDone = true;
                 }
+            }
+            if (clamped > 0) {
+                final int early = clamped;
+                Logger.printDebug(() -> "DASH join: " + early + " samples shown before the first went in at zero");
             }
             return true;
         } catch (Throwable t) {
@@ -423,6 +434,15 @@ final class DashSave {
                     closing);
             }
         }
+    }
+
+    /**
+     * The time of [in]'s first sample, or {@link Long#MAX_VALUE} when its track holds none. Asked by
+     * the sample's track rather than its time, since -1 is both "no sample" and a time an AAC
+     * track's priming frames can have.
+     */
+    private static long firstSampleTime(MediaExtractor in) {
+        return in.getSampleTrackIndex() < 0 ? Long.MAX_VALUE : in.getSampleTime();
     }
 
     /**

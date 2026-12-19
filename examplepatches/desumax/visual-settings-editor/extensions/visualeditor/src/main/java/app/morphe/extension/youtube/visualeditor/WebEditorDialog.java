@@ -895,7 +895,7 @@ final class WebEditorDialog extends Dialog {
     private void pushAvailabilityNow() {
         if (destroyed) return;
         try {
-            web.evaluateJavascript("window.morpheAvailability && morpheAvailability(" + LiveSettings.available() + ")", null);
+            web.evaluateJavascript("window.morpheAvailability && morpheAvailability(" + LiveSettings.available() + ", " + LiveSettings.blocked() + ")", null);
         } catch (Exception ex) {
             Logger.printException(() -> "Visual editor: availability push failed", ex);
         }

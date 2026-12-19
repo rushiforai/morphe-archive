@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixGenreCatalog.java
-// Java / Android API 26+ / Clean-room KazeXor JSON genre catalog loader, multi-token indexer & matcher
+// Java / Android API 26+ / KazeXor JSON genre catalog loader, multi-token indexer & matcher
 
 package app.zaxor.extension.netflix;
 
@@ -28,7 +24,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Clean-room structured catalog engine for KazeXor's curated Netflix genre explorer.
+ * structured catalog engine for KazeXor's curated Netflix genre explorer.
  * Loads {@code assets/kazexor_genre_catalog.json}, indexes entries by group and folded tokens,
  * and supports multi-token relevance-ranked search, group filtering, and favorite filtering.
  */

@@ -227,7 +227,6 @@ public final class LocketCompactPreviewScale {
                 resources.updateConfiguration(configuration, metrics);
                 densityApplied = false;
                 appliedDensityDpi = 0;
-                Log.i("LocketExtra", "Compact preview density restored " + systemDensityDpi);
             }
             return;
         }
@@ -240,7 +239,5 @@ public final class LocketCompactPreviewScale {
         resources.updateConfiguration(configuration, metrics);
         densityApplied = true;
         appliedDensityDpi = newDensityDpi;
-        Log.i("LocketExtra", "Compact preview density " + systemDensityDpi
-                + " -> " + newDensityDpi + " (aspect " + aspect + ")");
     }
 }

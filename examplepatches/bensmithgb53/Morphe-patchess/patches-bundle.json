@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T20:55:06",
-  "description": "## [1.8.7](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.6...v1.8.7) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* pin audioPid when skipping stitch overlap and calibrating PTS ([628db86](https://github.com/bensmithgb53/Morphe-patchess/commit/628db866bef76717b075ace37de11c6ace3f42e2))",
-  "download_url": "https://github.com/bensmithgb53/Morphe-patchess/releases/download/v1.8.7/patches-1.8.7.mpp",
+  "created_at": "2026-12-18T10:06:40",
+  "description": "## [1.8.14](https://github.com/bensmithgb53/Morphe-patchess/compare/v1.8.13...v1.8.14) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* reset lastAttemptForwardedBytes before openUpstream so 407 errors trigger backoff ([8ffaf6f](https://github.com/bensmithgb53/Morphe-patchess/commit/8ffaf6f7bf435695c012b3f23abac1dc5d915a84))",
+  "download_url": "https://github.com/bensmithgb53/Morphe-patchess/releases/download/v1.8.14/patches-1.8.14.mpp",
   "signature_download_url": "",
-  "version": "1.8.7"
+  "version": "1.8.14"
 }

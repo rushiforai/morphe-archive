@@ -45,6 +45,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
+import java.util.concurrent.atomic.AtomicReference;
 
 import me.toidicakhia.extension.locket.LocketSettings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -162,7 +163,7 @@ public final class LocketMicrophone {
     private static boolean callbacksRegistered;
     private static WeakReference<Activity> trackedActivityRef = new WeakReference<>(null);
     private static WeakReference<ViewGroup> trackedDecorRef = new WeakReference<>(null);
-    private static WeakReference<MicButtonView> trackedButtonRef = new WeakReference<>(null);
+    private static final AtomicReference<MicButtonView> trackedButtonRef = new AtomicReference<>();
     private static volatile boolean pollerPaused;
     private static final Runnable POLL_RUNNABLE = LocketMicrophone::pollEmbed;
 
@@ -186,9 +187,12 @@ public final class LocketMicrophone {
             if (previousDecor != null) {
                 previousDecor.removeCallbacks(POLL_RUNNABLE);
             }
+            MicButtonView previousButton = trackedButtonRef.getAndSet(null);
+            if (previousButton != null) {
+                detach(previousButton);
+            }
             trackedActivityRef = new WeakReference<>(activity);
             trackedDecorRef = new WeakReference<>(decor);
-            trackedButtonRef = new WeakReference<>(null);
             pollerPaused = false;
         }
         decor.post(() -> {
@@ -216,7 +220,7 @@ public final class LocketMicrophone {
             });
             refreshButton(button);
 
-            trackedButtonRef = new WeakReference<>(button);
+            trackedButtonRef.set(button);
             embedInPreview(activity, decor, button);
         });
     }
@@ -268,9 +272,12 @@ public final class LocketMicrophone {
                 if (decor != null) {
                     decor.removeCallbacks(POLL_RUNNABLE);
                 }
+                MicButtonView button = trackedButtonRef.getAndSet(null);
+                if (button != null) {
+                    detach(button);
+                }
                 trackedActivityRef.clear();
                 trackedDecorRef.clear();
-                trackedButtonRef.clear();
             }
 
             @Override
@@ -308,20 +315,18 @@ public final class LocketMicrophone {
         if (activity.isFinishing() || activity.isDestroyed()) {
             decor.removeCallbacks(POLL_RUNNABLE);
             if (trackedActivityRef.get() == activity) {
+                detach(button);
+                trackedButtonRef.set(null);
                 trackedActivityRef.clear();
                 trackedDecorRef.clear();
-                trackedButtonRef.clear();
             }
             return;
         }
 
-        View parent = button.getParent() instanceof View ? (View) button.getParent() : null;
-        View host = parent != null && parent.isAttachedToWindow()
-                && parent.getWidth() > 0 && parent.getHeight() > 0
-                ? parent
-                : LocketCameraControls.findPreviewHost(decor);
+        View host = LocketCameraControls.findPreviewHost(decor);
         if (!(host instanceof FrameLayout)) {
             detach(button);
+            button.setVisibility(View.GONE);
         } else {
             if (button.getParent() != host) {
                 detach(button);

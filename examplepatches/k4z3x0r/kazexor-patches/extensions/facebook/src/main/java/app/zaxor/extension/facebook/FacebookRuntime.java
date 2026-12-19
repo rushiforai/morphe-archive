@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/facebook/src/main/java/app/zaxor/extension/facebook/FacebookRuntime.java
 // Java / Android API 26+ / Lifecycle runtime, Vivo badge sync, Tigon HD saver, 10-icon switcher & 52-switch engine
@@ -623,7 +619,15 @@ public final class FacebookRuntime {
                     return;
                 }
                 if (shouldFilterFeedText(text)) {
-                    View target = v.getParent() instanceof View ? (View) v.getParent() : v;
+                    View target = v;
+                    if (v.getParent() instanceof ViewGroup) {
+                        ViewGroup parent = (ViewGroup) v.getParent();
+                        if (parent.getId() != android.R.id.content
+                                && parent.getChildCount() <= 6
+                                && !parent.getClass().getName().contains("DecorView")) {
+                            target = parent;
+                        }
+                    }
                     target.setVisibility(View.GONE);
                     return;
                 }
@@ -634,7 +638,7 @@ public final class FacebookRuntime {
                     tv.setTextColor(0xFFEF4444);
                 }
                 if (FacebookSettings.isActive(FacebookPatchFeature.QUICK_TEXT_COPY)
-                        && text.length() >= 14 && !tv.isClickable()) {
+                        && isSafeForTextSelection(tv, text)) {
                     try {
                         tv.setTextIsSelectable(true);
                     } catch (Throwable ignored) {}
@@ -647,6 +651,25 @@ public final class FacebookRuntime {
                 scanAndEnhanceViews(vg.getChildAt(i));
             }
         }
+    }
+
+    /**
+     * Prevents {@code setTextIsSelectable(true)} from hijacking tap events on search result rows,
+     * profile cards, or clickable navigation items (Issue #322). Calling setTextIsSelectable(true)
+     * makes a TextView clickable + focusable and consumes touches that should open the parent row.
+     */
+    static boolean isSafeForTextSelection(TextView tv, String text) {
+        if (tv == null || text == null || text.length() < 36) return false;
+        if (tv.isClickable() || tv.isLongClickable() || tv.hasOnClickListeners()) return false;
+        android.view.ViewParent p = tv.getParent();
+        for (int depth = 0; depth < 6 && p instanceof View; depth++) {
+            View pv = (View) p;
+            if (pv.isClickable() || pv.isLongClickable() || pv.hasOnClickListeners()) {
+                return false;
+            }
+            p = pv.getParent();
+        }
+        return true;
     }
 
     private static boolean isSmallNumericBadgeView(TextView tv, String text) {

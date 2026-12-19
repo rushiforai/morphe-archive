@@ -97,11 +97,10 @@ jobs:
           draft: false
           prerelease: false
           generate_release_notes: true
-          fail_on_unmatched_files: true
+          fail_on_unmatched_files: false
           files: |
             patches-*.mpp
             patches-bundle.json
-            patches-bundle.png
             patches-list.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

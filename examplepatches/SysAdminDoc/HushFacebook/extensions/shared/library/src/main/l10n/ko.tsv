@@ -216,6 +216,10 @@ Saved to the gallery in lower quality	낮은 화질로 갤러리에 저장됨
 Saved at %2$s, under 512 MB, to %1$s	%1$s에 %2$s 화질로 저장됨(512MB 미만)
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
 Saved to the gallery at %1$s, under 512 MB	갤러리에 %1$s 화질로 저장됨(512MB 미만)
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	%1$s에 %3$s 대신 %2$s 화질로 저장됨
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	갤러리에 %2$s 대신 %1$s 화질로 저장됨
 Saved. Restart Facebook to see the change.	저장했어요. Facebook을 다시 시작하세요.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	스위치와 다운로드 설정을 파일로 저장해서 백업하거나 다른 휴대폰으로 옮길 수 있어요. 일시 정지, 디버그 로그, 업데이트 확인은 포함되지 않아요.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
@@ -2095,6 +2099,10 @@ Comments will open at half height.	댓글이 절반 높이로 열려요.
 Comments will open where Facebook stops them.	댓글이 Facebook 기본 높이로 열려요.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	상태 표시줄 숨기기
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	릴스를 카메라 아래에 두기
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	상태 표시줄 숨기기가 켜져 있으면 릴스 탭이 휴대폰 카메라 뒤까지 올라가지 않고 카메라 아래에서 멈춥니다.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Facebook 기본 화면에서 시간과 배터리가 표시되는 휴대폰 상태 표시줄을 없애서 앱이 화면 전체를 써요. 잠시 보려면 화면 위쪽 끝에서 아래로 스와이프하세요.
 Center the feed on big screens	큰 화면에서 피드 가운데 정렬
@@ -2362,9 +2370,12 @@ Ahead 10 seconds	10초 앞으로
 Playback speed	재생 속도
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Facebook 자체 플레이어처럼 10초 뒤로 또는 앞으로 이동하는 버튼을 피드 동영상에 추가해요. 라이브 방송과 광고는 자체 컨트롤을 유지해요. "탭하여 재생"이 켜져 있으면 "피드 동영상 재생 컨트롤"도 켜야 해요.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	피드 동영상에 현재 속도를 보여 주는 버튼을 추가해요. 탭할 때마다 1x, 1.25x, 1.5x, 2x, 0.5x 순서로 바뀌어요. 라이브 방송과 광고는 자체 컨트롤을 유지해요. "탭하여 재생"이 켜져 있으면 "피드 동영상 재생 컨트롤"도 켜야 해요.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Facebook 전체 화면 플레이어에도 오른쪽 위에 나와요. "동영상 속도 유지"가 켜져 있으면 고른 속도가 다음 동영상에도 그대로 적용돼요.
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	피드 동영상 탐색 막대의 왼쪽 끝에 재생된 시간을, 오른쪽 끝에 남은 시간을 표시해요. "피드 동영상 탐색 막대"를 켜야 해요.
 Full length on the seek bar	탐색 막대에 전체 길이 표시
+Times together on the seek bar	탐색 막대에 시간 함께 표시
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	피드 동영상 탐색 막대의 오른쪽 끝에 남은 시간 대신 전체 길이를 표시해요. "탐색 막대에 시간 표시"를 켜야 해요.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	피드 동영상의 재생된 시간과 전체 길이를 탐색 막대 왼쪽 끝에 0:03 / 2:27처럼 함께 표시해요. 양쪽 끝에 하나씩 표시하지 않아요. "탐색 막대에 시간 표시"를 켜야 해요.
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	피드 동영상에 모든 컨트롤이 있는 Facebook 자체 전체 플레이어로 동영상을 여는 버튼을 추가해요. 라이브 방송에도 추가돼요. "탭하여 재생"이 켜져 있으면 "피드 동영상 재생 컨트롤"도 켜야 해요.
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	스피커 옆 전체 플레이어 버튼

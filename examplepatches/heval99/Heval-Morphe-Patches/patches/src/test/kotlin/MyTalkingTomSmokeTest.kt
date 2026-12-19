@@ -51,20 +51,24 @@ class MyTalkingTomSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.outfit7.mytalkingtomfree",
-            version = "26.5.4.9664",
+            version = "26.6.2.9859",
             patchNames = setOf("Disable ads", "Free purchases", "Freeze pet meters"),
             allPatches = allPatches,
             onPatchedApk = { patchedApk = it },
         )
         assertOutfit7AdsDisabled(classes)
 
-        // Each window matches exactly once in the stock library, at the documented file offsets.
-        val debit = findSite(stockLib, FREE_PURCHASE_SITES[0])
-        val canDebit = findSite(stockLib, FREE_PURCHASE_SITES[1])
-        val meters = findSite(stockLib, PET_METERS_SITE)
-        assertEquals(listOf(0x21eb45c), debit, "Debit window hits")
-        assertEquals(listOf(0x21eb478), canDebit, "CanDebit window hits")
-        assertEquals(listOf(0x23b8cf8), meters, "RecalculateMeters window hits")
+        // Each window matches exactly once in the stock library, at the file offsets of the methods
+        // named by the IL2CPP metadata (Debit/CanDebit share one window: CanDebit is its 8th word).
+        assertEquals(listOf(0x22cecc8), findSite(stockLib, FREE_PURCHASE_SITES[0]), "Debit window hits")
+        assertEquals(listOf(0x22cecc8), findSite(stockLib, FREE_PURCHASE_SITES[1]), "CanDebit window hits")
+        assertEquals(listOf(0x24ab09c), findSite(stockLib, PET_METERS_SITE), "RecalculateMeters window hits")
+        // Stock instructions at the patch sites.
+        fun hexAt(at: Int, n: Int) = stockLib.copyOfRange(at, at + n).joinToString("") { "%02x".format(it) }
+        assertEquals("080840f9", hexAt(0x22cecc8, 4), "stock Debit: ldr x8, [x0, #0x10]")
+        assertEquals("a10000b4", hexAt(0x22cece4, 4), "stock CanDebit: cbz x1, +0x14")
+        assertEquals("20008052c0035fd6", hexAt(0x22cecf8, 8), "stock CanDebit tail: mov w0, #1; ret")
+        assertEquals("e80f1dfcfe0700f9", hexAt(0x24ab09c, 8), "stock RecalculateMeters prologue")
 
         val patchedLib = ZipFile(patchedApk ?: error("no patched apk")).use { zip ->
             val entry = zip.getEntry(LIBIL2CPP_ARM64) ?: error("$LIBIL2CPP_ARM64 missing from the patched apk")
@@ -78,27 +82,26 @@ class MyTalkingTomSmokeTest {
             val b = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
             b.copyInto(expected, at)
         }
-        put(0x21eb45c, "c0035fd6") // Debit: ret
-        put(0x21eb478, "05000014") // CanDebit: b +0x14 (always "can pay")
-        put(0x23b8cf8, "e0031f2ac0035fd6") // RecalculateMeters: mov w0, wzr; ret
+        put(0x22cecc8, "c0035fd6") // Debit: ret
+        put(0x22cece4, "05000014") // CanDebit: b +0x14 (always "can pay")
+        put(0x24ab09c, "e0031f2ac0035fd6") // RecalculateMeters: mov w0, wzr; ret
         val differing = stockLib.indices.filter { stockLib[it] != patchedLib[it] }
         assertTrue(differing.size in 1..16, "unexpected number of differing bytes: ${differing.size}")
         assertTrue(
-            differing.all { it in 0x21eb45c until 0x21eb460 || it in 0x21eb478 until 0x21eb47c || it in 0x23b8cf8 until 0x23b8d00 },
+            differing.all { it in 0x22cecc8 until 0x22ceccc || it in 0x22cece4 until 0x22cece8 || it in 0x24ab09c until 0x24ab0a4 },
             "bytes differ outside the three patch sites: ${differing.take(8).map { it.toString(16) }}",
         )
         assertArrayEquals(expected, patchedLib, "libil2cpp.so differs from the expected patched bytes")
     }
 
-    /** Synthetic library: wrong length, zero hits, two hits and a hit at the wrong offset throw and leave the input alone. */
+    /** Synthetic library: zero hits, two hits and overlapping sites throw and leave the input alone. */
     private fun assertNativeSiteHelperFailsLoudly() {
-        fun site(windowOffset: Int, window: ByteArray = byteArrayOf(1, 2, 3, 4, 0, 0, 0, 0), patchAt: Int = 4) = NativeSite(
+        fun site(window: ByteArray = byteArrayOf(1, 2, 3, 4, 0, 0, 0, 0), patchAt: Int = 4) = NativeSite(
             label = "synthetic",
             window = window,
             mask = ByteArray(window.size) { if (it < 4) -1 else 0 }, // the second word is wild
             patchAt = patchAt,
             replacement = byteArrayOf(9, 9, 9, 9),
-            windowOffset = windowOffset,
         )
 
         val word = byteArrayOf(1, 2, 3, 4, 7, 0, 0, 0)
@@ -106,23 +109,23 @@ class MyTalkingTomSmokeTest {
         val original = one.copyOf()
         val none = ByteArray(32)
         val two = one.copyOf().also { word.copyInto(it, 20) }
+        // Unaligned copy: the search only looks at 4-byte aligned offsets.
+        val unaligned = ByteArray(32).also { word.copyInto(it, 10) }
 
-        val (patched, offsets) = applyNativeSites(one, listOf(site(8)), expectedLength = 32)
+        val (patched, offsets) = applyNativeSites(one, listOf(site()))
         assertEquals(listOf(12), offsets)
         assertArrayEquals(byteArrayOf(9, 9, 9, 9), patched.copyOfRange(12, 16))
         assertArrayEquals(original, one, "input was mutated")
 
-        assertThrows(PatchException::class.java) { applyNativeSites(one, listOf(site(8)), expectedLength = 31) }
-        assertThrows(PatchException::class.java) { applyNativeSites(none, listOf(site(8)), expectedLength = 32) }
-        assertThrows(PatchException::class.java) { applyNativeSites(two, listOf(site(8)), expectedLength = 32) }
-        // Exactly one hit, but not where the documented build has it.
-        assertThrows(PatchException::class.java) { applyNativeSites(one, listOf(site(16)), expectedLength = 32) }
-        // The real library length is enforced by default.
-        assertThrows(PatchException::class.java) { applyNativeSites(one, listOf(site(8))) }
-        // All-or-nothing: the second site hits at the wrong offset, so the first is not applied either.
-        val withSecond = one.copyOf().also { byteArrayOf(5, 5, 5, 5, 0, 0, 0, 0).copyInto(it, 24) }
-        val second = site(20, window = byteArrayOf(5, 5, 5, 5, 0, 0, 0, 0), patchAt = 0)
-        assertThrows(PatchException::class.java) { applyNativeSites(withSecond, listOf(site(8), second), expectedLength = 32) }
-        assertArrayEquals(original.copyOf().also { byteArrayOf(5, 5, 5, 5).copyInto(it, 24) }, withSecond, "input was mutated after a failed run")
+        assertThrows(PatchException::class.java) { applyNativeSites(none, listOf(site())) }
+        assertThrows(PatchException::class.java) { applyNativeSites(two, listOf(site())) }
+        assertThrows(PatchException::class.java) { applyNativeSites(unaligned, listOf(site())) }
+        // Two sites that would write the same bytes.
+        assertThrows(PatchException::class.java) { applyNativeSites(one, listOf(site(), site())) }
+        // All-or-nothing: the second site is missing, so the first is not applied either.
+        val missing = site(window = byteArrayOf(5, 5, 5, 5, 0, 0, 0, 0), patchAt = 0)
+        val copy = one.copyOf()
+        assertThrows(PatchException::class.java) { applyNativeSites(copy, listOf(site(), missing)) }
+        assertArrayEquals(original, copy, "input was mutated after a failed run")
     }
 }

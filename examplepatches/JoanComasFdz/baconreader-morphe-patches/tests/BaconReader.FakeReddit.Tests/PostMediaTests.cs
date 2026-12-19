@@ -262,6 +262,22 @@ public sealed class PostMediaTests(FakeRedditFixture fixture) : FakeRedditTest(f
         Assert.Equal([HttpStatusCode.InternalServerError, HttpStatusCode.InternalServerError, HttpStatusCode.OK], statuses);
     }
 
+    [Fact]
+    public async Task A_damaging_trouble_answers_a_file_as_long_as_the_image_that_isnt_one()
+    {
+        World.AddMedia("preview.redd.it/damaged.png", MediaAsset.Png.ContentType, MediaAsset.Png.Bytes);
+        const string path = "/_media/preview.redd.it/damaged.png";
+        World.AddTrouble(new RequestTrouble((method, asked) => asked == path, TimeSpan.Zero, Times: 1, Damages: true));
+
+        using var damaged = await SendAsync(HttpMethod.Get, path);
+        using var whole = await SendAsync(HttpMethod.Get, path);
+
+        Assert.Equal(HttpStatusCode.OK, damaged.StatusCode);
+        Assert.Equal(MediaAsset.Png.ContentType, damaged.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(MediaAsset.Png.Bytes.Select(b => (byte)~b), await damaged.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(MediaAsset.Png.Bytes, await whole.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+    }
+
     private async Task<JsonElement> ReadPostAsync(Post post) =>
         (await GetJsonAsync($"/comments/{post.Id}/.json"))[0].GetProperty("data").GetProperty("children")[0].GetProperty("data");
 

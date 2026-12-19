@@ -38,8 +38,9 @@ val hideInboxCategoriesPatch = truecallerControls.featurePatch(
         name = "Hide inbox categories",
         description = "Hides the Categories section on the Messages tab.",
         category = TruecallerControlsCategory.CONTACTS,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. The screen state's filters and recents fields, mapped through its toString.
     val state = BusinessHomeScreenStateToStringFingerprint

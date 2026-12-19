@@ -1,0 +1,11 @@
+[versions]
+kotlin = "2.4.21"
+r8 = "9.1.31"
+gson = "2.14.0"
+
+[libraries]
+r8 = { module = "com.android.tools:r8", version.ref = "r8" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+
+[plugins]
+kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

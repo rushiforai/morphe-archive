@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosStorageHygieneEngine.java
 // Java / Android API 26+ / Scoped-Storage 3-Zone SHA-256 Duplicate, Heavy-Video & Aging-Screenshot Cleaner with API 30+ System Trash
@@ -39,7 +35,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Clean-room KazeXor Scoped-Storage Media Hygiene Engine for Google Photos X0R.
+ * KazeXor Scoped-Storage Media Hygiene Engine for Google Photos X0R.
  *
  * <ul>
  *   <li><b>Exact Duplicate Photos:</b> Full gallery scan (up to 50,000 photos) using O(N) byte-size

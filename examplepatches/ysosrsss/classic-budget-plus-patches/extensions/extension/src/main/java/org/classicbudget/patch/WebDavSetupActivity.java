@@ -72,7 +72,7 @@ public final class WebDavSetupActivity extends Activity {
             folder.setEnabled(false);
             user.setEnabled(false);
         }
-        connect = new Button(this); connect.setText(tr("Connect", "Połącz")); connect.setContentDescription("webdav-connect"); l.addView(connect);
+        connect = PlusUi.style(new Button(this), true); connect.setText(tr("Connect", "Połącz")); connect.setContentDescription("webdav-connect"); l.addView(connect);
         status = new TextView(this); status.setTextIsSelectable(true); l.addView(status);
         ScrollView s = new ScrollView(this); s.addView(l); setContentView(s);
         connect.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { connect(); } });

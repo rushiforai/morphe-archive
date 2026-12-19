@@ -12,7 +12,7 @@ Morphe `.mpp` patches for **F-Droid 2.0+** (`org.fdroid.fdroid`) and **Aurora St
   - **Root (`su`)** (Magisk / KernelSU / APatch background installation) (F-Droid)
 - **Dark (AMOLED) Theme (Aurora Store 4.8.5–4.8.6)**:
   - Adds **Dark (AMOLED)** native theme selector with pure `#000000` surfaces (supports Dynamic Colors).
-- **Custom Accent Color (Aurora Store 4.8.5–4.8.6)**:
+- **Custom Accent Color (Aurora Store 4.8.5–4.8.6 & F-Droid 2.0+)**:
   - Adds a LocalSend-style **Accent Color Picker** with 15 preset swatches, live custom HEX code input, and instant Material 3 theme updates.
 - **MicroG-RE & GmsCore Support (Aurora Store 4.8.5–4.8.6)**:
   - Enables Google account sign-in via **Morphe MicroG-RE (`app.morphe.android.gms` / `app.revanced.android.gms`)** alongside vanilla microG (`com.google.android.gms`) on non-rooted devices with a native MicroG-RE Material 3 account picker.

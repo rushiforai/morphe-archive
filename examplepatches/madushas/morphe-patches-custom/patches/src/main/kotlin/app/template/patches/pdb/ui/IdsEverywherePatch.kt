@@ -1,9 +1,7 @@
 package app.template.patches.pdb.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.classDefForEach
-import app.morphe.patcher.patch.mutableClassDefBy
-import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
@@ -11,7 +9,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
-
 
 private const val EXT_PREFIX = "Lapp/template/extension/pdb/"
 private const val WRAPPER_SUFFIX = "\$morphe"
@@ -53,7 +50,7 @@ private const val WRAPPER_SUFFIX = "\$morphe"
  * the bytecode can ship always-on and stay inert until the toggle is enabled.
  */
 @Suppress("unused")
-val pdbIdsEverywherePatch = patch(
+val pdbIdsEverywherePatch = bytecodePatch(
     name = "Show profile IDs on names",
     description = "Appends the numeric profile id (#1234567) after every profile " +
         "name — Soul cards, chat headers, lists. Toggle: Pdb Extras → " +
@@ -62,7 +59,6 @@ val pdbIdsEverywherePatch = patch(
     default = true,
 ) {
     compatibleWith(PDB_COMPATIBILITY)
-    category("Interface")
 
     execute {
         fun isInterface(def: ClassDef) = AccessFlags.INTERFACE.isSet(def.accessFlags)

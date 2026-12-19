@@ -9,8 +9,8 @@ private const val INIT_PROVIDER_CLASS = "app.frostedglass.extension.FrostedGlass
 
 @Suppress("unused")
 val universalFrostedGlassPatch = patch(
-    name = "Universal frosted glass",
-    description = "Applies a real-time Android 12+ compositor frosted glass effect with live in-app controls (floating glass button + 3-finger tap).",
+    name = "Universal iOS Liquid Glass",
+    description = "Applies authentic iOS 26 Liquid Glass across all surfaces (bars, cards, lists, buttons, inputs, dialogs & popups) with AGSL optical refraction, prismatic dispersion, tilt-reactive Fresnel specular rims, touch bloom, and live in-app controls.",
     default = false
 ) {
     // Omitting compatibleWith(...) makes this a universal Morphe patch applicable to any app.

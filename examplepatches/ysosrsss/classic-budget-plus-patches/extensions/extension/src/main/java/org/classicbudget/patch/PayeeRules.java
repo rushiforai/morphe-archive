@@ -25,11 +25,35 @@ public final class PayeeRules {
     public static final class Rule {
         public final String pattern;
         public final String payee;
+        /** Only for payments from this budget account (GUID); null = every account (the default, 12.12). */
+        public final String account;
 
         public Rule(String pattern, String payee) {
+            this(pattern, payee, null);
+        }
+
+        public Rule(String pattern, String payee, String account) {
             this.pattern = pattern;
             this.payee = payee;
+            this.account = account == null || account.trim().isEmpty() ? null : account.trim();
         }
+
+        /** True when the rule may rename a payment from this account (unknown account: only rules for every account). */
+        public boolean appliesTo(String accountGuid) {
+            return account == null || account.equals(accountGuid);
+        }
+    }
+
+    /** A rule may name a budget account instead of a payee: "Transfer : Revolut" makes the entry a transfer. */
+    public static final String TRANSFER = "Transfer : ";
+
+    /** The account a transfer rule names, or null for an ordinary payee. */
+    public static String transferAccount(String payee) {
+        if (payee == null) return null;
+        String p = payee.trim();
+        if (!p.toLowerCase(Locale.ROOT).startsWith("transfer :")) return null;
+        String name = p.substring("transfer :".length()).trim();
+        return name.isEmpty() ? null : name;
     }
 
     /** Case, Polish letters and spacing do not matter: "Filia-Mołdawska" matches "3111 FILIA-MOLDAWSKA". */
@@ -61,10 +85,13 @@ public final class PayeeRules {
             String shop = suggest(whole.substring(owner.end()));
             if (normalize(shop).length() >= MIN_PATTERN) return shop;
         }
+        // A store number glued to the name ("Biedronka11" → "Biedronka"): the chain name is what stays the same.
+        java.util.regex.Matcher glued = java.util.regex.Pattern.compile("(?u)^(\\p{L}{3,})\\d+(\\s|$)").matcher(whole);
         String cut = whole;
         java.util.regex.Matcher end = java.util.regex.Pattern.compile(
             "(?iu)(\\s+|,|^)(sp\\.?\\s*z\\s*o\\.?\\s*o\\.?|sp\\.\\s*k\\.?|sp\\.\\s*j\\.?|s\\.\\s*a\\.?(\\s|$)|spółka|sklep nr|ul\\.|al\\.|\\S*\\d)").matcher(whole);
-        if (end.find() && end.start() > 0) cut = whole.substring(0, end.start());
+        if (glued.find()) cut = glued.group(1);
+        else if (end.find() && end.start() > 0) cut = whole.substring(0, end.start());
         cut = cut.replaceAll("[\\s,.;:/*-]+$", "").trim();
         if (cut.length() > 40) cut = cut.substring(0, 40).trim();
         return normalize(cut).length() >= MIN_PATTERN ? cut : whole;
@@ -72,21 +99,39 @@ public final class PayeeRules {
 
     /** The longest matching pattern wins, so a specific rule beats a general one. Null = no rule. */
     public static Rule find(String bankName, List<Rule> rules) {
+        return find(bankName, rules, null, false);
+    }
+
+    /**
+     * The rule for a payment from this account: rules limited to another account are skipped
+     * ("Revolut" → transfer only for payments from PKO, while the Revolut fee paid from Revolut keeps its name).
+     */
+    public static Rule find(String bankName, List<Rule> rules, String accountGuid) {
+        return find(bankName, rules, accountGuid, true);
+    }
+
+    private static Rule find(String bankName, List<Rule> rules, String accountGuid, boolean scoped) {
         String name = normalize(bankName);
         if (name.isEmpty()) return null;
         Rule best = null;
         for (Rule r : rules) {
             String p = normalize(r.pattern);
-            if (p.length() < MIN_PATTERN || !name.contains(p)) continue;
+            if (p.length() < MIN_PATTERN || !name.contains(p) || scoped && !r.appliesTo(accountGuid)) continue;
             if (best == null || p.length() > normalize(best.pattern).length()) best = r;
         }
         return best;
     }
 
-    /** Adds or replaces the rule with the same (normalized) pattern; newest first, capped at MAX. */
+    /** Adds or replaces the rule with the same (normalized) pattern; newest first, capped at MAX. Keeps its account. */
     public static List<Rule> put(List<Rule> rules, String pattern, String payee) {
+        String key = normalize(pattern), account = null;
+        for (Rule r : rules) if (normalize(r.pattern).equals(key)) account = r.account;
+        return put(rules, pattern, payee, account);
+    }
+
+    public static List<Rule> put(List<Rule> rules, String pattern, String payee, String account) {
         List<Rule> out = new ArrayList<>();
-        out.add(new Rule(pattern.trim(), payee.trim()));
+        out.add(new Rule(pattern.trim(), payee.trim(), account));
         String key = normalize(pattern);
         for (Rule r : rules) {
             if (!normalize(r.pattern).equals(key) && out.size() < MAX) out.add(r);
@@ -107,6 +152,7 @@ public final class PayeeRules {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("pattern", r.pattern);
             m.put("payee", r.payee);
+            if (r.account != null) m.put("account", r.account);
             items.add(m);
         }
         return EnableBankingCore.Json.write(items);
@@ -129,7 +175,8 @@ public final class PayeeRules {
                     || !seen.add(normalize((String) pattern))) {
                     return new ArrayList<>();
                 }
-                out.add(new Rule((String) pattern, (String) payee));
+                Object account = m.get("account");
+                out.add(new Rule((String) pattern, (String) payee, account instanceof String ? (String) account : null));
             }
         } catch (Exception malformed) {
             return new ArrayList<>();

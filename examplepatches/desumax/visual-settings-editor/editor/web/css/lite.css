@@ -144,7 +144,8 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 }
 .phone.theme-glass.lite:is([data-gt="1"], [data-gt="2"]) { --gx-dlg: var(--g-dlg); --gx-menu: rgba(255,255,255,.5); --gx-snack: var(--g-chrome); }
 .phone.theme-glass.lite .appbar > .iconbtn:hover, .phone.theme-glass.lite .secpill:hover { background-color: rgba(255,255,255,.66); }
-.phone.theme-glass.lite .snack { color: var(--m-on); }
+.phone.theme-glass.lite .snack { background: var(--gx-snack); color: var(--m-on); }
+.phone.theme-glass.lite .snack button { color: var(--m-primary); }
 .phone.theme-glass.lite .snack code { color: #4a5160; }
 .phone.theme-glass.lite .pick[aria-current="true"] { background-color: rgba(255,255,255,.72); }
 .phone.theme-glass.lite .searchbar { background: rgba(255,255,255,.92); }

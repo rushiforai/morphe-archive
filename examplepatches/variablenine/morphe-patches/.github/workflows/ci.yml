@@ -6,7 +6,6 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -37,17 +36,13 @@ jobs:
       - name: Cache Gradle
         uses: burrunan/gradle-cache-action@v3
 
-      - name: Test the extensions
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :extensions:nudge:testDebugUnitTest :extensions:archive:testDebugUnitTest --no-daemon
+      - name: Test the extension
+        run: ./gradlew :extensions:archive:testDebugUnitTest --no-daemon
 
       # Builds the bundle and patches a stand-in app with it. buildAndroid adds the
       # Android code to the bundle in place, so it has to be the last thing that
       # touches the archive.
       - name: Build the bundle and test the patches
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:test :patches:buildAndroid --no-daemon
 
       - name: Check against the official Morphe patches
@@ -58,11 +53,3 @@ jobs:
         with:
           name: patch-bundle
           path: patches/build/libs/*.mpp
-
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: screenshots
-          path: extensions/nudge/build/screenshots
-          if-no-files-found: ignore

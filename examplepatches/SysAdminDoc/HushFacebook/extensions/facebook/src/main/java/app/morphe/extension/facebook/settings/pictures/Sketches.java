@@ -143,6 +143,7 @@ public final class Sketches {
         choice("hushfacebook_tab_bar_height", GlassSketches::tabBarHeight, () -> percent(50), () -> percent(120));
         toggle("hushfacebook_glass_tab_bar", GlassSketches::glassTabBar);
         toggle("hushfacebook_hide_status_bar", GlassSketches::hideStatusBar);
+        toggle("hushfacebook_reels_below_camera", GlassSketches::reelsBelowCamera);
         toggle("hushfacebook_center_feed_big_screens", GlassSketches::centerFeed);
         toggle("hushfacebook_light_reels_tab_bars", GlassSketches::lightReelsBars);
         toggle("hushfacebook_light_tab_bar_in_dark_mode", GlassSketches::lightTabBarInDark);
@@ -344,6 +345,7 @@ public final class Sketches {
             video.times = color;
         }));
         toggle("hushfacebook_feed_video_seek_bar_length", ReelSketches::seekBarLength);
+        toggle("hushfacebook_feed_video_seek_bar_times_together", ReelSketches::seekBarTimesTogether);
         toggle("hushfacebook_center_full_screen_videos", ReelSketches::centerFullScreen);
         // Chats, the menu, search and Marketplace.
         toggle("hushfacebook_hide_chat_notes_tray", FeedSketches::chatNotesTray);

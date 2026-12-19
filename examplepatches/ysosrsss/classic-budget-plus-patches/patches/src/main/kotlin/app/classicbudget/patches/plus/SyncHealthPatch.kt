@@ -32,7 +32,9 @@ internal val captureSyncConflicts = bytecodePatch {
             val message = (it.value as? ReferenceInstruction)?.reference as? StringReference
             message?.string == "Neither version dominates (CONFLICT) - ignoring"
         }.index
+        // ScheduleConflict keeps the ignored version of a schedule for merging (p0..p3 are never reassigned here).
         importer.addInstructions(index + 1, """
+            invoke-static/range {p0 .. p3}, Lorg/classicbudget/patch/ScheduleConflict;->conflict(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
             move-object/from16 v10, p2
             iget-object v11, p0, $CORE/backend/h${'$'}f;->b:$CORE/c/f;
             invoke-virtual {v11}, $CORE/c/f;->c()Landroid/database/sqlite/SQLiteDatabase;

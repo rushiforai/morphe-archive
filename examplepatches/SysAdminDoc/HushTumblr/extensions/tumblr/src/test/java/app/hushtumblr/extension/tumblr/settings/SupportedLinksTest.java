@@ -65,7 +65,7 @@ import app.hushtumblr.extension.shared.SettingsContextRule;
 /**
  * The Supported links row under Links: what Android says about sending Tumblr's web addresses to
  * this app, read for this app only, and the way to Android's own page for them. A re-signed build
- * loses Meta's link verification (Morphe Manager #1028), so the row is in every build.
+ * loses Tumblr's link verification (Morphe Manager #1028), so the row is in every build.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 31)
@@ -169,7 +169,7 @@ public class SupportedLinksTest {
                 + "select them in Android's settings.", summaryFor(state(true, hosts(NONE, NONE))));
     }
 
-    /** What a build with Meta's own signature, such as a Root Mount install, gets. */
+    /** What a build with Tumblr's own signature, such as a Root Mount install, gets. */
     @Test
     public void verifiedAddresses() throws Exception {
         assertEquals("Android verified this app for Tumblr's web addresses, so their links open here.",

@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/messenger/media/X0rUniversalViewOncePatch.kt
-// Kotlin / Morphe Patcher 2.7 / Clean-room Universal View-Once Composer enablement
+// Kotlin / Morphe Patcher 2.7 / Universal View-Once Composer enablement
 
 package app.zaxor.patches.messenger.media
 

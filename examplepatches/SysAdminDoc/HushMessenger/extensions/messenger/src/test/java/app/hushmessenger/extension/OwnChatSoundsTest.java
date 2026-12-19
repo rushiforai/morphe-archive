@@ -303,7 +303,7 @@ public class OwnChatSoundsTest {
         Set<String> installed = Settings.installed;
         String text = ChoiceCodec.encode(Settings.preferences, installed);
         ChoiceFiles.Backup backup = ChoiceFiles.unzip(new ByteArrayInputStream(
-            ChoiceFiles.zip(app, text, Settings.preferences, installed)));
+            ChoiceFilesTest.zipped(app, text, installed)));
         assertEquals(new HashSet<>(Arrays.asList(ChoiceFiles.CHAT_SOUND + "seen", ChoiceFiles.CHAT_SOUND + "typing")),
             backup.files.keySet());
 
@@ -313,7 +313,7 @@ public class OwnChatSoundsTest {
             screen.get().getWindow().getDecorView().findViewWithTag("own_chat_sounds_silent_send").performClick();
         }
         text = ChoiceCodec.encode(Settings.preferences, installed);
-        backup = ChoiceFiles.unzip(new ByteArrayInputStream(ChoiceFiles.zip(app, text, Settings.preferences, installed)));
+        backup = ChoiceFiles.unzip(new ByteArrayInputStream(ChoiceFilesTest.zipped(app, text, installed)));
         ChoiceFilesTest.clearFiles(app);
         ChoiceFiles.Result result = ChoiceFiles.restore(app, Settings.preferences, backup.files, installed);
         assertEquals(3, result.total);
@@ -475,7 +475,7 @@ public class OwnChatSoundsTest {
         assertTrue("a sound alone makes a zip", ChoiceFiles.any(app, Settings.preferences, installed));
         String text = ChoiceCodec.encode(Settings.preferences, installed);
         ChoiceFiles.Backup backup = ChoiceFiles.unzip(new ByteArrayInputStream(
-            ChoiceFiles.zip(app, text, Settings.preferences, installed)));
+            ChoiceFilesTest.zipped(app, text, installed)));
         assertEquals(new HashSet<>(Arrays.asList(ChoiceFiles.CHAT_SOUND + "send", ChoiceFiles.CHAT_SOUND + "in_app")),
             backup.files.keySet());
 

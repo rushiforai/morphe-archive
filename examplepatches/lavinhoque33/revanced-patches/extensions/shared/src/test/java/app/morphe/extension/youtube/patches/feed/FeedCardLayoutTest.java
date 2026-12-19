@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-24.
  * Written by lavinhoque33, 2026-11-24.
  */
@@ -206,6 +207,48 @@ public class FeedCardLayoutTest {
     }
 
     @Test
+    public void convertedClassicPreviewKeepsItsCommandsAndSubscribesToThePlayerState() throws Exception {
+        learnClassicTemplate();
+        ComponentType input = nativeVideo();
+        ByteString commands = lockup(input).getInlinePlayback().getInlinePlayback();
+
+        ComponentType classic = render(element(input).toByteArray(), CLASSIC);
+
+        assertEquals(commands, classic.getModel().getVideoWithContextModel().getData().getInlinePlayback());
+        InlinePlaybackSubscriptionConfig subscription = classic.getSubscriptionConfig()
+                .getInlinePlaybackSubscriptionConfig();
+        assertEquals(232954548, subscription.getModelField());
+        assertEquals(46, subscription.getResultField());
+    }
+
+    @Test
+    public void convertedClassicVideoUsesTheNewerNativePlaybackCommandsWhenPresent() throws Exception {
+        learnClassicTemplate();
+        ByteString command = lockup(nativeVideo()).getInlinePlayback().getInlinePlayback();
+        LockupPlaybackCommands playback = LockupPlaybackCommands.newBuilder().setStart(command).build();
+
+        ComponentType classic = render(element(videoWithNativePlaybackSource(playback, false)).toByteArray(), CLASSIC);
+
+        assertEquals(playback.toByteString(),
+                classic.getModel().getVideoWithContextModel().getData().getInlinePlayback());
+        assertTrue(classic.getSubscriptionConfig().hasInlinePlaybackSubscriptionConfig());
+    }
+
+    @Test
+    public void convertedClassicVideoDoesNotStartADisabledNativePreview() throws Exception {
+        learnClassicTemplate();
+        ByteString command = lockup(nativeVideo()).getInlinePlayback().getInlinePlayback();
+        LockupPlaybackCommands disabled = LockupPlaybackCommands.newBuilder().setStart(command)
+                .setDisabled(true).build();
+
+        ComponentType classic = render(element(videoWithNativePlaybackSource(disabled, true)).toByteArray(), CLASSIC);
+
+        assertTrue(classic.getModel().hasVideoWithContextModel());
+        assertTrue(classic.getModel().getVideoWithContextModel().getData().getInlinePlayback().isEmpty());
+        assertFalse(classic.getSubscriptionConfig().hasInlinePlaybackSubscriptionConfig());
+    }
+
+    @Test
     public void convertedClassicVideoKeepsTheDurationOverTheBadgesAroundIt() throws Exception {
         learnClassicTemplate();
 
@@ -405,6 +448,24 @@ public class FeedCardLayoutTest {
                         .setCommandContext(CommandContext.newBuilder().setOnTap(watch.toByteString())));
         return component(CARD_URI, ElementModel.newBuilder().setLockupModel(LockupModel.newBuilder()
                 .setViewModel(LockupViewModelHolder.newBuilder().setLockupViewModel(video))));
+    }
+
+    private static ComponentType videoWithNativePlaybackSource(LockupPlaybackCommands playback, boolean alsoLegacy) {
+        ComponentType input = nativeVideo();
+        ElementModel model = input.getModel();
+        LockupModel card = model.getLockupModel();
+        LockupViewModelHolder holder = card.getViewModel();
+        LockupViewModel.Builder video = holder.getLockupViewModel().toBuilder()
+                .setPlaybackSource(LockupPlaybackSource.newBuilder()
+                        .setInlinePlayback(playback.toByteString()).build().toByteString());
+        if (!alsoLegacy) {
+            video.clearInlinePlayback();
+        }
+
+        return input.toBuilder().setModel(model.toBuilder()
+                .setLockupModel(card.toBuilder()
+                        .setViewModel(holder.toBuilder().setLockupViewModel(video))))
+                .build();
     }
 
     private static ComponentType component(String uri, ElementModel.Builder model) {

@@ -1,10 +1,7 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches & Zalo Morphe community contributors (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.settings;
 
@@ -3396,6 +3393,7 @@ public final class ZaxorSettingsPage {
             }
             try {
                 setupCleanAccordionAndQuickReset(realList, context, darkMode, vietnamese, refreshHeroRef[0]);
+                if (searchRefreshHook[0] != null) searchRefreshHook[0].run();
             } catch (RuntimeException | LinkageError failure) {
                 ZaxorLog.e(Patch.CORE, "ZaxorSettingsPage", "accordion setup failed", failure);
             }
@@ -3437,7 +3435,7 @@ public final class ZaxorSettingsPage {
         return sum;
     }
 
-    private static final int TAG_ACCORDION_COLLAPSED = 0x5A584143;
+    private static final int TAG_ACCORDION_COLLAPSED = SettingsSearch.ACCORDION_COLLAPSED_KEY;
 
     private static void setupCleanAccordionAndQuickReset(
             LinearLayout realList, Context context, boolean darkMode, boolean vietnamese, Runnable refreshHero) {
@@ -3483,6 +3481,7 @@ public final class ZaxorSettingsPage {
         final java.util.function.BiConsumer<Integer, Boolean> applySectionState = (idx, open) -> {
             expanded.set(idx, open);
             for (View row : sectionRows.get(idx)) {
+                SettingsSearch.clearSearchHidden(row);
                 if (open) {
                     row.setTag(TAG_ACCORDION_COLLAPSED, null);
                     row.setVisibility(View.VISIBLE);

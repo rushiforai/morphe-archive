@@ -94,7 +94,7 @@ public final class BydNavigationVoice {
         return use;
     }
 
-    /** Turned on by the BYD navigation voice volume patch: its settings are in Morphe BYD Settings. */
+    /** Turned on by the BYD navigation voice volume patch: its settings are in BYD Settings. */
     public static boolean patched() {
         return false;
     }
@@ -118,15 +118,21 @@ public final class BydNavigationVoice {
     public static void openPage(Activity host) {
         SettingsPage.open(host, null, TITLE, () -> {
             List<SettingsPage.Row> rows = new ArrayList<>();
-            rows.add(SettingsPage.Row.toggle("Speak on the navigation volume",
-                    switchedOn() ? "Maps' voice follows the car's navigation volume"
-                            : "Maps' voice follows the media volume", switchedOn(), value -> {
-                        SharedPreferences p = prefs();
-                        if (p != null) p.edit().putBoolean(KEY_ON, value).apply();
-                    }));
-            rows.add(SettingsPage.Row.info("Applies from Maps' next spoken direction", summary(host)));
+            addRows(host, rows);
             return rows;
         });
+    }
+
+    /** Its switch, on the main page's Voice group; the note is in its summary. */
+    public static void addRows(Activity host, List<SettingsPage.Row> rows) {
+        String state = !BydCar.isByd() ? "Not a BYD head unit: Maps' own volume"
+                : refused && switchedOn() ? "The head unit refused the navigation volume"
+                : switchedOn() ? "Maps' voice follows the car's navigation volume" : "Maps' voice follows the media volume";
+        rows.add(SettingsPage.Row.toggle("Speak on the navigation volume", state + ". From the next spoken direction",
+                switchedOn(), value -> {
+                    SharedPreferences p = prefs();
+                    if (p != null) p.edit().putBoolean(KEY_ON, value).apply();
+                }));
     }
 
     private static void refuse(String what, Throwable error) {

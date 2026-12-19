@@ -3,13 +3,10 @@
 package app.template.patches.shared
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.rawResourcePatch
 import app.template.patches.shared.byteArrayOf
 import java.io.RandomAccessFile
 import kotlin.math.max
-
-
 
 @Suppress("DEPRECATION")
 fun hexPatch(ignoreMissingTargetFiles: Boolean = false, block: HexPatchBuilder.() -> Unit) =
@@ -54,10 +51,10 @@ class HexPatchBuilder internal constructor(
 // This isn't possible because the delegated property is not accessible at that time.
 @Deprecated("Use the hexPatch function with the builder parameter instead.")
 fun hexPatch(ignoreMissingTargetFiles: Boolean = false, replacementsSupplier: () -> Set<Replacement>) =
-    patch {
+    rawResourcePatch {
         execute {
             replacementsSupplier().groupBy { it.targetFilePath }.forEach { (targetFilePath, replacements) ->
-                val targetFile = resourceFile(targetFilePath, true)
+                val targetFile = get(targetFilePath, true)
                 if (ignoreMissingTargetFiles && !targetFile.exists()) return@forEach
 
                 RandomAccessFile(targetFile, "rw").use { raf ->

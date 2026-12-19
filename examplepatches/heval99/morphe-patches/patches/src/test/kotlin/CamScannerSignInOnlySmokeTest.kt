@@ -46,10 +46,10 @@ class CamScannerSignInOnlySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = CS_PKG,
-            version = "7.30.5.2611260000",
+            version = "7.31.0.2612020000",
             patchNames = setOf("GmsCore support"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
-            versionCode = 73051,
+            versionCode = 73101,
             options = mapOf("GmsCore support" to mapOf("signInOnly" to true)),
         )
         val stock = patchedApkClasses(apk)

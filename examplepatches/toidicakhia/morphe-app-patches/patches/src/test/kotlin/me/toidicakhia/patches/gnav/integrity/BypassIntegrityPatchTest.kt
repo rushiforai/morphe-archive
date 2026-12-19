@@ -46,7 +46,7 @@ class BypassIntegrityPatchTest {
         assertTrue(gnavBypassIntegrityPatch.default)
         assertTrue(gnavBypassIntegrityPatch.compatibility?.contains(GNAV_COMPATIBILITY) == true)
         val targets = GNAV_COMPATIBILITY.targets
-        assertEquals(listOf("2.8", "2.7"), targets.map { it.version })
+        assertEquals(listOf("2.9", "2.8", "2.7"), targets.map { it.version })
         val xiaomiDirectBle = assertNotNull(gnavBypassIntegrityPatch.options["xiaomiDirectBle"])
         assertEquals(true, xiaomiDirectBle.default)
     }

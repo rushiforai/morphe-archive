@@ -23,7 +23,7 @@ If the repository address fails to load, try adding the [direct metadata URL](ht
 The list below is generated from each release and includes the supported versions for every app in the collection. Compatibility and available features vary by app; check its entry before choosing an original package. New app versions may need updated patches.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.1.11](https://github.com/xiliav/bens-morphe-patches/releases/tag/v1.1.11)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.1.12](https://github.com/xiliav/bens-morphe-patches/releases/tag/v1.1.12)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
 <summary>📦 Citizen&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -78,7 +78,26 @@ This project uses the official [Morphe patches template](https://github.com/Morp
 - GitHub Packages authentication may be required locally. Follow [Morphe's setup documentation](https://github.com/MorpheApp/morphe-documentation/blob/main/docs/morphe-development/1_setup.md); never commit a token. Actions uses its built-in `GITHUB_TOKEN`.
 - Release signing is optional and is not configured initially. Follow [Morphe's signing guide](https://github.com/MorpheApp/morphe-documentation/blob/main/docs/morphe-development/2_signing.md) to add a persistent signing key. The private key is ignored by git.
 
-Original app binaries, account information, and credentials are not part of this repository or its release assets.
+### Building one app locally
+
+Run either command from the repository root to test and package just that app.
+
+```sh
+./gradlew -PpatchTarget=citizen :patches:test :patches:buildAndroid
+./gradlew -PpatchTarget=transit :patches:test :patches:buildAndroid
+```
+
+Single-app outputs go to `patches/build/isolated/<target>/libs/`. Omit the property for the combined release and catalog. Citizen builds skip the Maps configuration and Android extension. Transit and combined builds read `SHARED_MAPS_API_KEY` from the build environment.
+
+### Transit Maps configuration
+
+1. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
+2. Name the secret `SHARED_MAPS_API_KEY` and enter an Android Maps key authorized for your app. Save it with **Add secret**.
+3. Under **Actions → Release → Run workflow**, choose `main` to validate the configuration. This checks the key format. Confirm Maps authorization on the device.
+
+For local builds, set the same environment variable in your shell. Missing or malformed values fail Transit and combined builds. Automated compilation checks use synthetic data in a separate step. Release builds require the real secret and have no download fallback.
+
+The default Android Maps key is readable in bundles containing Transit. Keep personal credentials and original app binaries out of source control.
 
 ## Attribution and license
 

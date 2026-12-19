@@ -173,7 +173,8 @@ public final class PhotoMetadata {
                 return target;
             }
         } catch (IOException failure) {
-            Logger.printDebug(() -> "Photo metadata: sending the original, " + failure);
+            // The exception's message names the photo's path, so only its kind is logged.
+            Logger.printDebug(() -> "Photo metadata: sending the original, " + failure.getClass().getSimpleName());
             HookStatus.counted(family, COPY_FAILED);
             return null;
         } finally {

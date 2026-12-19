@@ -4,9 +4,14 @@ Every HushTelegram release, newest first.
 
 ## Unreleased
 
-* The bundle is built on Morphe patcher 2.9.0 now, the one that comes with Morphe Manager 2.11.0 and Morphe Desktop 2.7.0. Older Manager builds won't load it, so update Manager to 2.11.0 or newer first.
+* **Telegram:** The bundle is built on Morphe patcher 2.9.0 now, the one that comes with Morphe Manager 2.11.0 and Morphe Desktop 2.7.0. Older Manager builds won't load it, so update Manager to 2.11.0 or newer first.
 * **Tooling:** The build runs on Gradle 9.9.4 and Morphe's 2.3.1 Gradle plugin, and device builds and release checks patch with Morphe Desktop 2.7.0. The plugin update only lets its tasks run under Gradle's configuration cache. The new downloads' checksums are recorded.
 * **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (9,135 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
+* **Tooling:** The extension tests run on Robolectric 4.18.1, and the test libraries are pinned in the version catalog. The test graph review lists the Bouncy Castle 1.86.2 that Robolectric asks for (it's still rewritten to 1.87).
+* **Tooling:** The test that keeps Guava imports out of the patch sources never actually ran: from the module folder Gradle uses, it looked for a path that didn't exist and returned. It reads the sources now, and fails if it can't find them.
+* **Tooling:** A GitHub Actions workflow runs the patch and extension tests (without the fixture tests, which need Telegram's own APKs), the API level lint, the dependency report under strict checksum verification, and a gitleaks scan on every push to main and every pull request. `gradlew` is executable in the repository now.
+* **Tooling:** The README names Morphe Manager 2.11.0 for the latest release, like its install step, and lists Plus Messenger 13.4.3.0 under Supported Telegram builds with the checksum of APKMirror's `.apkm`. CONTRIBUTING.md and docs/sources.md are published now (the changelog linked to the sources page, but it was never in the repository), updated to the current Premium and ban-risk rules.
+* **Tooling:** The pre-push gate and the test-cache script stopped asking for a GitHub Packages token, which nothing has needed since the plugin moved to the Gradle Plugin Portal. The release and gate scripts pick `gradlew` or `gradlew.bat` and skip the Windows user environment off Windows, so they run under pwsh on Linux and macOS, and `HUSHTELEGRAM_RELEASE_PHONE_MODELS` can name the release walk phones on another machine.
 
 ## 0.0.29 (2026-12-09)
 

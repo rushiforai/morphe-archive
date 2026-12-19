@@ -112,6 +112,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.patches.SettingsNamePatch;
@@ -390,11 +391,9 @@ public abstract class BaseSearchViewController {
             @Override
             public boolean onQueryTextSubmit(String query) {
                 try {
-                    String queryTrimmed = query.trim();
-                    if (isSearchActive && !queryTrimmed.isEmpty()) {
-                        queryPrivacy.onQueryChanged(queryTrimmed, isOnDeviceSearchSelected());
-                        if (queryPrivacy.mayShare()) searchHistoryManager.saveSearchQuery(queryTrimmed);
-                        submitAssistantQuery(queryTrimmed);
+                    if (isSearchActive) {
+                        submitSearchQuery(query, isOnDeviceSearchSelected(), queryPrivacy,
+                                BaseSearchViewController.this::submitAssistantQuery);
                     }
                 } catch (Exception ex) {
                     Logger.printException(() -> "onQueryTextSubmit failure", ex);
@@ -536,6 +535,16 @@ public abstract class BaseSearchViewController {
 
     protected final boolean mayShareSearchQuery() {
         return queryPrivacy.mayShare();
+    }
+
+    static void submitSearchQuery(String query, boolean onDeviceSelected, SearchQueryPrivacy privacy,
+                                  Consumer<String> submitAssistant) {
+        String trimmedQuery = query.trim();
+        if (trimmedQuery.isEmpty()) return;
+
+        privacy.onQueryChanged(trimmedQuery, onDeviceSelected);
+        SearchHistoryManager.saveSearchQuery(trimmedQuery);
+        submitAssistant.accept(trimmedQuery);
     }
 
     private void submitAssistantQuery(String query) {

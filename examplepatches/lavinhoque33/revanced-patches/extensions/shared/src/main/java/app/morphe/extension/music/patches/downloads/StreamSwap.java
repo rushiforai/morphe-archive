@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-12
  * Written by lavinhoque33, 2026-11-07.
@@ -150,12 +151,12 @@ public final class StreamSwap {
             if (onMainThread()) return original;
             String gate = StreamSwapLogic.gate(false);
             if (gate != null) return unchanged(original, videoId, gate, stored);
-            VideoCopyStore.Playable pair = VideoCopyStore.playable(videoId);
+            VideoCopyStore.Playable pair = videoPair(videoId, stored);
             if (pair != null) {
                 byte[] onlineBytes = adapter.rvxBytes();
                 PlayerResponse online = PlayerResponse.parseFrom(onlineBytes);
-                if (online.hasStreamingData() && VideoCopyLogic.sameLength(
-                        online.getVideoDetails().getLengthSeconds(), pair.copy().durationMs())) {
+                VideoCopyFiles.Entry copy = pair.copy();
+                if (StreamSwapLogic.matchesPair(online, videoId, copy.videoId(), copy.songId(), copy.durationMs())) {
                     Object video = swapVideo(original, adapter, pair, stored, onlineBytes, online);
                     if (video != null) return video;
                 }
@@ -219,9 +220,19 @@ public final class StreamSwap {
         }
     }
 
+    @Nullable
+    private static VideoCopyStore.Playable videoPair(String id, boolean stored) {
+        VideoCopyStore.Playable exact = VideoCopyStore.playable(id);
+        if (exact != null || stored) return exact;
+
+        String videoId = VideoCopyStore.videoOf(id);
+        return videoId == null || videoId.equals(id) ? null : VideoCopyStore.playable(videoId);
+    }
+
     /**
-     * Answers a music video that has a video copy from its files: the response keeps everything of the online one,
-     * but its adaptive formats are exactly the copy's video-only stream and its own audio, each announced by a local
+     * Answers the video or its song from the same committed adaptive pair. The native response retains its ID
+     * and online metadata so that the playlist, lyrics and radio are still owned by the selected queue item.
+     * Its adaptive formats are exactly the copy's video-only stream and its own audio, each announced by a local
      * token, so the app's own player plays and switches them. Every mode is answered: the Song display plays the
      * audio stream alone, and the app's own switch flips between the two on the same streams. A failure here is a
      * decline: the caller can still try the independently verified raw copy.
@@ -231,20 +242,25 @@ public final class StreamSwap {
                                     byte[] liveBytes, PlayerResponse online) throws Exception {
         VideoCopyFiles.Entry copy = pair.copy();
         VideoCopyLogic.Stored formats = pair.formats();
-        String videoId = copy.videoId();
+        String videoId = adapter.rvxVideoId();
+        boolean alias = !videoId.equals(copy.videoId());
         String mode = AudioFirst.liveMode();
 
-        StreamSwapSources.Source video = StreamSwapSources.issueVideo(videoId, copy, VideoCopyLogic.fallbackUrl(
-                formats.video(), VideoCopyLogic.adaptiveOf(online, copy.video().itag())));
-        StreamSwapSources.Source audio = StreamSwapSources.issueVideoAudio(videoId, copy, VideoCopyLogic.fallbackUrl(
-                formats.audio(), VideoCopyLogic.adaptiveOf(online, copy.audio().itag())));
+        // The song's online formats may have the same itags but contain entirely different bytes.
+        String videoUrl = alias ? null : VideoCopyLogic.fallbackUrl(
+                formats.video(), VideoCopyLogic.adaptiveOf(online, copy.video().itag()));
+        String audioUrl = alias ? null : VideoCopyLogic.fallbackUrl(
+                formats.audio(), VideoCopyLogic.adaptiveOf(online, copy.audio().itag()));
+        StreamSwapSources.Source video = StreamSwapSources.issueVideo(videoId, copy, videoUrl);
+        StreamSwapSources.Source audio = StreamSwapSources.issueVideoAudio(videoId, copy, audioUrl);
         if (video == null || audio == null) return null;
 
         Format localVideo = VideoCopyLogic.local(formats.video(), video.token, copy.video().length(),
                 copy.durationMs());
         Format localAudio = VideoCopyLogic.local(formats.audio(), audio.token, copy.audio().length(),
                 copy.durationMs());
-        PlayerResponse replacement = StreamSwapLogic.replacePair(online, localVideo, localAudio);
+        PlayerResponse replacement = StreamSwapLogic.replacePair(online, localVideo, localAudio,
+                alias ? copy.durationMs() : 0);
         PlayerResponse answer = stored ? OfflinePlaybackArtwork.player(replacement, videoId) : replacement;
         Object result = adapter.rvxWithBytes(answer.toByteArray(), true);
         if (result == null || result == original) return null;
@@ -262,12 +278,16 @@ public final class StreamSwap {
                 + " audioLength=" + copy.audio().length());
         // The files go to the app's own player; the display decides whether its video renderer is enabled.
         Logger.printDebug(() -> "StreamSwap: decision=SWAP v=" + videoId + " itag=" + copy.video().itag()
-                + "+" + copy.audio().itag() + " kind=video song=" + copy.songId() + " mode=" + mode
+                + "+" + copy.audio().itag() + " kind=video copy=" + copy.videoId() + " song=" + copy.songId()
+                + " identity=" + (alias ? "song" : "video") + " mode=" + mode
                 + " surface=" + surfaceOf(mode) + " formats=" + replacement.getStreamingData().getFormatsCount()
                 + " onlineUrl=" + (video.online != null) + " stored=" + stored
                 + " onlineAdaptive=" + online.getStreamingData().getAdaptiveFormatsCount()
-                + " onlineSabr=" + online.getStreamingData().hasServerAbrStreamingUrl());
-        if (!stored) Utils.runOnBackgroundThread(() -> {
+                + " onlineSabr=" + online.getStreamingData().hasServerAbrStreamingUrl()
+                + " inputAudioGate=" + online.getPlayerConfig().getAudioConfig().getExoAudioGate()
+                + " inputForceAudioOnly=" + online.getPlayerConfig().getExoPlayerConfig().getForceAudioOnly()
+                + " pairAudioGate=" + answer.getPlayerConfig().getAudioConfig().getExoAudioGate());
+        if (!stored && !alias) Utils.runOnBackgroundThread(() -> {
             VideoCopyStore.keepLive(videoId, liveBytes);
             LiveTemplate.rememberFrom(videoId, liveBytes, online);
         });

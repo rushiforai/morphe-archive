@@ -114,29 +114,29 @@ internal val BaiduHostnameVerifierCertificateFingerprint =
 internal val BaiduHostnameVerifierSessionFingerprint = hostnameVerifierSession(BAIDU_OKHTTP)
 
 /** Obfuscated platform trust manager used by TeraBox's own HTTP clients. */
-internal val TencentTrustManagerFingerprint = trustManager("Lld/____\$___;")
+internal val TencentTrustManagerFingerprint = trustManager("Lnd/____\$___;")
 
 /**
  * Trust manager that verifies the chain through `X509TrustManagerExtensions`
  * and throws `CertificateException` on a mismatch. New in 4.29.0; it wraps the
  * same platform manager and is what pins the CDN hosts.
  */
-internal val TencentPinnedTrustManagerFingerprint = trustManager("Lld/__\$___;")
+internal val TencentPinnedTrustManagerFingerprint = trustManager("Lnd/__\$___;")
 
 /** Obfuscated host name verifiers wrapped around the strict platform verifier. */
-internal val TencentHostnameVerifierFingerprint = hostnameVerifier("Lld/____\$_;")
+internal val TencentHostnameVerifierFingerprint = hostnameVerifier("Lnd/____\$_;")
 
-internal val TencentLoginHostnameVerifierFingerprint = hostnameVerifier("Lld/__\$_;")
+internal val TencentLoginHostnameVerifierFingerprint = hostnameVerifier("Lnd/__\$_;")
 
-internal val TencentDownloadHostnameVerifierFingerprint = hostnameVerifier("Lld/__\$__;")
+internal val TencentDownloadHostnameVerifierFingerprint = hostnameVerifier("Lnd/__\$__;")
 
 internal val ObfuscatedHostnameVerifierFingerprint = hostnameVerifier("L_____/___;")
 
-internal val NcHostnameVerifierFingerprint = hostnameVerifier("Loc/______;")
+internal val NcHostnameVerifierFingerprint = hostnameVerifier("Lqc/______;")
 
-internal val FeHostnameVerifierFingerprint = hostnameVerifier("Lge/__\$_;")
+internal val FeHostnameVerifierFingerprint = hostnameVerifier("Ltd/__\$_;")
 
-internal val QdHostnameVerifierFingerprint = hostnameVerifier("Lrd/__\$_;")
+internal val QdHostnameVerifierFingerprint = hostnameVerifier("Lie/__\$_;")
 
 internal val HttpDnsHostnameVerifierFingerprint = hostnameVerifier("Lgu/n\$_;")
 

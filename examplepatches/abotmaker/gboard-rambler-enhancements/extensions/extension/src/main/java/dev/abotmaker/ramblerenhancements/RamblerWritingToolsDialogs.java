@@ -49,20 +49,20 @@ final class RamblerWritingToolsDialogs {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView labelHeader = new TextView(activity);
-        labelHeader.setText("Chip label (optional)");
+        labelHeader.setText(RamblerText.get(activity, R.string.rambler_wt_editor_chip_label_header));
         labelHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         labelHeader.setTypeface(Typeface.DEFAULT_BOLD);
         labelHeader.setTextColor(pal.accent);
         container.addView(labelHeader);
 
         EditText labelInput = new EditText(activity);
-        labelInput.setHint("e.g. Formal French (auto-generated if blank)");
+        labelInput.setHint(RamblerText.get(activity, R.string.rambler_wt_editor_chip_label_hint));
         labelInput.setSingleLine(true);
         labelInput.setText(existing == null ? "" : existing.displayLabel());
         container.addView(labelInput);
 
         TextView instrHeader = new TextView(activity);
-        instrHeader.setText("Edit instruction");
+        instrHeader.setText(RamblerText.get(activity, R.string.rambler_wt_editor_instr_header));
         instrHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         instrHeader.setTypeface(Typeface.DEFAULT_BOLD);
         instrHeader.setTextColor(pal.accent);
@@ -72,7 +72,7 @@ final class RamblerWritingToolsDialogs {
         container.addView(instrHeader, instrHeaderLp);
 
         EditText instrInput = new EditText(activity);
-        instrInput.setHint("e.g. Rewrite in polite, concise English and fix grammar");
+        instrInput.setHint(RamblerText.get(activity, R.string.rambler_wt_editor_instr_hint));
         instrInput.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -82,7 +82,7 @@ final class RamblerWritingToolsDialogs {
         container.addView(instrInput);
 
         android.widget.CheckBox showInMainCheck = new android.widget.CheckBox(activity);
-        showInMainCheck.setText("Show on AI Rewrite bar");
+        showInMainCheck.setText(RamblerText.get(activity, R.string.rambler_wt_editor_show_in_main));
         showInMainCheck.setTextColor(pal.primary);
         showInMainCheck.setChecked(existing == null || existing.showInMainPanel);
         LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(
@@ -94,13 +94,14 @@ final class RamblerWritingToolsDialogs {
             List<RamblerUiKit.TemplateChip> chips = new ArrayList<RamblerUiKit.TemplateChip>();
             for (RamblerWritingToolsPrompts.StarterTemplate tmpl
                     : RamblerWritingToolsPrompts.STARTER_TEMPLATES) {
-                chips.add(new RamblerUiKit.TemplateChip(
-                        tmpl.label, tmpl.label + "|" + tmpl.instruction));
+                String lbl = tmpl.displayLabel(activity);
+                String instr = tmpl.displayInstruction(activity);
+                chips.add(new RamblerUiKit.TemplateChip(lbl, lbl + "|" + instr));
             }
             RamblerUiKit.addStarterTemplateStrip(
                     activity,
                     container,
-                    "Starter prompts",
+                    RamblerText.get(activity, R.string.rambler_wt_editor_starter_header),
                     chips,
                     chip -> {
                         int sep = chip.value.indexOf('|');
@@ -114,13 +115,19 @@ final class RamblerWritingToolsDialogs {
         }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle(existing == null ? "Add AI Write prompt" : "Edit AI Write prompt")
+                .setTitle(RamblerText.get(
+                        activity,
+                        existing == null
+                                ? R.string.rambler_wt_editor_title_add
+                                : R.string.rambler_wt_editor_title_edit))
                 .setView(scroll)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Save", null);
+                .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
+                .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_save), null);
 
         if (existing != null && onDelete != null) {
-            builder.setNeutralButton("Delete", (d, w) -> onDelete.run());
+            builder.setNeutralButton(
+                    RamblerText.get(activity, R.string.rambler_common_delete),
+                    (d, w) -> onDelete.run());
         }
 
         AlertDialog dialog = builder.create();
@@ -132,7 +139,7 @@ final class RamblerWritingToolsDialogs {
                     if (instr.isEmpty()) {
                         Toast.makeText(
                                 activity,
-                                "Enter an edit instruction first.",
+                                RamblerText.get(activity, R.string.rambler_wt_editor_err_enter_instr),
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -180,15 +187,13 @@ final class RamblerWritingToolsDialogs {
         keysByPreset.put(activePresetId[0], current.apiKey);
 
         TextView intro = new TextView(activity);
-        intro.setText("Route \"Describe your edit\" and Saved Prompts through your own LLM API "
-                + "for unlimited length and accurate translation. Switch providers anytime — "
-                + "API keys are encrypted per provider via Android Keystore and never exported in backups.");
+        intro.setText(RamblerText.get(activity, R.string.rambler_wt_byok_intro));
         intro.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         intro.setTextColor(pal.secondary);
         container.addView(intro);
 
         android.widget.CheckBox enableByokCheck = new android.widget.CheckBox(activity);
-        enableByokCheck.setText("Enable custom LLM API for AI Rewrite");
+        enableByokCheck.setText(RamblerText.get(activity, R.string.rambler_wt_byok_enable_check));
         enableByokCheck.setTextColor(pal.primary);
         enableByokCheck.setTypeface(Typeface.DEFAULT_BOLD);
         enableByokCheck.setChecked(current.hasCredentials() ? current.enabled : true);
@@ -229,14 +234,16 @@ final class RamblerWritingToolsDialogs {
             if (formatButtons[1] != null) {
                 RamblerUiKit.stylePillButton(activity, formatButtons[1], !isGemini, pal);
             }
-            providerStatus.setText("API format: " + (isGemini
-                    ? "Google Gemini (generateContent)"
-                    : "OpenAI-compatible (/chat/completions)"));
+            providerStatus.setText(RamblerText.get(
+                    activity,
+                    isGemini
+                            ? R.string.rambler_wt_byok_format_status_gemini
+                            : R.string.rambler_wt_byok_format_status_openai));
             RamblerWritingToolsByokClient.Preset matchedPreset =
                     RamblerWritingToolsByokClient.presetFor(selectedProvider[0], curUrl);
             if (matchedPreset != null) {
                 getKeyBtn.setVisibility(View.VISIBLE);
-                getKeyBtn.setText(matchedPreset.apiKeyButtonLabel);
+                getKeyBtn.setText(matchedPreset.displayApiKeyButtonLabel(activity));
                 final String targetUrl = matchedPreset.apiKeyUrl;
                 getKeyBtn.setOnClickListener(v -> openExternalUrl(activity, targetUrl));
             } else {
@@ -252,7 +259,11 @@ final class RamblerWritingToolsDialogs {
         };
 
         // Provider quick-switch presets (Groq default, Gemini, OpenRouter, OpenAI)
-        TextView presetHeader = createFieldLabel(activity, "Provider presets", pal.accent, dp * 12);
+        TextView presetHeader = createFieldLabel(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_byok_presets_header),
+                pal.accent,
+                dp * 12);
         container.addView(presetHeader);
         RamblerUiKit.FlowRowLayout presetRow = new RamblerUiKit.FlowRowLayout(
                 activity, dp * 8, dp * 8);
@@ -266,7 +277,7 @@ final class RamblerWritingToolsDialogs {
                     RamblerWritingToolsByokClient.PRESETS[i];
             TextView pill = RamblerUiKit.createPillButton(
                     activity,
-                    preset.label,
+                    preset.displayLabel(activity),
                     preset.id.equals(activePresetId[0]),
                     pal,
                     () -> {
@@ -290,7 +301,11 @@ final class RamblerWritingToolsDialogs {
         }
 
         // Provider API format row (always switchable anytime)
-        TextView formatHeader = createFieldLabel(activity, "API format", pal.accent, dp * 12);
+        TextView formatHeader = createFieldLabel(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_byok_format_header),
+                pal.accent,
+                dp * 12);
         container.addView(formatHeader);
         LinearLayout providerRow = new LinearLayout(activity);
         providerRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -301,7 +316,7 @@ final class RamblerWritingToolsDialogs {
 
         formatButtons[0] = RamblerUiKit.createPillButton(
                 activity,
-                "Gemini API",
+                RamblerText.get(activity, R.string.rambler_wt_byok_format_gemini),
                 RamblerWritingToolsByokClient.PROVIDER_GEMINI.equals(selectedProvider[0]),
                 pal,
                 () -> {
@@ -332,7 +347,7 @@ final class RamblerWritingToolsDialogs {
 
         formatButtons[1] = RamblerUiKit.createPillButton(
                 activity,
-                "OpenAI-compatible",
+                RamblerText.get(activity, R.string.rambler_wt_byok_format_openai),
                 RamblerWritingToolsByokClient.PROVIDER_OPENAI.equals(selectedProvider[0]),
                 pal,
                 () -> {
@@ -366,9 +381,13 @@ final class RamblerWritingToolsDialogs {
         container.addView(providerStatus, statusLp);
 
         // API Key + clickable provider API key creation link
-        TextView keyHeader = createFieldLabel(activity, "API key", pal.accent, dp * 12);
+        TextView keyHeader = createFieldLabel(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_byok_api_key_header),
+                pal.accent,
+                dp * 12);
         container.addView(keyHeader);
-        apiKeyInput.setHint("Paste API key (optional for local Ollama)");
+        apiKeyInput.setHint(RamblerText.get(activity, R.string.rambler_wt_byok_api_key_hint));
         apiKeyInput.setSingleLine(true);
         apiKeyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         apiKeyInput.setText(current.apiKey);
@@ -382,7 +401,7 @@ final class RamblerWritingToolsDialogs {
         container.addView(keyActionRow, keyActionLp);
 
         android.widget.CheckBox showKeyCheck = new android.widget.CheckBox(activity);
-        showKeyCheck.setText("Show API key");
+        showKeyCheck.setText(RamblerText.get(activity, R.string.rambler_wt_byok_show_key));
         showKeyCheck.setTextColor(pal.secondary);
         showKeyCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         showKeyCheck.setOnCheckedChangeListener((btn, checked) -> {
@@ -402,7 +421,11 @@ final class RamblerWritingToolsDialogs {
         keyActionRow.addView(getKeyBtn, getKeyLp);
 
         // Base URL
-        TextView urlHeader = createFieldLabel(activity, "Base endpoint URL", pal.accent, dp * 10);
+        TextView urlHeader = createFieldLabel(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_byok_base_url_header),
+                pal.accent,
+                dp * 10);
         container.addView(urlHeader);
         baseUrlInput.setHint(RamblerWritingToolsByokClient.DEFAULT_BASE_URL);
         baseUrlInput.setSingleLine(true);
@@ -428,7 +451,11 @@ final class RamblerWritingToolsDialogs {
         });
 
         // Model name
-        TextView modelHeader = createFieldLabel(activity, "Model name", pal.accent, dp * 10);
+        TextView modelHeader = createFieldLabel(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_byok_model_header),
+                pal.accent,
+                dp * 10);
         container.addView(modelHeader);
         modelInput.setHint(RamblerWritingToolsByokClient.DEFAULT_MODEL);
         modelInput.setSingleLine(true);
@@ -438,7 +465,7 @@ final class RamblerWritingToolsDialogs {
 
         // Fallback toggle
         android.widget.CheckBox fallbackCheck = new android.widget.CheckBox(activity);
-        fallbackCheck.setText("Fallback to Gboard Server if API fails");
+        fallbackCheck.setText(RamblerText.get(activity, R.string.rambler_wt_byok_fallback_check));
         fallbackCheck.setTextColor(pal.primary);
         fallbackCheck.setChecked(current.fallbackToGboard);
         LinearLayout.LayoutParams fbLp = new LinearLayout.LayoutParams(
@@ -453,22 +480,31 @@ final class RamblerWritingToolsDialogs {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         trLp.topMargin = dp * 8;
 
-        TextView testBtn = RamblerUiKit.createPillButton(activity, "Test API connection", false, pal, () -> {
+        TextView testBtn = RamblerUiKit.createPillButton(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_byok_test_btn),
+                false,
+                pal,
+                () -> {
             String key = apiKeyInput.getText() == null ? "" : apiKeyInput.getText().toString().trim();
             String url = baseUrlInput.getText() == null ? "" : baseUrlInput.getText().toString().trim();
             String model = modelInput.getText() == null ? "" : modelInput.getText().toString().trim();
             final RamblerWritingToolsByokClient.Config probe =
                     new RamblerWritingToolsByokClient.Config(
                             true, selectedProvider[0], key, url, model, fallbackCheck.isChecked());
-            testResult.setText("Testing " + probe.providerLabel() + " (" + probe.model + ")\u2026");
+            testResult.setText(RamblerText.format(
+                    activity, R.string.rambler_wt_byok_testing, probe.providerLabel(activity), probe.model));
             testResult.setTextColor(pal.secondary);
             Thread t = new Thread(() -> {
                 final RamblerWritingToolsByokClient.CallResult res =
                         RamblerWritingToolsByokClient.testConnection(probe);
                 activity.runOnUiThread(() -> {
                     if (res.success) {
-                        testResult.setText("\u2713 Connected in " + res.elapsedMs + "ms ("
-                                + probe.model + ")");
+                        testResult.setText(RamblerText.format(
+                                activity,
+                                R.string.rambler_wt_byok_connected,
+                                res.elapsedMs,
+                                probe.model));
                         testResult.setTextColor(pal.accent);
                     } else {
                         testResult.setText("\u2717 " + res.errorSummary);
@@ -488,10 +524,10 @@ final class RamblerWritingToolsDialogs {
         refreshSelectionUi.run();
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("Custom LLM API (BYOK)")
+                .setTitle(RamblerText.get(activity, R.string.rambler_wt_byok_title))
                 .setView(scroll)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Save", null)
+                .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
+                .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_save), null)
                 .create();
 
         dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
@@ -525,11 +561,18 @@ final class RamblerWritingToolsDialogs {
                     dialog.dismiss();
                     String toastMsg;
                     if (updated.isReady()) {
-                        toastMsg = "BYOK enabled (" + updated.providerLabel() + " \u00b7 " + updated.model + ")";
+                        toastMsg = RamblerText.format(
+                                activity,
+                                R.string.rambler_wt_byok_toast_enabled,
+                                updated.providerLabel(activity),
+                                updated.model);
                     } else if (hasAuth && !enableByokCheck.isChecked()) {
-                        toastMsg = "BYOK paused (saved " + updated.providerLabel() + " settings).";
+                        toastMsg = RamblerText.format(
+                                activity,
+                                R.string.rambler_wt_byok_toast_paused,
+                                updated.providerLabel(activity));
                     } else {
-                        toastMsg = "Saved BYOK settings (enter an API key to enable).";
+                        toastMsg = RamblerText.get(activity, R.string.rambler_wt_byok_toast_saved_no_key);
                     }
                     Toast.makeText(activity, toastMsg, Toast.LENGTH_SHORT).show();
                     if (onSaved != null) {
@@ -545,7 +588,10 @@ final class RamblerWritingToolsDialogs {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             activity.startActivity(intent);
         } catch (Throwable err) {
-            Toast.makeText(activity, "Open in browser: " + url, Toast.LENGTH_LONG).show();
+            Toast.makeText(
+                    activity,
+                    RamblerText.format(activity, R.string.rambler_wt_byok_toast_open_browser, url),
+                    Toast.LENGTH_LONG).show();
         }
     }
 

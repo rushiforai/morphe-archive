@@ -9,7 +9,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val OBJECT = "Ljava/lang/Object;"
 internal const val STRING = "Ljava/lang/String;"
-internal const val SWITCH_KEY = "Lcom/guardian/util/switches/RemoteSwitches\$Companion\$Key;"
+internal const val SWITCH_KEY = "Lcom/theguardian/remoteswitches/RemoteSwitches\$Key;"
 
 // Firebase Analytics keeps its class name; R8 renames its members (6.238: b(Z) is
 // setAnalyticsCollectionEnabled, a(Bundle, String) is logEvent with the name second).

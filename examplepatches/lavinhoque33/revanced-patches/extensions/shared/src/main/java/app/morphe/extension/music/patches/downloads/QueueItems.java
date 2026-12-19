@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-14.
@@ -184,7 +185,11 @@ public final class QueueItems {
             boolean lit = PillAvailability.lightForClick(view);
             if (!(view instanceof PillView pill) || !AudioFirst.supported()) return false;
             // A saved adaptive pair already supplies both modes to the current native clip.
-            if (PillAvailability.keepsNativeSwitch()) return false;
+            if (PillAvailability.keepsNativeSwitch()) {
+                Logger.printDebug(() -> "PairTrackSelection: pill stock v=" + VideoInformation.getVideoId()
+                        + " modeBefore=" + AudioFirst.liveMode() + " selected=" + PlaybackSourceInspector.snapshot());
+                return false;
+            }
             boolean online = PlaybackConnectivity.reachable();
             // A clip that holds its online video beside the saved audio is flipped in place by the app's own switch.
             if (PillAvailability.keepsHybridSwitch(online)) return false;

@@ -228,15 +228,24 @@ class EyeconSmokeTest {
         val stockAiInsns = aiButton.instructions()
         val stockAiAt = aiCheckIndex(stockAiInsns)
         val stockAiRegister = (stockAiInsns[stockAiAt + 1] as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
-        check(stockAiInsns[stockAiAt + 2].opcode != Opcode.CONST_4) { "stock AI button already has a const after the check" }
+        // 4.2026.12.14.1611 puts a const of another register (the hidden-state value) between the move-result
+        // and the branch; it must never write the check's register, or the forced 0 below would be dead.
+        val stockAiNext = stockAiInsns[stockAiAt + 2]
+        val stockSkip = if (stockAiNext.opcode == Opcode.CONST_4 || stockAiNext.opcode == Opcode.CONST_16) {
+            check((stockAiNext as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA != stockAiRegister) {
+                "stock AI button already writes the check register after the check"
+            }
+            1
+        } else 0
 
         var patchedApkFile: File? = null
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.10.1545",
+            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.14.1611",
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
                 "Disable contact upload", "Hide AI chat button", "Disable update prompts", "Skip contacts consent prompt",
                 "Hide SMS tab", "Hide ID+ tab", "Hide Spam tab", "Hide Premium tab", "Hide Rewards tab", "AMOLED black",
+                "Hide caller ID notifications",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             onPatchedApk = { patchedApkFile = it },
@@ -262,7 +271,13 @@ class EyeconSmokeTest {
         val aiNames = aiInsns.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name }
         check("isFocused" in aiNames && "setVisibility" in aiNames) { "AI button method lost isFocused/setVisibility" }
         // The forced result feeds the stock branch on the same register (the patch refuses anything else).
-        val aiBranch = aiInsns[aiAt + 3]
+        val aiBranch = aiInsns[aiAt + 3 + stockSkip]
+        if (stockSkip == 1) {
+            val kept = aiInsns[aiAt + 3]
+            check(kept.opcode == stockAiNext.opcode && (kept as NarrowLiteralInstruction).narrowLiteral == (stockAiNext as NarrowLiteralInstruction).narrowLiteral &&
+                (kept as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA ==
+                (stockAiNext as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA) { "stock const after the AI check changed" }
+        }
         check(
             (aiBranch.opcode == Opcode.IF_EQZ || aiBranch.opcode == Opcode.IF_NEZ) &&
                 (aiBranch as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA == stockAiRegister
@@ -437,6 +452,8 @@ class EyeconSmokeTest {
             "server sync no longer asks the upload gate"
         }
 
+        assertCallerIdNotificationsHidden(originalClasses, patched)
+
         // Skip contacts consent prompt (2026-12-15): the check answers false, so all three callers take their
         // stock if-eqz branch on with setup (asserted on the stock callers above).
         assertForcedBoolean(patchedMethod(consentClass, consentCheck), expected = false, label = "${consentClass.type}.${consentCheck.name}() (consent prompt check)")
@@ -553,6 +570,51 @@ class EyeconSmokeTest {
      * the bottom bar (the app still looks them up by id); Home, the keypad and the hidden Premium entry
      * are untouched. The stock layout has no visibility on any of the three (apktool decode).
      */
+    /**
+     * Hide caller ID notifications (#206): Eyecon's startForeground wrapper is called only by the two
+     * caller ID services; right after its stock startForeground {service, id, notification} it now
+     * calls service.stopForeground(STOP_FOREGROUND_REMOVE = 1) with the dead id register, then returns.
+     * Everything before is unchanged, and no notification channel id in the services changed.
+     */
+    private fun assertCallerIdNotificationsHidden(stock: List<ClassDef>, patched: List<ClassDef>) {
+        val services = setOf("Lcom/eyecon/global/Call/CallService;", "Lcom/eyecon/global/Others/Tasks/ForegroundLauncherService;")
+        val log = "startForeground with notification permission denied (notification stays hidden by the OS) - channel id = %s"
+        val (wrapperClass, wrapper) = stock.flatMap { c -> c.methods.map { c to it } }.single { (_, m) ->
+            m.params() == listOf("Landroid/app/Service;", "I", "Landroid/app/Notification;") && log in m.strings()
+        }
+        val callers = stock.filter { c -> c.methods.any { m -> m.instructions().any { insn ->
+            (insn as? ReferenceInstruction)?.reference.let { it is MethodReference && it.definingClass == wrapperClass.type && it.name == wrapper.name }
+        } } }.map { it.type }.toSet()
+        assertEquals(services, callers, "callers of the startForeground wrapper")
+
+        val before = wrapper.instructions()
+        val after = patched.single { it.type == wrapperClass.type }.method(wrapper.name, wrapper.params()).instructions()
+        val at = before.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "startForeground" }
+        check(at >= 0 && before[at + 1].opcode == Opcode.RETURN_VOID) { "stock wrapper changed shape" }
+        val call = before[at] as FiveRegisterInstruction
+        assertEquals(before.take(at + 1).map { it.opcode }, after.take(at + 1).map { it.opcode }, "wrapper up to startForeground")
+        val const = after[at + 1]
+        val stop = after[at + 2]
+        val stopRef = (stop as ReferenceInstruction).reference as MethodReference
+        check(
+            const.opcode == Opcode.CONST_4 && (const as OneRegisterInstruction).registerA == call.registerD &&
+                (const as NarrowLiteralInstruction).narrowLiteral == 1 &&
+                stop.opcode == Opcode.INVOKE_VIRTUAL && stopRef.definingClass == "Landroid/app/Service;" && stopRef.name == "stopForeground" &&
+                stopRef.parameterTypes.map(CharSequence::toString) == listOf("I") &&
+                (stop as FiveRegisterInstruction).registerCount == 2 && stop.registerC == call.registerC && stop.registerD == call.registerD && call.registerCount == 3 &&
+                after[at + 3].opcode == Opcode.RETURN_VOID && after.size == before.size + 2
+        ) { "wrapper does not call service.stopForeground(1) right after startForeground" }
+
+        for (type in services) {
+            val stockClass = stock.single { it.type == type }
+            val patchedClass = patched.single { it.type == type }
+            for (m in stockClass.methods) {
+                if (m.implementation == null) continue
+                assertEquals(m.strings(), patchedClass.method(m.name, m.params()).strings(), "$type.${m.name} strings")
+            }
+        }
+    }
+
     private fun assertBottomTabsHidden() {
         val doc = decodedXml("layout", "activity_main_new.xml")
         val all = doc.getElementsByTagName("*")

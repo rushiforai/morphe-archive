@@ -1,7 +1,51 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.1",
+  "version": "1.3.1",
   "patches": [
+    {
+      "name": "AMOLED black theme",
+      "description": "Makes the backgrounds of the dark theme true black, so AMOLED screens turn those pixels off.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tcx.sipphone14",
+          "name": "3CX",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0895D3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "20.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "blackSurfaces",
+          "title": "Black surfaces",
+          "description": "Also makes dialogs, menus, panels and the chat input bar black. Otherwise they are very dark grey (#121212), which sets them apart from the black background.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Allow portrait orientation",
       "description": "Removes the landscape lock of the app, so it rotates with the device and can be used in portrait.",
@@ -28,6 +72,35 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block third-party cookies",
+      "description": "Reject third-party cookies in kiosk WebViews. Embedded sign-in flows may require them.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.ozerov.fully",
+          "name": "Fully Kiosk Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "bf9a9e13ed7140af7258dcacded0379776050b0b8d4305b34a825f1de5d0e362"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "62",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -79,6 +152,200 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Disable Firebase Analytics",
+      "description": "Deactivates Firebase Analytics collection in School Planner.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "daldev.android.gradehelper",
+          "name": "School Planner",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "366adafb64606c2a775fc1136c12b77b5693f2859c0a1e9fb099a1dd1be4ee5f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 720,
+                "ARMEABI_V7A": 720,
+                "X86_64": 720,
+                "X86": 720
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable automatic crash reports",
+      "description": "Turns off automatic Firebase Crashlytics uploads. Crash reports may still be stored locally.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "daldev.android.gradehelper",
+          "name": "School Planner",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "366adafb64606c2a775fc1136c12b77b5693f2859c0a1e9fb099a1dd1be4ee5f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 720,
+                "ARMEABI_V7A": 720,
+                "X86_64": 720,
+                "X86": 720
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable crash reporting",
+      "description": "Skip Fully's Sentry crash reporter initialization even if a reporting URL is configured.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.ozerov.fully",
+          "name": "Fully Kiosk Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "bf9a9e13ed7140af7258dcacded0379776050b0b8d4305b34a825f1de5d0e362"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide iOS and Mac promotion",
+      "description": "Removes the Get on iOS & Mac entry from the navigation drawer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "daldev.android.gradehelper",
+          "name": "School Planner",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "366adafb64606c2a775fc1136c12b77b5693f2859c0a1e9fb099a1dd1be4ee5f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 720,
+                "ARMEABI_V7A": 720,
+                "X86_64": 720,
+                "X86": 720
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide rating prompt",
+      "description": "Stops School Planner from asking you to rate the app on Google Play.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "daldev.android.gradehelper",
+          "name": "School Planner",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "366adafb64606c2a775fc1136c12b77b5693f2859c0a1e9fb099a1dd1be4ee5f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 720,
+                "ARMEABI_V7A": 720,
+                "X86_64": 720,
+                "X86": 720
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local PLUS",
+      "description": "Use PLUS mode locally, hide the trial watermark and PIN hint, and report PLUS to local integrations. Does not grant cloud access.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.ozerov.fully",
+          "name": "Fully Kiosk Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "bf9a9e13ed7140af7258dcacded0379776050b0b8d4305b34a825f1de5d0e362"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Portrait question filter layout",
@@ -184,6 +451,132 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Prevent Play Store redirect",
+      "description": "Skips the Google Play installation check that can redirect a patched app to the store at launch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "daldev.android.gradehelper",
+          "name": "School Planner",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "366adafb64606c2a775fc1136c12b77b5693f2859c0a1e9fb099a1dd1be4ee5f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 720,
+                "ARMEABI_V7A": 720,
+                "X86_64": 720,
+                "X86": 720
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads and Premium prompts",
+      "description": "Stops full-screen ads and hides Premium offers on the home screen, in the drawer, in Account and in Cloud Sync. Keeps subscription management and paid feature requirements unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "daldev.android.gradehelper",
+          "name": "School Planner",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "366adafb64606c2a775fc1136c12b77b5693f2859c0a1e9fb099a1dd1be4ee5f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 720,
+                "ARMEABI_V7A": 720,
+                "X86_64": 720,
+                "X86": 720
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Require tap for media",
+      "description": "Require a user gesture before WebView media playback. Leave disabled for autoplay signage.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.ozerov.fully",
+          "name": "Fully Kiosk Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "bf9a9e13ed7140af7258dcacded0379776050b0b8d4305b34a825f1de5d0e362"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Restrict local file pages",
+      "description": "Prevent file URL scripts from reading other files or arbitrary origins. May break offline dashboards.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "de.ozerov.fully",
+          "name": "Fully Kiosk Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1565C0",
+          "signatures": [
+            "bf9a9e13ed7140af7258dcacded0379776050b0b8d4305b34a825f1de5d0e362"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "62",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }

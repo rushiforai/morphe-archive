@@ -222,7 +222,7 @@ if (INAPP) {
   // Setting API) wins over the catalogue; the catalogue keeps only preview hints (element,
   // animation, order, grouping). Availability follows Setting.isAvailable(), refreshed after
   // every change (morpheAvailability), instead of the catalogue's copied rules.
-  ext.liveAvail = {};
+  ext.liveAvail = {}; ext.liveWhy = {};
   // Morphe's action rows (not settings): a tap runs the real row in the app, see app-post.js
   ext.liveActions = new Set(Object.keys(LIVE.meta || {}).filter(k => LIVE.meta[k] && LIVE.meta[k].type === "action"));
   // A row Morphe draws with a class of its own (button order, a gesture's action, a file or folder
@@ -257,6 +257,7 @@ if (INAPP) {
   }
   function applyLive(cat) {
     const meta = LIVE.meta || {};
+    for (const [k, m] of Object.entries(meta)) if (m && m.blockedBy) ext.liveWhy[k] = m.blockedBy; // (list-needs.js liveNeeds)
     const known = new Set(cat.preferences.map(p => p.key));
     const TYPE_WIDGET = { action: "Preference", boolean: "SwitchPreference", enum: "ListPreference", string: "TextPreference", integer: "TextPreference", long: "TextPreference", float: "TextPreference" };
     const liveType = m => m.type === "action" ? null : m.type;

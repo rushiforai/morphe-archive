@@ -104,7 +104,7 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         targets = listOf(
             AppTarget(
-                version = "26.10"
+                version = "26.12"
             )
         )
     )

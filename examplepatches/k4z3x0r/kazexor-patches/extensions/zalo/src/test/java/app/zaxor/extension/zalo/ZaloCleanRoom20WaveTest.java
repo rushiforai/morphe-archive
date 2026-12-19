@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo;
 
@@ -59,8 +55,8 @@ import app.zaxor.extension.zalo.sound.NotificationSoundGuard;
 import app.zaxor.extension.zalo.ui.DualPaneFoldableLayout;
 
 /**
- * Clean-room JVM unit tests exercising all 20 Zalo 26.12.01 flagship features
- * introduced in the 2026-12-12 clean-room wave (#1..#20).
+ * JVM unit tests exercising all 20 Zalo 26.12.01 flagship features
+ * introduced in the 2026-12-12 wave (#1..#20).
  */
 public class ZaloCleanRoom20WaveTest {
 
@@ -434,7 +430,7 @@ public class ZaloCleanRoom20WaveTest {
     // #20 Encrypted Full X0R Vault Backup (.kxbackup AES-256-GCM + PBKDF2 + AAD)
     @Test
     public void encryptedFullBackupRoundTripTamperRejectionAndAllowlists() throws Exception {
-        byte[] plaintext = "{\"version\":1,\"notes\":\"KazeXor Clean-Room Vault Test ❤️\"}".getBytes(StandardCharsets.UTF_8);
+        byte[] plaintext = "{\"version\":1,\"notes\":\"KazeXor Vault Test ❤️\"}".getBytes(StandardCharsets.UTF_8);
         char[] pass = "S3cur3-KazeXor!".toCharArray();
 
         byte[] env1 = EncryptedFullBackup.encryptPayload(plaintext, pass);

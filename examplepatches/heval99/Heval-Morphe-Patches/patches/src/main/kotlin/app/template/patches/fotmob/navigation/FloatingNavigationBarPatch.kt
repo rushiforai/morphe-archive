@@ -8,6 +8,7 @@ import app.template.patches.fotmob.controls.FotMobControlsCategory
 import app.template.patches.fotmob.controls.fotMobControls
 import app.template.patches.shared.addInstructionChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.HevalPageFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
@@ -33,6 +34,21 @@ internal val FLOATING_NAVIGATION_BAR = HevalFeature(
     default = false,
     // The bar is wrapped once, when the main screen is created.
     restartRequired = true,
+)
+
+// The bar's settings page (#260, ported from hxreborn): glass, labels, selection and size, with a
+// live preview. The page saves its values in the app's own preferences file and the bar reads them
+// when it is created; with nothing changed the bar looks as before.
+internal const val NAVIGATION_BAR_PAGE_CLASS = "app.template.extension.fotmob.glass.NavigationBarPage"
+
+internal val FLOATING_NAVIGATION_BAR_PAGE = HevalPageFeature(
+    id = "fotmob.floating_navigation_bar_page",
+    name = "Navigation bar",
+    description = "Glass, labels and size of the floating navigation bar.",
+    category = FotMobControlsCategory.TABS,
+    page = NAVIGATION_BAR_PAGE_CLASS,
+    dependencies = listOf(FLOATING_NAVIGATION_BAR.id),
+    icon = "sliders",
 )
 
 // A Heval Controls feature (2026-12-14, 245). The patch and the switch are both off by default, since
@@ -79,4 +95,7 @@ val floatingNavigationBarPatch = fotMobControls.featurePatch(
         store + 1,
         "invoke-static { v$bar }, $FLOATING_NAVIGATION_BAR_CLASS->install(Landroid/view/View;)V",
     )
+    // The settings page is read by the extension; it has no hook of its own.
+    classDefBy("L${NAVIGATION_BAR_PAGE_CLASS.replace('.', '/')};")
+    fotMobControls.register(FLOATING_NAVIGATION_BAR_PAGE)
 }

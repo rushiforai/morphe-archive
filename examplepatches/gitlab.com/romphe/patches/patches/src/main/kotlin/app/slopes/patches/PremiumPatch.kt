@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // Slopes keeps its pass/membership status in one obfuscated controller class
-// (2026.16: Li3/d;, 2026.19: Lr3/d;). Class and method names are renamed on
+// (2026.16: Li3/d;, 2026.19: Lr3/d;, 2026.21: Lz2;). Class and method names are renamed on
 // every build, so all fingerprints anchor on ordered calls into stable,
 // non-obfuscated types: java.time.Instant and the app's Moshi data classes
 // AccountPurchases / UnusedPass, whose class names survive R8 because Moshi's
@@ -116,34 +116,35 @@ val unlockPremiumPatch = patch(
             targets = listOf(
                 AppTarget(version = "2026.16", versionCode = 2821, isExperimental = false, minSdk = 26),
                 AppTarget(version = "2026.19", versionCode = 3662, isExperimental = false, minSdk = 26),
+                AppTarget(version = "2026.21", versionCode = 3915, isExperimental = false, minSdk = 32),
             ),
         ),
     )
 
     execute {
-        val supported = mapOf("2026.16" to "2821", "2026.19" to "3662")
+        val supported = mapOf("2026.16" to "2821", "2026.19" to "3662", "2026.21" to "3915")
         if (packageMetadata.packageName != "com.consumedbycode.slopes" ||
             supported[packageMetadata.versionName] != packageMetadata.versionCode
         ) {
             throw PatchException(
-                "Unlock premium supports only Slopes 2026.16 (version code 2821) " +
-                    "and 2026.19 (version code 3662).",
+                "Unlock premium supports only Slopes 2026.16 (version code 2821), " +
+                    "2026.19 (version code 3662), and 2026.21 (version code 3915).",
             )
         }
 
         // Inject a far-future expiration (now + ~63 years, 2_000_000_000
         // seconds) so every downstream status computation treats the pass as
-        // perpetually current. The target methods have at least 3 local
-        // registers in both supported builds.
+        // perpetually current. Using p0 and (v0, v1) requires only .locals 2
+        // (2026.21 declares .locals 2; 2026.16/2026.19 declare .locals 3).
         passExpirationFingerprint.matchAll(1..1).single().method.addInstructions(
             0,
             """
                 invoke-static { }, Ljava/time/Instant;->now()Ljava/time/Instant;
-                move-result-object v0
-                const-wide/32 v1, 0x77359400
-                invoke-virtual { v0, v1, v2 }, Ljava/time/Instant;->plusSeconds(J)Ljava/time/Instant;
-                move-result-object v0
-                return-object v0
+                move-result-object p0
+                const-wide/32 v0, 0x77359400
+                invoke-virtual { p0, v0, v1 }, Ljava/time/Instant;->plusSeconds(J)Ljava/time/Instant;
+                move-result-object p0
+                return-object p0
             """.trimIndent(),
         )
 

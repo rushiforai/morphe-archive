@@ -1,0 +1,2 @@
+package android.webkit;
+public class WebView { public int cleared; public boolean fail,shown=true,focus=true; public String url,original; public void clearSslPreferences(){if(fail)throw new IllegalStateException();cleared++;} public String getUrl(){return url;} public String getOriginalUrl(){return original;} public boolean isShown(){return shown;} public boolean hasWindowFocus(){return focus;} public android.content.Context getContext(){return new android.content.Context();} }

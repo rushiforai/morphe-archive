@@ -25,3 +25,18 @@ internal object InboxMenuFingerprint : Fingerprint(
         methodCall(name = "setAdapter", location = MatchAfterWithin(6)),
     ),
 )
+
+/**
+ * A page of the inbox arrives: items.addAll(page), into the list the inbox empties on each new load (opening it, a tab
+ * change, Refresh); then, on the "All" tab, MessageManager.receiveInbox(page, true) sets the envelope.
+ */
+internal object InboxReceiveFingerprint : Fingerprint(
+    definingClass = "Lcom/onelouder/baconreader/adapters/InboxAdapter\$1;",
+    name = "onComplete",
+    returnType = "V",
+    parameters = listOf("Lcom/onelouder/baconreader/reddit/Listing;"),
+    filters = listOf(
+        methodCall(definingClass = "Ljava/util/List;", name = "addAll"),
+        methodCall(definingClass = "Lcom/onelouder/baconreader/data/MessageManager;", name = "receiveInbox"),
+    ),
+)

@@ -410,6 +410,16 @@ class ControlsTest {
         assertEquals("@drawable/$SETTINGS_ICON", settings.getAttribute("android:icon"))
         // Only the alias carries the launcher filter, so hiding it leaves the activity reachable.
         assertEquals(0, settings.getElementsByTagName("intent-filter").length)
+        // Its sheets open from extras only Messenger may set, so other apps go through the alias or the trimming entry.
+        assertEquals("app.hushmessenger.extension.SettingsActivity", settings.getAttribute("android:name"))
+        assertEquals("false", settings.getAttribute("android:exported"))
+        val entry = activities.item(2) as org.w3c.dom.Element
+        assertEquals("app.hushmessenger.extension.SettingsEntry", entry.getAttribute("android:name"))
+        assertEquals("true", entry.getAttribute("android:exported"))
+        assertEquals(0, entry.getElementsByTagName("intent-filter").length)
+        // In the settings task, so an adb start that clears its task never clears Messenger's.
+        assertEquals(settings.getAttribute("android:taskAffinity"), entry.getAttribute("android:taskAffinity"))
+        assertEquals("true", entry.getAttribute("android:noHistory"))
         val alias = document.getElementsByTagName("activity-alias").item(0) as org.w3c.dom.Element
         assertEquals("app.hushmessenger.extension.SettingsLauncher", alias.getAttribute("android:name"))
         assertEquals("app.hushmessenger.extension.SettingsActivity", alias.getAttribute("android:targetActivity"))

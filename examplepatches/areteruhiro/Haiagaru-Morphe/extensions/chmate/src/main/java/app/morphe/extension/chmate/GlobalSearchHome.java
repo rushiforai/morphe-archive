@@ -352,8 +352,13 @@ public final class GlobalSearchHome {
         HOMES.removeIf(ref->ref.get()==null||ref.get()==fragment);HOMES.add(new WeakReference<>(fragment));
         BrowsingHistory.legacyHomeResumed(fragment);
         HomeBoardFoldLabels.attach(fragment);
-        String id=a.getIntent().getStringExtra(EXTRA);if(id==null)return;
-        a.getIntent().removeExtra(EXTRA);show(a,fragment,id);
+        String id=a.getIntent().getStringExtra(EXTRA);
+        if(id!=null){a.getIntent().removeExtra(EXTRA);show(a,fragment,id);return;}
+        // Search progress can finish while the user is reading a result thread.
+        // Refresh the visible result list once HOME is resumed, instead of doing
+        // that work underneath the thread's pull-to-refresh gesture.
+        String query=DISPLAY_QUERY.get(a);
+        if(query!=null)MAIN.post(()->refreshNow(query));
     }
     public static void received(Activity activity,Intent intent){
         if(intent==null||!intent.hasExtra(EXTRA)||!"app.haiagaru.SHOW_GLOBAL_SEARCH".equals(intent.getAction()))return;
@@ -379,13 +384,37 @@ public final class GlobalSearchHome {
     private static void refreshNow(String query){
         for(WeakReference<Object> ref:new ArrayList<>(HOMES)){
             Object fragment=ref.get();if(fragment==null)continue;Activity a=Haiagaru.toolbarActivity(fragment);
-            if(a==null||a.isFinishing()||!partial(a)||!query.equals(DISPLAY_QUERY.get(a)))continue;
+            if(a==null||a.isFinishing()||!partial(a)||!query.equals(DISPLAY_QUERY.get(a))||!canRefreshVisibleHome(a,fragment))continue;
             try{View root=(View)fragment.getClass().getMethod("getView").invoke(fragment);if(root==null||!root.isShown())continue;
                 String current=filterText(homeToolbar(fragment,a));
                 if(current==null||!query.equals(current)){DISPLAYED.remove(a);DISPLAY_QUERY.remove(a);continue;}
             }catch(Exception ignored){continue;}
-            String id=DISPLAYED.get(a);GlobalTitleSearchService.Job running=GlobalTitleSearchService.byId(id);
-            if(id!=null&&running!=null&&query.equals(running.query))show(a,fragment,id);
+            String id=DISPLAYED.get(a);GlobalTitleSearchService.Job job=GlobalTitleSearchService.byId(id);
+            // The last progress callback may have been skipped while a thread
+            // was active. Reopen the in-memory completed job, or its saved
+            // result, as well as a still-running partial result.
+            if(id!=null&&((job!=null&&query.equals(job.query))||history(a)))show(a,fragment,id);
+        }
+    }
+    /** Do not rebuild the background HOME result list while another screen is active. */
+    private static boolean canRefreshVisibleHome(Activity activity,Object fragment){
+        if(!activity.hasWindowFocus())return false;
+        try{
+            if(!Boolean.TRUE.equals(fragment.getClass().getMethod("isResumed").invoke(fragment)))return false;
+            if(!"jp.syoboi.a2chMate.activity.TabletHomeActivity".equals(activity.getClass().getName()))return true;
+            Object page=NativeToolTabs.selectedPage(activity,false);
+            if(page==null)return false;
+            String version=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
+            String typeField=version.contains("191")?"i":version.contains("226")?"o":"f";
+            Object value=NativeFields.find(page.getClass(),typeField).get(page);
+            // In split view the HOME pane can remain visible while a thread is
+            // selected in the other pane. Updating HOME then competes with the
+            // thread adapter on the same UI thread during pull-to-refresh.
+            return value instanceof Number&&((Number)value).intValue()!=2;
+        }catch(Exception unavailable){
+            // If tablet selection cannot be resolved, keep the current reader
+            // responsive and let the user reopen/refresh search results later.
+            return false;
         }
     }
     private static void show(Activity a,Object fragment,String id){

@@ -1,0 +1,65 @@
+{
+  "name": "udisc-scorecard",
+  "author": "tedcook94",
+  "version": "1.0.4",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "UDisc",
+    "uuid": "1ca3b862-5d92-43cb-85e2-f0b1b8c3ffc2",
+    "sdkVersion": "3",
+    "targetPlatforms": [
+      "aplite",
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": {
+      "MSG_TYPE": 0,
+      "HOLE_COUNT": 1,
+      "CURRENT_HOLE": 2,
+      "PARS": 3,
+      "DISTANCES": 4,
+      "HOLE_LABELS": 5,
+      "FLAGS": 6,
+      "PLAYER_NAMES": 7,
+      "PLAYER_SCORES": 8,
+      "PLAYER_START": 9,
+      "COURSE_NAME": 10,
+      "PLAYER_COUNT": 11,
+      "STARTING_HOLE": 12,
+      "PLAYER": 20,
+      "HOLE": 21,
+      "SCORE": 22
+    },
+    "companionApp": {
+      "android": {
+        "url": "https://github.com/tedcook94/pebble-patches#how-to-use-these-patches",
+        "apps": [
+          {
+            "package": "com.regasoftware.udisc"
+          }
+        ]
+      }
+    },
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
+  }
+}

@@ -26,7 +26,7 @@ import app.morphe.extension.shared.utils.Utils;
 /** Android scheduling and connectivity for pending Auto requests. */
 final class AndroidAutoRequestWait implements AndroidAutoDeadline.NetworkWatch {
     private static final AndroidAutoRequestWait NETWORK = new AndroidAutoRequestWait();
-    private static final AndroidAutoDeadline.Timer TIMER = new AndroidAutoDeadline.Timer() {
+    static final AndroidAutoDeadline.Timer TIMER = new AndroidAutoDeadline.Timer() {
         @Override public void post(Runnable task, long delayMs) { mainHandler.postDelayed(task, delayMs); }
         @Override public void remove(Runnable task) { mainHandler.removeCallbacks(task); }
     };
@@ -38,6 +38,15 @@ final class AndroidAutoRequestWait implements AndroidAutoDeadline.NetworkWatch {
 
     static AndroidAutoDeadline create(boolean needsNetwork, Runnable expire) {
         return new AndroidAutoDeadline(TIMER, needsNetwork ? NETWORK : null, expire);
+    }
+
+    /** Unknown connectivity is treated as online, as for the network deadline. */
+    static boolean offline() {
+        Context context = Utils.getContext();
+        if (context == null) return false;
+
+        ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
+        return manager != null && !hasInternet(manager, null);
     }
 
     @Override

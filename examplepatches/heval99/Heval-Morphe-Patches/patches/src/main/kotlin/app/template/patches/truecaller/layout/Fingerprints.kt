@@ -169,6 +169,16 @@ internal object PremiumSettingsStateToStringFingerprint : Fingerprint(
     filters = listOf(string("PremiumSettingsState(", StringComparisonType.STARTS_WITH)),
 )
 
+// toString() of the profile screen's Verify on LinkedIn promo state (atq in 26.48.7), a Kotlin data
+// class with one boolean, isVisible; the sticky promo card is drawn only while it is true. Only the
+// stable prefix is matched.
+internal object LinkedInStickyPromoStateToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    filters = listOf(string("LinkedInStickyPromoViewState(", StringComparisonType.STARTS_WITH)),
+)
+
 // The builder class's selectTab(type, fromUser) (cp6.e in 26.40.5): every programmatic tab switch
 // (launch tab, notification and deep-link intents, back button) goes through it. It calls the
 // fragment switch directly for CALLS on a fresh bar, otherwise NavigationBarView.setSelectedItemId,

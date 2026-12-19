@@ -1,3 +1,8 @@
+## [1.23.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-18)
+### ✨ New Features
+
+* **forwarding:** Implement protected channel forwarding ([d964302](https://github.com/rahul9999xda/morphe-patches/commit/d9643021a5539d3f7c17b32925073ebe85048878))
+
 ## [1.22.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-14)
 ### 🏗️ Build / Compatibility
 

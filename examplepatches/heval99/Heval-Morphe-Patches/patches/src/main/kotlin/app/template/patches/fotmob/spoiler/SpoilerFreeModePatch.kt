@@ -722,6 +722,50 @@ private fun BytecodePatchContext.eventShareTextHook(): () -> Unit {
 }
 
 /**
+ * The match page header before the Match loads ([MatchActivityExtrasFingerprint]): onCreate writes the
+ * opening intent's score extras into the header when its "PARAM_HASSCORE" flag is true, so a marked live
+ * match opened from a list row, the widget or a notification showed its score until the match data came.
+ * The flag goes through SpoilerFree.headerHasScore(flag, extras), which answers false while the match
+ * (the same Bundle's "PARAM_MATCHID", or its "PARAM_LEAGUEID" / "PARAM_PARENT_LEAGUE_ID" competition) is
+ * marked and the match page switch is on; onCreate then takes its stock "no score" branch. The extras
+ * carry no status, so a finished marked match is masked here too; the header observer (item 5) shows
+ * the final score as soon as the Match is there. Both registers must fit the 4-bit invoke, and the
+ * match id must be read from the same, not overwritten, Bundle register.
+ */
+private fun BytecodePatchContext.matchHeaderExtrasHook(): () -> Unit {
+    val method = MatchActivityExtrasFingerprint.method
+    val where = "${method.definingClass}->${method.name}"
+    val (_, readIndex, moveIndex) = MatchActivityExtrasFingerprint.instructionMatches.map { it.index }
+    val insns = method.instructions.toList()
+    val read = insns[readIndex] as? FiveRegisterInstruction
+        ?: throw PatchException("$where: the \"$HAS_SCORE_EXTRA\" read is ${insns[readIndex].opcode}, not invoke-virtual")
+    val extras = read.registerC
+    val flag = (insns[moveIndex] as OneRegisterInstruction).registerA
+    if (flag == extras) throw PatchException("$where: the \"$HAS_SCORE_EXTRA\" result overwrites the extras register")
+    if (flag > 15 || extras > 15) throw PatchException("$where: v$flag/v$extras do not fit invoke-static")
+    // The match id read: getString("PARAM_MATCHID") on the same register, which nothing rewrites before the flag read.
+    val idString = insns.indices.singleOrNull { insns[it].stringRef() == MATCH_ID_EXTRA && it < readIndex }
+        ?: throw PatchException("$where: no single \"$MATCH_ID_EXTRA\" read before \"$HAS_SCORE_EXTRA\"")
+    val idCall = insns.getOrNull(idString + 1) as? FiveRegisterInstruction
+    if (idCall == null || idCall.methodRef()?.name != "getString" || idCall.registerC != extras) {
+        throw PatchException("$where: \"$MATCH_ID_EXTRA\" is not read with getString from v$extras")
+    }
+    if ((idString + 2 until readIndex).any { insns[it].writesRegister(extras) }) {
+        throw PatchException("$where: v$extras is rewritten between the \"$MATCH_ID_EXTRA\" and \"$HAS_SCORE_EXTRA\" reads")
+    }
+    return {
+        method.requireNoBranchTargetAt(moveIndex + 1, "Spoiler-free header flag")
+        method.addInstructionsChecked(
+            moveIndex + 1,
+            """
+                invoke-static { v$flag, v$extras }, $SPOILER_FREE->headerHasScore(ZLandroid/os/Bundle;)Z
+                move-result v$flag
+            """,
+        )
+    }
+}
+
+/**
  * The team-vs-team row's bold winner name ([WinnerNamesRowFingerprint], 245: a75.A). The row bolds a
  * name when Match's aggregate status says that team won the tie, when the status is "after penalties"
  * and the penalty scores differ (the score comparisons sit only behind that status test), or when the
@@ -917,6 +961,12 @@ private fun tableOverlayHook(): () -> Unit {
 //    has kicked off. That covers the league page, the team page card, rank and season stats, other
 //    matches' Table tab, the position graphs and the team lookup behind them; each shows its own stock
 //    "no table" state.
+// 2026-12-18 (245, owner-approved defect fix), see matchHeaderExtrasHook:
+// 18. Match page header from the intent: MatchActivity.onCreate wrote the opening intent's score extras
+//    (list row, widget, notification) into the header before any Match existed. Its "PARAM_HASSCORE" flag
+//    goes through SpoilerFree.headerHasScore (match page switch), false while the intent's match id or
+//    competition is marked, so the header starts without a score. The intent has no status, so a finished
+//    marked match starts masked too until the header observer gets the Match.
 @Suppress("unused")
 val spoilerFreeModePatch = fotMobControls.featurePatch(
     SPOILER_FREE_MODE,
@@ -955,6 +1005,7 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
     val winnerRowHook = winnerNamesRowHook(models)
     val composeBracketHook = composeBracketHook()
     val tableReadHooks = leagueTableHooks(models)
+    val headerExtrasHook = matchHeaderExtrasHook()
 
     // 1. Notifications.
     push.addHevalGate(SPOILER_FREE_MODE.id) { v ->
@@ -1003,6 +1054,9 @@ val spoilerFreeModePatch = fotMobControls.featurePatch(
 
     // 17. League tables: every read of the tables a LeagueTable holds (2026-12-15).
     tableReadHooks()
+
+    // 18. The match page header's score from the opening intent, before the Match loads (2026-12-18).
+    headerExtrasHook()
 
     fotMobControls.register(SPOILER_FREE_MATCHES)
     fotMobControls.register(SPOILER_FREE_COMPETITIONS)

@@ -374,14 +374,12 @@ public final class OfflineReplay {
                     return;
                 }
                 boolean online = !replayingUnansweredTap && PlaybackConnectivity.reachable();
-                String paired = online ? OfflineReplayLogic.videoOf(songId, videoCopies()) : null;
-                byte[] command = online ? onlineCommand(SONGS, songId, paired == null ? songId : paired)
-                        : startCommand(SONGS, items, index);
+                byte[] command = online ? onlineCommand(SONGS, songId) : startCommand(SONGS, items, index);
                 Runnable following = online ? () -> {
-                    watchLooseSong(start, songId, paired);
+                    watchLooseSong(start, songId);
                     Utils.runOnBackgroundThread(() -> {
                         try {
-                            queueLooseSongs(start, items, index, songId, paired);
+                            queueLooseSongs(start, items, index, songId);
                         } catch (InterruptedException interrupted) {
                             Thread.currentThread().interrupt();
                         }
@@ -400,23 +398,23 @@ public final class OfflineReplay {
         advanceShuffleSelection();
     }
 
-    private static void queueLooseSongs(Start start, List<OfflineWatchNext.Item> items, int index, String songId,
-                                        @Nullable String paired) throws InterruptedException {
+    private static void queueLooseSongs(Start start, List<OfflineWatchNext.Item> items, int index, String songId)
+            throws InterruptedException {
         List<String> following = OnlineQueueCommand.commandOrder(OnlineQueueCommand.following(
                 items.stream().map(OfflineWatchNext.Item::videoId).collect(Collectors.toList()), index));
         if (following.isEmpty()) return;
 
         long deadline = android.os.SystemClock.elapsedRealtime() + QUEUE_WAIT_MS;
-        while (!looseSongPlaying(songId, paired)) {
+        while (!songId.equals(VideoInformation.getVideoId())) {
             if (!currentStart(start) || android.os.SystemClock.elapsedRealtime() >= deadline) return;
             Thread.sleep(QUEUE_POLL_MS);
         }
         Thread.sleep(QUEUE_SETTLE_MS);
         for (String next : following) {
-            if (!currentStart(start) || !looseSongPlaying(songId, paired)) return;
+            if (!currentStart(start) || !songId.equals(VideoInformation.getVideoId())) return;
             byte[] command = OnlineQueueCommand.playNext(next);
             Utils.runOnMainThread(() -> {
-                if (!currentStart(start) || !looseSongPlaying(songId, paired)) return;
+                if (!currentStart(start) || !songId.equals(VideoInformation.getVideoId())) return;
                 try {
                     start.dispatcher().rvxDispatch(start.template().rvxWithBytes(command), start.context());
                 } catch (Exception ex) {
@@ -425,11 +423,6 @@ public final class OfflineReplay {
             });
             Thread.sleep(QUEUE_STEP_MS);
         }
-    }
-
-    private static boolean looseSongPlaying(String songId, @Nullable String paired) {
-        String playing = VideoInformation.getVideoId();
-        return songId.equals(playing) || (paired != null && paired.equals(playing));
     }
 
     private static boolean playSavedSource(String sourceId) {
@@ -458,7 +451,7 @@ public final class OfflineReplay {
 
         Utils.runOnBackgroundThread(() -> {
             try {
-                if (currentStart(start)) dispatchStart(start, onlineCommand(sourceId, videoId, videoId));
+                if (currentStart(start)) dispatchStart(start, onlineCommand(sourceId, videoId));
             } catch (Exception ex) {
                 Logger.printException(() -> "OfflineReplay: could not start online " + videoId + " of " + sourceId, ex);
             }
@@ -501,9 +494,9 @@ public final class OfflineReplay {
      * The ordinary online watch command of a song tapped in a list: the playlist's id and the song's place in it
      * for a playlist or album, the song alone for a song of no list, where the app builds the song's own radio.
      */
-    private static byte[] onlineCommand(String sourceId, String songId, String videoId) {
+    private static byte[] onlineCommand(String sourceId, String videoId) {
         return OnlineWatchCommand.build(videoId, OfflineReplayLogic.onlinePlaylistId(sourceId, SONGS),
-                indexInSource(sourceId, songId));
+                indexInSource(sourceId, videoId));
     }
 
     /** The place of the song in the whole downloaded list: the online playlist counts the tracks that are not here. */
@@ -762,9 +755,8 @@ public final class OfflineReplay {
     }
 
     /** {@link #watchOnlineStart} for a loose song, started without a new navigation: its songs tell it apart. */
-    private static void watchLooseSong(Start start, String songId, @Nullable String paired) {
-        List<String> videoIds = paired == null ? List.of(songId) : List.of(songId, paired);
-        PlaybackConnectivity.watchStart("loose-song", videoIds, () -> currentStart(start), () -> {
+    private static void watchLooseSong(Start start, String songId) {
+        PlaybackConnectivity.watchStart("loose-song", List.of(songId), () -> currentStart(start), () -> {
             if (PlaybackConnectivity.replayingUnansweredTap()) playLooseSong(songId);
         });
     }

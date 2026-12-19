@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T17:21:31",
-  "description": "## [1.8.0](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.7.0...v1.8.0) (2026-12-17)\n\n### ✨ New Features\n\n* **obdeleven:** drop the legacy patches, ship the mount module ([002f3d5](https://github.com/Parideboy/morphe-patch-bundle/commit/002f3d5f611018b75824757e5f951e41ebde0116))\n* **obdeleven:** two mount modules, one per app ([a8ed2f1](https://github.com/Parideboy/morphe-patch-bundle/commit/a8ed2f1a73ec47b88f9fe294b9cea5fb72e690ed))\n* **obdeleven:** unlock PRO on both installed OBDeleven apps ([c427b7d](https://github.com/Parideboy/morphe-patch-bundle/commit/c427b7d4aea1ea8b851bb4aa36520f4942a4ff25))\n* **targapp:** support 4.10.1 and 4.10.2 ([2b7e3e0](https://github.com/Parideboy/morphe-patch-bundle/commit/2b7e3e0291c854a25ad3642f434f4e5bdf927c9c))",
-  "download_url": "https://github.com/Parideboy/morphe-patch-bundle/releases/download/v1.8.0/patches-1.8.0.mpp",
+  "created_at": "2026-12-18T19:40:37",
+  "description": "## [1.8.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.0...v1.8.1) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **tovo:** speedSeconds is seconds per integer m/s, and device wins the merge when it has as many drives ([b8e0f36](https://github.com/Parideboy/morphe-patch-bundle/commit/b8e0f363291be2578a135c9435b58654c9e88a44))",
+  "download_url": "https://github.com/Parideboy/morphe-patch-bundle/releases/download/v1.8.1/patches-1.8.1.mpp",
   "signature_download_url": "",
-  "version": "1.8.0"
+  "version": "1.8.1"
 }

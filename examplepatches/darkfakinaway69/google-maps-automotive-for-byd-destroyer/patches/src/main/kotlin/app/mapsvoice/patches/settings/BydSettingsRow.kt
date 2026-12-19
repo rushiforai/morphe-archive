@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 
-// "Morphe BYD Settings": one row in Maps' Settings (before About & help) for all of this bundle's Maps patches, instead
+// "BYD Settings": one row in Maps' Settings (before About & help) for all of this bundle's Maps patches, instead
 // of a row each. Each patch with settings calls addToBydSettings with its settings class: that turns the class's
 // patched() on, so the page lists it, and the first one adds the row.
 
@@ -15,7 +15,7 @@ private const val HUB = "Lapp/mapsvoice/extension/settings/BydSettings;"
 
 internal fun addToBydSettings(settingsClass: String) {
     turnOn(settingsClass)
-    if (turnOn(HUB)) addSettingsRow(HUB, "Morphe BYD Settings")
+    if (turnOn(HUB)) addSettingsRow(HUB, "BYD Settings")
 }
 
 /** Makes [type]'s patched() return true; false if it already did. */

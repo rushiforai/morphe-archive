@@ -11,6 +11,7 @@
 // usable signing block, so packageMetadata cannot be trusted), the values are injected by
 // rewriting the extension's getters, and invoke-virtual/range call sites are handled too.
 // 2026-10-18: optional app-specific dependencies (none by default, so other apps are unchanged).
+// 2026-12-16: optional application class that also spoofs PackageInfo.CREATOR (none by default).
 
 package app.template.patches.shared.misc.signature
 
@@ -21,6 +22,7 @@ import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
+import app.template.patches.shared.addInstructionsChecked
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -51,6 +53,8 @@ private const val EXTENSION_PACKAGE_PREFIX = "Lapp/template/extension/"
  * @param description The patch description, for apps where a specific symptom is worth naming.
  * @param dependencies App-specific patches applied together with this one, for compatibility fixes
  *        that belong with the re-signed build (for example Shazam's Spotify login fallback).
+ * @param applicationClass The app's `Application` class, whose `attachBaseContext` also spoofs
+ *        `PackageInfo.CREATOR`, for apps whose native code reads the signature.
  */
 fun spoofSignaturePatch(
     fromPackageName: String,
@@ -59,6 +63,7 @@ fun spoofSignaturePatch(
     default: Boolean = false,
     description: String = "Fixes Google features that check the app's original signature.",
     dependencies: Set<Patch> = emptySet(),
+    applicationClass: String? = null,
 ): BytecodePatch {
     // Fail at bundle load, not on the user's device, when the certificate is not a certificate.
     runCatching {
@@ -81,6 +86,13 @@ fun spoofSignaturePatch(
             mutableClassDefBy(SIGNATURE_SPOOF_EXTENSION_CLASS).methods.apply {
                 single { it.name == "getSpoofedPackageName" }.returnEarly(fromPackageName)
                 single { it.name == "getSpoofedCertificate" }.returnEarly(certificateBase64)
+            }
+
+            if (applicationClass != null) {
+                attachBaseContextFingerprint(applicationClass).method.addInstructionsChecked(
+                    0,
+                    "invoke-static { }, $SIGNATURE_SPOOF_EXTENSION_CLASS->spoofPackageInfoCreator()V",
+                )
             }
 
             // Collect first: mutating classes while iterating them is not allowed.

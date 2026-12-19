@@ -6,6 +6,11 @@
 * **Tooling:** The release walk knows the new settings pages. It used to take every category page for the settings home, since each page keeps the search box, and failed all ten. A screen dump that comes back empty while Tumblr is busy is tried again too, and a fix to the walk can now land between a release's cut and its publish.
 * **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (5,497 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.
 * **Tooling:** The build runs on Morphe's 2.3.1 Gradle plugin. It keeps 2.3.0's Android Gradle Plugin 9.5.3 and Kotlin 2.4.21 and only lets its tasks run under Gradle's configuration cache. The new jar, module and marker pom checksums match the Gradle Plugin Portal's published ones.
+* **Tooling:** A fresh Gradle daemon gets a 2 GB heap and 1 GB of Metaspace by default. At 384 MB it ran out of Metaspace on its first build unless the larger limits were passed by hand.
+* **Tooling:** The settings patch calls its startup hook from each return of Tumblr's `onCreate` at the return's own label, so a branch that jumps straight to a return runs it too. A plain insert there would leave the jump landing past the call.
+* New **Hide the followed tags row** switch on the Feed page, off by default. It takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard, whichever way Tumblr words the heading ("Have you seen these lately?" is one). Search results and the Your tags tab keep their rows.
+* New **Hide the dashboard tab row** switch on the Interface page, off by default. It takes the row of tabs off the top of your dashboard, however many tabs you have, along with the edit tabs button at its end. You can still swipe sideways from tab to tab. It takes effect after Tumblr restarts.
+* **Tooling:** DexDiff checks both hooks Hide the dashboard tab row adds to the dashboard. Fixture builds with a hook left out or miswired make sure it refuses each one for its own reason.
 
 ## 0.0.13 (2026-12-12)
 

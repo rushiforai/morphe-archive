@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T20:47:42",
-  "description": "## [1.12.2](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.1...v1.12.2) (2026-12-17)\n\n### 🐛 Bug Fixes\n\n* BaconReader and BaconReader Premium: add Keep replies to blocked users, which shows the replies to a blocked user's comment under a placeholder ([a16cf52](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/a16cf52d8e97a9c496cfc3dbbc25aed63f9a455d))",
-  "download_url": "https://github.com/JoanComasFdz/baconreader-morphe-patches/releases/download/v1.12.2/patches-1.12.2.mpp",
+  "created_at": "2026-12-18T21:27:43",
+  "description": "## [1.13.0](https://github.com/JoanComasFdz/baconreader-morphe-patches/compare/v1.12.2...v1.13.0) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* BaconReader and BaconReader Premium: clear the inbox envelope of unread messages past the inbox's first page ([6e17dd5](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/6e17dd5c0e399bb2e97c913ec1d3475123ca16c8))\n* BaconReader and BaconReader Premium: prevent a crash when a list thumbnail fails ([7eeeb91](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/7eeeb917ac275d4ab38450fc779f2283f09cd683))\n* BaconReader and BaconReader Premium: run an image load's failure callback after Glide's listener returns ([ec26e76](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/ec26e7681ea30661b06cd5ace40d59adfe4c4ea8))\n* BaconReader and BaconReader Premium: tell the inbox's first page by its list, not by loadReplace ([4001d0e](https://github.com/JoanComasFdz/baconreader-morphe-patches/commit/4001d0eeeeda36a74812768028ea658ccf21254f))",
+  "download_url": "https://github.com/JoanComasFdz/baconreader-morphe-patches/releases/download/v1.13.0/patches-1.13.0.mpp",
   "signature_download_url": "",
-  "version": "1.12.2"
+  "version": "1.13.0"
 }

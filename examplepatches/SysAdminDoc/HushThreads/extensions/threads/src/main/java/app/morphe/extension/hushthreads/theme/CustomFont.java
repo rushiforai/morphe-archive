@@ -63,8 +63,23 @@ public final class CustomFont {
     static final String KEPT = "hushthreads_custom_font";
     /** The picked file's name as its app gave it, beside the copy. */
     static final String KEPT_NAME = "hushthreads_custom_font.name";
-    /** A copy still being written, put in the kept one's place once it loads. */
+    /**
+     * The one name a copy in progress had before each pick got a file of its own. Two picks at once
+     * wrote into the same file. One left over from then is removed with the next kept font.
+     */
     static final String PART = "hushthreads_custom_font.part";
+    /** A copy still being written is named like this, unique to its pick, and takes the kept one's place once it loads. */
+    static final String PART_PREFIX = "hushthreads_custom_font-";
+    static final String PART_SUFFIX = ".part";
+    /** A copy older than this is one a stopped process left behind, never one still being written. */
+    static final long STALE_PART_MS = 60L * 60 * 1000;
+    /** Held while the kept file, its name and what's made from it change, so a pick and a removal take turns. */
+    private static final Object FILES = new Object();
+    /**
+     * Moves on with every change to the kept file. A font made from the file before a change isn't
+     * cached after it, so the next ask loads the new file.
+     */
+    private static volatile int generation;
     /** Larger than any font file people use for text, collections of Chinese, Japanese and Korean included. */
     static final long MAX_BYTES = 64L * 1024 * 1024;
     /** The size a picked file may reach: {@link #MAX_BYTES}, unless a test sets its own. */
@@ -324,12 +339,16 @@ public final class CustomFont {
         if (context == null) return null;
         File file = new File(context.getFilesDir(), KEPT);
         if (!file.isFile()) return null;
+        int before = generation;
         Typeface typeface = loader.load(file, weight, italic);
-        if (typeface == null) {
-            unusable = true;
-            return null;
+        // A pick or a removal while this loaded has already cleared the cache. What this made
+        // is from the file before it, so it's handed back for this one ask and never kept.
+        synchronized (FILES) {
+            if (generation == before) {
+                if (typeface == null) unusable = true;
+                else made.put(key, typeface);
+            }
         }
-        made.put(key, typeface);
         return typeface;
     }
 
@@ -360,63 +379,108 @@ public final class CustomFont {
     /**
      * Copies a picked font from [in] into Threads' files under [name], in place of any kept one, once
      * Android loads it. Nothing changes when it's too large, isn't a font, can't be read, or
-     * [cancel] is cancelled first. Never on the main thread.
+     * [cancel] is cancelled before it's kept, which the copy checks between reads. Each pick copies
+     * into a file of its own, and the swap into the kept one's place takes turns with another
+     * pick's and with {@link #remove}. Never on the main thread.
      */
     public static Outcome keep(Context context, InputStream in, @Nullable String name, CancellationSignal cancel) {
         File folder = context.getFilesDir();
-        File part = new File(folder, PART);
+        File part = null;
         try {
+            part = File.createTempFile(PART_PREFIX, PART_SUFFIX, folder);
             long total = 0;
+            boolean cancelled = false;
             // Closed before anything deletes it: Windows, where the tests run, keeps an open file.
             try (OutputStream out = new FileOutputStream(part)) {
                 byte[] buffer = new byte[64 * 1024];
-                for (int read; (read = in.read(buffer)) != -1; ) {
+                while (true) {
+                    if (cancel.isCanceled()) {
+                        cancelled = true;
+                        break;
+                    }
+                    int read = in.read(buffer);
+                    if (read == -1) break;
                     total += read;
                     if (total > maxBytes) break;
                     out.write(buffer, 0, read);
                 }
             }
+            if (cancelled) return dropped(part, Outcome.UNREADABLE);
             if (total > maxBytes) return dropped(part, Outcome.TOO_LARGE);
             if (loader.load(part, 400, false) == null) return dropped(part, Outcome.NOT_A_FONT);
-            if (cancel.isCanceled()) return dropped(part, Outcome.UNREADABLE);
-            File kept = new File(folder, KEPT);
-            if (!part.renameTo(kept) && !(kept.delete() && part.renameTo(kept))) return dropped(part, Outcome.UNREADABLE);
+            synchronized (FILES) {
+                if (cancel.isCanceled()) return dropped(part, Outcome.UNREADABLE);
+                File kept = new File(folder, KEPT);
+                if (!part.renameTo(kept) && !(kept.delete() && part.renameTo(kept))) return dropped(part, Outcome.UNREADABLE);
+                part = null;
+                writeName(folder, name);
+                changed();
+            }
         } catch (IOException | RuntimeException failure) {
             Logger.printInfo(() -> "Font file not copied: " + failure.getClass().getSimpleName());
-            return dropped(part, Outcome.UNREADABLE);
+            return part == null ? Outcome.UNREADABLE : dropped(part, Outcome.UNREADABLE);
         }
+        clearStaleParts(folder);
+        Logger.printDebug(() -> "Custom font: a new font file is kept");
+        return Outcome.KEPT;
+    }
+
+    /** Writes [name] beside the kept font, or removes the old one when there's none. Under {@link #FILES}. */
+    private static void writeName(File folder, @Nullable String name) {
         File label = new File(folder, KEPT_NAME);
         if (name == null || name.trim().isEmpty()) {
             //noinspection ResultOfMethodCallIgnored
             label.delete();
-        } else {
-            try (OutputStream out = new FileOutputStream(label)) {
-                out.write(name.trim().getBytes(StandardCharsets.UTF_8));
-            } catch (IOException failure) {
-                // The font is kept all the same; its row names it generically.
-                //noinspection ResultOfMethodCallIgnored
-                label.delete();
-            }
+            return;
         }
+        try (OutputStream out = new FileOutputStream(label)) {
+            out.write(name.trim().getBytes(StandardCharsets.UTF_8));
+        } catch (IOException failure) {
+            // The font is kept all the same; its row names it generically.
+            //noinspection ResultOfMethodCallIgnored
+            label.delete();
+        }
+    }
+
+    /** The kept file changed: nothing made from the one before is used again. Under {@link #FILES}. */
+    private static void changed() {
+        generation++;
         made.clear();
         unusable = false;
-        Logger.printDebug(() -> "Custom font: a new font file is kept");
-        return Outcome.KEPT;
+    }
+
+    /**
+     * Removes copies a stopped process left behind: the old fixed name, and unique ones over an hour
+     * old. A pick still copying wrote its file moments ago, so it stays.
+     */
+    private static void clearStaleParts(File folder) {
+        File[] files = folder.listFiles();
+        if (files == null) return;
+        long cutoff = System.currentTimeMillis() - STALE_PART_MS;
+        for (File file : files) {
+            String name = file.getName();
+            boolean stale = name.equals(PART)
+                    || (name.startsWith(PART_PREFIX) && name.endsWith(PART_SUFFIX) && file.lastModified() < cutoff);
+            //noinspection ResultOfMethodCallIgnored
+            if (stale) file.delete();
+        }
     }
 
     /**
      * Lets go of the kept font and its name, so Threads keeps its own font from the next start.
      * Answers false when the kept copy couldn't be deleted, and then nothing changed. Every read of
-     * the file closes it before returning, so nothing here still holds it open.
+     * the file closes it before returning, so nothing here still holds it open. Takes turns with a
+     * pick's swap, so the two never leave a name without its font or the other way round.
      */
     public static boolean remove(Context context) {
         File folder = context.getFilesDir();
         File kept = new File(folder, KEPT);
-        if (kept.exists() && !kept.delete()) return false;
-        //noinspection ResultOfMethodCallIgnored
-        new File(folder, KEPT_NAME).delete();
-        made.clear();
-        unusable = false;
+        synchronized (FILES) {
+            if (kept.exists() && !kept.delete()) return false;
+            //noinspection ResultOfMethodCallIgnored
+            new File(folder, KEPT_NAME).delete();
+            changed();
+        }
         Logger.printDebug(() -> "Custom font: the kept font file is removed");
         return true;
     }
@@ -456,8 +520,9 @@ public final class CustomFont {
 
     /** Forgets every font made and puts Android's loader back. Tests only. */
     static void forget() {
-        made.clear();
-        unusable = false;
+        synchronized (FILES) {
+            changed();
+        }
         androidDefault = Typeface.DEFAULT;
         androidSansSerif = Typeface.SANS_SERIF;
         androidDefaultBold = Typeface.DEFAULT_BOLD;

@@ -2,6 +2,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -12,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val PKG = "dk.jyllandsposten.jp"
-private const val VERSION = "2026.10.15"
+private const val VERSION = "2026.11.20"
 private const val SNOWPLOW_ENDPOINT = "https://c.jyllands-posten.dk"
 private const val WEBVIEW = "Landroid/webkit/WebView;"
 private const val AD_BLOCK = "Lapp/template/extension/webviewads/AdBlock;"
@@ -39,6 +41,7 @@ class JyllandspostenSmokeTest {
         return singleOrNull { cls ->
             cls.type.startsWith("L") && !cls.type.startsWith("Lcom/") &&
                 !cls.type.startsWith("Landroid") && !cls.type.startsWith("Lkotlin") &&
+                !cls.type.startsWith("Lads_mobile_sdk/") &&
                 cls.methods.any { method ->
                     val insns = method.implementation?.instructions?.toList().orEmpty()
                     insns.any { it.opcode == Opcode.NEW_INSTANCE && (it as? ReferenceInstruction)?.reference.let { ref -> (ref as? TypeReference)?.type in webViewTypes } } &&
@@ -74,7 +77,9 @@ class JyllandspostenSmokeTest {
             assertReturnsEarlyVoid(send, "$type.sendEvent")
         }
 
-        // 2. Snowplow: the tracker's only emit method returns at once.
+        // 2. Snowplow: the controller's track(event) is stock again, and the tracker's track(Event): UUID
+        //    it forwards to (also called directly by the SDK's automatic-event observers) returns null at
+        //    once, followed by the unchanged stock body in the stock frame.
         val wrapper = classes.singleOrNull { cls ->
             cls.methods.any { method ->
                 method.implementation?.instructions?.any { insn ->
@@ -97,10 +102,60 @@ class JyllandspostenSmokeTest {
             .first { call ->
                 call.definingClass == trackerType && call.returnType == "V" && call.parameterTypes.size == 1
             }
-        val emit = classes.type(trackerType).methods.single {
+        val controllerTrack = classes.type(trackerType).methods.single {
             it.name == trackCall.name && it.returnType == "V" && it.parameterTypes.size == 1
         }
-        assertReturnsEarlyVoid(emit, "$trackerType.${trackCall.name}")
+        val stockController = StockMethods.find(controllerTrack) ?: error("stock controller track not found")
+        check(controllerTrack.instructions().map { it.opcode } == stockController.instructions().map { it.opcode }) {
+            "the controller's track method is no longer stock"
+        }
+        val trackerCalls = controllerTrack.instructions()
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .filter {
+                it.returnType == "Ljava/util/UUID;" &&
+                    it.parameterTypes.map(CharSequence::toString) == controllerTrack.parameterTypes.map(CharSequence::toString)
+            }
+        check(trackerCalls.size == 1) { "controller track calls ${trackerCalls.size} track(Event): UUID methods" }
+        val trackerCall = trackerCalls.single()
+        val track = classes.type(trackerCall.definingClass).methods.single {
+            it.name == trackerCall.name && it.returnType == "Ljava/util/UUID;" &&
+                it.parameterTypes.map(CharSequence::toString) == trackerCall.parameterTypes.map(CharSequence::toString)
+        }
+        val trackInsns = track.instructions()
+        check(trackInsns[0].opcode == Opcode.CONST_4 && (trackInsns[0] as NarrowLiteralInstruction).narrowLiteral == 0) {
+            "${track.definingClass}.${track.name} does not start with const/4 0"
+        }
+        check(trackInsns[1].opcode == Opcode.RETURN_OBJECT &&
+            (trackInsns[1] as OneRegisterInstruction).registerA == (trackInsns[0] as OneRegisterInstruction).registerA) {
+            "${track.definingClass}.${track.name} does not return null at once"
+        }
+        val stockTrack = StockMethods.find(track) ?: error("stock tracker track not found")
+        check(track.implementation!!.registerCount == stockTrack.implementation!!.registerCount) { "tracker frame changed" }
+        check(trackInsns.drop(2).map { it.opcode } == stockTrack.instructions().map { it.opcode }) {
+            "the stock tracker body changed behind the early return"
+        }
+        // Stock: the tracker already answers null while paused, and every caller discards the result.
+        check(stockTrack.instructions().take(6).map { it.opcode } == listOf(
+            Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.CONST_4, Opcode.RETURN_OBJECT,
+        )) { "stock tracker no longer starts with the paused-returns-null branch" }
+        val callers = classes.flatMap { c -> c.methods.toList() }.filter { m ->
+            m.instructions().any { insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                ref?.definingClass == track.definingClass && ref.name == track.name && ref.returnType == track.returnType
+            }
+        }
+        check(callers.isNotEmpty()) { "no callers of the tracker track method" }
+        callers.forEach { m ->
+            val insns = m.instructions()
+            insns.forEachIndexed { i, insn ->
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                if (ref?.definingClass == track.definingClass && ref.name == track.name && ref.returnType == track.returnType) {
+                    check(insns.getOrNull(i + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+                        "${m.definingClass}->${m.name} uses the tracker's event ID"
+                    }
+                }
+            }
+        }
 
         // 3. The Crashlytics and Sessions switches are forced in the bytecode (no Firebase
         // Analytics or Performance in this app).

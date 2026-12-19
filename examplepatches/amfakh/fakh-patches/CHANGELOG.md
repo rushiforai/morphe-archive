@@ -1,3 +1,20 @@
+## [2.32.3](https://github.com/amfakh/fakh-patches/compare/v2.32.2...v2.32.3) (2026-12-18)
+
+### Bug Fixes
+
+* **LinkedIn:** turn off Anonymous profile viewing and Mark as read when you reply by default ([2ad8247](https://github.com/amfakh/fakh-patches/commit/2ad8247bb4e2e35738a1b6ee0467390b2e785500))
+* **Todaii: Learn German A1-C1:** block the Beacon SDK that sends first-open and event data ([0b8897b](https://github.com/amfakh/fakh-patches/commit/0b8897bcef0ced1af6e0485b8cc9bcb45ac3b65b))
+
+### Updated App Support
+
+* **Confluence:** add support for `5.28.1.3` ([fbf8dff](https://github.com/amfakh/fakh-patches/commit/fbf8dff659386f4318ceed6317ce03255d425ff1))
+* **Mazii: Japanese Dictionary:** add support for `6.8.68` ([6998c99](https://github.com/amfakh/fakh-patches/commit/6998c9952f3565567daf44e3223eb27d1aae0449))
+* **Muslim Pro:** add support for `17.12.4` ([aa140d3](https://github.com/amfakh/fakh-patches/commit/aa140d32efe75ea99950af26d9c94fe9965cf5c4))
+* **Smart Life:** add support for `7.14.3` ([aa140d3](https://github.com/amfakh/fakh-patches/commit/aa140d32efe75ea99950af26d9c94fe9965cf5c4))
+* **Todaii: Learn German A1-C1:** add support for `2.8.6` ([0b8897b](https://github.com/amfakh/fakh-patches/commit/0b8897bcef0ced1af6e0485b8cc9bcb45ac3b65b))
+* **Todaii: Learn Japanese N5-N1:** add support for `5.6.4` ([9928f89](https://github.com/amfakh/fakh-patches/commit/9928f89198f32dddac69d50374256daef8175be0))
+* **Tuya Smart:** add support for `7.14.3` ([aa140d3](https://github.com/amfakh/fakh-patches/commit/aa140d32efe75ea99950af26d9c94fe9965cf5c4))
+
 ## [2.32.2](https://github.com/amfakh/fakh-patches/compare/v2.32.1...v2.32.2) (2026-12-17)
 
 ### Bug Fixes

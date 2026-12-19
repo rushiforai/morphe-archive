@@ -92,6 +92,10 @@ APP_RENAMES = {
         '<img src="docs/icons/photos.png" width="20" height="20" align="top"> Google Photos',
         '<img src="docs/icons/photos.png" width="20" height="20" align="top"> Google Photos',
     ),
+    "com.google.android.apps.translate": (
+        '<img src="docs/icons/translate.png" width="20" height="20" align="top"> Google Translate',
+        '<img src="docs/icons/translate.png" width="20" height="20" align="top"> Google Translate',
+    ),
     "com.waze": (
         '<img src="docs/icons/waze.png" width="20" height="20" align="top"> Waze',
         '<img src="docs/icons/waze.png" width="20" height="20" align="top"> De-Waze',
@@ -99,6 +103,14 @@ APP_RENAMES = {
     "com.alltrails.alltrails": (
         '<img src="docs/icons/alltrails.png" width="20" height="20" align="top"> AllTrails',
         '<img src="docs/icons/alltrails-black.png" width="20" height="20" align="top"> AllTrails',
+    ),
+    "com.kayak.android": (
+        '<img src="docs/icons/kayak.png" width="20" height="20" align="top"> KAYAK',
+        '<img src="docs/icons/kayak.png" width="20" height="20" align="top"> KAYAK',
+    ),
+    "com.momondo.flightsearch": (
+        '<img src="docs/icons/momondo.png" width="20" height="20" align="top"> momondo',
+        '<img src="docs/icons/momondo.png" width="20" height="20" align="top"> momondo',
     ),
     "io.github.artcraftandroid.pdfcraft": (
         '<img src="docs/icons/pdfcraft.png" width="20" height="20" align="top"> PdfCraft',

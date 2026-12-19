@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/netflix/src/main/java/app/zaxor/extension/netflix/HiddenCategoriesActivity.java
-// Java / Android API 26+ / Clean-room KazeXor curated genre explorer with multi-token search & group tabs
+// Java / Android API 26+ / KazeXor curated genre explorer with multi-token search & group tabs
 
 package app.zaxor.extension.netflix;
 
@@ -41,7 +37,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Clean-room KazeXor Netflix Genre Explorer backed by {@link NetflixGenreCatalog}
+ * KazeXor Netflix Genre Explorer backed by {@link NetflixGenreCatalog}
  * ({@code assets/kazexor_genre_catalog.json}), providing grouped category tabs,
  * multi-token ranked search, persistent star favorites, and 1-tap Surprise Me launch.
  */

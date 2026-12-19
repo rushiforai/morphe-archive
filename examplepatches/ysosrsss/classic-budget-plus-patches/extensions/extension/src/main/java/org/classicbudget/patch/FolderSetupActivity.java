@@ -26,7 +26,7 @@ public final class FolderSetupActivity extends Activity {
         if (!PlusEdition.TEST_ONLY) intro.setText(tr("A folder synced e.g. by Syncthing-Fork, with the budget (.ynabSettings.yroot and the .ynab4 folder). The app writes only this phone's registration and its own changes.\n\nIn Syncthing add to ignore patterns: (?d).cbtmp-* and (?d).cbold-*",
             "Folder synchronizowany np. przez Syncthing-Fork, z budżetem (.ynabSettings.yroot i folder .ynab4). Aplikacja zapisuje tylko rejestrację tego telefonu i jego zmiany.\n\nW Syncthingu dodaj do ignorowanych: (?d).cbtmp-* oraz (?d).cbold-*"));
         content.addView(intro);
-        choose = new Button(this); choose.setText(tr("Choose folder", "Wybierz folder")); choose.setContentDescription("folder-choose"); content.addView(choose);
+        choose = PlusUi.style(new Button(this), true); choose.setText(tr("Choose folder", "Wybierz folder")); choose.setContentDescription("folder-choose"); content.addView(choose);
         status = new TextView(this); status.setTextIsSelectable(true); content.addView(status);
         ScrollView scroll = new ScrollView(this); scroll.addView(content); setContentView(scroll);
         choose.setOnClickListener(v -> {

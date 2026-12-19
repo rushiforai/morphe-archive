@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0-dev.14",
+  "version": "1.6.0-dev.15",
   "patches": [
     {
       "name": "Allow System UI",
@@ -221,6 +221,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.0.18",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.0.17",
               "versionCodes": null,
@@ -617,6 +631,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.0.18",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.0.17",
               "versionCodes": null,
               "isExperimental": false,
@@ -698,6 +726,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.0.18",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.0.17",
               "versionCodes": null,
@@ -1140,6 +1182,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.0.18",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.0.17",
               "versionCodes": null,
               "isExperimental": false,
@@ -1242,7 +1298,7 @@
     },
     {
       "name": "Persistent Live Tracking",
-      "description": "Auto-reposts the live tracking notification if dismissed on Android 14+ and automatically recovers live tracking when GajiHub is reopened after strict battery optimization or the OS stops the background service.",
+      "description": "Auto-reposts the live tracking notification if dismissed on Android 14+, restarts the JS worker if the foreground service stays alive but tracking stalls, and automatically recovers live tracking when GajiHub is reopened after strict battery optimization or the OS stops the background service.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -1255,6 +1311,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.0.18",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.0.17",
               "versionCodes": null,
@@ -1473,6 +1543,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.0.19",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.0.18",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.0.17",
               "versionCodes": null,

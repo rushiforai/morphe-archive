@@ -1,0 +1,198 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin)
+}
+
+group = "io.github.wunderwungiel.patches"
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+// The official Desktop release supplies the patcher API and its dependencies.
+// compileOnly keeps these out of the bundle and avoids GitHub Packages credentials.
+val desktopJar = rootProject.layout.projectDirectory.file(".cache/morphe/morphe-desktop.jar")
+val d8 = configurations.create("d8")
+val androidApi = configurations.create("androidApi")
+val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+val stepsAppCloudy = configurations.create("stepsAppCloudy")
+
+dependencies {
+    compileOnly(files(desktopJar))
+    testImplementation(files(desktopJar))
+    testImplementation(kotlin("test-junit5"))
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.1")
+    d8(libs.r8)
+    androidApi("com.google.android:android:4.1.1.4") { isTransitive = false }
+    compileOnly(libs.gson)
+    patchListGeneratorClasspath(libs.gson)
+    stepsAppCloudy("com.github.skydoves:cloudy-native:0.7.1@aar") { isTransitive = false }
+}
+
+kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_11)
+kotlin.compilerOptions.freeCompilerArgs.addAll("-Xlambdas=class", "-Xstring-concat=inline")
+java.targetCompatibility = JavaVersion.VERSION_11
+
+tasks.compileKotlin {
+    dependsOn(":setupTools")
+    doFirst {
+        check(desktopJar.asFile.isFile) { "Run scripts/setup-tools.sh before building." }
+    }
+}
+
+tasks.test {
+    useJUnitPlatform()
+    val stepsAppFixture = providers.environmentVariable("STEPSAPP_TEST_ARCHIVE")
+    if (stepsAppFixture.isPresent) {
+        systemProperty("stepsapp.test.archive", stepsAppFixture.get())
+        inputs.file(stepsAppFixture).withPropertyName("authorizedStepsAppArchive")
+    }
+    val flameFixture = providers.environmentVariable("FLAME_TEST_ARCHIVE")
+    if (flameFixture.isPresent) {
+        systemProperty("flame.test.archive", flameFixture.get())
+        inputs.file(flameFixture).withPropertyName("authorizedFlameArchive")
+    }
+    val safeIntercomFixture = providers.environmentVariable("SAFE_INTERCOM_TEST_ARCHIVE")
+    if (safeIntercomFixture.isPresent) {
+        systemProperty("safeintercom.test.archive", safeIntercomFixture.get())
+        inputs.file(safeIntercomFixture).withPropertyName("authorizedSafeIntercomArchive")
+    }
+    testLogging { events("passed", "skipped", "failed") }
+}
+
+// App-side Java is compiled separately from the JVM/Manager patch implementation.
+fun registerRuntimePipeline(
+    name: String,
+    minApi: Int,
+    compileClasspath: FileCollection,
+): Provider<Directory> {
+    val slug = name.lowercase()
+    val taskPrefix = name.replaceFirstChar { it.lowercase() }
+    val compile = tasks.register<JavaCompile>("compile${name}Runtime") {
+        source(fileTree("src/${slug}Runtime/java") { include("**/*.java") })
+        classpath = compileClasspath
+        destinationDirectory.set(layout.buildDirectory.dir("${slug}-runtime/classes"))
+        options.release.set(8)
+        options.encoding = "UTF-8"
+    }
+    val runtimeJar = tasks.register<Jar>("${taskPrefix}RuntimeJar") {
+        dependsOn(compile)
+        from(compile.flatMap { it.destinationDirectory })
+        destinationDirectory.set(layout.buildDirectory.dir("${slug}-runtime"))
+        archiveFileName.set("runtime.jar")
+        isPreserveFileTimestamps = false
+        isReproducibleFileOrder = true
+    }
+    val output = layout.buildDirectory.dir("${slug}-runtime/dex")
+    tasks.register<JavaExec>("dex${name}Runtime") {
+        dependsOn(runtimeJar)
+        classpath = d8
+        mainClass.set("com.android.tools.r8.D8")
+        inputs.file(runtimeJar.flatMap { it.archiveFile })
+        outputs.dir(output)
+        doFirst {
+            output.get().asFile.mkdirs()
+            args = listOf("--release", "--min-api", minApi.toString(), "--lib", androidApi.singleFile.absolutePath,
+                "--output", output.get().asFile.absolutePath, runtimeJar.get().archiveFile.get().asFile.absolutePath)
+        }
+    }
+    return output
+}
+
+val stepsAppRuntimeDex = registerRuntimePipeline("StepsApp", 32, files())
+val safeIntercomRuntimeDex = registerRuntimePipeline("SafeIntercom", 29, androidApi + files(desktopJar))
+tasks.named<JavaCompile>("compileSafeIntercomRuntime") {
+    dependsOn(":setupTools")
+}
+tasks.processResources {
+    dependsOn("dexStepsAppRuntime")
+    from(stepsAppRuntimeDex) {
+        include("classes.dex")
+        into("extensions/stepsapp")
+        rename("classes.dex", "runtime.rve")
+    }
+    dependsOn("dexSafeIntercomRuntime")
+    from(safeIntercomRuntimeDex) {
+        include("classes.dex")
+        into("extensions/safeintercom")
+        rename("classes.dex", "runtime.rve")
+    }
+    from(provider { zipTree(stepsAppCloudy.singleFile) }) {
+        include("jni/arm64-v8a/librenderscript-toolkit.so")
+        eachFile { path = "stepsapp/librenderscript-toolkit.so" }
+        includeEmptyDirs = false
+    }
+}
+
+tasks.jar {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+    manifest.attributes(
+        "Name" to "Wunder's patches",
+        "Description" to "Personal-use Morphe patches; personal use only",
+        "Version" to project.version,
+        "Patcher-Version" to "2.0.1",
+        "Source" to providers.environmentVariable("GITHUB_REPOSITORY")
+            .map { "https://github.com/$it" }.getOrElse("local"),
+        "Author" to "Wunder Wungiel",
+        "License" to "Personal use only; see LICENSE",
+    )
+}
+
+val dexPatches = tasks.register<JavaExec>("dexPatches") {
+    dependsOn(tasks.jar)
+    classpath = d8
+    mainClass.set("com.android.tools.r8.D8")
+    val dexDirectory = layout.buildDirectory.dir("dex")
+    inputs.file(tasks.jar.flatMap { it.archiveFile })
+    outputs.dir(dexDirectory)
+    doFirst {
+        dexDirectory.get().asFile.mkdirs()
+        args = listOf(
+            "--release", "--min-api", "26",
+            "--lib", androidApi.singleFile.absolutePath,
+            "--classpath", desktopJar.asFile.absolutePath,
+            "--output", dexDirectory.get().asFile.absolutePath,
+            tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        )
+    }
+}
+
+// JVM classes for Desktop and classes.dex for Android Manager, as in the official plugin.
+val buildAndroid = tasks.register<Zip>("buildAndroid") {
+    group = "build"
+    description = "Build a Morphe bundle for Desktop and Android Manager."
+    dependsOn(dexPatches)
+    from(tasks.jar.map { zipTree(it.archiveFile) })
+    from(layout.buildDirectory.dir("dex")) { include("classes*.dex") }
+    destinationDirectory.set(layout.buildDirectory.dir("libs"))
+    archiveFileName.set("morphe-patches-${project.version}.mpp")
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+
+tasks.build { dependsOn(buildAndroid) }
+
+tasks.register<JavaExec>("generatePatchesList") {
+    group = "build"
+    description = "Generate Morphe's patches-list.json from the actual built bundle."
+    dependsOn(tasks.build)
+    classpath = sourceSets["main"].runtimeClasspath + files(desktopJar) + patchListGeneratorClasspath
+    mainClass.set("io.github.wunderwungiel.patches.util.PatchListGeneratorKt")
+    inputs.file(buildAndroid.flatMap { it.archiveFile })
+    outputs.file(rootProject.file("patches-list.json"))
+    doFirst {
+        args = listOf(buildAndroid.get().archiveFile.get().asFile.absolutePath,
+            rootProject.file("patches-list.json").absolutePath)
+    }
+}
+
+// The template's Gradle release plugin requires this task. GitHub Releases are the only
+// publication destination: no Maven packages, original APKs or patched APKs are uploaded.
+tasks.register("publish") {
+    group = "publishing"
+    description = "Prepare the release bundle and patch catalog for GitHub Releases."
+    dependsOn("generatePatchesList")
+}

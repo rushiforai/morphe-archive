@@ -48,9 +48,11 @@ public final class GboardSecondToolbarLifecycleRuntime {
                             false,
                             snapshot.positionAbove,
                             snapshot.alignment,
+                            snapshot.visibleCount,
                             snapshot.iconScalePercent,
                             snapshot.rowHeightPercent,
                             false,
+                            0,
                             List.of());
                 }
                 Object controller = GboardAccessPointContributionsRuntime.activeController();
@@ -60,29 +62,41 @@ public final class GboardSecondToolbarLifecycleRuntime {
                             true,
                             snapshot.positionAbove,
                             snapshot.alignment,
+                            snapshot.visibleCount,
                             snapshot.iconScalePercent,
                             snapshot.rowHeightPercent,
                             false,
                             snapshot.selectedTokens.size(),
-                            List.of());
+                            List.of(),
+                            snapshot.autoCloseAfterTap,
+                            snapshot.toolbarToggleEnabled);
                 }
                 List<ToolbarButton> buttons = new ArrayList<>(snapshot.selectedTokens.size());
+                boolean foundToolbarButton = false;
                 for (String token : snapshot.selectedTokens) {
+                    if (GboardSecondToolbarConfig.PIN_TOKEN.equals(token)) {
+                        buttons.add(GboardSecondToolbarRuntime.createPinButton(context));
+                        continue;
+                    }
                     DiscoveredAccessPoint ap = binding.findAccessPoint(controller, context, token);
                     if (ap != null) {
                         buttons.add(new ToolbarButton(ap.token, ap.label, ap.drawable, ap.disabled));
+                        foundToolbarButton = true;
                     }
                 }
-                boolean catalogReady = !buttons.isEmpty() || binding.hasCatalogEntries(controller);
+                boolean catalogReady = foundToolbarButton || binding.hasCatalogEntries(controller);
                 return new ToolbarState(
                         true,
                         snapshot.positionAbove,
                         snapshot.alignment,
+                        snapshot.visibleCount,
                         snapshot.iconScalePercent,
                         snapshot.rowHeightPercent,
                         catalogReady,
                         snapshot.selectedTokens.size(),
-                        buttons);
+                        buttons,
+                        snapshot.autoCloseAfterTap,
+                        snapshot.toolbarToggleEnabled);
             } catch (Throwable failure) {
                 logWarningSafely("Failed to load Second Toolbar state", failure);
                 return new ToolbarState(false, true, false, List.of());
@@ -113,6 +127,18 @@ public final class GboardSecondToolbarLifecycleRuntime {
                 GboardSecondToolbarSettings.applyEnabledFromKeyboard(context, enabled);
             } catch (Throwable failure) {
                 logWarningSafely("Failed to persist Second Toolbar toggle", failure);
+            }
+        }
+
+        @Override
+        public void setAutoCloseAfterTap(Context context, boolean autoClose) {
+            try {
+                if (context == null) {
+                    return;
+                }
+                GboardSecondToolbarSettings.applyAutoCloseFromKeyboard(context, autoClose);
+            } catch (Throwable failure) {
+                logWarningSafely("Failed to persist Second Toolbar pin", failure);
             }
         }
 

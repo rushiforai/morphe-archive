@@ -1,3 +1,13 @@
+## [1.6.0-dev.15](https://github.com/Plyrs1/morphe-patches/compare/v1.6.0-dev.14...v1.6.0-dev.15) (2026-12-19)
+
+### ✨ New Features
+
+* **com_gajihub_app:** support v2.0.19 ([3dc8f16](https://github.com/Plyrs1/morphe-patches/commit/3dc8f1684f358ab50ce2ac40517ca22061fb98dd))
+
+### 🐛 Bug Fixes
+
+* **com_gajihub_app:** add 2.0.18 support and stalled tracking recovery ([8c52004](https://github.com/Plyrs1/morphe-patches/commit/8c52004d511def1e22c2c8030dd653b3a2c1273a))
+
 ## [1.6.0-dev.14](https://github.com/Plyrs1/morphe-patches/compare/v1.6.0-dev.13...v1.6.0-dev.14) (2026-12-08)
 
 ### ✨ New Features

@@ -23,8 +23,9 @@ lock and a few player options.
   what went over it.
 - **Quality unlock.** Plays streams in the higher qualities (such as 1440p) that Twitch offers only in some
   countries, through your own WireGuard VPN server. Only the streams that gain a quality go through it, and an
-  unlocked stream keeps its quality through player reloads and ad breaks. Switched on, it loads the stream on screen
-  again, so the higher qualities come at once. A stream tapped right after Twitch starts, which goes on from its
+  unlocked stream keeps its quality through player reloads and ad breaks. Switched on, it asks for the stream on
+  screen through the VPN while it plays on, and loads it again when that offers more, so the higher qualities come
+  without reopening it; switched off, an unlocked stream on screen is loaded again with Twitch's own qualities. A stream tapped right after Twitch starts, which goes on from its
   preview, is loaded again once by itself when it has a higher quality to gain. When a VPN server is too slow for the stream and it keeps running out
   of video, the stream moves to your next server without a reload; with no other server fast enough, it plays
   Twitch's own qualities and the unlock tries again 10 minutes later.
@@ -47,7 +48,7 @@ lock and a few player options.
   which the app says when it next starts.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.10.1](https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/tag/v4.10.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
+> **[v4.10.3](https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/tag/v4.10.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
 <details open>
 <summary>Twitch&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
 <br>
@@ -111,11 +112,20 @@ video player is Amazon IVS, whose classes the extension compiles against through
   counted in) against the limit, 5 ms look-ahead, 1.5 ms attack, 0.1 s hold, 0.2 s release. It reports the loudest
   level 20 times a second, only for the stream being heard; the graph draws them and shows a pause as silence.
 - **Quality unlock.** A user-space WireGuard client (Curve25519, ChaCha20-Poly1305, BLAKE2s) with its own TCP/IP
-  and TLS stack runs inside the app, so no Android VPN permission is used. A stream's master playlist (its list of
+  and TLS stack runs inside the app, so no Android VPN permission is used. Host names are looked up for the
+  VPN's place, as a name's addresses differ by place and one given for the phone's can refuse a connection that comes
+  from the VPN's: over HTTPS through the tunnel at 1.1.1.1, then 8.8.8.8, then of the config's DNS server through the
+  tunnel, and last of the phone's own DNS. Each is waited for 2 s at most and left behind after that; one that
+  failed with its whole 2 s is left out for a minute. An answer asked through the tunnel is kept for that server as
+  long as it holds (30 s to 10 minutes), the phone's for its tunnel only (a minute). Every address of a name is tried
+  until one connects, one that failed is tried last from then on, and once all of them failed the name is asked
+  anew. Each tunnel keeps TLS sessions of its own, apart from the app's. A stream's master playlist (its list of
   qualities) is also asked for through the tunnel; when it offers more, that stream's requests go through it, and
   the ad blocker asks for that stream's ad-free copies through it too. A stream that gained nothing is asked again
-  after 5 minutes (1 minute after a failure). Switching it on loads the watched stream again through IVS's own
-  load, with its own address while its token has a minute left, else with a new token of the same player type. A
+  after 5 minutes (1 minute after a failure). Switching it on first asks for the watched stream through the tunnel
+  while it plays (up to 15 s, against 8 s when a stream starts), and only when that offers more loads it again through
+  IVS's own load, which then gets that playlist at once; with its own address while its token has a minute left, else
+  with a new token of the same player type. A
   stream tapped on Home can go on in its preview's player; it is loaded with a new token of the app's own player.
   With the unlock already on, such a stream is asked for through the tunnel while it plays, and loaded again only when
   that offers more.

@@ -2,12 +2,19 @@
 
 Pending work, highest priority first. Remove items when done.
 
+0. **Previews follow the settings:** the maintainer's answer on the refactor proposal (one model of YouTube's screen
+   parts for live scenes and stories); review the 68 single look-alikes in the engine's `records/follow.json` "maybe".
 0. **Animation engine:** review the 106 decisions that differ from the editor's table, in small batches (`ENGINE_ON` switches a story on).
 1. **Review the refilmed Comment font color film** (maintainer): its value pills now carry their colour.
 2. **Check the Discord First line / Second line pickers** in the preview (Video title, Channel name, Title · Channel,
    Custom). Possible follow-up: placeholder chips inside the Custom text dialog.
 3. **Still New, not yet reviewed**: Show unblurred thumbnails, Glass thumbnail badges, Scrub thumbnails to preview (dev.10, drawn Dec 11 evening), caption pickers and about notes, AI search type, Flying comments translation provider /
    DeepL key, Unwatched videos screen / about, All bookmarks screen.
+3a. **Draw the 46 new settings of Morphe 2.7.0-dev.6** (keyboard shortcuts, glass player controls, launcher actions,
+   music playlists, restore home feed, transcript search...): the list is `WAITING` in
+   `editor/tools/regress/checks/08.js` (dec10-every-new-morphe-setting...); take a setting off it when its story is drawn.
+3b. **In the app on Morphe 2.7 the custom theme colours cannot be set**: they have no row there (the theme list's own
+   dialog picks them), and `LiveSettings.meta` lists only settings with a row.
 4. **Flaky check** `glide-end-no-pop` ("the glide never ended" once in a full run; passes alone).
 5. **Engine findings backlog**: codecheck's known false positives (fallback-only toasts, opening < 800 ms on older stories).
 6. **Release**: only through the release thread, after the round's items are approved.

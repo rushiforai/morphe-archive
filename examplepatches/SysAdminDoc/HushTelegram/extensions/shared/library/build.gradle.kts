@@ -7,7 +7,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        // Telegram 449 declares minSdk 28, and this library only ever runs inside it.
+        // The settings manifest patch raises Telegram to minSdk 28, and this library only ever runs inside it.
         minSdk = 28
     }
 

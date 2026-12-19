@@ -21,7 +21,7 @@
 ## 2. Clean-Room Architectural Upgrades (All 4 Portfolio Apps)
 
 - **Locket Widget (`com.locket.Locket`, 132 patches):**
-  - Expanded [`LocketPolicyKernel.kt`](../patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketPolicyKernel.kt) with `bindFeaturePolicy`, `bindFeatureOptionsPolicy`, and `bindHermesMultiOptionPolicy`; migrated all **55** remaining feature-bearing overlapping Locket `.kt` patches onto `LocketPolicyKernel` (`66/132` Locket patches unified onto `LocketPolicyKernel`, `100%` of overlapping feature patches).
+  - Expanded [`LocketPolicyKernel.kt`](../patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketHookEngine.kt) with `bindFeaturePolicy`, `bindFeatureOptionsPolicy`, and `bindHermesMultiOptionPolicy`; migrated all **55** remaining feature-bearing overlapping Locket `.kt` patches onto `LocketPolicyKernel` (`66/132` Locket patches unified onto `LocketPolicyKernel`, `100%` of overlapping feature patches).
   - Migrated all **10** Locket Java runtime classes (`LocketBackdropTheme`, `LocketCacheManager`, `LocketChatExporter`, `LocketJsChannel`, `LocketNotificationPrivacy`, `LocketOverlayFallback`, `LocketPhotoProcessor`, `LocketUsernameLookup`, `LocketVideoHelper`, `LocketWidgetController`) onto KazeXor's shared lock-free `AuroraReflectCache` → **`0` raw uncached reflection calls** across `extensions/locket`.
 - **Netflix (`com.netflix.mediaclient`, 71 patches):**
   - Migrated all **4** remaining Netflix Java runtime classes (`NetflixAutoSkipper`, `NetflixPlayerToolbox`, `NetflixRuntime`, `NetflixSettings`) onto `AuroraReflectCache` → **`0` raw uncached reflection calls** across `extensions/netflix` (all overlapping `.kt` patches already on `NetflixPolicyBinder` + clean-room `libkxguard.so`).

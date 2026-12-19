@@ -1,5 +1,6 @@
 package app.classicbudget.patches.shared
 
+import app.classicbudget.patches.plus.captureSyncConflicts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
@@ -14,6 +15,9 @@ private const val CORE = "Lcom/youneedabudget/ynab/core"
 private const val GATE = "Lapp/classicbudget/extension/SyncGate;"
 
 internal val scheduleEndPatch = bytecodePatch {
+    // Schedules changed on two devices at once are kept by the importer hook and merged in beforeScheduled.
+    dependsOn(captureSyncConflicts)
+
     execute {
         val scheduler = mutableClassDefBy("$CORE/backend/q;").methods.single {
             it.name == "a" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;") && it.returnType == "I"

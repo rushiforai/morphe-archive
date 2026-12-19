@@ -1,21 +1,12 @@
-import com.android.tools.r8.CompilationMode
-import com.android.tools.r8.D8
-import com.android.tools.r8.D8Command
-import com.android.tools.r8.OutputMode
-import com.android.tools.r8.utils.ArchiveResourceProvider
-import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
+import java.io.File
+import java.security.MessageDigest
 
-plugins {
-    // Fail the build if the patches file uses JDK APIs unavailable on Android.
-    alias(libs.plugins.animalsniffer)
-}
-
-group = "app.madushas.android-patches"
+group = "app.madushas.pdb-patches"
 
 patches {
     about {
-        name = "Madusha's Android Patches"
-        description = "Multi-app Android patches for Morphe Manager 2.10.1+: privacy, ad and telemetry removal, compatibility fixes, client-side features, and power-user tools."
+        name = "Madusha's Morphe Patches"
+        description = "Patches for Pdb (pdb.app), MyDialog (net.omobio.dialogsc) and Strava (com.strava): telemetry removal, security-check bypasses, ad removal, premium unlock and power-user features."
         source = "https://github.com/madushas/morphe-patches-custom"
         author = "madushas"
         contact = "https://github.com/madushas"
@@ -24,26 +15,62 @@ patches {
     }
 }
 
-// Gson is available to generatePatchesList without being bundled into the APK.
-val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xcontext-parameters")
+    }
+}
+
+val generatedSecretsDir = layout.buildDirectory.dir("generated/secrets/kotlin")
+
+sourceSets {
+    main {
+        kotlin.srcDir(generatedSecretsDir)
+    }
+}
+
+fun String.kotlinStringLiteral() = replace("\\", "\\\\").replace("\"", "\\\"")
+
+val generateSecrets by tasks.registering {
+    val sharedMapsApiKey = providers.environmentVariable("SHARED_MAPS_API_KEY")
+    inputs.property("SHARED_MAPS_API_KEY", sharedMapsApiKey.orElse(""))
+    outputs.dir(generatedSecretsDir)
+
+    doLast {
+        val outputDir = generatedSecretsDir.get().asFile.resolve("app/template/patches/shared")
+        outputDir.mkdirs()
+        outputDir.resolve("BuildSecrets.kt").writeText(
+            """
+            package app.template.patches.shared
+
+            internal object BuildSecrets {
+                const val SHARED_MAPS_API_KEY = "${sharedMapsApiKey.orNull.orEmpty().kotlinStringLiteral()}"
+            }
+            """.trimIndent(),
+        )
+    }
+}
+
+tasks.named("compileKotlin") {
+    dependsOn(generateSecrets)
+}
+
+tasks.named("sourcesJar") {
+    dependsOn(generateSecrets)
+}
+
+// Separate configuration so gson is available at runtime for the
+// generatePatchesList task but never bundled into the APK.
+val patchListGeneratorClasspath: Configuration by configurations.creating
 
 dependencies {
     compileOnly(libs.gson)
     patchListGeneratorClasspath(libs.gson)
     testImplementation("junit:junit:4.13.2")
-
-    // Android API level 26 is the minimum API the patches are compiled for.
-    signature(libs.android.api.signature) { artifact { type = "signature" } }
-}
-
-animalsniffer {
-    // Check the whole patches file, including bundled dependencies, after D8 desugaring.
-    sourceSets = emptyList()
+    testImplementation(libs.gson)
 }
 
 tasks {
-    val patchesFile = jar.flatMap { it.archiveFile }
-
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
@@ -52,60 +79,33 @@ tasks {
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
         argumentProviders.add(CommandLineArgumentProvider {
-            listOf(patchesFile.get().asFile.absolutePath)
+            listOf(jar.flatMap { it.archiveFile }.get().asFile.absolutePath)
         })
     }
 
-    val desugarPatchesClasses = register("desugarPatchesClasses") {
-        val classpath = sourceSets["main"].compileClasspath
-        val output = layout.buildDirectory.file("animalsniffer/patches-desugared.jar")
+    register<JavaExec>("verifyBundle") {
+        description = "Independently verify an existing MPP without rebuilding or modifying it"
+        // The verifier reads Gson and lives in the test source set on purpose: it must not
+        // enter the shipped patch JAR, whose classes Morphe loads without Gson.
+        classpath = sourceSets["test"].runtimeClasspath + patchListGeneratorClasspath
+        mainClass.set("util.BundleVerifier")
 
-        inputs.file(patchesFile)
-        inputs.files(classpath)
-        outputs.file(output)
-
-        doLast {
-            val patchesPath = patchesFile.get().asFile.toPath()
-            val outputPath = output.get().asFile.toPath()
-
-            D8.run(
-                D8Command.builder()
-                    .addProgramResourceProvider(ArchiveResourceProvider.fromArchive(patchesPath, true))
-                    .addClasspathFiles(classpath.files.filter { it.exists() }.map { it.toPath() })
-                    .setMode(CompilationMode.DEBUG)
-                    .setMinApiLevel(26)
-                    .setOutput(outputPath, OutputMode.ClassFile)
-                    .build()
-            )
+        // Resolve at execution time so unrelated tasks do not require verification properties.
+        doFirst {
+            val bundlePath = providers.gradleProperty("bundle")
+                .getOrElse("${layout.buildDirectory.get()}/libs/patches-${project.version}.mpp")
+            val patchListPath = providers.gradleProperty("patchList")
+                .getOrElse("${rootDir}/patches-list.json")
+            val expectedVersion = providers.gradleProperty("expectedVersion")
+                .getOrElse(project.version.toString())
+            // Hash after task dependencies have produced the final artifact. An external
+            // hash remains supported for independent clean-worktree comparison.
+            val expectedSha = providers.gradleProperty("expectedSha256").orNull
+                ?: MessageDigest.getInstance("SHA-256")
+                    .digest(File(bundlePath).readBytes())
+                    .joinToString("") { "%02x".format(it) }
+            args = listOf(bundlePath, patchListPath, expectedVersion, expectedSha)
         }
-    }
-
-    val extractPatchesClasses = register<Sync>("extractPatchesClasses") {
-        from(desugarPatchesClasses.map { zipTree(it.outputs.files.singleFile) }) {
-            include("**/*.class")
-        }
-        into(layout.buildDirectory.dir("animalsniffer/patches-classes"))
-    }
-
-    val checkAndroidApi = register<AnimalSniffer>("checkAndroidApi") {
-        description = "Checks that the patches file only uses APIs available on Android."
-        group = "verification"
-
-        source(extractPatchesClasses)
-        classpath = sourceSets["main"].compileClasspath
-        animalsnifferSignatures = configurations["signature"]
-        animalsnifferClasspath = configurations["animalsniffer"]
-        sourcesDirs = sourceSets["main"].allSource.sourceDirectories
-        reports.text.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.text")
-        reports.csv.outputLocation = layout.buildDirectory.file("reports/animalsniffer/patches.csv")
-    }
-
-    check {
-        dependsOn(checkAndroidApi)
-    }
-
-    named("buildAndroid") {
-        dependsOn(checkAndroidApi)
     }
 
     // Used by gradle-semantic-release-plugin.

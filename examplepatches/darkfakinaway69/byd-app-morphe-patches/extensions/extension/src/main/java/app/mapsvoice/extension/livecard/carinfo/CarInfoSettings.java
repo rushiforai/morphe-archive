@@ -18,7 +18,7 @@ import android.widget.Toast;
 
 import app.mapsvoice.extension.settings.SettingsPage;
 
-/** Morphe BYD Settings → Live cards → Car info: a panel drawn with Compose (see {@link CardModule}), like the card. */
+/** BYD Settings → Live cards → Car info: a panel drawn with Compose (see {@link CardModule}), like the card. */
 public final class CarInfoSettings {
     private static boolean open;
 

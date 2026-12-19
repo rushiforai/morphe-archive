@@ -90,6 +90,24 @@ public class UnlockTest {
     }
 
     @Test
+    public void whenTwitchCantBeReachedTheOtherClientIdIsntTriedToo() {
+        List<Web.Request> asked = new ArrayList<>();
+        Web web = request -> {
+            asked.add(request);
+            throw new java.io.IOException("gql.twitch.tv couldn't be looked up");
+        };
+        try {
+            new UnlockFetcher().fetch(web, "a", "tok", 5000);
+            fail();
+        } catch (UnlockFetcher.Failed failed) {
+            assertTrue(failed.unreachable);
+            assertFalse(failed.login);
+            assertEquals("Twitch couldn't be reached through the VPN: gql.twitch.tv couldn't be looked up", failed.getMessage());
+        }
+        assertEquals("asked once: the second ask would wait for the same dead end", 1, asked.size());
+    }
+
+    @Test
     public void anOfflineChannelIsToldAsSuch() {
         Web web = request -> request.url.contains("gql")
                 ? ok("{\"data\":{\"streamPlaybackAccessToken\":{\"value\":\"v\",\"signature\":\"s\"}}}")

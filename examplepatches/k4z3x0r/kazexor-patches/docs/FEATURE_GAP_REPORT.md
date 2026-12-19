@@ -5,7 +5,7 @@
 - **Total Live KazeXor Modular Patches:** `970`
 - **Total Accounted Research Candidates:** `375`
 - **Repositories & Cross-Platform Sources Probed:** `400`
-- **Clean-Room Integrity:** `modified_by = 0` (100% independent clean-room implementations)
+- **Provenance Registry:** Verified via `scripts/provenance_attribution_gate.py --strict` and [`docs/provenance-registry.json`](provenance-registry.json) (see [`docs/PROVENANCE_AUDIT.md`](PROVENANCE_AUDIT.md) for current `modified_by` counts; prior `modified_by = 0` claims were superseded).
 
 | # | Application | Package | Target Version | Live Patches | Accounted Candidates | Implemented / Verified | Excluded (Sec. 22) |
 |---:|---|---|---|---:|---:|---:|---:|

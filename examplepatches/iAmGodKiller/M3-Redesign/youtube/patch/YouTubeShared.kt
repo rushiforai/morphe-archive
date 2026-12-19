@@ -69,6 +69,9 @@ internal const val YOUTUBE_GLASS_BLUR_PREF_TAG =
 internal const val YOUTUBE_FULLSCREEN_LAYOUT_PREF_TAG =
     "app.morphe.extension.youtube.patches.fullscreen.YouTubeFullscreenLayoutPreference"
 
+internal const val YOUTUBE_FULLSCREEN_LAYOUT_DIAG_PREF_TAG =
+    "app.morphe.extension.youtube.patches.fullscreen.YouTubeFullscreenLayoutDiagnosticsPreference"
+
 /**
  * YouTube compatibility targeting YouTube v21.49.127-SECONDARY and v21.49.124 alongside upstream Morphe targets.
  */

@@ -332,6 +332,9 @@ public final class SettingsActivity extends Activity {
     }
 
     @Override @SuppressWarnings("deprecation") public void onCreate(Bundle state) {
+        // Other apps can start the app drawer entry with any extras, so a launch that didn't name this screen keeps only
+        // a page and a section. The sheets below open only for Messenger's own launches.
+        if (!SettingsEntry.fromInside(getIntent())) setIntent(SettingsEntry.trimmed(getIntent()));
         // On a Root Mount install this screen can be the first thing in the process, before any hook.
         HostScreens.start(this);
         Settings.initialize(this);
@@ -360,9 +363,15 @@ public final class SettingsActivity extends Activity {
             page = SettingsReopen.page(getIntent().getStringExtra(SettingsReopen.EXTRA));
         }
         String saved = sectionStore().getString(OPEN_SECTIONS, "");
-        for (String id : saved.split(",")) if (!id.isEmpty()) openSections.add(id);
-        String asked = getIntent().getStringExtra(OPEN_EXTRA);
-        if (state == null && asked != null && !asked.isEmpty() && openSections.add(asked)) saveSections();
+        boolean malformed = false;
+        for (String id : saved.split(",")) {
+            if (SettingsEntry.sectionId(id)) openSections.add(id);
+            else if (!id.isEmpty()) malformed = true;
+        }
+        // Older versions stored whatever section a launch named, so anything that can't be one leaves the store.
+        if (malformed) saveSections();
+        // A section asked for on arrival opens once the page has built it, so only a real one reaches the store.
+        String asked = state == null ? getIntent().getStringExtra(OPEN_EXTRA) : null;
         // What Messenger read as it started, as near as settings can tell, so the restart row knows what changed since.
         RestartWaiting.baseline(Settings.preferences, readAtStart());
         LinearLayout root = new LinearLayout(this) {
@@ -448,6 +457,10 @@ public final class SettingsActivity extends Activity {
         appScroll = scrollPage(appPage);
         appContent = pageContent(appScroll);
         buildApp(appContent);
+        if (asked != null && sections.containsKey(asked) && openSections.add(asked)) {
+            saveSections();
+            bindSection(asked);
+        }
         paintNewSections();
         search.setText(state == null ? "" : state.getString("query", ""));
         if (state != null) {

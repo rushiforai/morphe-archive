@@ -69,6 +69,7 @@ class Scores365SmokeTest {
         assertSpoofSignature(classes, PKG, SIGNATURE_SHA1)
         assertSpoilerFree(classes, byType)
         assertPatchSettingsEntry(classes)
+        assertProfileShortcut(byType)
         assertHideLists(byType)
         assertAmoledBlack(workDir)
     }
@@ -153,6 +154,33 @@ class Scores365SmokeTest {
         assertEquals(Opcode.MOVE_RESULT, click[handlesAt + 1].opcode, "handles result is read")
         assertTrue(click[handlesAt + 2].opcode == Opcode.IF_EQZ, "handles result is tested")
         assertEquals(Opcode.RETURN_VOID, click[handlesAt + 3].opcode, "a handled click returns")
+    }
+
+    /**
+     * #264: DashboardTopBarBrandView.onAttachedToWindow passes the brand view (p0) to
+     * PatchSettingsShortcut.addToTopBar right after super; the stock body follows unchanged.
+     */
+    private fun assertProfileShortcut(byType: Map<String, ClassDef>) {
+        val shortcut = "Lapp/template/extension/scores365/PatchSettingsShortcut;"
+        val brand = byType["Lcom/scores365/dashboard/topbar/DashboardTopBarBrandView;"] ?: error("DashboardTopBarBrandView not found")
+        val attached = brand.methods.single { it.name == "onAttachedToWindow" && it.parameterTypes.isEmpty() }
+        val insns = attached.instructions()
+        val p0 = attached.implementation!!.registerCount - 1
+        val superAt = insns.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER && it.call()?.name == "onAttachedToWindow" }
+        assertEquals(0, superAt, "onAttachedToWindow: super is no longer first")
+        val hook = insns[superAt + 1]
+        assertTrue(hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.call()?.definingClass == shortcut && hook.call()?.name == "addToTopBar" &&
+            hook.call()?.parameterTypes?.map(CharSequence::toString) == listOf("Landroid/view/View;") &&
+            (hook as RegisterRangeInstruction).startRegister == p0 && hook.registerCount == 1,
+            "onAttachedToWindow does not call addToTopBar(p0) after super; got ${hook.opcode} ${hook.call()}")
+        assertEquals(1, insns.count { it.call()?.definingClass == shortcut }, "addToTopBar is called once")
+        // The stock body follows: the once-only flag read on p0.
+        val next = insns[superAt + 2]
+        assertTrue(next.opcode == Opcode.IGET_BOOLEAN && (next as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerB == p0,
+            "onAttachedToWindow: stock code moved; got ${next.opcode}")
+        val strings = byType[shortcut]?.methods?.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } } ?: error("$shortcut not in the patched dex")
+        assertTrue("iv_top_profile_avatar" in strings && "iv_app_logo" in strings, "addToTopBar does not look up the avatar and logo ids")
+        assertTrue("Lapp/template/extension/hevalcontrols/ui/ProfileShortcut;" in byType, "ProfileShortcut is not in the patched dex")
     }
 
     /**

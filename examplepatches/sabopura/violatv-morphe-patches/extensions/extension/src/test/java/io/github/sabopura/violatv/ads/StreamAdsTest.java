@@ -82,6 +82,7 @@ public class StreamAdsTest {
         Field handler = StreamAds.class.getDeclaredField("main");
         handler.setAccessible(true);
         handler.set(null, main);
+        StitchedAds.PLAYER_AD_EPOCH.clear();
         io.github.sabopura.violatv.core.Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS);
     }
 
@@ -586,6 +587,10 @@ public class StreamAdsTest {
                 assertFalse(StreamAds.cue("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "15")));
                 assertFalse(StreamAds.loading("player"));
                 verify(video, times(3)).setForeground(origVideoFg);
+                // Even if BREAKS was already empty (e.g. ad bar covered video without a cue entry), loading a new stream still clears stray shields.
+                assertFalse(StreamAds.bar("bar", "playing"));
+                assertFalse(StreamAds.loading("player"));
+                verify(video, times(4)).setForeground(origVideoFg);
 
                 // Stop boundary at video_presenter_container, self-match & ancestor-match (e.g. player_pane wrapping root) rejected!
                 when(delegate.findViewById(0x7f0b0e9d)).thenReturn(null);
@@ -643,6 +648,151 @@ public class StreamAdsTest {
             }
         } finally {
             java.util.Locale.setDefault(before);
+        }
+    }
+
+    @Test
+    public void multiAdPodsNormalizeToSingleAdWhileStitchedAvoidanceIsOnSoMidPodRescueUnlocksControls() throws Exception {
+        // 45s two-ad pod (15s + 30s): Ad #1 keeps full 45s filled duration (never shrunk to 2*15=30s) and real timeout,
+        // while pod position/length become 0/1 so an early live-source cue clears Twitch's interruptive-ad lock.
+        JSONObject ad1 = cue("CLASS", StreamAds.STITCHED, "DURATION", "15.000",
+                "X-TV-TWITCH-AD-POD-FILLED-DURATION", "45.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "0");
+        try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
+            support.when(() -> Support.pathOf(any())).thenReturn("https://usher.ttvnw.net/api/channel/hls/cohhcarnage.m3u8");
+            hear("player", ad1);
+            assertTrue("ad cue marks StitchedAds active ad epoch so backup playlists stamp a live-source cue",
+                    StitchedAds.playerAdEpoch("cohhcarnage") > 0);
+            assertEquals(Long.valueOf(35_000), delays.get(0));
+            assertEquals("1", ad1.getString("X-TV-TWITCH-AD-POD-LENGTH"));
+            assertEquals("0", ad1.getString("X-TV-TWITCH-AD-POD-POSITION"));
+            assertEquals("45.000", ad1.getString("X-TV-TWITCH-AD-POD-FILLED-DURATION"));
+            // Non-live stream-source cue keeps epoch active; live stream-source cue clears it.
+            hear("player", cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "Amazon|1"));
+            assertTrue(StitchedAds.playerAdEpoch("cohhcarnage") > 0);
+            hear("player", cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "live"));
+            assertEquals(0, StitchedAds.playerAdEpoch("cohhcarnage"));
+        }
+        // Loading another channel does not wipe an active ad epoch on a concurrent player (e.g. mini-player + Home preview).
+        StitchedAds.notePlayerAdCue("alpha");
+        StitchedAds.notePlayerAdCue("beta");
+        try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
+            support.when(() -> Support.pathOf(any())).thenReturn("https://usher.ttvnw.net/api/channel/hls/beta.m3u8");
+            hear("player", (JSONObject) null);
+            assertTrue("other channel's ad cue stays active when beta loads", StitchedAds.playerAdEpoch("alpha") > 0);
+            assertEquals("beta's own ad cue is cleared on load", 0, StitchedAds.playerAdEpoch("beta"));
+            // RN player cues also sync StitchedAds ad epoch (even when A2 cover is off, and never on supported channels).
+            switches(false);
+            try (MockedStatic<StreamAds> ads = mockStatic(StreamAds.class, CALLS_REAL_METHODS)) {
+                ads.when(() -> StreamAds.media(any())).thenReturn("media");
+                assertFalse(StreamAds.rnCue("slot", "{\"CLASS\":\"twitch-stitched-ad\"}"));
+                assertTrue(StitchedAds.playerAdEpoch("beta") > 0);
+                assertFalse(StreamAds.rnCue("slot", "{\"CLASS\":\"twitch-stream-source\",\"X-TV-TWITCH-STREAM-SOURCE\":\"live\"}"));
+                assertEquals(0, StitchedAds.playerAdEpoch("beta"));
+                Switches.set(Features.ADS_STITCHED, false);
+                assertFalse(StreamAds.rnCue("slot", "{\"CLASS\":\"twitch-stitched-ad\"}"));
+                assertEquals(0, StitchedAds.playerAdEpoch("beta"));
+                Switches.set(Features.ADS_STITCHED, true);
+            }
+            switches(true);
+        }
+        // A failure in A1's channel sync during loading/cue does NOT skip A2 unmute cleanup and fails ADS_STITCHED (not ADS_COVER).
+        hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "15"));
+        assertTrue(muted.get("player"));
+        StitchedAds.notePlayerAdCue("alpha");
+        try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
+            support.when(() -> Support.pathOf(any())).thenThrow(new IllegalStateException("broken pathOf"));
+            hear("player", (JSONObject) null);
+            assertFalse("A2 still unmutes even if A1's pathOf throws during loading", muted.get("player"));
+            assertTrue(Guard.failed(Features.ADS_STITCHED));
+            assertFalse(Guard.failed(Features.ADS_COVER));
+            Field failed = Guard.class.getDeclaredField("FAILED");
+            failed.setAccessible(true);
+            Arrays.fill((boolean[]) failed.get(null), false);
+            hear("player", cue("CLASS", StreamAds.STITCHED, "DURATION", "15"));
+            assertTrue(Guard.failed(Features.ADS_STITCHED));
+            assertFalse(Guard.failed(Features.ADS_COVER));
+            Arrays.fill((boolean[]) failed.get(null), false);
+        }
+        StitchedAds.PLAYER_AD_EPOCH.clear();
+
+        // If unrescued and Ad #2 arrives, its filled duration trims to remaining 15s while keeping 0/1.
+        JSONObject ad2 = cue("CLASS", StreamAds.STITCHED, "DURATION", "15.000",
+                "X-TV-TWITCH-AD-POD-FILLED-DURATION", "45.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "1");
+        hear("player", ad2);
+        assertEquals(Long.valueOf(20_000), delays.get(1));
+        assertEquals("1", ad2.getString("X-TV-TWITCH-AD-POD-LENGTH"));
+        assertEquals("0", ad2.getString("X-TV-TWITCH-AD-POD-POSITION"));
+        assertEquals("15.000", ad2.getString("X-TV-TWITCH-AD-POD-FILLED-DURATION"));
+
+        // 3-ad pod middle ad (position 1 of 3, 15s each) trims to 30s; capped at filled if smaller, floored at each.
+        JSONObject mid3 = cue("CLASS", StreamAds.STITCHED, "DURATION", "15.000",
+                "X-TV-TWITCH-AD-POD-FILLED-DURATION", "45.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "3", "X-TV-TWITCH-AD-POD-POSITION", "1");
+        StreamAds.singleAdPod(mid3);
+        assertEquals("30.000", mid3.getString("X-TV-TWITCH-AD-POD-FILLED-DURATION"));
+        JSONObject capped = cue("CLASS", StreamAds.STITCHED, "DURATION", "15.000",
+                "X-TV-TWITCH-AD-POD-FILLED-DURATION", "20.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "3", "X-TV-TWITCH-AD-POD-POSITION", "1");
+        StreamAds.singleAdPod(capped);
+        assertEquals("20.000", capped.getString("X-TV-TWITCH-AD-POD-FILLED-DURATION"));
+        JSONObject pastEnd = cue("CLASS", StreamAds.STITCHED, "DURATION", "15.000",
+                "X-TV-TWITCH-AD-POD-FILLED-DURATION", "45.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "2");
+        StreamAds.singleAdPod(pastEnd);
+        assertEquals("15.000", pastEnd.getString("X-TV-TWITCH-AD-POD-FILLED-DURATION"));
+
+        // Missing filled duration or zero duration still normalizes pod length/position without fabricating filled.
+        JSONObject noFilled = cue("CLASS", StreamAds.STITCHED, "DURATION", "15.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "1");
+        StreamAds.singleAdPod(noFilled);
+        assertFalse(noFilled.has("X-TV-TWITCH-AD-POD-FILLED-DURATION"));
+        assertEquals("1", noFilled.getString("X-TV-TWITCH-AD-POD-LENGTH"));
+        JSONObject zeroDur = cue("CLASS", StreamAds.STITCHED, "DURATION", "0",
+                "X-TV-TWITCH-AD-POD-FILLED-DURATION", "45.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "1");
+        StreamAds.singleAdPod(zeroDur);
+        assertEquals("45.000", zeroDur.getString("X-TV-TWITCH-AD-POD-FILLED-DURATION"));
+        assertEquals("1", zeroDur.getString("X-TV-TWITCH-AD-POD-LENGTH"));
+
+        // Already single-ad pod (explicit or defaulted) and non-stitched cues are left untouched; mismatched pos>=1 still normalizes.
+        JSONObject single = cue("CLASS", StreamAds.STITCHED);
+        StreamAds.singleAdPod(single);
+        assertFalse(single.has("X-TV-TWITCH-AD-POD-LENGTH"));
+        JSONObject skewed = cue("CLASS", StreamAds.STITCHED, "X-TV-TWITCH-AD-POD-LENGTH", "1", "X-TV-TWITCH-AD-POD-POSITION", "1");
+        StreamAds.singleAdPod(skewed);
+        assertEquals("0", skewed.getString("X-TV-TWITCH-AD-POD-POSITION"));
+        JSONObject live = cue("CLASS", StreamAds.SOURCE, "X-TV-TWITCH-STREAM-SOURCE", "live");
+        StreamAds.singleAdPod(live);
+        assertFalse(live.has("X-TV-TWITCH-AD-POD-LENGTH"));
+
+        // Still normalizes when ad cover is off as long as stitched-ad avoidance is on.
+        switches(false);
+        JSONObject coverOff = cue("CLASS", StreamAds.STITCHED, "DURATION", "30.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "0");
+        hear("player", coverOff);
+        assertEquals("1", coverOff.getString("X-TV-TWITCH-AD-POD-LENGTH"));
+        assertEquals("0", coverOff.getString("X-TV-TWITCH-AD-POD-POSITION"));
+
+        // Untouched when stitched-ad avoidance is off (off = original Twitch).
+        Switches.set(Features.ADS_STITCHED, false);
+        JSONObject stitchedOff = cue("CLASS", StreamAds.STITCHED, "DURATION", "30.000",
+                "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "0");
+        hear("player", stitchedOff);
+        assertEquals("2", stitchedOff.getString("X-TV-TWITCH-AD-POD-LENGTH"));
+        assertEquals("0", stitchedOff.getString("X-TV-TWITCH-AD-POD-POSITION"));
+
+        // Untouched on a supported channel (A8).
+        switches(true);
+        Switches.list(Features.LIST_ADS_SUPPORT_CHANNELS_CHANNELS, "kato_junichi0817");
+        try (MockedStatic<Support> support = mockStatic(Support.class, CALLS_REAL_METHODS)) {
+            support.when(() -> Support.pathOf(any())).thenReturn("https://usher.ttvnw.net/api/channel/hls/kato_junichi0817.m3u8");
+            JSONObject supported = cue("CLASS", StreamAds.STITCHED, "DURATION", "30.000",
+                    "X-TV-TWITCH-AD-POD-LENGTH", "2", "X-TV-TWITCH-AD-POD-POSITION", "0");
+            hear("player", supported);
+            assertEquals("2", supported.getString("X-TV-TWITCH-AD-POD-LENGTH"));
+            assertEquals("0", supported.getString("X-TV-TWITCH-AD-POD-POSITION"));
         }
     }
 

@@ -1,17 +1,17 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.4.1.4",
+  "version": "2.6.0.8",
   "patches": [
     {
       "name": "Bảng chọn cảm xúc",
-      "description": "Mở rộng lựa chọn cảm xúc cho tin nhắn.",
+      "description": "Mở rộng bảng cảm xúc khi nhấn giữ tin nhắn. Nút phản ứng nhanh bên cạnh tin nhắn dùng biểu tượng đầu tiên trong dãy cảm xúc.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -30,14 +30,14 @@
     },
     {
       "name": "Bật biệt danh trong nhóm",
-      "description": "Mở khóa tính năng đặt và hiển thị biệt danh thành viên trong nhóm chat.",
+      "description": "Đặt và hiển thị biệt danh cho thành viên trong nhóm chat.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -56,14 +56,14 @@
     },
     {
       "name": "Bỏ giới hạn tin nhắn nhanh",
-      "description": "Bỏ giới hạn số lượng mẫu tin nhắn nhanh.",
+      "description": "Tạo và lưu thêm mẫu trả lời nhanh mà không bị giới hạn số lượng mẫu.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -82,14 +82,14 @@
     },
     {
       "name": "Bố cục danh sách tin nhắn mới",
-      "description": "Chuyển huy hiệu số tin nhắn chưa đọc lên góc trên bên phải avatar và đưa thời gian gửi xuống dòng thứ 3.",
+      "description": "Hiển thị tên, nội dung mới nhất và nhãn phân loại trên ba dòng. Có chấm online, số chưa đọc, dấu ghi chú màu, viền theo nhãn và tên Gold. Dành thêm dòng khi có phản ứng cảm xúc.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": null,
           "signatures": null,
@@ -108,14 +108,14 @@
     },
     {
       "name": "Chặn quảng cáo toàn diện",
-      "description": "Gộp 6 bản vá chặn quảng cáo: quảng cáo chung, nội dung tài trợ, Nhật ký, Tin nhắn, Zalo Video và thông báo khuyến mãi.",
+      "description": "Chặn quảng cáo và nội dung tài trợ trong Tin nhắn, Nhật ký, Zalo Video cùng thông báo khuyến mãi. Có thể kết hợp với tùy chọn ẩn tài khoản OA.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -134,14 +134,14 @@
     },
     {
       "name": "Chống dội thông báo (Cooldown)",
-      "description": "Tắt chuông và rung lặp lại khi một hội thoại hoặc nhóm dội nhiều tin liên tiếp trong khoảng thời gian tùy chỉnh ở Cài đặt Zen. Cuộc gọi đến không bao giờ bị tắt tiếng.",
+      "description": "Giới hạn số lần phát chuông và rung khi cùng một hội thoại gửi nhiều tin liên tiếp. Tùy chỉnh khoảng nghỉ trong Cài đặt Zen. Không áp dụng cho cuộc gọi đến.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -160,14 +160,14 @@
     },
     {
       "name": "Chống theo dõi & Telemetry",
-      "description": "Gộp 4 bản vá quyền riêng tư: chặn tracker chạy nền, chặn máy chủ tracking Zalo/CCT, tắt dữ liệu chẩn đoán và bỏ quyền mã quảng cáo.",
+      "description": "Chặn trình theo dõi, kết nối đến máy chủ thống kê Zalo/CCT và việc gửi dữ liệu chẩn đoán. Gỡ quyền truy cập mã quảng cáo.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -186,14 +186,14 @@
     },
     {
       "name": "Cửa sổ chat nổi",
-      "description": "Hiện cửa sổ chat nổi thay cho bong bóng Android.",
+      "description": "Mở hội thoại trong cửa sổ nổi để đọc và trả lời khi đang dùng ứng dụng khác. Hỗ trợ mở video và chuyển giọng nói thành văn bản khi đã cấp quyền micro.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -212,14 +212,14 @@
     },
     {
       "name": "Dọn rác & tối ưu giao diện",
-      "description": "Gộp dọn rác giao diện (chấm đỏ Khám phá, Sinh nhật, Video ngắn, gợi ý KB, Stories, ZVideo, zCloud, autoplay, đánh giá app) cùng ẩn zBusiness/zStyle, Business Box và Media Box.",
+      "description": "Ẩn chấm đỏ Khám phá, lời nhắc sinh nhật, gợi ý kết bạn, video ngắn, ZVideo, zCloud, lời mời đánh giá, zBusiness, zStyle, Business Box và Media Box. Tắt tự phát video. Vẫn hiển thị Stories.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -238,14 +238,14 @@
     },
     {
       "name": "Ghi âm cuộc gọi",
-      "description": "Ghi âm cuộc gọi 1–1 và cuộc gọi nhóm (thoại & video MP4). Hỗ trợ tùy chỉnh định dạng âm thanh (AAC/Opus, bitrate), chất lượng và codec video (H.264/H.265), ghi tự động hoặc thủ công.",
+      "description": "Ghi cuộc gọi thoại và video cá nhân hoặc nhóm, tự động hoặc thủ công. Chọn AAC/Opus, mức bitrate, chất lượng video và H.264/H.265. Trong Ghi âm và Ghi chú, tìm theo hội thoại, lọc loại cuộc gọi và tải một hoặc nhiều bản ghi về máy.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -264,14 +264,40 @@
     },
     {
       "name": "Giao diện kính lỏng (Liquid Glass)",
-      "description": "Mở rộng hiệu ứng kính lỏng trong suốt cho toàn bộ giao diện (thanh dock, tab thư mục, tiêu đề, khung chat, thanh Aa, hộp thoại & menu) trên cả màn ngoài và màn trong Fold.",
+      "description": "Zen Glass áp dụng giao diện kính sáng hoặc tối cho thanh điều hướng, tab, tiêu đề, khung chat, ô soạn tin, hộp thoại và menu. Hỗ trợ màn ngoài và bố cục hai cột trên Fold.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Giữ loa ngoài khi có đồng hồ Bluetooth",
+      "description": "Giữ thiết bị phát âm thanh đã chọn khi đồng hồ Bluetooth kết nối lại. Cuộc gọi video tự bật loa ngoài.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -290,14 +316,14 @@
     },
     {
       "name": "Giữ tin nhắn đã thu hồi",
-      "description": "Giữ bản tin nhắn đã nhận trên thiết bị khi người gửi thu hồi.",
+      "description": "Zen Thu hồi giữ nội dung đã nhận trên thiết bị trước khi người gửi thu hồi. Chỉ áp dụng từ khi bật tính năng, không khôi phục được tin đã mất từ trước.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -316,14 +342,40 @@
     },
     {
       "name": "Gửi ảnh chất lượng gốc",
-      "description": "Thêm tùy chọn gửi ảnh dưới dạng tệp gốc.",
+      "description": "Gửi ảnh dưới dạng tệp gốc để giữ nguyên dữ liệu ảnh và tránh nén lại khi gửi.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hiện cuộc gọi lên đồng hồ",
+      "description": "Hiển thị tên người gọi Zalo trên đồng hồ tương thích. Chọn hãng trong Cài đặt Zen → Cuộc gọi và bật chuyển tiếp thông báo trong ứng dụng đồng hồ. Không cần G Navigation. Từ Android 14, Zen dùng Bluetooth và liên hệ tạm khi đổ chuông. Ứng dụng có quyền danh bạ có thể thấy tên này. Không gọi lại số 000.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -342,14 +394,14 @@
     },
     {
       "name": "Lưu & bảo toàn media",
-      "description": "Gộp 3 bản vá media: lưu ảnh/video từ các màn hình hỗ trợ, giữ quyền mở media hết hạn trên máy và bỏ giới hạn tuổi media khi sao lưu.",
+      "description": "Lưu ảnh và video từ các màn hình hỗ trợ, mở lại nội dung còn trên máy và bỏ giới hạn tuổi media khi sao lưu. Trình chỉnh ảnh Zen hỗ trợ vẽ, chèn chữ, cắt, xoay và thêm tem thời gian, địa chỉ hoặc mẫu Đồng hồ sóng.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -368,14 +420,14 @@
     },
     {
       "name": "Lưới liên hệ đã tìm",
-      "description": "Hiển thị tối đa 10 liên hệ đã tìm trong Global Search V3 theo lưới 5 cột × 2 hàng, giữ thao tác mở liên hệ và sửa lịch sử.",
+      "description": "Hiển thị tối đa 10 liên hệ vừa tìm theo lưới 5 cột, 2 hàng. Chạm để mở liên hệ hoặc chỉnh sửa lịch sử tìm kiếm.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": null,
           "appIconColor": null,
           "signatures": null,
@@ -394,14 +446,14 @@
     },
     {
       "name": "Mời Zen một ly cà phê",
-      "description": null,
+      "description": "Mở mục ủng hộ tác giả trong Cài đặt Zen. Việc ủng hộ là tùy chọn.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": null,
           "appIconColor": null,
           "signatures": null,
@@ -420,14 +472,14 @@
     },
     {
       "name": "Mở liên kết bằng trình duyệt ngoài",
-      "description": "Mở liên kết trong trình duyệt của thiết bị.",
+      "description": "Mở đường dẫn bằng trình duyệt ngoài trên thiết bị thay cho trình duyệt tích hợp.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -446,40 +498,14 @@
     },
     {
       "name": "Nhật ký lỗi Zen",
-      "description": "Ghi lỗi và cho phép xuất nhật ký trong Zen Setting.",
+      "description": "Xem cảnh báo, lỗi ứng dụng và nhật ký từng bản vá trong Cài đặt Zen. Có thể xuất nhật ký thành tệp để gửi khi báo lỗi.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Nền đen màn hình gọi",
-      "description": "Thêm tùy chọn nền đen khi gọi ở chế độ tối.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -498,14 +524,14 @@
     },
     {
       "name": "Sao lưu Drive & Maps qua microG",
-      "description": "Hỗ trợ đăng nhập/sao lưu Google Drive và hiển thị Google Maps khi dùng microG.",
+      "description": "Hỗ trợ đăng nhập Google, sao lưu Google Drive và hiển thị Google Maps khi thiết bị có microG tương thích. Zen Backup là lựa chọn sao lưu ngoại tuyến riêng.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -524,14 +550,14 @@
     },
     {
       "name": "Tab hội thoại tùy chọn",
-      "description": "Tạo tối đa 8 tab hội thoại tùy chỉnh, có nhãn màu và số tin chưa đọc. Nhấn giữ để đổi tên, sắp xếp hoặc xóa tab. Chạm lại tab đang chọn để đổi màu. Phễu lọc ở cạnh Tất cả trên Blur nhẹ và Liquid Glass. Vuốt vùng tin nhắn để chuyển tab. Bật trong Zen Setting → Hội thoại.",
+      "description": "Tạo tối đa 30 tab với 10 màu. Một hội thoại có thể mang nhiều nhãn. Nhấn giữ để đổi tên, kéo sắp xếp hoặc xóa tab. Chạm lại Tất cả để chuyển nhanh. Dấu + cuối danh sách cho phép thêm hoặc bỏ hội thoại. Tab Khác không báo tin và không tính vào Tất cả. Nhấn giữ tin nhắn để đánh dấu bằng 8 màu, xem lại qua phễu hoặc Ghi âm và Ghi chú.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": null,
           "appIconColor": null,
           "signatures": null,
@@ -550,14 +576,14 @@
     },
     {
       "name": "Thanh điều hướng Zen",
-      "description": "Thêm nút Cài đặt Zen vào thanh điều hướng dưới, hỗ trợ avatar đầu màn hình Tin nhắn/Chat và dọn badge dư.",
+      "description": "Mở Cài đặt Zen từ bánh răng mèo. Zen Lock bảo vệ hội thoại, bản ghi và ghi chú bằng xác thực, có thời gian chờ trước khi khóa lại. Xem thống kê tin nhắn và cuộc gọi đến/đi theo ngày. Hỗ trợ hẹn giờ gửi tin, nhấn giữ Gửi để hẹn giờ gửi ảnh, tùy chỉnh avatar và vị trí tìm kiếm.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -576,14 +602,14 @@
     },
     {
       "name": "Thông báo tin nhắn người lạ",
-      "description": "Cho phép nhận thông báo khi người lạ nhắn tin.",
+      "description": "Nhận thông báo khi có tin nhắn từ người lạ. Có thể thay đổi lựa chọn trong Cài đặt Zen.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -604,14 +630,14 @@
     },
     {
       "name": "Tin nhắn hai cột cho máy gập",
-      "description": "Beta. Mở cuộc trò chuyện bên cạnh danh sách trên màn hình rộng.",
+      "description": "Hiển thị danh sách bên trái và nội dung chat bên phải. Kéo dọc mép chia cột để đổi chiều rộng. Hỗ trợ trang thông tin, thành viên nhóm, tiện ích, ghi âm và ghi chú trong bố cục Fold. Có thể bật hai cột khi xoay ngang điện thoại dạng thanh.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": null,
           "signatures": null,
@@ -630,14 +656,14 @@
     },
     {
       "name": "Tin nhắn thoại chất lượng cao",
-      "description": "Nâng chất lượng ghi âm tin nhắn thoại AAC từ 16 kHz / 64 kbps lên 44.1 kHz / 128 kbps.",
+      "description": "Nâng chất lượng ghi tin nhắn thoại AAC từ 16 kHz, 64 kbps lên 44,1 kHz, 128 kbps. Tin nhắn thoại đã lưu có thể xem theo hội thoại trong Ghi âm và Ghi chú.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -656,14 +682,14 @@
     },
     {
       "name": "Tùy chỉnh bảo vệ trò chuyện",
-      "description": "Thêm tùy chọn điều chỉnh giới hạn bảo vệ trong hội thoại.",
+      "description": "Điều chỉnh giới hạn chia sẻ nội dung trong các cuộc trò chuyện có bật bảo vệ. Kiểm tra lựa chọn trong Cài đặt Zen trước khi sử dụng.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -682,14 +708,14 @@
     },
     {
       "name": "Tùy chỉnh số dòng nhập tin nhắn",
-      "description": "Mở rộng khung nhập tin nhắn tự động giãn tối đa tới thanh tiêu đề (mặc định 0, không cần công tắc).",
+      "description": "Ô soạn tin tự mở rộng theo độ dài nội dung, có thể giãn đến thanh tiêu đề để đọc và sửa tin dài.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -708,14 +734,14 @@
     },
     {
       "name": "Tùy chỉnh âm báo",
-      "description": "Đổi âm báo tin nhắn và nhạc chuông cuộc gọi.",
+      "description": "Đổi riêng âm báo tin nhắn và nhạc chuông cuộc gọi trong Cài đặt Zen.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -734,14 +760,14 @@
     },
     {
       "name": "Tăng giới hạn chọn nhiều ảnh & tin nhắn",
-      "description": "Nâng giới hạn chọn nhiều tin nhắn lên 200 và gửi hàng loạt ảnh lên 100.",
+      "description": "Chọn tối đa 200 tin nhắn trong một lần và gửi tối đa 100 ảnh cùng lúc. Lưới ảnh bốn cột hỗ trợ vuốt ngang để chọn nhiều ảnh.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -760,14 +786,14 @@
     },
     {
       "name": "Tương thích chữ ký APK",
-      "description": "Bản vá phụ thuộc cho APK Zalo được ký lại bằng Morphe.",
+      "description": "Bản vá phụ thuộc giúp Zalo hoạt động sau khi APK được ký lại bằng Morphe.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -786,14 +812,14 @@
     },
     {
       "name": "Tạo bản Zalo thứ hai",
-      "description": "Đổi tên gói để cài song song với Zalo hiện có.",
+      "description": "Tạo Zalo Clone để dùng song song với bản chính. Mỗi bản có dữ liệu đăng nhập riêng. Chỉ chọn bản vá này khi muốn tạo ứng dụng thứ hai.",
       "default": false,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -831,14 +857,14 @@
     },
     {
       "name": "Tắt thông báo @All",
-      "description": "Tùy chọn chặn thông báo @All và thông báo bắt buộc trong nhóm đã tắt thông báo.",
+      "description": "Chặn thông báo @All và thông báo bắt buộc trong các nhóm đã tắt thông báo.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -857,14 +883,14 @@
     },
     {
       "name": "Viền sao băng cho avatar",
-      "description": "Thêm viền ánh sáng chuyển động và tùy chọn màu.",
+      "description": "Chạm avatar ở đầu Tin nhắn để chọn 56 mẫu thuộc Tết, Giáng Sinh, 12 con giáp, Tinh Vân và Bộ gốc. Chọn Động/Tĩnh, áp dụng cho danh sách hội thoại hoặc chọn ngẫu nhiên trong một chủ đề. Tết có hoa mai, hoa đào rơi. Giáng Sinh có tuyết. Có thể tắt hiệu ứng theo mùa riêng.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": null,
           "signatures": null,
@@ -883,14 +909,40 @@
     },
     {
       "name": "Xem trạng thái hoạt động riêng tư",
-      "description": "Tùy chỉnh việc chia sẻ trạng thái hoạt động của bạn.",
+      "description": "Tùy chỉnh việc chia sẻ trạng thái hoạt động của bạn với người khác.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Zen Backup & Restore",
+      "description": "Sao lưu tin nhắn, hình ảnh và thiết lập Zen vào tệp .zenmove mã hóa trên máy. Khôi phục từ màn hình đăng nhập hoặc mục Sao lưu và khôi phục. Zen Transfer hỗ trợ quét QR và chọn dữ liệu để chuyển giữa hai máy.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -909,14 +961,14 @@
     },
     {
       "name": "Đánh dấu đã đọc từ thông báo",
-      "description": "Thêm thao tác đánh dấu đã đọc ngay trên thông báo.",
+      "description": "Đánh dấu hội thoại đã đọc ngay từ thông báo Android mà không cần mở cửa sổ chat.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -935,14 +987,14 @@
     },
     {
       "name": "Định dạng chữ trong tin nhắn",
-      "description": "Thêm nút Aa để in đậm, nghiêng, gạch chân, đổi cỡ chữ, màu và tạo danh sách ngay trong ô soạn tin.",
+      "description": "Mở công cụ định dạng ở thanh soạn tin để in đậm, in nghiêng, gạch chân, đổi cỡ chữ, màu chữ và tạo danh sách.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -961,14 +1013,14 @@
     },
     {
       "name": "Đổi biểu tượng Zalo",
-      "description": "Chọn biểu tượng Gốc, Thiên nhiên, Glitch, Pixel hoặc dùng ảnh của bạn. Biểu tượng màn hình mở và thông báo thay đổi theo lựa chọn.",
+      "description": "Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -1032,41 +1084,15 @@
       ]
     },
     {
-      "name": "Đổi phông chữ",
-      "description": "Dùng phông chữ tùy chọn trong Zalo.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Đổi tên gợi nhớ nhanh ở tiêu đề chat",
-      "description": "Nhấn giữ tên người nhận ở thanh tiêu đề chat 1-1 để mở nhanh bảng đổi tên gợi nhớ.",
+      "description": "Nhấn giữ tên người nhận trên thanh tiêu đề cuộc trò chuyện cá nhân để mở nhanh bảng đổi tên gợi nhớ.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -1085,14 +1111,14 @@
     },
     {
       "name": "Ẩn tab điều hướng",
-      "description": "Chọn các tab muốn ẩn trên thanh điều hướng.",
+      "description": "Chọn các mục muốn ẩn trên thanh điều hướng dưới để chỉ giữ lại những tab thường dùng.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -1113,14 +1139,14 @@
     },
     {
       "name": "Ẩn thông báo kết thúc cuộc gọi",
-      "description": "Ẩn thông báo nhỏ khi bên kia kết thúc cuộc gọi.",
+      "description": "Ẩn thông báo nhỏ trong ứng dụng khi người bên kia kết thúc cuộc gọi.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": null,
           "signatures": null,
@@ -1139,14 +1165,14 @@
     },
     {
       "name": "Ẩn trạng thái đang nhập",
-      "description": "Thêm tùy chọn ẩn báo hiệu đang nhập tin nhắn.",
+      "description": "Ẩn dòng trạng thái đang soạn tin khi bạn nhập nội dung trong cuộc trò chuyện.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -1165,14 +1191,14 @@
     },
     {
       "name": "Ẩn trạng thái đã nhận",
-      "description": "Thêm tùy chọn ẩn xác nhận đã nhận tin.",
+      "description": "Cho phép tắt xác nhận đã nhận tin nhắn gửi về phía người gửi.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -1191,14 +1217,14 @@
     },
     {
       "name": "Ẩn trạng thái đã xem",
-      "description": "Thêm tùy chọn ẩn xác nhận đã xem tin nhắn.",
+      "description": "Cho phép đọc tin nhắn mà không gửi xác nhận đã xem cho người gửi.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,
@@ -1217,14 +1243,14 @@
     },
     {
       "name": "Ẩn tài khoản OA",
-      "description": "Tùy chỉnh hiển thị hội thoại OA trong tab Tin nhắn.",
+      "description": "Ẩn hội thoại của tài khoản chính thức khỏi danh sách Tin nhắn. Giữ lại các OA thuộc nhóm ngoại lệ như ngân hàng và điện lực.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.zing.zalo",
           "name": "Zalo",
-          "description": null,
+          "description": "Zen Fold, Zen Glass, Zen Lock, Zen Backup, ghi âm, ghi chú màu, hẹn giờ gửi tin và hỗ trợ đồng hồ thông minh.",
           "apkFileType": "APKM",
           "appIconColor": "#0068FF",
           "signatures": null,

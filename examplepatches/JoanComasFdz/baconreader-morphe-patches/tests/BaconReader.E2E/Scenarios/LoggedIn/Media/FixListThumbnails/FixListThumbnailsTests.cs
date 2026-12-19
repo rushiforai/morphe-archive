@@ -14,8 +14,8 @@ namespace BaconReader.E2E.Scenarios.LoggedIn.Media;
 /// asks again for one that fails; a link post shows its preview as thumbnail, a crosspost of a gallery the preview of
 /// its first image and BaconReader's gallery indicator, and in the card list a gallery and its crosspost show the
 /// gallery's first image in their cards; spoiler thumbnails are blurred, and NSFW ones while "Show NSFW
-/// images" is off; a RedGIFs post, which Reddit sends without a thumbnail, shows its video's, which the patch asks
-/// RedGIFs for, and a link post to a YouTube video its video's, from YouTube. The patch describes a thumbnail it blurs
+/// images" is off; a RedGIFs post, which Reddit sends without a thumbnail or with one that fails, shows its video's,
+/// which the patch asks RedGIFs for, and a link post to a YouTube video its video's, from YouTube. The patch describes a thumbnail it blurs
 /// "Blurred thumbnail". Out of scope: embed thumbnails, which come from other hosts.
 /// </summary>
 public sealed class FixListThumbnailsTests : BaseE2E
@@ -34,6 +34,8 @@ public sealed class FixListThumbnailsTests : BaseE2E
           And Reddit has a crosspost "Shared album" in r/e2e of the post "Album"
           And Reddit has a spoiler image post "Spoiler picture" in r/e2e
           And Reddit has a RedGIFs post "Clip" in r/e2e
+          And Reddit has a RedGIFs post "Broken clip" in r/e2e with a thumbnail
+          And Reddit answers the thumbnail of "Broken clip" with "404 Not Found" the first 3 times
           And YouTube has a video "Listed video" on the channel "@e2ekitchen"
           And Reddit has a link post "YouTube video" in r/e2e linking to the YouTube video "Listed video"
           And BaconReader is patched with every patch
@@ -56,6 +58,10 @@ public sealed class FixListThumbnailsTests : BaseE2E
           And the post "Clip" shows a thumbnail
           # On the setup page: the fake RedGIFs records what BaconReader asked for.
           And RedGIFs served the thumbnail of "Clip"
+          # Reddit's thumbnail fails: the patch asks RedGIFs for the video's.
+          And the post "Broken clip" shows a thumbnail
+          # On the setup page: the fake RedGIFs records what BaconReader asked for.
+          And RedGIFs served the thumbnail of "Broken clip"
           # Reddit sends no thumbnail for it: the patch takes the video's from YouTube.
           And the post "YouTube video" shows a thumbnail
           # On the setup page: the fake YouTube records what BaconReader asked for.
@@ -93,6 +99,8 @@ public sealed class FixListThumbnailsTests : BaseE2E
         Reddit.HasACrosspostOf("Shared album", "e2e", "Album");
         Reddit.HasASpoilerImagePost("Spoiler picture", "e2e");
         Reddit.HasARedGifsPost("Clip", "e2e");
+        Reddit.HasARedGifsPostWithAThumbnail("Broken clip", "e2e");
+        Reddit.AnswersTheThumbnailOfThePostWithTheFirstTimes("Broken clip", "404 Not Found", 3);
         Reddit.YouTubeHasAVideo("Listed video", "@e2ekitchen");
         Reddit.HasALinkPostLinkingToTheYouTubeVideo("YouTube video", "e2e", "Listed video");
         Reddit.TheTestAccountIsLoggedIn();
@@ -110,6 +118,8 @@ public sealed class FixListThumbnailsTests : BaseE2E
         await Reddit.WaitUntilTheThumbnailOfThePostIsServedAsync("Flaky thumbnail");
         await Phone.BaconReader.Main.Posts.WaitUntilThumbnailShownAsync("Clip", PostThumbnail.Shown);
         await Reddit.WaitUntilTheRedGifsThumbnailOfThePostIsServedAsync("Clip");
+        await Phone.BaconReader.Main.Posts.WaitUntilThumbnailShownAsync("Broken clip", PostThumbnail.Shown);
+        await Reddit.WaitUntilTheRedGifsThumbnailOfThePostIsServedAsync("Broken clip");
         await Phone.BaconReader.Main.Posts.WaitUntilThumbnailShownAsync("YouTube video", PostThumbnail.Shown);
         await Reddit.WaitUntilTheYouTubeThumbnailOfTheVideoIsServedAsync("Listed video");
 
@@ -128,6 +138,10 @@ public sealed class FixListThumbnailsTests : BaseE2E
         var clip = await Phone.BaconReader.Main.Posts.ReadPostAsync("Clip");
         // On the setup page: the fake RedGIFs records what BaconReader asked for.
         var clipThumbnail = Reddit.ReadRequestsForTheRedGifsThumbnailOf("Clip");
+        // Reddit's thumbnail fails: the patch asks RedGIFs for the video's.
+        var brokenClip = await Phone.BaconReader.Main.Posts.ReadPostAsync("Broken clip");
+        // On the setup page: the fake RedGIFs records what BaconReader asked for.
+        var brokenClipThumbnail = Reddit.ReadRequestsForTheRedGifsThumbnailOf("Broken clip");
         // Reddit sends no thumbnail for it: the patch takes the video's from YouTube.
         var youTubePost = await Phone.BaconReader.Main.Posts.ReadPostAsync("YouTube video");
         // On the setup page: the fake YouTube records what BaconReader asked for.
@@ -141,6 +155,8 @@ public sealed class FixListThumbnailsTests : BaseE2E
         Asserting.That(spoiler).ShowsABlurredThumbnail();
         Asserting.That(clip).ShowsAThumbnail();
         Asserting.That(clipThumbnail).Served();
+        Asserting.That(brokenClip).ShowsAThumbnail();
+        Asserting.That(brokenClipThumbnail).Served();
         Asserting.That(youTubePost).ShowsAThumbnail();
         Asserting.That(youTubeThumbnail).Served();
 

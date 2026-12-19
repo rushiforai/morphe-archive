@@ -40,8 +40,9 @@ val hideMessagesTabPatch = truecallerControls.featurePatch(
         description = "Hides the Messages tab from the bottom navigation bar.",
         category = TruecallerControlsCategory.TABS,
         restartRequired = true,
+        default = false,
     ),
-    default = false,
+    default = true,
 ) {
     // 1. Remove the tab.
     hideBottomBarTabs("MESSAGES", featureId = FEATURE)

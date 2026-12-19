@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Application;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.TypedValue;
@@ -27,6 +29,9 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import app.frostedglass.extension.FrostedGlassManager;
+import app.frostedglass.extension.LiquidGlassDrawable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -185,6 +190,7 @@ public final class UniversalHub {
 
             if (existing != null) {
                 existing.bringToFront();
+                updateFloatingButtonStyle(activity, existing);
                 return;
             }
 
@@ -202,11 +208,20 @@ public final class UniversalHub {
             pill.setGravity(Gravity.CENTER);
             pill.setElevation(12f * density);
 
-            GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
-            bg.setColor(0x66161B26);
-            bg.setStroke(Math.max(1, Math.round(1f * density)), 0x66FFFFFF);
-            pill.setBackground(bg);
+            Drawable pillBg = null;
+            try {
+                pillBg = FrostedGlassManager.createHubGlassDrawable(
+                        activity, pill, LiquidGlassDrawable.SurfaceKind.FLOATING_PILL, 20f, true, 0);
+            } catch (Throwable ignored) {
+            }
+            if (pillBg == null) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.OVAL);
+                bg.setColor(0x66161B26);
+                bg.setStroke(Math.max(1, Math.round(1f * density)), 0x66FFFFFF);
+                pillBg = bg;
+            }
+            pill.setBackground(pillBg);
 
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(sizePx, sizePx);
             lp.gravity = Gravity.TOP | Gravity.END;
@@ -256,6 +271,34 @@ public final class UniversalHub {
             });
 
             decorGroup.addView(pill);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void refreshFloatingButtonStyle(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        try {
+            Window window = activity.getWindow();
+            if (window == null) return;
+            View decor = window.getDecorView();
+            if (!(decor instanceof ViewGroup)) return;
+            View existing = findFloatingButton((ViewGroup) decor);
+            if (existing != null) {
+                updateFloatingButtonStyle(activity, existing);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void updateFloatingButtonStyle(Activity activity, View pill) {
+        try {
+            Drawable pillBg = FrostedGlassManager.createHubGlassDrawable(
+                    activity, pill, LiquidGlassDrawable.SurfaceKind.FLOATING_PILL, 20f, true, 0);
+            if (pillBg != null) {
+                pill.setBackground(pillBg);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -348,11 +391,26 @@ public final class UniversalHub {
                     Button btn = tabButtons[i];
                     if (btn == null) continue;
                     boolean selected = (i == lastSelectedTab);
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setCornerRadius(16f * density);
-                    bg.setColor(selected ? 0xFF3B82F6 : 0x26FFFFFF);
-                    btn.setBackground(bg);
-                    btn.setTextColor(selected ? Color.WHITE : 0xCCFFFFFF);
+                    Drawable tabBg = null;
+                    try {
+                        tabBg = FrostedGlassManager.createHubGlassDrawable(
+                                activity,
+                                btn,
+                                selected ? LiquidGlassDrawable.SurfaceKind.TINTED_BUTTON : LiquidGlassDrawable.SurfaceKind.BUTTON,
+                                18f,
+                                true,
+                                selected ? 0xB83B82F6 : 0
+                        );
+                    } catch (Throwable ignored) {
+                    }
+                    if (tabBg == null) {
+                        GradientDrawable bg = new GradientDrawable();
+                        bg.setCornerRadius(18f * density);
+                        bg.setColor(selected ? 0xFF3B82F6 : 0x26FFFFFF);
+                        tabBg = bg;
+                    }
+                    btn.setBackground(tabBg);
+                    btn.setTextColor(selected ? Color.WHITE : 0xE6FFFFFF);
                 }
             };
 
@@ -391,6 +449,31 @@ public final class UniversalHub {
             Window dialogWindow = dialog.getWindow();
             if (dialogWindow != null) {
                 dialogWindow.setDimAmount(0.18f);
+                try {
+                    View dialogDecor = dialogWindow.getDecorView();
+                    if (dialogDecor != null) {
+                        dialogDecor.setTag(HUB_VIEW_TAG);
+                        Drawable sheetBg = FrostedGlassManager.createHubGlassDrawable(
+                                activity,
+                                dialogDecor,
+                                LiquidGlassDrawable.SurfaceKind.DIALOG_SHEET,
+                                26f,
+                                false,
+                                0
+                        );
+                        if (sheetBg != null) {
+                            dialogWindow.setBackgroundDrawable(sheetBg);
+                        }
+                    }
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        dialogWindow.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                        dialogWindow.setBackgroundBlurRadius(56);
+                        WindowManager.LayoutParams lp = dialogWindow.getAttributes();
+                        lp.setBlurBehindRadius(36);
+                        dialogWindow.setAttributes(lp);
+                    }
+                } catch (Throwable ignored) {
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -430,7 +513,14 @@ public final class UniversalHub {
         @Override public boolean onMenuItemSelected(int f, MenuItem i) { return delegate.onMenuItemSelected(f, i); }
         @Override public void onWindowAttributesChanged(WindowManager.LayoutParams a) { delegate.onWindowAttributesChanged(a); }
         @Override public void onContentChanged() { delegate.onContentChanged(); }
-        @Override public void onWindowFocusChanged(boolean h) { delegate.onWindowFocusChanged(h); }
+        @Override
+        public void onWindowFocusChanged(boolean h) {
+            delegate.onWindowFocusChanged(h);
+            try {
+                FrostedGlassManager.onWindowFocusChanged(activity);
+            } catch (Throwable ignored) {
+            }
+        }
         @Override public void onAttachedToWindow() { delegate.onAttachedToWindow(); }
         @Override public void onDetachedFromWindow() { delegate.onDetachedFromWindow(); }
         @Override public void onPanelClosed(int f, Menu m) { delegate.onPanelClosed(f, m); }

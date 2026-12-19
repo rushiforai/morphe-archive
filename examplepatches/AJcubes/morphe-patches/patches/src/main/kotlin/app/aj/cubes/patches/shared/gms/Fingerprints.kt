@@ -57,13 +57,13 @@ internal val IsGooglePlayServicesAvailableProguardFingerprint = Fingerprint(
 )
 
 /**
- * Matches GoogleApiAvailabilityLight.isGooglePlayServicesAvailable(Context, int).
+ * Matches GoogleApiAvailabilityLight.b(int, Context) (R8-obfuscated availability check).
  */
 internal val IsGooglePlayServicesAvailableLightFingerprint = Fingerprint(
     definingClass = "Lcom/google/android/gms/common/GoogleApiAvailabilityLight;",
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "I",
-    parameters = listOf("Landroid/content/Context;", "I"),
+    parameters = listOf("I", "Landroid/content/Context;"),
 )
 
 /**
@@ -77,4 +77,14 @@ internal val SetIsSystemProviderRequiredFingerprint = Fingerprint(
             opcode = Opcode.INVOKE_VIRTUAL,
         ),
     ),
+)
+
+/**
+ * Matches GoogleApiAvailability.c(Context) (availability overload).
+ */
+internal val IsGooglePlayServicesAvailableObfuscatedFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/common/GoogleApiAvailability;",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    returnType = "I",
+    parameters = listOf("Landroid/content/Context;"),
 )

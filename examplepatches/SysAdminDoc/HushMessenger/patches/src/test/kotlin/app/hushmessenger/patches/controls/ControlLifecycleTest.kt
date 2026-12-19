@@ -131,6 +131,9 @@ class ControlLifecycleTest {
         val settings = document.getElementsByTagName("activity").let { nodes -> (0 until nodes.length).map { nodes.item(it) as Element } }
             .single { it.getAttribute("android:name") == "app.hushmessenger.extension.SettingsActivity" }
         assertEquals("true", settings.getAttribute("android:excludeFromRecents"), selection.name)
+        // Other apps open settings only through the drawer alias or SettingsEntry, which keep a page and a section.
+        assertEquals("false", settings.getAttribute("android:exported"), selection.name)
+        assertEquals(1, count("activity", "app.hushmessenger.extension.SettingsEntry"), selection.name)
     }
 
     private fun assertPatchedClasses(classes: List<ClassDef>, native: List<ClassDef>, extensionTypes: Set<String>, selection: Selection) {

@@ -1,6 +1,8 @@
 package app.morphed.extension.twitch.unlock;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertNull;
 
 import org.junit.Test;
@@ -36,5 +38,12 @@ public class StreamReloadTest {
         assertEquals("", json);
         assertEquals("nothing said: asked anew", 0, StreamReload.secondsLeft(json, 1200));
         assertEquals("site@android", StreamReload.tokenType(json));
+    }
+
+    @Test
+    public void switchedOffOnlyTheUnlockedStreamIsLoadedAgain() {
+        assertTrue("switched on: whatever is on screen", StreamReload.isFor(null, "boxyfresh"));
+        assertTrue(StreamReload.isFor("boxyfresh", "boxyfresh"));
+        assertFalse("another stream opened since", StreamReload.isFor("boxyfresh", "lol_nemesis"));
     }
 }

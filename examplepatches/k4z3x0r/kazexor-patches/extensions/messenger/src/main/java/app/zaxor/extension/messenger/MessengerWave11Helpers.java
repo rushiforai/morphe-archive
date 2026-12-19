@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerWave11Helpers.java
-// Java / Android API 26+ / Clean-Room Wave E 6 Exclusive Features (120 -> 125) + AES-256-GCM Vault Backup
+// Java / Android API 26+ / Wave E 6 Exclusive Features (120 -> 125) + AES-256-GCM Vault Backup
 package app.zaxor.extension.messenger;
 
 import android.annotation.TargetApi;
@@ -76,7 +72,7 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Clean-room runtime engine for KazeXor Messenger Wave E (Exclusive Final 6 Features — 120 to 125):
+ * runtime engine for KazeXor Messenger Wave E (Exclusive Final 6 Features — 120 to 125):
  * <ol>
  *   <li>Per-Contact Private Notes (on-device private CRM notepad per threadKey, excluded from export)</li>
  *   <li>Message Follow-Up Reminder (15m / 1h / 3h / Tomorrow 08:00 local alarm notification)</li>

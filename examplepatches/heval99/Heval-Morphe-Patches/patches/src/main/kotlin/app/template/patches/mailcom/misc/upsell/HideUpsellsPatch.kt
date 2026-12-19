@@ -10,7 +10,9 @@ import app.template.patches.shared.Constants.COMPATIBILITY_MAILCOM
 // reader is SwipeToUpsellHelper, the upgrade bottom sheet shown once the user has swiped away
 // enough ads (mail list and shopping list). Every Feature has an isEnabledByConfig, so this one
 // is told apart by the preference key it reads (9.21.2: the old Swipe2UpsellDebugPreferences
-// helper it called is gone). Its isEnabledByOverride is a constant false.
+// helper it called is gone). Its isEnabledByOverride is a constant false. 9.23.4 renames the
+// method, so it is matched by the key and its no-arg boolean shape alone (the key's only other
+// reader is the void setter).
 //
 // IapUpsellingFeature (IAP_UPSELLING) is deliberately not touched: it is the master switch for
 // every in-app purchase entry point, including the Settings "Upgrade" row
@@ -19,7 +21,6 @@ import app.template.patches.shared.Constants.COMPATIBILITY_MAILCOM
 // the per-account suspend check UpsellFeatureImpl.isIapUpsellEnabled(Account, Continuation), which
 // stays untouched as well.
 internal object Swipe2UpsellEnabledByConfigFingerprint : Fingerprint(
-    name = "isEnabledByConfig",
     returnType = "Z",
     parameters = listOf(),
     filters = listOf(string("feature.swipe2upsell.enabled")),

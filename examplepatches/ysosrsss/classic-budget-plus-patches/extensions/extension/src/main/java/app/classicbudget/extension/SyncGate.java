@@ -84,6 +84,7 @@ public final class SyncGate {
             if (scheduledAllowed() || localBudget == null || result == null) return;
             int imported = result.getClass().getField("a").getInt(result);
             if (imported <= 0) return;
+            mergeSchedules(localBudget);
             Object budget = budgetOf(localBudget);
             if (before == null) {
                 android.util.Log.w("ClassicBudgetPlus", "SyncGate: no snapshot, full recalculation");
@@ -124,6 +125,16 @@ public final class SyncGate {
             c.close();
         }
         return rows;
+    }
+
+    /** The phone's scheduler does not run with these backends, so this follows the import directly. */
+    private static void mergeSchedules(Object localBudget) {
+        try {
+            Object context = Class.forName("com.youneedabudget.ynab.core.app.d").getMethod("i").invoke(null);
+            org.classicbudget.patch.ScheduledStore.mergeConflicts((android.content.Context) context, localBudget);
+        } catch (Throwable t) {
+            android.util.Log.w("ClassicBudgetPlus", "SyncGate.mergeSchedules", t);
+        }
     }
 
     static Object budgetOf(Object localBudget) throws Exception {

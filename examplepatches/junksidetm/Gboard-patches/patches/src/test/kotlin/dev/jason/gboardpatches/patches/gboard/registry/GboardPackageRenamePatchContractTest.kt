@@ -124,7 +124,7 @@ class GboardPackageRenamePatchContractTest {
     fun `package rename adds no runtime binding family or flag factory`() {
         val profile = JsonParser.parseString(readSource(BINDINGS_PROFILE_PATH)).asJsonObject
 
-        assertEquals("18.5.4", profile.get("target_version").asString)
+        assertEquals("18.8.3", profile.get("target_version").asString)
         val bindings = profile.getAsJsonObject("bindings")
         assertFalse(bindings.has("flag_factory"))
         assertTrue(bindings.keySet().none { key -> key.contains("package_rename") })
@@ -145,7 +145,7 @@ class GboardPackageRenamePatchContractTest {
     }
 
     private companion object {
-        const val TARGET_VERSION = "18.5.4.993608717-release-arm64-v8a"
+        const val TARGET_VERSION = "18.8.3.1022711984-release-arm64-v8a"
         const val PACKAGE_RENAME_DESCRIPTION =
             "Rename the package to a configurable name (default dev.jason.com...latin) and " +
                 "allow a custom app name so it can be installed alongside the official Gboard."

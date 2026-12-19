@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.settings;
 
@@ -47,6 +43,8 @@ public final class SettingsSearch {
     private static final int SEARCH_HIDDEN_KEY = 0x7E4E5A11;
     private static final int SEARCH_KEYWORDS_KEY = 0x7E4E5A12;
     private static final int FEATURE_ID_KEY = 0x7E4E5A13;
+    /** Shared view-tag key set by ZaxorSettingsPage when a category accordion is collapsed. */
+    public static final int ACCORDION_COLLAPSED_KEY = 0x5A584143;
 
     /** Normalizes text for accent-insensitive Vietnamese, Turkish & English search (maps đ/Đ -> d, ı/İ -> i). */
     public static String normalize(String text) {
@@ -534,14 +532,14 @@ public final class SettingsSearch {
                     || matches(sectionHeading + " " + collectText(child), normalizedQuery);
                 boolean modeOk = matchesSmartMode(child, filterMode, favs, recents);
                 if (queryOk && modeOk) {
-                    restoreIfSearchHidden(child);
+                    revealForActiveFilter(child);
                     anyMatched = true;
                 } else {
                     hideForSearch(child);
                 }
             }
             if (anyMatched) {
-                restoreIfSearchHidden(item);
+                revealForActiveFilter(item);
             } else {
                 hideForSearch(item);
             }
@@ -551,7 +549,7 @@ public final class SettingsSearch {
         boolean queryOk = normalizedQuery.isEmpty() || matches(sectionHeading + " " + collectText(item), normalizedQuery);
         boolean modeOk = matchesSmartMode(item, filterMode, favs, recents);
         if (queryOk && modeOk) {
-            restoreIfSearchHidden(item);
+            revealForActiveFilter(item);
             return true;
         }
         hideForSearch(item);
@@ -563,17 +561,26 @@ public final class SettingsSearch {
         return "LinkedRows".equals(view.getClass().getSimpleName());
     }
 
+    private static boolean isAccordionCollapsed(View view) {
+        return view != null && Boolean.TRUE.equals(view.getTag(ACCORDION_COLLAPSED_KEY));
+    }
+
     private static boolean isNaturallyHidden(View view) {
-        return view.getVisibility() == View.GONE && !Boolean.TRUE.equals(view.getTag(SEARCH_HIDDEN_KEY));
+        return view.getVisibility() == View.GONE
+            && !Boolean.TRUE.equals(view.getTag(SEARCH_HIDDEN_KEY))
+            && !isAccordionCollapsed(view);
     }
 
     /**
      * True iff {@code view} is visible OR only temporarily hidden by an active search/smart-filter query
-     * (i.e. NOT a naturally-hidden {@code View.GONE} sub-container of an inactive parent toggle).
+     * or a collapsed category accordion (i.e. NOT a naturally-hidden {@code View.GONE} sub-container
+     * of an inactive parent toggle).
      */
     public static boolean isNaturallyVisible(View view) {
         if (view == null) return false;
-        return view.getVisibility() == View.VISIBLE || Boolean.TRUE.equals(view.getTag(SEARCH_HIDDEN_KEY));
+        return view.getVisibility() == View.VISIBLE
+            || Boolean.TRUE.equals(view.getTag(SEARCH_HIDDEN_KEY))
+            || isAccordionCollapsed(view);
     }
 
     private static void hideForSearch(View view) {
@@ -584,11 +591,23 @@ public final class SettingsSearch {
         }
     }
 
+    /** Reveals a matching row during an active search or smart-filter chip selection (even if accordion-collapsed). */
+    private static void revealForActiveFilter(View view) {
+        if (view == null) return;
+        view.setTag(SEARCH_HIDDEN_KEY, null);
+        if (view.getVisibility() != View.VISIBLE) {
+            view.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** Restores a view when clearing search/smart-filter back to All, preserving its accordion collapsed state. */
     private static void restoreIfSearchHidden(View view) {
         if (view == null) return;
         if (Boolean.TRUE.equals(view.getTag(SEARCH_HIDDEN_KEY))) {
             view.setTag(SEARCH_HIDDEN_KEY, null);
-            view.setVisibility(View.VISIBLE);
+            view.setVisibility(isAccordionCollapsed(view) ? View.GONE : View.VISIBLE);
+        } else if (isAccordionCollapsed(view) && view.getVisibility() == View.VISIBLE) {
+            view.setVisibility(View.GONE);
         }
     }
 

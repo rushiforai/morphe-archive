@@ -98,10 +98,16 @@ internal val fotMobActivityHooksPatch = bytecodePatch(
     }
 }
 
-/** The FotMob Heval Controls host; the switchable FotMob patches are its feature patches. */
+/**
+ * The FotMob Heval Controls host; the switchable FotMob patches are its feature patches. It needs
+ * the activity hooks for the second entry point (#264): on every MainActivity resume,
+ * ActivityHooks.onActivityResumed calls PatchSettingsShortcut.onResumed (extensions/fotmob), which
+ * makes a long press on the bottom bar's More tab open Patch settings (FotMob has no profile
+ * picture on its main screen). A tap stays stock.
+ */
 internal val fotMobControls = hevalControlsPatch(
     COMPATIBILITY_FOTMOB,
-    dependencies = setOf(fotMobControlsEntryPatch),
+    dependencies = setOf(fotMobControlsEntryPatch, fotMobActivityHooksPatch),
     mountHost = "com.facebook.CustomTabMainActivity",
 )
 

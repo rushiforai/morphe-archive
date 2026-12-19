@@ -1,10 +1,7 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches & Zalo Morphe community contributors (GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.zalo.settings;
 
@@ -551,7 +548,7 @@ public final class ZaxorPrefs {
     public static final String VIDEO_BEAUTY_CLARITY = "video_beauty_clarity";
     /** Horizontally mirror outgoing video call camera frames to match local selfie preview; default off. */
     public static final String VIDEO_BEAUTY_MIRROR_OUTGOING = "video_beauty_mirror_outgoing";
-    /** Clean-room 20-feature wave preferences: */
+    /** 20-feature wave preferences: */
     /** Long-press Peek & Pop read-only chat preview (zero read receipts); default on. */
     public static final String CHAT_PEEK_PREVIEW = "chat_peek_preview";
     /** Opt-in protected chat screenshot, copy & forward freedom (preserves passcode/payment); default off. */
@@ -708,7 +705,7 @@ public final class ZaxorPrefs {
     public static final String PER_CHAT_STEALTH_PREFIX = "per_chat_stealth:";
     /** Global UI design language: 0 = iOS 27.3 RC Liquid Glass (default), 1 = Android 18 Material 3 Expressive. */
     public static final String UI_DESIGN_STYLE = "ui_design_style";
-    /** 20 Clean-Room Power Features (distributed cleanly across the 50 Zalo Flagship Suites; all opt-in default false). */
+    /** 20 Power Features (distributed cleanly across the 50 Zalo Flagship Suites; all opt-in default false). */
     public static final String HIDE_LAST_MSG_PREVIEW = "hide_last_msg_preview";
     public static final String SHAKE_TO_BLUR_PANIC = "shake_to_blur_panic";
     public static final String PER_CHAT_BIOMETRIC_LOCK = "per_chat_biometric_lock";

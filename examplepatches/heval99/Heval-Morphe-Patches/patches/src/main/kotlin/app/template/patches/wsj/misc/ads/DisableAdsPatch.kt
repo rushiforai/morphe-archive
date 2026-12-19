@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val ADS = "Lcom/dowjones/advertisement/"
 private const val SECTION_STRATEGY = "${ADS}SectionAdPlacementStrategyContract;"
@@ -27,6 +28,7 @@ private const val SECTION_PLACEMENT_MODEL = "${ADS}data/model/SectionAdPlacement
 private const val ARTICLE_STRATEGY = "${ADS}util/ArticleAdPlacementStrategy;"
 private const val LIVE_COVERAGE_STRATEGY = "${ADS}util/LiveCoveragePlacementStrategy;"
 private const val DISCOVER_VIEW_MODEL = "Lcom/dowjones/section/ui/DiscoverScreenViewModel;"
+private const val DISCOVER_AD_ITEM = "Lcom/dowjones/section/data/DiscoverFeedItem\$Ad;"
 private const val AD_STORE = "${ADS}uac/AdManagerAdViewStore;"
 private const val AD_PADDING = "${ADS}ui/component/AdPaddingDefaults;"
 private const val FLAGS = "${ADS}config/UACFeatureFlagRepository;"
@@ -277,19 +279,34 @@ val disableAdsPatch = bytecodePatch(
         }
         liveCoverageGate.single().returnEarly(false)
 
-        // 10. Discover vertical video feed (new in 15.x): onFeedData puts an interstitial ad page
-        // (DiscoverVideoInterstitialAd, a full-screen native video ad) after every N videos, only
-        // when N > 0. N comes from the DiscoverAds remote config and lives in the view model's only
-        // int field; every store to it stores 0, so the feed holds videos only and no ad page is
-        // ever shown or loaded.
+        // 10. Discover vertical video feed (new in 15.x): the feed builder (onFeedData itself up to
+        // 15.14; since 15.15 its own method, buildFeed, called from onFeedData) puts an ad page
+        // (DiscoverFeedItem.Ad, a full-screen native video ad) after every N videos, only when
+        // N > 0. N comes from the DiscoverAds remote config and lives in the view model's only int
+        // field; every store to it stores 0, so the feed holds videos only and no ad page is ever
+        // shown, and the ad preload window (which collects the feed's Ad slots) stays empty.
         val discover = mutableClassDefBy(DISCOVER_VIEW_MODEL)
         val adFrequency = discover.fields.singleOrNull {
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "I"
         } ?: throw PatchException("Disable ads: expected one int field (ad frequency) on $DISCOVER_VIEW_MODEL")
-        val onFeedData = discover.methods.singleOrNull { it.name == "onFeedData" && it.implementation != null }
-            ?: throw PatchException("Disable ads: no concrete $DISCOVER_VIEW_MODEL->onFeedData")
-        if (onFeedData.instructions.none { it.opcode == Opcode.IGET && it.isField(adFrequency) }) {
-            throw PatchException("Disable ads: $DISCOVER_VIEW_MODEL.onFeedData no longer reads ${adFrequency.name}")
+        // Every place in the view model that creates an ad page must be gated by the frequency, or
+        // zeroing it would not remove all ad pages.
+        val adCreators = discover.methods.filter { method ->
+            method.implementation != null &&
+                method.instructions.any {
+                    it.opcode == Opcode.NEW_INSTANCE &&
+                        ((it as ReferenceInstruction).reference as? TypeReference)?.type == DISCOVER_AD_ITEM
+                }
+        }
+        if (adCreators.isEmpty()) {
+            throw PatchException("Disable ads: nothing in $DISCOVER_VIEW_MODEL builds $DISCOVER_AD_ITEM")
+        }
+        adCreators.filterNot { method ->
+            method.instructions.any { it.opcode == Opcode.IGET && it.isField(adFrequency) }
+        }.takeIf { it.isNotEmpty() }?.let { ungated ->
+            throw PatchException(
+                "Disable ads: $DISCOVER_AD_ITEM is built without reading ${adFrequency.name} in ${ungated.joinToString { it.name }}"
+            )
         }
         var frequencyStores = 0
         discover.methods.filter { it.implementation != null }.forEach { method ->

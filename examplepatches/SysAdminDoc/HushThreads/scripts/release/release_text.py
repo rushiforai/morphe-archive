@@ -38,6 +38,7 @@ BULLET = re.compile(r"^\* (?:\*\*(?P<scope>[^*]+?):\*\* )?(?P<text>\S.*)$")
 MANAGER_NAMED = re.compile(r"\bMorphe Manager(?:\]\([^)\s]*\))?\s+(\d+(?:\.\d+)+)\s+or newer\b")
 # The release check test sends a User-Agent naming the version, so the cut moves it with the rest.
 USER_AGENT_TEST = "extensions/threads/src/test/java/app/morphe/extension/hushthreads/settings/ReleaseTransportTest.java"
+WRAPPER = "gradle/wrapper/gradle-wrapper.properties"
 RUNTIME_RESULTS = ("extensions/threads/build/test-results/testDebugUnitTest",)
 PATCH_RESULTS = ("patches/build/test-results/test", "patches/build/test-results/fixtureTest")
 SMALL = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
@@ -250,7 +251,6 @@ def catalog() -> dict:
     if not patches:
         fail("patches-list.json lists no patches")
     packages: dict[str, set] = {}
-    codes: dict[str, set] = {}
     for patch in patches:
         for package, versions in (patch.get("compatiblePackages") or {}).items():
             packages.setdefault(package, set()).update(str(v) for v in versions or [])
@@ -259,20 +259,12 @@ def catalog() -> dict:
     package, versions = next(iter(packages.items()))
     if not versions:
         fail(f"patches-list.json names no {package} build")
-    for patch in patches:
-        for entry in patch.get("compatibility") or []:
-            if entry.get("packageName") != package:
-                continue
-            for target in entry.get("targets") or []:
-                pinned = target.get("versionCodes") or {}
-                codes.setdefault(str(target.get("version")), set()).update(str(c) for c in pinned.values())
     targets = sorted(versions, key=key, reverse=True)
     return {
         "version": str(data.get("version") or ""),
         "count": len(patches),
         "package": package,
         "targets": targets,
-        "codes": {v: sorted(codes.get(v, set())) for v in targets},
     }
 
 
@@ -303,12 +295,6 @@ def spoken(items: list[str]) -> str:
 def counted(n: int) -> str:
     """A count as the prose around it writes one: words up to ten, digits above."""
     return SMALL[n] if 0 <= n < len(SMALL) else str(n)
-
-
-def runs(targets: list[str]) -> str:
-    if len(targets) <= 2:
-        return "the run" if len(targets) == 1 else "both runs"
-    return f"all {counted(len(targets))} runs"
 
 
 def dated_section(version: str) -> list[tuple[str, str]]:
@@ -383,15 +369,48 @@ def readme(args) -> None:
     text = latest.sub(rf"\g<1>[v{version}](\g<3>v{version}), with {info['count']} patches.", text)
     text, moved = re.subn(r"^HushThreads v\d+\.\d+\.\d+ has \d+ patches\.", f"HushThreads v{version} has {info['count']} patches.",
                           text, flags=re.MULTILINE)
+    text = with_wrapper_gradle(text)
     write(path, text)
     print(f"[release] README names v{version} as the latest release, with {info['count']} patches"
-          + (", and its Patches section does too" if moved else ""))
+          + (", and its Patches section does too" if moved else "") + f", built with Gradle {wrapper_gradle()}")
     stale = [(number, line) for number, line in enumerate(text.split("\n"), 1)
              if re.search(rf"(?<![\d.]){re.escape(previous)}(?![\d.])", line)]
     if stale:
         print(f"[release] README lines that still name {previous}, for review:")
         for number, line in stale:
             print(f"  {number}: {line[:120]}")
+
+
+def wrapper_gradle() -> str:
+    """The Gradle version the checked-in wrapper downloads."""
+    match = re.search(r"^distributionUrl=\S*/gradle-(\d+(?:\.\d+)+)-(?:bin|all)\.zip\s*$", read(here(WRAPPER)), re.MULTILINE)
+    if not match:
+        fail(f"{WRAPPER} names no Gradle distribution")
+    return match.group(1)
+
+
+def with_wrapper_gradle(text: str) -> str:
+    """The README's build section, naming the Gradle the wrapper has now. A wrapper bump between
+    releases left it on 9.8.1 for three releases."""
+    return swap(text, r"^(The checked-in wrapper uses Gradle )\d+(?:\.\d+)+\.", rf"\g<1>{wrapper_gradle()}.",
+                "README Gradle version")
+
+
+def with_download_hash(text: str, version: str) -> str:
+    """The README's Verify a download section, naming the published bundle and its SHA-256 from
+    the release receipt the build wrote. It still named v0.0.18 two releases later."""
+    receipt = json.loads(read(here(f"release-receipt-{version}.json")))
+    bundle = receipt.get("bundle") if isinstance(receipt, dict) else None
+    name = str((bundle or {}).get("file") or "")
+    digest = str((bundle or {}).get("sha256") or "").lower()
+    if name != f"patches-{version}.mpp" or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        fail(f"release-receipt-{version}.json names no SHA-256 for patches-{version}.mpp")
+    text = swap(text, r"(Compare the `\.mpp` hash with your download\. For )v\d+\.\d+\.\d+( it's:)$",
+                rf"\g<1>v{version}\g<2>", "README download hash release")
+    text = swap(text, r"^[0-9a-f]{64}  patches-\d+\.\d+\.\d+\.mpp$", f"{digest}  patches-{version}.mpp",
+                "README download hash")
+    return swap(text, r"(Get-FileHash -Algorithm SHA256 \.\\)patches-\d+\.\d+\.\d+\.mpp`",
+                rf"\g<1>patches-{version}.mpp`", "README Get-FileHash line")
 
 
 def notes(args) -> None:
@@ -449,23 +468,21 @@ def index(args) -> None:
     floor = manager_floor()
     targets = info["targets"]
     target, rest = targets[0], targets[1:]
-    codes = info["codes"].get(target) or []
-    runtime = test_count(RUNTIME_RESULTS, "runtime")
-    patch = test_count(PATCH_RESULTS, "patch")
     count = info["count"]
     # Every "Threads <build>" here names the newest declared build, the one the release check
-    # reads as the target; the older builds follow it without the app's name.
+    # reads as the target; the older builds follow it without the app's name. Manager users read
+    # this before they install, so it says what to patch and how, and nothing about how the
+    # release was checked: that's in the CHANGELOG and the release receipt.
     description = (
         f"HushThreads v{version} has {count} patches for Threads {target} ({info['package']})"
         + (f", and builds {spoken(rest)} work too" if rest else "") + ".\n\n"
         + summary + "\n\n"
-        + f"Validation: {runtime} runtime tests passed locally. All {patch} patch tests passed too, along with both "
-        + f"Android lints. All {count} patches applied to Threads {spoken(targets)} without forcing, and the release "
-        + f"receipt records {runs(targets)}.\n\n"
-        + f"Needs Morphe Manager {floor} or newer. Patch the arm64-v8a bundle of Threads {target}"
-        + (f" (version code {' or '.join(codes)})" if codes else "") + (f", or of {spoken(rest)}" if rest else "")
-        + ". The .mpp is a patch bundle, not a Threads APK. Uninstall the stock Threads first, and keep the "
-        + "manager's signing key for updates."
+        + f"Needs Morphe Manager {floor} or newer. Patch the APKMirror bundle of Threads {target}"
+        + (f" or {spoken(rest)}" if rest else "") + " that matches your phone. The arm64-v8a, armeabi-v7a, "
+        + "x86_64 and x86 builds all work. "
+        + "The .mpp is a patch bundle, not a Threads APK. Uninstall the stock Threads first and keep the "
+        + "manager's signing key for updates. To keep the stock app as well, select Change package name and "
+        + "the patched copy installs beside it with its own sign-in."
     )
     if any(dash in description for dash in DASHES):
         fail("the summary has an em or en dash")
@@ -481,10 +498,13 @@ def index(args) -> None:
     form_path = here(".github/ISSUE_TEMPLATE/bug_report.yml")
     form = swap(read(form_path), r"^([ \t]*placeholder:[ \t]*)Version \d+\.\d+\.\d+ for Threads \S+[ \t]*$",
                 rf"\g<1>Version {version} for Threads {target}", "bug report form version placeholder")
+    readme_path = here("README.md")
+    readme_text = with_download_hash(read(readme_path), version)
     write(bundle_path, json.dumps(bundle, indent=2, ensure_ascii=False) + "\n")
     write(form_path, form)
-    print(f"[release] the index and the bug report form point at v{version}: {count} patches for Threads {target}, "
-          f"{runtime} runtime and {patch} patch tests")
+    write(readme_path, readme_text)
+    print(f"[release] the index, the bug report form and the README's download hash point at v{version}: "
+          f"{count} patches for Threads {target}")
 
 
 def names_release_facts(text: str) -> bool:

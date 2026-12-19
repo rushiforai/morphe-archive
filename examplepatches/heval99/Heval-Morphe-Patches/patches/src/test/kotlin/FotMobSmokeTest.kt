@@ -5,6 +5,15 @@ import app.template.patches.fotmob.misc.cookies.HIDE_COOKIE_BANNERS
 import app.template.patches.fotmob.misc.cookies.HTML_WRAPPER_ACTIVITY
 import app.template.patches.fotmob.misc.animations.FASTER_ANIMATIONS
 import app.template.patches.fotmob.misc.font.USE_SYSTEM_FONT
+import app.template.patches.fotmob.misc.font.FOTMOB_CUSTOM_BOLD_RESOURCE
+import app.template.patches.fotmob.misc.font.FOTMOB_CUSTOM_MEDIUM_RESOURCE
+import app.template.patches.fotmob.misc.font.FOTMOB_FONT_FAMILIES
+import app.template.patches.fotmob.misc.font.FOTMOB_FONT_FILE
+import app.template.patches.fotmob.misc.font.FOTMOB_NUMBERS_FONT_FILE
+import app.template.patches.fotmob.misc.time.FOTMOB_HOUR_FORMAT
+import app.template.patches.fotmob.misc.time.TIME_FORMAT_CALLS
+import app.template.patches.fotmob.misc.time.TIME_24_HOUR
+import com.reandroid.arsc.chunk.xml.ResXmlDocument
 import app.template.patches.fotmob.misc.theme.AMOLED_BLACK
 import app.template.patches.fotmob.misc.theme.FOTMOB_RATING_ATTRIBUTES
 import app.template.patches.fotmob.misc.theme.FOTMOB_RATING_COLOURS
@@ -170,12 +179,26 @@ class FotMobSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
+        // Use custom font: FotMob's own variable Roboto Flex with a marker appended (so the replaced file can be
+        // told from stock) as the font file and the static digits font as the bold file.
+        val customFont = File(workDir, "custom-font.ttf")
+        val customBoldFont = File(workDir, "custom-font-bold.ttf")
+        ZipFile(apk).use { zip ->
+            customFont.writeBytes(zip.getInputStream(zip.getEntry(FOTMOB_FONT_FILE)).use { it.readBytes() } + "HEVALFONT".toByteArray())
+            customBoldFont.writeBytes(zip.getInputStream(zip.getEntry(FOTMOB_NUMBERS_FONT_FILE)).use { it.readBytes() })
+        }
+        var patchedApkFile: File? = null
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
             version = "245.18750.20261204",
+            onPatchedApk = { patchedApkFile = File(workDir, "kept-patched.apk").also { copy -> it.copyTo(copy, overwrite = true) } },
+            options = mapOf(
+                "Use custom font" to mapOf("fontFile" to customFont.absolutePath, "boldFontFile" to customBoldFont.absolutePath),
+            ),
             patchNames = setOf(
+                "24-hour time", "Use custom font",
                 "Disable ads", "Disable telemetry", "Enable FotMob+", "GmsCore support", "Spoof signature",
                 "Hide betting content", "Disable rating prompts", "Disable FotMob+ promo popup",
                 "Use system font", "Patch settings", "Turn off animations", "Faster animations", "Slower live refresh",
@@ -296,6 +319,9 @@ class FotMobSmokeTest {
         assertHideCountries(classes, stock)
         assertHevalControls(classes)
         assertSpoilerFree(classes, stock)
+        assertSpoilerFreeHeaderExtras(classes, stock)
+        assertTwentyFourHourTime(classes, stock)
+        assertCustomFont(apk, patchedApkFile ?: error("patched APK missing"), customFont, customBoldFont)
 
         // AMOLED black (2026-11-09): the night theme's cards, surfaces, bottom bar and sheets are AMOLED values.
         assertAmoledBlack(classes)
@@ -732,7 +758,7 @@ class FotMobSmokeTest {
                 SPOILER_FREE_NOTIFICATIONS, SPOILER_FREE_LISTS, SPOILER_FREE_MATCH_PAGE, SPOILER_FREE_WIDGET,
                 SPOILER_FREE_KEEP_FINAL, HIDE_COOKIE_BANNERS, DISABLE_UPDATE_PROMPTS, HIDE_PROMO_CARDS,
                 HIDE_SETTINGS_ROWS, DISABLE_LIVE_MATCH_NOTIFICATION, OPEN_ARTICLES_IN_BROWSER,
-                HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS, HIDE_PREDICTOR_PROMOS,
+                HIDE_NOTIFICATION_PERMISSION_PROMPT, HIDE_ONBOARDING_SHEETS, HIDE_PREDICTOR_PROMOS, TIME_24_HOUR,
             ) + START_TAB_FEATURES + MAIN_TAB_FEATURES + MATCH_TAB_FEATURES + KEEP_SCREEN_ON_FEATURE + FACTS_CARDS.map { it.feature },
         ).split('\n')
         assertTrue(
@@ -767,6 +793,23 @@ class FotMobSmokeTest {
             "SettingsActivity.onCreate does not call addRow(p0) after setContentView; got ${entry.opcode} ${entry.methodRef()}"
         )
         assertEquals(1, insns.count { it.methodRef()?.definingClass == FOTMOB_CONTROLS_ENTRY }, "addRow calls")
+
+        // #264: on every resume, ActivityHooks (registered from FotMobApp.onCreate, a dependency of
+        // Patch settings) calls PatchSettingsShortcut.onResumed, which puts the long press on the
+        // More tab of the bottom bar and the navigation rail through the core's ProfileShortcut.
+        val shortcut = "Lapp/template/extension/fotmob/PatchSettingsShortcut;"
+        val resumed = byType.getValue(ACTIVITY_HOOKS).method("onActivityResumed", listOf("Landroid/app/Activity;")).instructions()
+        assertEquals(1, resumed.count { it.methodRef()?.let { r -> r.definingClass == shortcut && r.name == "onResumed" } == true },
+            "ActivityHooks.onActivityResumed does not call PatchSettingsShortcut.onResumed once")
+        val shortcutStrings = byType[shortcut]?.methods?.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } }
+            ?: error("$shortcut is not in the patched dex")
+        for (name in listOf("navigation_more", "bottomNavigationView", "navigationRailView")) {
+            assertTrue(name in shortcutStrings, "PatchSettingsShortcut does not look up $name")
+        }
+        assertTrue(byType[shortcut]!!.methods.flatMap { it.instructions() }.any {
+            it.methodRef()?.let { r -> r.definingClass == "${HEVAL_EXTENSION}ui/ProfileShortcut;" && r.name == "attach" } == true
+        }, "PatchSettingsShortcut does not attach the long press")
+        assertTrue("${HEVAL_EXTENSION}ui/ProfileShortcut;" in byType, "ProfileShortcut is not in the patched dex")
     }
 
     // Spoiler-free mode. 1: onMessageReceived starts with the switch gate, then reads RemoteMessage's
@@ -2093,6 +2136,155 @@ class FotMobSmokeTest {
                 factoryInsns[1].opcode == Opcode.MOVE_RESULT_OBJECT && (factoryInsns[1] as OneRegisterInstruction).registerA == p0,
             "${factory.definingClass}.${factory.name}: does not start with p0 = SystemFontPatch.composeFamily(p0); got ${factoryInsns.take(2)}"
         )
+    }
+
+    /**
+     * Spoiler-free item 18 (2026-12-18): MatchActivity.onCreate's "PARAM_HASSCORE" flag goes through
+     * SpoilerFree.headerHasScore(flag, extras) right after its move-result, on the stock flag and Bundle
+     * registers (the Bundle the "PARAM_MATCHID" getString also reads), and the stock code follows unchanged.
+     */
+    private fun assertSpoilerFreeHeaderExtras(classes: List<ClassDef>, stock: List<ClassDef>) {
+        fun onCreate(all: List<ClassDef>) = all.single { it.type == MATCH_ACTIVITY_TYPE }.methods
+            .single { it.name == "onCreate" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;") }
+        val label = "MatchActivity.onCreate (Spoiler-free header extras)"
+        val before = onCreate(stock).instructions()
+        val after = onCreate(classes).instructions()
+        val s = before.indexOfFirst { it.referencesString("PARAM_HASSCORE") }
+        val p = after.indexOfFirst { it.referencesString("PARAM_HASSCORE") }
+        assertTrue(s >= 0 && p >= 0, "$label: no \"PARAM_HASSCORE\" read (stock $s, patched $p)")
+        val stockRead = before[s + 1] as FiveRegisterInstruction
+        assertEquals("getBoolean", stockRead.methodRef()?.name, "$label: stock flag read")
+        val extras = stockRead.registerC
+        val flag = (before[s + 2] as OneRegisterInstruction).registerA
+        assertEquals(Opcode.MOVE_RESULT, before[s + 2].opcode, "$label: stock flag move")
+        // The match id comes from the same Bundle register.
+        val id = before.indexOfFirst { it.referencesString("PARAM_MATCHID") }
+        assertTrue(id >= 0, "$label: no \"PARAM_MATCHID\" read in stock onCreate")
+        assertEquals(extras, (before[id + 1] as FiveRegisterInstruction).registerC, "$label: PARAM_MATCHID is read from another register")
+
+        val read = after[p + 1] as FiveRegisterInstruction
+        assertEquals(stockRead.methodRef().toString(), read.methodRef().toString(), "$label: flag read changed")
+        assertEquals(listOf(stockRead.registerC, stockRead.registerD, stockRead.registerE),
+            listOf(read.registerC, read.registerD, read.registerE), "$label: flag read registers")
+        assertTrue(after[p + 2].opcode == Opcode.MOVE_RESULT && (after[p + 2] as OneRegisterInstruction).registerA == flag, "$label: flag move")
+        val call = after[p + 3]
+        val ref = call.methodRef()
+        assertTrue(
+            call.opcode == Opcode.INVOKE_STATIC && ref?.definingClass == SPOILER_FREE && ref.name == "headerHasScore" &&
+                ref.parameterTypes.map(CharSequence::toString) == listOf("Z", "Landroid/os/Bundle;") && ref.returnType == "Z",
+            "$label: no SpoilerFree.headerHasScore(Z, Bundle)Z after the flag read; got ${call.opcode} $ref",
+        )
+        call as FiveRegisterInstruction
+        assertEquals(listOf(flag, extras), listOf(call.registerC, call.registerD), "$label: headerHasScore registers")
+        assertTrue(after[p + 4].opcode == Opcode.MOVE_RESULT && (after[p + 4] as OneRegisterInstruction).registerA == flag, "$label: result not back in v$flag")
+        assertEquals(before[s + 3].opcode, after[p + 5].opcode, "$label: stock code after the hook")
+        assertEquals(before[s + 3].fieldRef().toString(), after[p + 5].fieldRef().toString(), "$label: stock read after the hook")
+        assertEquals(before.size + 2, after.size, "$label: only the two hook instructions are added")
+        val helper = classes.single { it.type == SPOILER_FREE }.methods.single { it.name == "headerHasScore" }
+        assertTrue(helper.instructions().any { it.referencesString("PARAM_MATCHID") }, "$label: headerHasScore no longer reads PARAM_MATCHID")
+    }
+
+    /**
+     * 24-hour time (2026-12-18): for each framework clock call (is24HourFormat, getTimeFormat, formatDateTime),
+     * every stock app method that made it now calls HourFormat's same-named static instead, in the same order,
+     * with the same opcode and argument registers; no app call to the framework method is left, and HourFormat
+     * itself still calls the framework.
+     */
+    private fun assertTwentyFourHourTime(classes: List<ClassDef>, stock: List<ClassDef>) {
+        fun MethodReference.shape() = "$name(${parameterTypes.joinToString("")})$returnType"
+        fun Method.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+        fun Instruction.arguments(): List<Int> = when (this) {
+            is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
+            is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
+            else -> emptyList()
+        }
+        fun List<ClassDef>.app() = filterNot { it.type.startsWith("Lapp/template/extension/") }
+        val patched = classes.app().flatMap { it.methods }.associateBy { it.key() }
+        val hour = classes.single { it.type == FOTMOB_HOUR_FORMAT }
+        for ((owner, shape) in TIME_FORMAT_CALLS) {
+            val label = "24-hour time ($owner->$shape)"
+            fun Instruction.isFramework() = methodRef()?.let { it.definingClass == owner && it.shape() == shape } == true
+            fun Instruction.isHook() = methodRef()?.let { it.definingClass == FOTMOB_HOUR_FORMAT && it.shape() == shape } == true
+            val sites = stock.app().flatMap { it.methods }.filter { m -> m.instructions().any { it.isFramework() } }
+            assertTrue(sites.isNotEmpty(), "$label: no stock call")
+            for (site in sites) {
+                val after = patched[site.key()] ?: error("$label: ${site.key()} missing from the patched APK")
+                val want = site.instructions().filter { it.isFramework() }.map { it.opcode to it.arguments() }
+                val got = after.instructions().filter { it.isHook() }.map { it.opcode to it.arguments() }
+                assertEquals(want, got, "$label: ${site.key()} hook calls (opcode, registers)")
+            }
+            val left = patched.values.filter { m -> m.instructions().any { it.isFramework() } }.map { it.key() }
+            assertTrue(left.isEmpty(), "$label: framework calls left in $left")
+            assertTrue(
+                hour.methods.any { m -> m.instructions().any { it.isFramework() } },
+                "$label: HourFormat no longer calls the framework method",
+            )
+        }
+    }
+
+    /**
+     * Use custom font (2026-12-18): roboto_flex.ttf holds the font file and the digits font the font file too (no
+     * medium file was given); the bold file is a new font resource, and every flex_* family entry of weight 600 or
+     * more points at it without variation settings while the lighter ones keep roboto_flex and their stock
+     * variation settings. Every stock font resource keeps its id.
+     */
+    private fun assertCustomFont(stock: File, patched: File, regular: File, bold: File) {
+        fun table(apk: File) = ZipFile(apk).use { zip -> zip.getInputStream(zip.getEntry("resources.arsc")).use { TableBlock.load(it) } }
+        val stockTable = table(stock)
+        val patchedTable = table(patched)
+        fun font(table: TableBlock, name: String) = table.getLocalResource("font", name)
+        val stockNames = (FOTMOB_FONT_FAMILIES + FOTMOB_FONT_FILE + FOTMOB_NUMBERS_FONT_FILE).map { it.substringAfterLast('/').substringBefore('.') }
+        val stockIds = stockNames.associateWith { (font(stockTable, it) ?: error("stock font/$it missing")).resourceId }
+        for ((name, id) in stockIds) {
+            assertEquals(id, font(patchedTable, name)?.resourceId, "font/$name id")
+        }
+        val boldPath = "res/font/$FOTMOB_CUSTOM_BOLD_RESOURCE.ttf"
+        val added = font(patchedTable, FOTMOB_CUSTOM_BOLD_RESOURCE) ?: error("font/$FOTMOB_CUSTOM_BOLD_RESOURCE was not added")
+        assertTrue(added.resourceId !in stockIds.values && added.resourceId ushr 16 == 0x7f09, "font/$FOTMOB_CUSTOM_BOLD_RESOURCE id 0x%08x".format(added.resourceId))
+        assertEquals(listOf(boldPath), added.stringValues.asSequence().toList(), "font/$FOTMOB_CUSTOM_BOLD_RESOURCE path")
+        assertTrue(font(patchedTable, FOTMOB_CUSTOM_MEDIUM_RESOURCE) == null, "a medium font was added without a medium file")
+
+        val stockVariation = mutableMapOf<String, List<String?>>()
+        val attribute = Regex("""(?:android:)?([\w]+)="([^"]*)"""")
+        val names = mapOf("r0x01010532" to "font", "r0x01010533" to "fontWeight", "r0x01010570" to "fontVariationSettings")
+        fun entries(zip: ZipFile, table: TableBlock, path: String): List<Map<String, String>> {
+            val document = ResXmlDocument()
+            zip.getInputStream(zip.getEntry(path) ?: error("$path missing")).use { document.readBytes(it) }
+            document.setPackageBlock(table.pickOne())
+            val xml = document.serializeToXml()
+            // Android attributes only (ARSCLib prints them by id without the framework table); app: ones mirror them.
+            return Regex("<font\\s[^>]*>").findAll(xml).map { element ->
+                attribute.findAll(element.value).mapNotNull { m ->
+                    val name = names[m.groupValues[1]] ?: m.groupValues[1].takeIf { it in names.values }
+                    name?.let { it to m.groupValues[2] }
+                }.toMap()
+            }.toList()
+        }
+        ZipFile(stock).use { zip -> FOTMOB_FONT_FAMILIES.forEach { path -> stockVariation[path] = entries(zip, stockTable, path).map { it["fontVariationSettings"] } } }
+        ZipFile(patched).use { zip ->
+            fun bytes(path: String) = zip.getInputStream(zip.getEntry(path) ?: error("$path missing")).use { it.readBytes() }
+            assertTrue(bytes(FOTMOB_FONT_FILE).contentEquals(regular.readBytes()), "$FOTMOB_FONT_FILE is not the font file")
+            assertTrue(bytes(FOTMOB_NUMBERS_FONT_FILE).contentEquals(regular.readBytes()), "$FOTMOB_NUMBERS_FONT_FILE is not the font file")
+            assertTrue(bytes(boldPath).contentEquals(bold.readBytes()), "$boldPath is not the bold file")
+            var heavy = 0
+            for (path in FOTMOB_FONT_FAMILIES) {
+                val fonts = entries(zip, patchedTable, path)
+                assertEquals(stockVariation.getValue(path).size, fonts.size, "$path entries")
+                fonts.forEachIndexed { index, entry ->
+                    val weight = entry["fontWeight"]?.toInt() ?: error("$path: no fontWeight in $entry")
+                    if (weight >= 600) {
+                        heavy++
+                        assertEquals("@font/$FOTMOB_CUSTOM_BOLD_RESOURCE", entry["font"], "$path ($weight)")
+                        assertTrue(entry["fontVariationSettings"] == null, "$path ($weight): variation settings kept")
+                    } else {
+                        assertEquals("@font/roboto_flex", entry["font"], "$path ($weight)")
+                        assertEquals(stockVariation.getValue(path)[index], entry["fontVariationSettings"], "$path ($weight) variation")
+                    }
+                }
+            }
+            // flex_bold, extra_bold, native_ad_title, semi_bold, splash_tagline and flex_regular's bold entry.
+            assertEquals(6, heavy, "family entries of weight 600 and more")
+        }
     }
 
     // Use system font, resources: the stock theme and switch styles are untouched (the switch can be

@@ -685,10 +685,15 @@ public final class RamblerDictationStats {
     }
 
     public static String formatSpeedBadge(float multiplier) {
+        return formatSpeedBadge(null, multiplier);
+    }
+
+    public static String formatSpeedBadge(Context context, float multiplier) {
         if (multiplier < 1.05f) {
-            return "Private · Local";
+            return RamblerText.get(context, R.string.rambler_stats_badge_private_local);
         }
-        return String.format(Locale.US, "%.1f× faster", multiplier);
+        return RamblerText.format(
+                context, R.string.rambler_stats_badge_faster, Float.valueOf(multiplier));
     }
 
     static StatsSnapshot parseJson(String raw) {

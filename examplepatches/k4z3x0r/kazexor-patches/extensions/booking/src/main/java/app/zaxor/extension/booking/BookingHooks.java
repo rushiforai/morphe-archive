@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // extensions/booking/src/main/java/app/zaxor/extension/booking/BookingHooks.java
 
@@ -156,7 +152,7 @@ public final class BookingHooks {
     }
 
     /**
-     * Clean-room hook for Booking's ReviewSortState.<init>(Filter, String):
+     * hook for Booking's ReviewSortState.<init>(Filter, String):
      * when NEWEST_REVIEWS_FIRST is active and the current sort is default/relevance,
      * resolves the real newest/recent category ID from Filter.getCategories() via AuroraReflectCache.
      */

@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-11T14:42:49",
+  "description": "## [1.2.0](https://github.com/aquaxs1/Larptok/compare/v1.1.0...v1.2.0) (2026-12-11)\n\n### ✨ New Features\n\n* build the Larptok APK for every release in GitHub Actions ([08d83fd](https://github.com/aquaxs1/Larptok/commit/08d83fd08bf0453c6d3e111ccb43d09f527ded32))",
+  "download_url": "https://github.com/aquaxs1/Larptok/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "signature_download_url": "",
+  "version": "1.2.0"
+}

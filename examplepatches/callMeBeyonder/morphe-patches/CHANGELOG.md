@@ -1,3 +1,21 @@
+## [1.35.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.34.0...v1.35.0) (2026-12-19)
+
+### ✨ New Features
+
+* **healthifyme:** complete paywall sweep and analytics options ([0f01afe](https://github.com/callMeBeyonder/morphe-patches/commit/0f01afe75e5f2b81f59a1ed31dd425e2996a047e))
+
+## [1.34.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.33.0...v1.34.0) (2026-12-18)
+
+### ✨ New Features
+
+* **healthifyme:** support HealthifyMe v32.0 ([db0345e](https://github.com/callMeBeyonder/morphe-patches/commit/db0345e18f136a053b4d784eaf29065136511cf9))
+
+## [1.33.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.32.0...v1.33.0) (2026-12-18)
+
+### ✨ New Features
+
+* **hypertrophy:** support RP Hypertrophy 1.12.0 ([4b11d63](https://github.com/callMeBeyonder/morphe-patches/commit/4b11d6389dcb6be0dd91d594ba4db13c88b171b3))
+
 ## [1.32.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.31.0...v1.32.0) (2026-12-17)
 
 ### ✨ New Features

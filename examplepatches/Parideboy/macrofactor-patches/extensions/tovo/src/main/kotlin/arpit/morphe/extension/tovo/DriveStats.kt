@@ -37,9 +37,12 @@ object DriveStats {
     private val DAY = DateTimeFormatter.ISO_LOCAL_DATE
     /** Fixes faster than this or jumps this big are GPS noise, not riding. */
     private const val MAX_SPEED_MPS = 60.0
-    /** "Speeds in km/h, by time spent driving in each": the card draws one slice per 20 km/h. */
-    private const val SPEED_BANDS = 8
-    private const val SPEED_BAND_WIDTH = 20.0
+    /**
+     * `speedSeconds` is the time spent at each integer speed in m/s: index 0 is skipped by the
+     * card, and everything above 110 km/h (30.6 m/s) lands in the last slice, so 48 entries cover
+     * the whole scale. The card re-buckets with `ff6.a`.
+     */
+    private const val SPEED_BANDS = 48
     private val EARTH_RADIUS_M = 6_371_000.0
 
     private class Drive(
@@ -77,7 +80,9 @@ object DriveStats {
     private const val TAG = "TovoStats"
 
     /** Aggregates the app keeps on its own; the rest of the payload is always computed here. */
-    private val CACHE_ONLY_FIELDS = listOf("streak", "drivenToday", "lastSeven", "firstDay", "joinedAt")
+    private val CACHE_ONLY_FIELDS = listOf("joinedAt")
+    /** Aggregates only the service can know: no device source, so the server value is kept. */
+    private val SERVER_ONLY_FIELDS = listOf("secondsPerCar", "passengerSeconds", "passengerDrives", "change", "joinedAt")
 
     /**
      * Replaces the state write the refreshed payload triggers: the server's entry wins when it
@@ -121,21 +126,30 @@ object DriveStats {
         val device = org.json.JSONObject(encode.invoke(json, serializer, existing) as String)
         val server = org.json.JSONObject(encode.invoke(json, serializer, incoming) as String)
 
-        // The server has priority whenever it actually serves data: a free account gets an empty
-        // payload, and then the drives recorded on this phone are what the cards should show.
-        val serverHasData = server.optInt("drives") > 0 || server.optDouble("meters") > 0.0
-        val base = org.json.JSONObject((if (serverHasData) server else device).toString())
-        val fill = if (serverHasData) device else server
+        // Whichever side knows about more drives is the fresher one: the server is authoritative
+        // when it has been synced past the phone, the phone when it recorded drives the server
+        // has not seen yet. A free account's empty payload never wins.
+        val serverDrives = server.optInt("drives")
+        val deviceDrives = device.optInt("drives")
+        val deviceWins = deviceDrives >= serverDrives && deviceDrives > 0
+        val base = org.json.JSONObject((if (deviceWins) device else server).toString())
+        val fill = if (deviceWins) server else device
         for (key in fill.keys()) {
             if (isBlank(base.opt(key))) base.put(key, fill.opt(key))
+        }
+        // Server-known aggregates survive even when the device wins the drive-derived counters.
+        for (key in SERVER_ONLY_FIELDS) {
+            val value = server.opt(key)
+            if (!isBlank(value)) base.put(key, value)
         }
         // The locked list marks the cards the account has not paid for; the cards are always shown.
         base.put("locked", org.json.JSONArray())
 
         android.util.Log.i(
             TAG,
-            "merged source=${if (serverHasData) "server" else "device"} " +
-                "drives=${base.optInt("drives")} meters=${base.optDouble("meters")}",
+            "merged source=${if (deviceWins) "device" else "server"} " +
+                "drives=${base.optInt("drives")}/$deviceDrives " +
+                "meters=${base.optDouble("meters")}",
         )
         return decode.invoke(json, serializer, base.toString()) ?: incoming
     }
@@ -152,9 +166,9 @@ object DriveStats {
     }
 
     /**
-     * Everything derived from drives is computed here. The cache only contributes the aggregates
-     * the app alone can know — the streak and the days it considers driven — so a stale cache can
-     * never resurrect rides that no longer exist on the device.
+     * Everything derived from drives is computed here, so the cache only supplies the one value it
+     * alone knows (the join date). Streak, drivenToday, lastSeven and firstDay are recomputed from
+     * the drives on disk: a cache that lags behind new trips would otherwise freeze them.
      */
     private fun preferred(computed: String, cached: String?): String {
         if (cached.isNullOrBlank()) return computed
@@ -163,7 +177,12 @@ object DriveStats {
         val merged = JSONObject(ours.toString())
         for (key in CACHE_ONLY_FIELDS) {
             val value = theirs.opt(key)
-            if (!isBlank(value)) merged.put(key, value)
+            if (!isBlank(value) && isBlank(ours.opt(key))) merged.put(key, value)
+        }
+        val cachedFirst = theirs.optString("firstDay")
+        val ourFirst = ours.optString("firstDay")
+        if (cachedFirst.isNotEmpty() && (ourFirst.isEmpty() || cachedFirst < ourFirst)) {
+            merged.put("firstDay", cachedFirst)
         }
         merged.put("locked", JSONArray())
         return merged.toString()
@@ -217,10 +236,9 @@ object DriveStats {
                         meters += step
                         val hour = LocalDateTime.ofInstant(Instant.ofEpochMilli((stamp * 1000).toLong()), zone).hour
                         hours[hour] = (hours[hour] ?: 0.0) + deltaSeconds
-                        // "Speeds in km/h, by time spent driving in each": each band holds seconds.
+                        // Index is the speed in m/s, value the seconds spent at it.
                         val mps = if (reported.isNaN() || reported < 0.0) step / deltaSeconds else reported
-                        val band = (mps * 3.6 / SPEED_BAND_WIDTH).toInt().coerceIn(0, SPEED_BANDS - 1)
-                        buckets[band] += deltaSeconds
+                        buckets[mps.toInt().coerceIn(0, SPEED_BANDS - 1)] += deltaSeconds
                     }
                 }
             }

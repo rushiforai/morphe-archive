@@ -101,6 +101,10 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_writing_tools_prompt_fix";
     public static final String PREF_KEY_WRITING_TOOLS_SAVED_PROMPTS_BAR =
             "pref_rambler_writing_tools_saved_prompts_bar";
+    public static final String PREF_KEY_AUTO_SYNC_CONTACTS =
+            "pref_rambler_auto_sync_contacts";
+    public static final String PREF_KEY_UI_LANGUAGE = "pref_rambler_ui_language";
+    public static final String UI_LANGUAGE_SYSTEM = "system";
     public static final String PREF_KEY_SEEDED_CONTACTS =
             "pref_rambler_contacts_seeded_names";
     public static final String PREF_KEY_LAST_NATIVE_BIASING_OVERRIDE =
@@ -121,7 +125,7 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_RESELECT_AFTER_EDIT = false;
     public static final boolean DEFAULT_SMART_CURSOR_AFTER_EDIT = true;
     public static final boolean DEFAULT_PRESERVE_TRANSCRIPT_ON_UNDO = true;
-    public static final boolean DEFAULT_STRICT_BIASING_GUARD = true;
+    public static final boolean DEFAULT_STRICT_BIASING_GUARD = false;
     public static final boolean DEFAULT_DUAL_STREAM_ARBITRATION = false;
     public static final boolean DEFAULT_APP_CONTEXT_ENABLED = true;
     public static final boolean DEFAULT_AUTO_PARALLEL_RETRY = false;
@@ -165,6 +169,7 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_AUTO_LEARN_TOAST = true;
     public static final boolean DEFAULT_WRITING_TOOLS_PROMPT_FIX = true;
     public static final boolean DEFAULT_WRITING_TOOLS_SAVED_PROMPTS_BAR = true;
+    public static final boolean DEFAULT_AUTO_SYNC_CONTACTS = false;
 
     private static final ThreadLocal<Boolean> IN_GBOARD_PREFS_LOOKUP = new ThreadLocal<Boolean>();
     private static volatile GboardPrefsBridge cachedGboardBridge;
@@ -745,6 +750,29 @@ public final class RamblerEnhancementsSettings {
         return writeDedicatedBoolean(context, PREF_KEY_STRIP_TRAILING_PERIOD, enabled);
     }
 
+    public static String readUiLanguage(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return UI_LANGUAGE_SYSTEM;
+        }
+        String raw = prefs.getString(PREF_KEY_UI_LANGUAGE, UI_LANGUAGE_SYSTEM);
+        if (raw == null || raw.trim().isEmpty()) {
+            return UI_LANGUAGE_SYSTEM;
+        }
+        return raw.trim();
+    }
+
+    public static boolean writeUiLanguage(Context context, String languageTag) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        String normalized = (languageTag == null || languageTag.trim().isEmpty())
+                ? UI_LANGUAGE_SYSTEM
+                : languageTag.trim();
+        return prefs.edit().putString(PREF_KEY_UI_LANGUAGE, normalized).commit();
+    }
+
     public static boolean writeVoiceSendEnabled(Context context, boolean enabled) {
         return writeDedicatedBoolean(context, PREF_KEY_VOICE_SEND_ENABLED, enabled);
     }
@@ -937,6 +965,15 @@ public final class RamblerEnhancementsSettings {
             logWarningSafely("Failed to persist setting " + key, err);
             return false;
         }
+    }
+
+    public static boolean readAutoSyncContactsEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_AUTO_SYNC_CONTACTS, DEFAULT_AUTO_SYNC_CONTACTS);
+    }
+
+    public static boolean writeAutoSyncContactsEnabled(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_AUTO_SYNC_CONTACTS, enabled);
     }
 
     public static Set<String> readSeededContacts(Context context) {

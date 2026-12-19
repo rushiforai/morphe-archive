@@ -5,63 +5,48 @@
 package app.hushgram.extension.instagram.reels;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import android.app.Activity;
-import android.content.Context;
-import android.widget.FrameLayout;
-
-import androidx.recyclerview.widget.RecyclerView;
-
+import org.json.JSONArray;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.BiFunction;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.PauseForTests;
 
+
 /**
- * Swipe through liked reels (#1143): a reel tapped in Your activity > Likes opens with the reels the
- * grid has loaded from it on, in the grid's order and with photos, videos and carousels left out,
- * wherever the grid keeps its tiles' tap actions; anything not read in order keeps Instagram's viewer.
+ * Swipe through liked reels (#1143): a reel tapped in Your activity > Likes opens on its own, and the
+ * viewer goes on through the reels Instagram answers after it in your likes, in that order.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 37})
 public class LikedReelsTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
 
-    /** Media ids the way Instagram writes them: the media's number, an underscore, its owner's. */
     private static final String R1 = "3612000000000000001_25025320";
     private static final String R2 = "3612000000000000002_401115";
     private static final String R3 = "3612000000000000003_25025320";
     private static final String R4 = "3612000000000000004_9876543210";
-    private static final String PHOTO = "3612000000000000005_25025320";
-    private static final String VIDEO = "3612000000000000006_401115";
-    private static final String CAROUSEL = "3612000000000000007_25025320";
-    private static final String PINNED = "3612000000000000008_401115";
+    private static final String R5 = "3612000000000000005_401115";
 
     /** A viewer's builder: the reel it opens on and, built again, the reels it pages through. */
     private static final class Builder {
@@ -74,133 +59,8 @@ public class LikedReelsTest {
         }
     }
 
-    /** A tile's tap action as a Bloks tree keeps it: the item's id and its type. */
-    private static final class Action {
-        final String id;
-        final String type;
-
-        Action(String id, String type) {
-            this.id = id;
-            this.type = type;
-        }
-    }
-
-    /** A tile: its tap action, its picture's address and the grid it sits in. */
-    private static final class Tile {
-        final Object onTap;
-        final String picture;
-        Object grid;
-
-        Tile(Object onTap, String picture) {
-            this.onTap = onTap;
-            this.picture = picture;
-        }
-    }
-
-    /** The grid, its tiles in order. */
-    private static final class Grid {
-        final List<Object> tiles = new ArrayList<>();
-    }
-
-    /** The Likes screen: a header with a tap action of its own, and the grid. */
-    private static final class Screen {
-        final Action header;
-        final Grid grid;
-
-        Screen(Action header, Grid grid) {
-            this.header = header;
-            this.grid = grid;
-        }
-    }
-
-    /** A row of the grid, holding its tiles in an array. */
-    private static final class Row {
-        final Object[] tiles;
-
-        Row(Object... tiles) {
-            this.tiles = tiles;
-        }
-    }
-
-    /** A value a Bloks tree keeps wrapped. */
-    private static final class Literal {
-        final Object value;
-
-        Literal(Object value) {
-            this.value = value;
-        }
-    }
-
-    /** A tap action whose arguments are wrapped values in a list. */
-    private static final class Call {
-        final String name;
-        final List<Object> arguments;
-
-        Call(String name, Object... arguments) {
-            this.name = name;
-            this.arguments = Arrays.asList(arguments);
-        }
-    }
-
-    /** A Bloks function's minified name, as 458 keeps it in a call: one number. */
-    private static final class Minified {
-        final int id;
-
-        Minified(int id) {
-            this.id = id;
-        }
-    }
-
-    /** A Bloks call as 458 keeps it: where it sits in the tile's code, its function and its arguments. */
-    private static final class Lispy {
-        final int at;
-        final Object function;
-        final List<Object> arguments;
-
-        Lispy(int at, int function, Object... arguments) {
-            this.at = at;
-            this.function = new Minified(function);
-            this.arguments = Arrays.asList(arguments);
-        }
-    }
-
-    /** A Bloks struct, its fields in an array. */
-    private static final class Struct {
-        final Object[] fields;
-
-        Struct(Object... fields) {
-            this.fields = fields;
-        }
-    }
-
-    /** The functions a Likes tile's tap action calls in Your activity on 458: the reel opens are 0pJy's and 0pKD's. */
-    private static final int TAKE_LAST = 0x1c07;
-    private static final int LOG_TAP = 0x2b91;
-    private static final int OPEN_REEL = 0x52f3;
-    private static final int OPEN_REEL_ITEM = 0x5b15;
-    private static final int OPEN_POST = 0x3e0a;
-
-    /** A list's adapter, as a Bloks collection keeps the items it binds. */
-    private static final class Items {
-        final Map<String, Object> extras = new HashMap<>();
-        final List<Object> items = new ArrayList<>();
-    }
-
-    /** A list that answers its adapter, as AndroidX's does. */
-    public static final class Shown extends RecyclerView {
-        private final Object adapter;
-
-        public Shown(Context context, Object adapter) {
-            super(context);
-            this.adapter = adapter;
-        }
-
-        public Object getAdapter() {
-            return adapter;
-        }
-    }
-
-    private ActivityController<Activity> controller;
+    /** What was asked for, in order: null for the first page. */
+    private final List<String> asked = Collections.synchronizedList(new ArrayList<>());
 
     @Before
     public void enable() {
@@ -209,11 +69,13 @@ public class LikedReelsTest {
         Settings.SWIPE_LIKED_REELS.save(true);
         HookStatus.clear();
         readWith((builder, ids) -> new Builder(((Builder) builder).reel, new ArrayList<>(ids)));
+        likes(new String[] {R1, R2, R3});
     }
 
     @After
-    public void restore() {
-        if (controller != null) controller.close();
+    public void restore() throws Exception {
+        LikedPages.stop();
+        Utils.awaitBackgroundTasksForTests();
         LikedReels.readWithBridges();
         Settings.SWIPE_LIKED_REELS.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -225,50 +87,37 @@ public class LikedReelsTest {
         LikedReels.readWith(builder -> ((Builder) builder).reel, viewers);
     }
 
-    private static Action reel(String id) {
-        return new Action(id, LikedGrid.REEL);
+    /** Has Instagram answer your likes with the reels of [pages], each asked for by its number. */
+    private void likes(String[]... pages) {
+        LikedReels.likesWith((builder, after) -> {
+            asked.add(after);
+            int at = after == null ? 0 : Integer.parseInt(after);
+            return new LikedPages.Page(Arrays.asList(pages[at]), at + 1 < pages.length ? String.valueOf(at + 1) : null);
+        });
     }
 
-    private static Tile tile(Object onTap, String id) {
-        return new Tile(onTap, "https://scontent.cdninstagram.com/v/t51/" + id + "_n.jpg");
+    private static Object open(String tapped) {
+        return LikedReels.opened(new Builder(tapped, null), null, null);
     }
 
-    /** The Likes grid with reels 1 to 4 and a photo, a video and a carousel between them, under a header for a pinned reel. */
-    private static Screen likes() {
-        Grid grid = new Grid();
-        Object[][] items = {
-                {R1, LikedGrid.REEL}, {PHOTO, "photo"}, {R2, LikedGrid.REEL}, {VIDEO, "video"},
-                {R3, LikedGrid.REEL}, {CAROUSEL, "carousel"}, {R4, LikedGrid.REEL},
-        };
-        for (Object[] item : items) {
-            Tile tile = tile(new Action((String) item[0], (String) item[1]), (String) item[0]);
-            tile.grid = grid;
-            grid.tiles.add(tile);
+    /** Every reel the viewer opened on [tapped] is handed until Instagram's end stands. */
+    private static List<String> swiped(String tapped) throws Exception {
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 50; i++) {
+            Utils.awaitBackgroundTasksForTests();
+            String next = LikedReels.more(Collections.singletonList(tapped));
+            if (next == null) return ids;
+            if (next.isEmpty()) continue;
+            JSONArray array = new JSONArray(next);
+            for (int at = 0; at < array.length(); at++) ids.add(array.getString(at));
         }
-        return new Screen(reel(PINNED), grid);
+        throw new AssertionError("no end after " + ids);
     }
 
-    private static boolean isReel(String id) {
-        return !id.equals(PHOTO) && !id.equals(VIDEO) && !id.equals(CAROUSEL);
-    }
-
-    /**
-     * Likes as Your activity's own open reads it on 458: each tile's tap action logs the tap with the
-     * item's id, then opens the item, a reel by its id alone and anything else with a post's open.
-     */
-    private static Screen activityLikes(String... ids) {
-        Grid grid = new Grid();
-        for (int i = 0; i < ids.length; i++) {
-            int at = 100 + 7 * i;
-            Lispy log = new Lispy(at + 1, LOG_TAP, "likes_grid_item_tap", ids[i]);
-            Lispy item = isReel(ids[i]) ? new Lispy(at + 2, OPEN_REEL, ids[i], Boolean.TRUE) : new Lispy(at + 2, OPEN_POST, ids[i], "likes");
-            grid.tiles.add(tile(new Lispy(at, TAKE_LAST, log, item), ids[i]));
-        }
-        return new Screen(null, grid);
-    }
-
-    private static Object open(String tapped, Object context) {
-        return LikedReels.opened(new Builder(tapped, null), null, context);
+    private static String[] reels(int from, int count) {
+        String[] ids = new String[count];
+        for (int i = 0; i < count; i++) ids[i] = (3612000000000001000L + from + i) + "_25025320";
+        return ids;
     }
 
     /** How often [what] was counted for the liked reels family in the diagnostic report, 0 when never. */
@@ -284,213 +133,283 @@ public class LikedReelsTest {
         return 0;
     }
 
-    private static void assertPages(Object opened, String tapped, String... reels) {
-        assertTrue("built again: " + opened, opened instanceof Builder && ((Builder) opened).reels != null);
-        assertEquals("on the tapped reel", tapped, ((Builder) opened).reel);
-        assertEquals(Arrays.asList(reels), ((Builder) opened).reels);
-    }
-
     @Test
-    public void theReelsPageInTheGridsOrderFromTheTappedOneWithPhotosVideosAndCarouselsLeftOut() {
-        assertPages(open(R2, likes()), R2, R2, R3, R4);
-        assertPages(open(R1, likes()), R1, R1, R2, R3, R4);
-        assertEquals(2, counted(LikedReels.OPENED));
+    public void theViewerOpensOnTheTappedReelAndGoesOnInTheLikesOrder() throws Exception {
+        likes(new String[] {R4, R1}, new String[] {R3, R2}, new String[] {R5});
+        Object opened = open(R1);
+        assertTrue("built again: " + opened, opened instanceof Builder);
+        assertEquals(R1, ((Builder) opened).reel);
+        assertEquals(Collections.singletonList(R1), ((Builder) opened).reels);
+        assertEquals(Arrays.asList(R3, R2, R5), swiped(R1));
+        assertEquals("each page asked for once", Arrays.asList(null, "1", "2"), asked);
+        assertEquals(1, counted(LikedReels.OPENED));
         assertEquals(0, counted(LikedReels.FELL_BACK));
     }
 
+    /** Pages of photos alone, and the pages before a reel far down Likes, are gone past. */
     @Test
-    public void theReadSaysWhereTheTappedReelSatAmongThemAll() {
-        LikedGrid.Found found = LikedGrid.read(Collections.singletonList(likes()), R3);
-        assertNotNull(found);
-        assertEquals(Arrays.asList(R3, R4), found.ids);
-        assertEquals("the third reel", 2, found.start);
-        assertEquals(4, found.total);
+    public void aReelFarDownLikesIsFound() throws Exception {
+        likes(reels(0, 20), new String[0], reels(20, 20), new String[] {R1, R2}, new String[0], new String[] {R3});
+        open(R1);
+        assertEquals(Arrays.asList(R2, R3), swiped(R1));
+    }
+
+    /** A second reel opened from Likes starts from the likes read for the first, asking for none before it. */
+    @Test
+    public void theLikesReadBeforeAreKeptForTheNextReel() throws Exception {
+        likes(new String[] {R4, R1}, new String[] {R3, R2}, new String[] {R5});
+        open(R1);
+        assertEquals(Arrays.asList(R3, R2, R5), swiped(R1));
+        asked.clear();
+        open(R3);
+        assertEquals(Arrays.asList(R2, R5), swiped(R3));
+        assertEquals("nothing asked again", Collections.emptyList(), asked);
+    }
+
+    /** The next reel far down goes on from the page after the last one read, not from your newest like. */
+    @Test
+    public void aReelFurtherDownGoesOnFromTheLastPageRead() throws Exception {
+        likes(new String[] {R1}, reels(0, 20), reels(20, 20), reels(40, 20));
+        open(R1);
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(Arrays.asList(null, "1"), asked);
+        asked.clear();
+        String tapped = reels(0, 20)[5];
+        open(tapped);
+        assertEquals(Arrays.asList(reels(6, 54)), swiped(tapped));
+        assertEquals("from the page after the last one read", Arrays.asList("2", "3"), asked);
+    }
+
+    /** A reel not among the likes read, such as one liked since, is searched for from your newest like. */
+    @Test
+    public void aReelNotReadBeforeIsSearchedForFromTheNewest() throws Exception {
+        String[][][] feed = {{{R1, R2}, {R3}}};
+        LikedReels.likesWith((builder, after) -> {
+            asked.add(after);
+            String[][] pages = feed[0];
+            int at = after == null ? 0 : Integer.parseInt(after);
+            return new LikedPages.Page(Arrays.asList(pages[at]), at + 1 < pages.length ? String.valueOf(at + 1) : null);
+        });
+        open(R2);
+        assertEquals(Arrays.asList(R3), swiped(R2));
+        feed[0] = new String[][] {{R5, R1}, {R2, R3}};
+        asked.clear();
+        open(R5);
+        assertEquals(Arrays.asList(R1, R2, R3), swiped(R5));
+        assertEquals(Arrays.asList(null, "1"), asked);
+    }
+
+    /** A viewer opened with the grid's reels goes on with the likes after the last of them, each once. */
+    @Test
+    public void theGridsReelsGoOnWithTheLikesAfterThem() throws Exception {
+        LikedPages.forget();
+        List<String> opened = Arrays.asList(R1, R2);
+        LikedPages.start(opened, after -> {
+            asked.add(after);
+            return after == null ? new LikedPages.Page(Arrays.asList(R4, R1, R2), "1")
+                    : new LikedPages.Page(Arrays.asList(R3, R5), null);
+        });
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 50; i++) {
+            Utils.awaitBackgroundTasksForTests();
+            List<String> next = LikedPages.next(opened);
+            if (next == null) break;
+            ids.addAll(next);
+        }
+        assertEquals(Arrays.asList(R3, R5), ids);
+        assertNull("another viewer's", LikedPages.next(Collections.singletonList(R1)));
+    }
+
+    /** A reel below the likes read before is searched for from the page after them, not from your newest like. */
+    @Test
+    public void aReelBelowTheLikesReadGoesOnFromThem() throws Exception {
+        likes(new String[] {R1}, reels(0, 20), reels(20, 20), new String[] {R5, R2});
+        open(R1);
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(Arrays.asList(null, "1"), asked);
+        asked.clear();
+        open(R2);
+        assertEquals(Collections.emptyList(), swiped(R2));
+        assertEquals("from the page after the ones read", Arrays.asList("2", "3"), asked);
+    }
+
+    /** A reel liked since the likes were read isn't below them, so the search starts over from your newest like. */
+    @Test
+    public void aReelLikedSinceStartsOver() throws Exception {
+        String[][][] feed = {{{R1}, reels(0, 20), {R2}}};
+        LikedReels.likesWith((builder, after) -> {
+            asked.add(after);
+            String[][] pages = feed[0];
+            int at = after == null ? 0 : Integer.parseInt(after);
+            return new LikedPages.Page(Arrays.asList(pages[at]), at + 1 < pages.length ? String.valueOf(at + 1) : null);
+        });
+        open(R1);
+        Utils.awaitBackgroundTasksForTests();
+        feed[0] = new String[][] {{R5, R1}, reels(0, 20), {R2}};
+        asked.clear();
+        open(R5);
+        List<String> expected = new ArrayList<>();
+        expected.add(R1);
+        expected.addAll(Arrays.asList(reels(0, 20)));
+        expected.add(R2);
+        assertEquals(expected, swiped(R5));
+        assertEquals(Arrays.asList("2", null, "1", "2"), asked);
     }
 
     /**
-     * A reel elsewhere on the screen, with a tap action of the same kind, isn't one of the grid's,
-     * and opened itself it has no grid of its own to page through.
+     * With Likes sorted oldest first the grid's reels run the other way from the request's, newest first,
+     * so after them come the likes newer than them, oldest first, as the screen goes on.
      */
     @Test
-    public void aReelOutsideTheGridIsLeftOut() {
-        assertPages(open(R1, likes()), R1, R1, R2, R3, R4);
-        Builder builder = new Builder(PINNED, null);
-        assertSame(builder, LikedReels.opened(builder, null, likes()));
-        assertEquals(1, counted(LikedReels.FELL_BACK));
+    public void likesSortedOldestFirstGoOnWithTheNewerOnesOldestFirst() throws Exception {
+        LikedPages.forget();
+        List<String> opened = Arrays.asList(R3, R2);
+        LikedPages.start(opened, after -> {
+            asked.add(after);
+            return after == null ? new LikedPages.Page(Arrays.asList(R5, R4), "1")
+                    : new LikedPages.Page(Arrays.asList(R1, R2, R3), null);
+        });
+        assertEquals(Arrays.asList(R1, R4, R5), handed(opened));
+        assertEquals("no page past the grid's", Arrays.asList(null, "1"), asked);
+
+        asked.clear();
+        List<String> again = Arrays.asList(R2, R1);
+        LikedPages.start(again, after -> {
+            asked.add(after);
+            return null;
+        });
+        assertEquals("from the likes read before", Arrays.asList(R4, R5), handed(again));
+        assertEquals(Collections.emptyList(), asked);
     }
 
-    @Test
-    public void tilesInRowsAreReadAcrossTheRows() {
-        Grid grid = new Grid();
-        grid.tiles.add(new Row(tile(reel(R1), R1), tile(new Action(PHOTO, "photo"), PHOTO), tile(reel(R2), R2)));
-        grid.tiles.add(new Row(tile(reel(R3), R3), tile(new Action(CAROUSEL, "carousel"), CAROUSEL)));
-        grid.tiles.add(new Row(tile(reel(R4), R4)));
-        assertPages(open(R2, new Screen(null, grid)), R2, R2, R3, R4);
-    }
-
-    @Test
-    public void wrappedArgumentsAreRead() {
-        Grid grid = new Grid();
-        String[][] items = {{R1, LikedGrid.REEL}, {PHOTO, "photo"}, {R2, LikedGrid.REEL}, {R3, LikedGrid.REEL}};
-        for (String[] item : items) {
-            grid.tiles.add(tile(new Call("ig.action.open_media", new Literal(item[0]), new Literal(item[1])), item[0]));
+    /** Every reel handed to the viewer that opened with [opened], until its end. */
+    private static List<String> handed(List<String> opened) throws Exception {
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < 50; i++) {
+            Utils.awaitBackgroundTasksForTests();
+            List<String> next = LikedPages.next(opened);
+            if (next == null) return ids;
+            ids.addAll(next);
         }
-        assertPages(open(R1, new Screen(null, grid)), R1, R1, R2, R3);
+        throw new AssertionError("no end after " + ids);
+    }
+
+    /** With no grid to read, the viewer opens on the tapped reel alone. */
+    @Test
+    public void noGridOpensOnTheTappedReelAlone() {
+        assertEquals(Collections.singletonList(R1), LikedReels.gridReels(R1, null, null));
+        assertEquals(0, counted(LikedReels.FROM_GRID));
+    }
+
+    /** The tap may name the reel by its number alone, where Instagram's answer has its owner after it. */
+    @Test
+    public void theTappedReelIsFoundByItsNumber() throws Exception {
+        open("3612000000000000002");
+        assertEquals(Arrays.asList(R3), swiped("3612000000000000002"));
     }
 
     @Test
-    public void aTapActionKeptAsTextIsRead() {
-        Grid grid = new Grid();
-        String[][] items = {{R1, LikedGrid.REEL}, {PHOTO, "photo"}, {R2, LikedGrid.REEL}, {VIDEO, "video"}, {R3, LikedGrid.REEL}};
-        for (String[] item : items) {
-            grid.tiles.add(tile("(bk.action.ig.OpenMedia, \"" + item[0] + "\", \"" + item[1] + "\")", item[0]));
-        }
-        assertPages(open(R2, new Screen(null, grid)), R2, R2, R3);
+    public void moreIsAskedForOnlyAsTheViewerGoesOn() throws Exception {
+        likes(new String[] {R1}, reels(0, 20), reels(20, 20), reels(40, 20));
+        open(R1);
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals("enough ready", Arrays.asList(null, "1"), asked);
+        List<String> all = new ArrayList<>(Arrays.asList(reels(0, 60)));
+        assertEquals(all, swiped(R1));
     }
 
-    /**
-     * Your activity's own open hands Instagram only the reel's id, with no "clips" beside it: the reels
-     * are the ids in a call to the same function as the tapped one's, and the call every tile makes to
-     * log the tap, which holds the photos' and carousels' ids too, is left out.
-     */
+    /** A reel liked while the pages load moves the ones after it down, and each still comes once. */
     @Test
-    public void yourActivitysOwnOpenPagesTheReelsByTheirCall() {
-        assertPages(open(R2, activityLikes(R1, PHOTO, R2, CAROUSEL, R3)), R2, R2, R3);
-        assertPages(open(R1, activityLikes(R1, PHOTO, R2, CAROUSEL, R3)), R1, R1, R2, R3);
-        assertEquals(2, counted(LikedReels.OPENED));
-        assertEquals(0, counted(LikedReels.FELL_BACK));
-
-        LikedGrid.Found found = LikedGrid.read(Collections.singletonList(activityLikes(PHOTO, R1, VIDEO, R2)), R1);
-        assertNotNull(found);
-        assertEquals(Arrays.asList(R1, R2), found.ids);
-        assertEquals(Screen.class.getName() + ", 2 up, by its call", found.where);
+    public void aReelAnsweredTwiceComesOnce() throws Exception {
+        likes(new String[] {R1, R2}, new String[] {R2, R1, R3});
+        open(R1);
+        assertEquals(Arrays.asList(R2, R3), swiped(R1));
     }
 
-    /** 0pKD's open takes the reel in a struct of wrapped values, five steps above the id. */
     @Test
-    public void aReelOpenTakingAStructIsRead() {
-        Grid grid = new Grid();
-        String[] ids = {R1, PHOTO, R2, VIDEO, R3};
-        for (int i = 0; i < ids.length; i++) {
-            Struct item = new Struct(new Literal(ids[i]), new Literal("likes"));
-            grid.tiles.add(tile(new Lispy(40 + 3 * i, isReel(ids[i]) ? OPEN_REEL_ITEM : OPEN_POST, item), ids[i]));
-        }
-        Screen screen = new Screen(null, grid);
-        assertPages(open(R2, screen), R2, R2, R3);
-        LikedGrid.Found found = LikedGrid.read(Collections.singletonList(screen), R1);
-        assertNotNull(found);
-        assertEquals(Screen.class.getName() + ", 5 up, by its call", found.where);
+    public void aReelNotAmongTheLikesEndsTheSwipes() throws Exception {
+        open(R5);
+        assertEquals(Collections.emptyList(), swiped(R5));
     }
 
-    /**
-     * With one reel among photos, the reel's own open finds it alone and only the logging call reads
-     * more, photos included, so Instagram's viewer opens rather than paging photos.
-     */
+    /** A request that fails is made again, and one that keeps failing ends the swipes rather than waiting on. */
     @Test
-    public void aLoneReelBesideACallEveryTileMakesKeepsInstagramsViewer() {
-        Builder builder = new Builder(R2, null);
-        assertSame(builder, LikedReels.opened(builder, null, activityLikes(PHOTO, R2, CAROUSEL, VIDEO)));
-        assertEquals(1, counted(LikedReels.FELL_BACK));
-        assertEquals(0, counted(LikedReels.OPENED));
+    public void aFailedRequestIsTriedAgainThenGivenUp() throws Exception {
+        int[] fails = {1};
+        LikedReels.likesWith((builder, after) -> {
+            if (fails[0]-- > 0) throw new IllegalStateException("offline");
+            return new LikedPages.Page(Arrays.asList(R1, R2), null);
+        });
+        open(R1);
+        assertEquals(Arrays.asList(R2), swiped(R1));
+
+        fails[0] = 0;
+        LikedReels.likesWith((builder, after) -> {
+            fails[0]++;
+            return null;
+        });
+        open(R1);
+        assertEquals(Collections.emptyList(), swiped(R1));
+        assertEquals(LikedPages.TRIES, fails[0]);
     }
 
-    /** The debug log of a read that found nothing says where it looked and which calls it passed, never an id. */
+    /** Instagram answers a list of reels in an order of its own, so each page is put back in the likes'. */
     @Test
-    public void whatAReadMissedNamesThePlacesAndCallsButNoIds() {
-        List<Object> roots = Collections.singletonList(activityLikes(PHOTO, R2, CAROUSEL));
-        LikedGrid grid = new LikedGrid(R2, LikedGrid.NODES, LikedGrid.MILLIS);
-        assertNull(grid.find(roots));
-        String why = grid.missed(roots);
-        assertTrue(why, why.startsWith("looked in 1 place: " + Screen.class.getName() + "; read "));
-        assertTrue(why, why.contains("; 2 places hold the id; "));
-        assertTrue(why, why.contains(" .onTap " + Lispy.class.getName() + "(function=" + Minified.class.getName() + "{id=" + TAKE_LAST + "})"));
-        assertTrue(why, why.contains(Lispy.class.getName() + "(function=" + Minified.class.getName() + "{id=21235}) .arguments ArrayList [0] the id"));
-        assertTrue(why, why.contains("; read 3 ids at " + Screen.class.getName() + ", 2 up, by its call"));
-        assertTrue(why, why.contains("; read 1 id at " + Screen.class.getName() + ", 2 up, by its call"));
-        assertFalse(why, why.contains("3612"));
+    public void eachPageIsPutBackInOrder() throws Exception {
+        List<Object> mixed = Arrays.asList(R3, R2);
+        assertSame("no liked reel opened", mixed, LikedReels.page(mixed, LikedReels.MODULE, id -> (String) id));
+        open(R1);
+        assertEquals(Arrays.asList(R2, R3), swiped(R1));
+        assertEquals(Arrays.asList(R2, R3), LikedReels.page(mixed, LikedReels.MODULE, id -> (String) id));
+        assertEquals("one not asked for goes last", Arrays.asList(R2, R3, R5),
+                LikedReels.page(Arrays.asList(R5, R3, R2), LikedReels.MODULE, id -> (String) id));
+        assertSame("the Reels tab's", mixed, LikedReels.page(mixed, "clips_viewer_clips_tab", id -> (String) id));
+        List<Object> inOrder = Arrays.asList(R2, R3);
+        assertSame("nothing to move", inOrder, LikedReels.page(inOrder, LikedReels.MODULE, id -> (String) id));
+    }
+
+    /** A tagged ad's reels page through the same list viewer, and stay Instagram's. */
+    @Test
+    public void anotherListViewerKeepsInstagramsEnd() throws Exception {
+        assertNull("no liked reel opened", LikedReels.more(Arrays.asList(R3, R4)));
+        open(R1);
+        Utils.awaitBackgroundTasksForTests();
+        assertNull(LikedReels.more(Arrays.asList(R1, R4)));
+        assertNull(LikedReels.more(null));
+    }
+
+    @Test
+    public void theSwitchGoingOffEndsTheSwipes() throws Exception {
+        open(R1);
+        Settings.SWIPE_LIKED_REELS.save(false);
+        Utils.awaitBackgroundTasksForTests();
+        assertNull(LikedReels.more(Collections.singletonList(R1)));
     }
 
     /** A reel opened from another Your activity screen, such as Comments, opens as before and isn't counted. */
     @Test
     public void aReelFromAnotherYourActivityScreenOpensAsBefore() {
         LikedReels.screensWith(builder -> 1);
-        Builder builder = new Builder(R2, null);
-        assertSame(builder, LikedReels.opened(builder, null, activityLikes(R1, R2, R3)));
-        assertEquals(0, counted(LikedReels.OPENED));
-        assertEquals(0, counted(LikedReels.FELL_BACK));
-    }
-
-    @Test
-    public void theListsAdapterOnScreenIsReadFirst() {
-        controller = Robolectric.buildActivity(Activity.class).setup();
-        Activity activity = controller.get();
-        Items adapter = new Items();
-        adapter.extras.put("module", "likes");
-        for (String id : new String[] {R1, R2, PHOTO, R3}) {
-            adapter.items.add(tile(new Action(id, id.equals(PHOTO) ? "photo" : LikedGrid.REEL), id));
-        }
-        FrameLayout root = new FrameLayout(activity);
-        root.addView(new Shown(activity, adapter));
-        activity.setContentView(root);
-        ShadowLooper.idleMainLooper();
-
-        List<Object> roots = LikedGrid.roots(activity, "the Bloks context");
-        assertEquals(Arrays.asList(adapter, "the Bloks context"), roots);
-        assertPages(LikedReels.opened(new Builder(R1, null), activity, new Object()), R1, R1, R2, R3);
-    }
-
-    @Test
-    public void aTappedReelTheGridDoesntHoldKeepsInstagramsViewer() {
-        Builder builder = new Builder("3612999999999999999_1", null);
-        assertSame(builder, LikedReels.opened(builder, null, likes()));
-        assertEquals(1, counted(LikedReels.FELL_BACK));
-        assertEquals(0, counted(LikedReels.OPENED));
-    }
-
-    @Test
-    public void aLoneReelKeepsInstagramsViewer() {
-        Grid grid = new Grid();
-        grid.tiles.add(tile(new Action(PHOTO, "photo"), PHOTO));
-        grid.tiles.add(tile(reel(R1), R1));
-        grid.tiles.add(tile(new Action(VIDEO, "video"), VIDEO));
-        Builder builder = new Builder(R1, null);
-        assertSame(builder, LikedReels.opened(builder, null, new Screen(null, grid)));
-        assertEquals(1, counted(LikedReels.FELL_BACK));
-    }
-
-    /** A grid too big to read in the time a tap has gives up, and Instagram's viewer opens. */
-    @Test
-    public void aReadPastItsBudgetGivesUp() {
-        Object deep = likes();
-        for (int i = 0; i < 10; i++) deep = new Literal(Arrays.asList(new Literal("padding " + i), deep));
-        assertNotNull("read in full", LikedGrid.read(Collections.singletonList(deep), R2));
-        assertNull("out of objects", new LikedGrid(R2, 40, LikedGrid.MILLIS).find(Collections.singletonList(deep)));
+        assertLeft(0);
     }
 
     @Test
     public void theSwitchStartsOff() {
         Settings.SWIPE_LIKED_REELS.resetToDefault();
-        Builder builder = new Builder(R2, null);
-        assertSame(builder, LikedReels.opened(builder, null, likes()));
-        assertEquals(0, counted(LikedReels.OPENED));
-        assertEquals(0, counted(LikedReels.FELL_BACK));
+        assertLeft(0);
     }
 
     @Test
     public void pausedLeavesInstagramsViewer() {
         BaseSettings.PAUSED.save(true);
         PauseForTests.pause(app.hushgram.extension.shared.settings.HushgramPause.Reason.SWITCH);
-        Builder builder = new Builder(R2, null);
-        assertSame(builder, LikedReels.opened(builder, null, likes()));
-        assertEquals(0, counted(LikedReels.OPENED));
+        assertLeft(0);
     }
 
     @Test
     public void aListViewerThatCantBeMadeKeepsInstagramsViewer() {
         readWith((builder, ids) -> null);
-        Builder builder = new Builder(R2, null);
-        assertSame(builder, LikedReels.opened(builder, null, likes()));
-        assertEquals(1, counted(LikedReels.FELL_BACK));
+        assertLeft(1);
     }
 
     @Test
@@ -498,9 +417,7 @@ public class LikedReelsTest {
         readWith((builder, ids) -> {
             throw new IllegalStateException("no builder");
         });
-        Builder builder = new Builder(R2, null);
-        assertSame(builder, LikedReels.opened(builder, null, likes()));
-        assertEquals(1, counted(LikedReels.FELL_BACK));
+        assertLeft(1);
         boolean reported = false;
         for (String line : HookStatus.report()) reported |= line.contains("liked reels viewer") && line.contains("threw");
         assertTrue("reported: " + HookStatus.report(), reported);
@@ -510,13 +427,20 @@ public class LikedReelsTest {
     @Test
     public void theUnwrittenBridgesLeaveTheViewerAlone() {
         LikedReels.readWithBridges();
-        Builder builder = new Builder(R2, null);
-        assertSame(builder, LikedReels.opened(builder, null, likes()));
-        assertEquals(0, counted(LikedReels.OPENED));
+        assertLeft(1);
     }
 
     @Test
     public void noBuilderIsLeftAlone() {
-        assertNull(LikedReels.opened(null, null, likes()));
+        assertNull(LikedReels.opened(null, null, null));
+    }
+
+    /** Instagram's own builder comes back, nothing is asked for, and it fell back [times] times. */
+    private void assertLeft(int times) {
+        Builder builder = new Builder(R2, null);
+        assertSame(builder, LikedReels.opened(builder, null, null));
+        assertEquals(times, counted(LikedReels.FELL_BACK));
+        assertEquals(0, counted(LikedReels.OPENED));
+        assertEquals(Collections.emptyList(), asked);
     }
 }

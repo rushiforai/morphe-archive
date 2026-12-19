@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "Universal ad blocker",
@@ -19,8 +19,8 @@
       "options": []
     },
     {
-      "name": "Universal frosted glass",
-      "description": "Applies a real-time Android 12+ compositor frosted glass effect with live in-app controls (floating glass button + 3-finger tap).",
+      "name": "Universal iOS Liquid Glass",
+      "description": "Applies authentic iOS 26 Liquid Glass across all surfaces (bars, cards, lists, buttons, inputs, dialogs & popups) with AGSL optical refraction, prismatic dispersion, tilt-reactive Fresnel specular rims, touch bloom, and live in-app controls.",
       "default": false,
       "category": null,
       "compatiblePackages": null,

@@ -64,4 +64,20 @@ public class GlassNavigationBarTest {
         long c = srgb(100, 0x14, 0x14, 0x14);
         assertEquals(c, GlassNavigationBar.glass(c));
     }
+
+    @Test
+    public void frostedSurfacesAreClearlyTranslucent() {
+        // Over the blur: white 40% (102), dark grey and AMOLED black 35% (89).
+        assertEquals(srgb(102, 0xFF, 0xFF, 0xFF), GlassNavigationBar.frosted(srgb(255, 0xFF, 0xFF, 0xFF)));
+        assertEquals(srgb(89, 0x27, 0x2c, 0x32), GlassNavigationBar.frosted(srgb(255, 0x27, 0x2c, 0x32)));
+        assertEquals(srgb(89, 0x14, 0x14, 0x14), GlassNavigationBar.frosted(srgb(255, 0x14, 0x14, 0x14)));
+    }
+
+    @Test
+    public void frostedKeepsTeamColoursAndOtherSpaces() {
+        long red = srgb(255, 0xE3, 0x06, 0x13);
+        long p3 = srgb(255, 0xFF, 0xFF, 0xFF) | 0x2L;
+        assertEquals(red, GlassNavigationBar.frosted(red));
+        assertEquals(p3, GlassNavigationBar.frosted(p3));
+    }
 }

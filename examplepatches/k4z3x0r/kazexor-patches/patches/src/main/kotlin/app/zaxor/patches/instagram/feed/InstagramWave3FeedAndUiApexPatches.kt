@@ -1,13 +1,9 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 // patches/src/main/kotlin/app/zaxor/patches/instagram/feed/InstagramWave3FeedAndUiApexPatches.kt
-// Kotlin / Morphe Patcher / 10 Clean-Room Instagram Feed, Social, Navigation, Liquid Glass & Eco patches
+// Kotlin / Morphe Patcher / 10 Instagram Feed, Social, Navigation, Liquid Glass & Eco patches
 
 package app.zaxor.patches.instagram.feed
 
@@ -25,21 +21,6 @@ import app.zaxor.patches.instagram.shared.ensureInstagramTigonFilterHook
 import app.zaxor.patches.instagram.shared.markInstagramFeatureApplied
 
 @Suppress("unused")
-val instagramFollowingFirstStartupTabPatch = bytecodePatch(
-    name = "Instagram Following-First & Custom Startup Tab",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_ADS_FEED)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.FOLLOWING_FIRST_STARTUP_TAB)
-    }
-}
-
-@Suppress("unused")
 val instagramKeywordBotCommentFilterPatch = bytecodePatch(
     name = "Instagram Smart Keyword & Bot Comment Filter",
     description = "Filters Feed posts, Reels (including AI-labeled, paid partnership, and low-view clips), and spam/bot comments against user-defined offline keywords. [Off by default, toggle live in Aurora Hub]",
@@ -51,36 +32,6 @@ val instagramKeywordBotCommentFilterPatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.KEYWORD_BOT_COMMENT_FILTER)
-    }
-}
-
-@Suppress("unused")
-val instagramExactTimestampsHiddenLikesPatch = bytecodePatch(
-    name = "Instagram Exact Timestamps & Hidden Likes Revealer",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_ADS_FEED)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.EXACT_TIMESTAMPS_HIDDEN_LIKES)
-    }
-}
-
-@Suppress("unused")
-val instagramPassiveFriendshipSnapshotPatch = bytecodePatch(
-    name = "Instagram Passive Friendship & Unfollower Snapshot",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_STUDIOS)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.PASSIVE_FRIENDSHIP_SNAPSHOT)
     }
 }
 
@@ -141,21 +92,6 @@ val instagramLiquidGlassM3ThemePatch = bytecodePatch(
     extendWith(EXTENSION_FILE)
     execute {
         markInstagramFeatureApplied(InstagramFeatureId.LIQUID_GLASS_M3_THEME)
-    }
-}
-
-@Suppress("unused")
-val instagramCloseFriendsGuardQuietAlertsPatch = bytecodePatch(
-    name = "Instagram Close-Friends Post Guard & Smart Quiet Alerts",
-    description = "Experimental registration only. No runtime behavior or in-app switch is available in this build.",
-    default = false,
-) {
-    compatibleWith(COMPATIBILITY_INSTAGRAM)
-    category(CATEGORY_SECURITY)
-    dependsOn(instagramSettingsHubPatch)
-    extendWith(EXTENSION_FILE)
-    execute {
-        markInstagramFeatureApplied(InstagramFeatureId.CLOSE_FRIENDS_GUARD_QUIET_ALERTS)
     }
 }
 

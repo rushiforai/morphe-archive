@@ -1,10 +1,6 @@
 /*
- * KazeXor Patches — Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
  * SPDX-License-Identifier: GPL-3.0-or-later
- *
- * Subject to GPL-3.0 Section 7(b) & 7(c) additional terms in NOTICE:
- * Any redistribution, fork, or derivative work MUST preserve this notice
- * and visibly credit https://github.com/k4z3x0r/kazexor-patches.
  */
 package app.zaxor.extension.maps;
 
@@ -40,7 +36,7 @@ import android.widget.Toast;
 import java.util.Locale;
 
 /**
- * 100% clean-room KazeXor Universal Navigation Vehicle Avatar, Smooth Tunnel Arrow,
+ * KazeXor Universal Navigation Vehicle Avatar, Smooth Tunnel Arrow,
  * Freeform Floating Maps Window Launcher, and Live Battery + Speed-Limit Status Strip.
  */
 public final class MapsVehicleAvatarAndFreeformEngine {
