@@ -57,6 +57,7 @@ Aorus22/twitter-bookmarker
 Apostolique/apos-morphe-patches
 Arkert/arkert-patches
 Arsylk/arsylk-patches
+Ashishsri2018/quickedit-patches
 AsrOfficialDev/Saiyan007
 AtomicDonuts/mydsu-morphe-patches
 AudioPatchLab/deezer-morphe-patches
@@ -552,6 +553,7 @@ azksama/aniskip-stremio
 babyhuehnchen/morphe-patches
 bakwudo/uyu
 balu100/GoogleDialerEnableCallRecording
+barnabe-jouanard/yt-session-sync
 bartlomiejfornalczyk/morphe-patches
 bastlam/trax_patches
 bdgerszewski/morphe-patches-ihealth

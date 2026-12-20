@@ -8329,6 +8329,46 @@
                 "sortOrder": 1188,
                 "createdAt": 1797653909330,
                 "updatedAt": 1797653909330
+            },
+            {
+                "name": "quickedit-patches",
+                "source": "https://raw.githubusercontent.com/Ashishsri2018/quickedit-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1189,
+                "createdAt": 1797740317239,
+                "updatedAt": 1797740317239
+            },
+            {
+                "name": "yt-session-sync",
+                "source": "https://raw.githubusercontent.com/barnabe-jouanard/yt-session-sync/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1190,
+                "createdAt": 1797740323291,
+                "updatedAt": 1797740323291
+            },
+            {
+                "name": "patches",
+                "source": "https://gitlab.com/romphe/patches/-/raw/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1191,
+                "createdAt": 1797740325821,
+                "updatedAt": 1797740325821
+            },
+            {
+                "name": "blue-morphe-patches",
+                "source": "https://raw.githubusercontent.com/zimza1abim/blue-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1192,
+                "createdAt": 1797740332827,
+                "updatedAt": 1797740332827
+            },
+            {
+                "name": "kanye-morphe-patches",
+                "source": "https://raw.githubusercontent.com/zimza1abim/kanye-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1193,
+                "createdAt": 1797740332902,
+                "updatedAt": 1797740332902
             }
         ]
     }
